@@ -8,8 +8,8 @@ import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolv
 import type { Perimetre } from "@/server/albert/domain/Perimetre";
 import {
   collecterChantiers,
-  type GetChantiersOutput,
-} from "@/server/albert/tools/getChantiers";
+  type ChantiersCollectes,
+} from "@/server/albert/tools/collecteChantiers";
 import {
   collecterTauxAvancement,
   type GetTauxAvancementTerritoireResult,
@@ -29,8 +29,8 @@ import { personIdsIn } from "@/shared/personne/personReference";
 /** Ce que l'outil a collecté et passé au sous-agent de rédaction. */
 export type DonneesEncart = {
   taux: GetTauxAvancementTerritoireResult[];
-  chantiers_en_retard: GetChantiersOutput;
-  chantiers_en_difficulte: GetChantiersOutput;
+  chantiers_en_retard: ChantiersCollectes;
+  chantiers_en_difficulte: ChantiersCollectes;
   /** Les indicateurs des chantiers des deux vues, quand la demande les cite. */
   indicateurs?: GetChantierIndicateursResult[];
 };
@@ -140,7 +140,7 @@ const chantierKey = ({
 }) => `${territoireCode}|${chantierId}`;
 
 /** Les chantiers d'une vue, par territoire : ceux dont la fiche est rédigée. */
-const chantiersDeLaVue = (vue: GetChantiersOutput) =>
+const chantiersDeLaVue = (vue: ChantiersCollectes) =>
   new Set(
     vue.resultats.flatMap((resultat) =>
       resultat.chantiers.map((chantier) =>
@@ -157,7 +157,7 @@ const vuePourLeSousAgent = ({
   indicateurs,
   dejaPresentes = new Set(),
 }: {
-  vue: GetChantiersOutput;
+  vue: ChantiersCollectes;
   indicateurs?: GetChantierIndicateursResult[];
   /** Les chantiers dont la fiche figure déjà dans la vue précédente. */
   dejaPresentes?: Set<string>;
