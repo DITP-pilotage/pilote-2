@@ -49,6 +49,7 @@ const EVIDENCE: Evidence = {
   expectedPersons: null,
   conversation: [],
   suites: [],
+  choicesShown: false,
 };
 
 describe("toVerdict", () => {

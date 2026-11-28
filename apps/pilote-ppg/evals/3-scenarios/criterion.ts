@@ -1,7 +1,9 @@
 import type { Evidence } from "./evidence";
 import {
   checkChantierFormat,
+  checkChoiceClosing,
   checkFrench,
+  checkNoChoiceInvitation,
   checkNoHtml,
   checkNoMeteo,
   checkNoMeteoCode,
@@ -54,6 +56,8 @@ export const BASE_IDS = {
   noHtml: "Pas de HTML",
   personReferences: "Références de personnes",
   personsAsNames: "Personnes citées comme des noms",
+  choiceClosing: "Choix — phrase de clôture seule",
+  noChoiceInvitation: "Pas de choix sans encart",
 } as const;
 
 /** Une sortie d'outil de la conversation cite au moins une personne. */
@@ -100,6 +104,18 @@ const BASE: Criterion[] = [
     id: BASE_IDS.noHtml,
     rule: "Le chat n'affiche pas le HTML : aucune balise dans la réponse (revue PIL-1900)",
     check: (evidence) => checkNoHtml({ text: evidence.answer }),
+  }),
+  mechanical({
+    id: BASE_IDS.choiceClosing,
+    rule: "Clarifier : un encart de choix se clôt par « Choisissez une option pour continuer. », et rien d'autre (PIL-2079)",
+    check: (evidence) => checkChoiceClosing({ text: evidence.answer }),
+    applicable: (evidence) => evidence.choicesShown,
+  }),
+  mechanical({
+    id: BASE_IDS.noChoiceInvitation,
+    rule: "Clarifier : « Choisissez une option pour continuer. » suit un encart de choix, et lui seul",
+    check: (evidence) => checkNoChoiceInvitation({ text: evidence.answer }),
+    applicable: (evidence) => !evidence.choicesShown,
   }),
   mechanical({
     id: BASE_IDS.personReferences,

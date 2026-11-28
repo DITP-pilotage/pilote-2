@@ -107,4 +107,38 @@ describe("buildEvidence", () => {
     // Then
     expect(evidence.suites).toEqual(["Chantiers en retard en Bretagne"]);
   });
+
+  test("un encart de choix du tour est signalé, pas celui d'un tour précédent", () => {
+    // Given
+    const precision = {
+      toolName: "get_indicateurs_a_completer",
+      input: {},
+      output: { clarification: { question: "Quelles valeurs ?", choices: [] } },
+    };
+    const clarification = {
+      toolName: "clarify_with_choices",
+      input: {},
+      output: { question: "Quel chantier ?", choices: [] },
+    };
+    const apresUnChoix: ScenarioTurn = {
+      ...TOUR,
+      history: [
+        {
+          question: "Quels indicateurs sont à mettre à jour ?",
+          text: "Choisissez une option pour continuer.",
+          toolResults: [precision],
+        },
+      ],
+    };
+
+    // When
+    const choicesShown = [
+      { ...TOUR, toolResults: [precision] },
+      { ...TOUR, toolResults: [clarification] },
+      apresUnChoix,
+    ].map((turn) => buildEvidence({ turn, matter: "text" }).choicesShown);
+
+    // Then
+    expect(choicesShown).toEqual([true, true, false]);
+  });
 });

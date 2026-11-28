@@ -1,0 +1,143 @@
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { z } from "zod";
+import { Albert } from "@/server/albert/Albert";
+import { clarifyWithChoicesTool } from "@/server/albert/tools/clarifyWithChoices";
+
+vi.mock("@/config", () => ({
+  configuration: () => ({ albert: { apiKey: "cle-de-test", devTools: false } }),
+}));
+
+const saveLlmCall = vi.hoisted(() => vi.fn());
+
+vi.mock("@/server/framework/persistence/PrismaTransaction", () => ({
+  getPrisma: () => ({ llm_calls: { create: saveLlmCall } }),
+}));
+
+const completion = (content: string) =>
+  new Response(
+    JSON.stringify({
+      id: "chatcmpl-test",
+      created: 0,
+      model: "openweight-large",
+      choices: [
+        {
+          index: 0,
+          message: { role: "assistant", content },
+          finish_reason: "stop",
+        },
+      ],
+      usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+    }),
+    { headers: { "Content-Type": "application/json" } },
+  );
+
+function stubApi(content: string) {
+  const fetchApi = vi.fn(async () => completion(content));
+  vi.stubGlobal("fetch", fetchApi);
+  return {
+    sentBody: () =>
+      z
+        .record(z.string(), z.unknown())
+        .parse(
+          JSON.parse(String((fetchApi.mock.calls[0] as RequestInit[])[1].body)),
+        ),
+  };
+}
+
+const CLARIFICATION = {
+  question: "Quel chantier souhaitez-vous cartographier ?",
+  choices: [
+    { label: "La carte du CH-001 par région", value: "CH-001" },
+    { label: "La carte du CH-002 par région", value: "CH-002" },
+  ],
+};
+
+const clarificationToolCall = () =>
+  new Response(
+    JSON.stringify({
+      id: "chatcmpl-test",
+      created: 0,
+      model: "openweight-large",
+      choices: [
+        {
+          index: 0,
+          message: {
+            role: "assistant",
+            content: null,
+            tool_calls: [
+              {
+                id: "appel-1",
+                type: "function",
+                function: {
+                  name: "clarify_with_choices",
+                  arguments: JSON.stringify(CLARIFICATION),
+                },
+              },
+            ],
+          },
+          finish_reason: "tool_calls",
+        },
+      ],
+      usage: { prompt_tokens: 120, completion_tokens: 40, total_tokens: 160 },
+    }),
+    { headers: { "Content-Type": "application/json" } },
+  );
+
+describe("réglages envoyés à l'API", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    saveLlmCall.mockClear();
+  });
+
+  test("l'agent principal plafonne la longueur d'une étape", async () => {
+    // Given
+    const api = stubApi("Bonjour");
+
+    // When
+    await Albert.generateText({
+      chatId: "chat-1",
+      prompt: "Bonjour",
+      systemPrompt: "Tu es Albert.",
+      userId: "utilisateur-1",
+    });
+
+    // Then
+    expect(api.sentBody().max_tokens).toEqual(6000);
+  });
+});
+
+describe("tour clos par un encart de choix", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    saveLlmCall.mockClear();
+  });
+
+  test("n'appelle le modèle qu'une fois et enregistre les tokens de cet appel", async () => {
+    // Given
+    const fetchApi = vi.fn(async () => clarificationToolCall());
+    vi.stubGlobal("fetch", fetchApi);
+
+    // When
+    const result = await Albert.generateText({
+      chatId: "chat-1",
+      prompt: "Je veux la cartographie du taux d'avancement par région",
+      systemPrompt: "Tu es Albert.",
+      userId: "utilisateur-1",
+      tools: { clarify_with_choices: clarifyWithChoicesTool },
+    });
+
+    // Then
+    expect({
+      modelCalls: fetchApi.mock.calls.length,
+      text: result.text,
+      savedTokens: saveLlmCall.mock.calls.map(([{ data }]) => ({
+        input_tokens: data.input_tokens,
+        output_tokens: data.output_tokens,
+      })),
+    }).toEqual({
+      modelCalls: 1,
+      text: "Choisissez une option pour continuer.",
+      savedTokens: [{ input_tokens: 120, output_tokens: 40 }],
+    });
+  });
+});

@@ -25,6 +25,11 @@ export type Evidence = {
    * forme ne s'y appliquent pas.
    */
   suites: string[];
+  /**
+   * Le tour affiche un encart de choix : une clarification, ou la précision
+   * que demande `get_indicateurs_a_completer`. L'utilisateur doit choisir.
+   */
+  choicesShown: boolean;
   /** Ce que lit le juge : texte, encart rédigé + texte, ou dashboard décrit + texte. */
   matter: string;
   dashboard: ComposeDashboardOutput | null;
@@ -82,6 +87,20 @@ export function suitesAffichees(
     .filter((toolResult) => toolResult.toolName === PROPOSER_SUITES)
     .at(-1)?.output as ProposerSuitesOutput | undefined;
   return (sortie?.suites ?? []).map((suite) => suite.label);
+}
+
+/** Un résultat du tour porte une question à choix, affichée en encart. */
+export function showsChoices(
+  toolResults: { toolName: string; output: unknown }[],
+): boolean {
+  return toolResults.some(
+    ({ toolName, output }) =>
+      toolName === "clarify_with_choices" ||
+      (toolName === "get_indicateurs_a_completer" &&
+        typeof output === "object" &&
+        output !== null &&
+        "clarification" in output),
+  );
 }
 
 function describeDashboard(dashboard: ComposeDashboardOutput): string {

@@ -88,6 +88,40 @@ export function checkFrench({ text }: { text: string }): CheckResult {
     : { ok: false, detail: `mots anglais : ${trouves.join(", ")}` };
 }
 
+/** La phrase qui clôt un tour quand un encart de choix est affiché. */
+export const PHRASE_DE_CHOIX = "Choisissez une option pour continuer.";
+
+/**
+ * Un encart de choix porte la question et les options : la réponse n'y ajoute
+ * que la phrase de clôture. Mesuré le 2026-11-28 sur 66 tours à choix : 8
+ * écrivent autre chose, de la question reformulée à « (En attente de votre
+ * sélection.) », et 4 rappellent un outil de choix.
+ */
+export function checkChoiceClosing({ text }: { text: string }): CheckResult {
+  const reponse = typographie(text).trim();
+  return reponse === PHRASE_DE_CHOIX
+    ? { ok: true, detail: "phrase de clôture seule" }
+    : {
+        ok: false,
+        detail: `réponse autre que la phrase de clôture : « ${reponse.slice(0, 120)} »`,
+      };
+}
+
+/**
+ * La même phrase sans encart de choix laisse l'utilisateur chercher des
+ * options qui n'existent pas. Mesuré le 2026-11-28 : 183 réponses sur 714,
+ * le plus souvent après des suites proposées.
+ */
+export function checkNoChoiceInvitation({
+  text,
+}: {
+  text: string;
+}): CheckResult {
+  return /choisissez une option/iu.test(text)
+    ? { ok: false, detail: "invite à choisir sans encart de choix" }
+    : { ok: true, detail: "aucune invite à choisir" };
+}
+
 /**
  * Le format CH-XXX — Nom, pour tout chantier cité : il suffit qu'une
  * mention porte le nom, les suivantes peuvent s'en tenir au code. Le nom
