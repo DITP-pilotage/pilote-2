@@ -72,7 +72,9 @@ export function createGetHistoriqueIndicateurTool({
 - \`agrege_bloque\` : à cette maille, les valeurs sont agrégées depuis la maille inférieure ; il n'y a pas d'historique à cette maille.
 - \`besoin_precision\` : trop d'événements pour les présenter d'un coup. Propose une période entre les bornes fournies, puis rappelle l'outil avec \`date_debut\` et \`date_fin\` au format ISO.
 Utilise-le pour : l'historique d'un indicateur, « qui a modifié cette valeur ? », une question sur les propositions de valeur d'avancement (PVA) : mets alors \`type_filtre\` à "PROPOSITIONS".
-Ne l'utilise pas pour : la courbe ou la tendance de la valeur → get_evolution_indicateur.`,
+Ne l'utilise pas pour :
+- la tendance ou l'évolution de la valeur → get_evolution_indicateur ;
+- afficher une courbe ou un graphique → create_dashboard.`,
       inputSchema: getHistoriqueIndicateurInputSchema,
       execute: async (input): Promise<GetHistoriqueIndicateurOutput> => {
         if (!territoiresAccessibles.includes(input.territoire_code)) {
