@@ -1,4 +1,5 @@
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
+import { CONSIGNE_ENCART_AFFICHE } from "@/server/albert/tools/consignesEncart";
 import {
   ecartPourLeSousAgent,
   type EncartChantierOutput,
@@ -245,7 +246,9 @@ export const encartChantierVersModele = ({
 
   return {
     type: "text",
-    value: `${output.markdown}
+    value: `${CONSIGNE_ENCART_AFFICHE}
+
+${output.markdown}
 
 ---
 Contexte pour les questions suivantes. L'encart ci-dessus est déjà affiché à l'utilisateur : ne le recopie pas. Pour une donnée hors de cette couverture, appelle l'outil correspondant sur ce périmètre.

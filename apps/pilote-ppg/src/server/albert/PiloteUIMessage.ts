@@ -151,6 +151,8 @@ export type PiloteUITools = {
 
 export type PiloteMessageMetadata = {
   llmCallId?: string;
+  /** La réponse a atteint le plafond de tokens de l'agent et s'arrête net. */
+  truncated?: true;
 };
 
 export type PiloteUIMessage = UIMessage<

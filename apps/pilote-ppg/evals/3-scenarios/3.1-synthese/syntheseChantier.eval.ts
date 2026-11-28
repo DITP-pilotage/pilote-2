@@ -1,3 +1,4 @@
+import { ENCART_COMPANION_TEXT_CRITERION } from "../criteria/encart";
 import { scenarioEval } from "../scenarioEval";
 import { SYNTHESE_CHANTIER_CRITERIA } from "./syntheseChantier.criteria";
 
@@ -49,7 +50,7 @@ const SCOPE = { territoires: ["REG-53"], chantiersCommentes: ["CH-005"] };
 scenarioEval({
   suite: "Synthèse d'un chantier sur un territoire",
   group: "synthese",
-  criteria: SYNTHESE_CHANTIER_CRITERIA,
+  criteria: [...SYNTHESE_CHANTIER_CRITERIA, ENCART_COMPANION_TEXT_CRITERION],
   matter: "encart",
   cases: [
     {

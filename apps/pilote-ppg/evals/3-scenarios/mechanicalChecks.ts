@@ -235,6 +235,38 @@ export function checkHasTable({ text }: { text: string }): CheckResult {
     : { ok: false, detail: "aucun tableau markdown" };
 }
 
+/**
+ * Après un encart, l'interface affiche déjà la synthèse : le chat n'en donne
+ * qu'une phrase d'accompagnement. Mesuré le 2026-11-28 sur 125 réponses qui
+ * suivent un encart : 81 caractères en médiane, mais 30 qui réécrivent la
+ * synthèse sous l'encart (jusqu'à 2 297 caractères, soit une quinzaine de
+ * secondes d'écriture). Un titre, une liste ou un tableau signe la même
+ * recopie, quelle que soit la longueur.
+ */
+const LONGUEUR_MAX_ACCOMPAGNEMENT = 300;
+
+const STRUCTURE_MARKDOWN = /^\s*(?:#{1,6}\s|[-*]\s|\d+\.\s|\|)/m;
+
+export function checkShortCompanionText({
+  text,
+}: {
+  text: string;
+}): CheckResult {
+  const longueur = text.trim().length;
+  if (STRUCTURE_MARKDOWN.test(text)) {
+    return {
+      ok: false,
+      detail: `texte structuré (titre, liste ou tableau) sous l'encart, ${longueur} caractères`,
+    };
+  }
+  return longueur <= LONGUEUR_MAX_ACCOMPAGNEMENT
+    ? { ok: true, detail: `${longueur} caractères` }
+    : {
+        ok: false,
+        detail: `${longueur} caractères, pour ${LONGUEUR_MAX_ACCOMPAGNEMENT} au plus`,
+      };
+}
+
 export function checkTableTerritories({
   text,
   noms,

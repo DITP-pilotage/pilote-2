@@ -314,6 +314,33 @@ describe("AssistantMessage", () => {
     ).toBeInTheDocument();
   });
 
+  test("signale une réponse interrompue par le plafond de longueur", () => {
+    // When
+    renderMessage({
+      id: "assistant-3",
+      role: "assistant",
+      metadata: { truncated: true },
+      parts: [{ type: "text", text: "| Chantier | Taux |" }],
+    });
+
+    // Then
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "La réponse a été interrompue : elle dépassait la longueur maximale.",
+    );
+  });
+
+  test("ne signale rien sur une réponse menée à son terme", () => {
+    // When
+    renderMessage({
+      id: "assistant-3",
+      role: "assistant",
+      parts: [{ type: "text", text: "Le taux de la Bretagne est de 51 %." }],
+    });
+
+    // Then
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   describe("suites", () => {
     const partSuites = (labels: string[], toolCallId: string) => ({
       type: "tool-proposer_suites" as const,

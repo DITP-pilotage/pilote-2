@@ -17,6 +17,7 @@ import {
   checkExpectedPersons,
   checkPersonReferences,
   checkSectionsDashboard,
+  checkShortCompanionText,
   checkTableChantiers,
   checkTableTerritories,
   checkVerbatim,
@@ -247,6 +248,34 @@ describe("checkChantiersCited", () => {
       ok: false,
       detail: "chantiers absents du format CH-XXX — Nom : CH-005, CH-006",
     });
+  });
+});
+
+describe("checkShortCompanionText", () => {
+  test("accepte une phrase d'accompagnement", () => {
+    expect(
+      checkShortCompanionText({
+        text: "Voici la synthèse de la Bretagne pour le jalon 2025.",
+      }),
+    ).toEqual({ ok: true, detail: "52 caractères" });
+  });
+
+  test("signale une synthèse réécrite sous l'encart", () => {
+    expect(
+      checkShortCompanionText({
+        text: `Voici la synthèse du Finistère. ${"Le département affiche un taux d'avancement de 45 %. ".repeat(6)}`,
+      }),
+    ).toEqual({ ok: false, detail: "349 caractères, pour 300 au plus" });
+  });
+
+  test("signale un titre, une liste ou un tableau, même courts", () => {
+    expect(
+      [
+        "# Synthèse pour Bretagne",
+        "Voici la synthèse.\n- CH-005 : en retard",
+        "Voici la synthèse.\n| Territoire | Taux |",
+      ].map((text) => checkShortCompanionText({ text }).ok),
+    ).toEqual([false, false, false]);
   });
 });
 

@@ -224,6 +224,14 @@ export const AssistantMessage = memo(function AssistantMessage({
         return null;
       })}
 
+      {!isStreaming && message.metadata?.truncated && (
+        <p className="mb-0 text-sm text-dsfr-mention-grey" role="status">
+          La réponse a été interrompue : elle dépassait la longueur maximale.
+          Précisez votre demande, par exemple un chantier ou un territoire, pour
+          obtenir une réponse complète.
+        </p>
+      )}
+
       {/* Sous le texte, qui suit l'appel de l'outil dans les parts, et une
           fois ce texte rédigé : l'encart ferme la réponse. */}
       {!isStreaming && consultationCentreAide && (

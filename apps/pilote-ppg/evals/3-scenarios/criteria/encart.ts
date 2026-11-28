@@ -6,6 +6,7 @@ import {
   checkMailleNommee,
   checkNoHtml,
   checkRestrictionEncart,
+  checkShortCompanionText,
 } from "../mechanicalChecks";
 
 type ResultatChantiersEncart = {
@@ -51,12 +52,43 @@ const resultatsDe = (encart: Encart): ResultatChantiersEncart[] => [
   ...encart.donnees.chantiers_en_difficulte.resultats,
 ];
 
+/** Ce que l'agent appelle autour d'un encart sans lire de données lui-même. */
+const OUTILS_SANS_LECTURE = [
+  ...OUTILS_ENCART,
+  "search_territoires",
+  "search_chantiers",
+  "search_indicateurs",
+  "proposer_suites",
+];
+
+/**
+ * Le tour jugé ne livre qu'un encart : un tour qui lit aussi des données a
+ * autre chose à écrire, et un encart d'un tour précédent ne compte pas.
+ */
+const encartSeul = (evidence: Evidence) =>
+  evidence.toolCalls.some((call) => OUTILS_ENCART.includes(call.toolName)) &&
+  evidence.toolCalls.every((call) =>
+    OUTILS_SANS_LECTURE.includes(call.toolName),
+  );
+
+/**
+ * À part d'`ENCART_CRITERIA` : il vaut aussi pour l'encart d'un chantier, que
+ * les contrôles du gabarit territorial ne lisent pas.
+ */
+export const ENCART_COMPANION_TEXT_CRITERION = mechanical({
+  id: "Encart — une phrase d'accompagnement",
+  rule: "Rédiger : après un encart de synthèse ou de comparaison, une seule phrase, l'interface affiche le reste (PIL-2078)",
+  applicable: encartSeul,
+  check: (evidence) => checkShortCompanionText({ text: evidence.answer }),
+});
+
 /**
  * Les contrôles propres à l'encart (étape 4). Leurs identifiants commencent
  * par « Encart » : ils se rapportent à part du total N3, pour comparer les
  * grilles existantes à l'étape 3 à grille constante.
  */
 export const ENCART_CRITERIA = [
+  ENCART_COMPANION_TEXT_CRITERION,
   mechanical({
     id: "Encart — chantiers",
     rule: "Gabarit : chaque chantier avec son niveau de confiance et, en synthèse, son écart",
