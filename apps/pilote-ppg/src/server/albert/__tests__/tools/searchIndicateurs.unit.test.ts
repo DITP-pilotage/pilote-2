@@ -96,7 +96,7 @@ describe("createSearchIndicateursTool execute", () => {
 
     // When
     const result = await executeTool(tool, {
-      query: "mortalité routière",
+      query: "les morts sur la route",
       chantier_ids: [],
     });
 
@@ -114,6 +114,34 @@ describe("createSearchIndicateursTool execute", () => {
       ],
       reasoning: "test",
     });
+  });
+
+  test("résout un nom exact d'indicateur sans consulter le LLM", async () => {
+    // Given
+    const appelLLM = vi.spyOn(Albert, "generateStructuredOutput");
+    const { tool } = buildTool({
+      indicateurs: [
+        indicateur("IND-014", "Mortalité routière", "CH-002"),
+        indicateur("IND-015", "Puissance installée", "CH-002"),
+      ],
+      chantiersAccessibles: ["CH-002"],
+    });
+
+    // When
+    const result = await executeTool(tool, { query: "mortalite routiere" });
+
+    // Then
+    expect(result).toEqual({
+      indicateurs: [
+        {
+          id: "IND-014",
+          nom: "Mortalité routière",
+          chantier: { id: "CH-002", nom: "Chantier CH-002" },
+        },
+      ],
+      reasoning: "Correspondance exacte avec le référentiel.",
+    });
+    expect(appelLLM).not.toHaveBeenCalled();
   });
 
   test("filtre les identifiants hallucinés par le sous-agent", async () => {
