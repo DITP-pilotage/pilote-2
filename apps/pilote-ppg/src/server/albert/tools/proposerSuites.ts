@@ -1,9 +1,9 @@
 import { tool, type JSONValue, type ModelMessage } from "ai";
 import { z } from "zod";
 import {
-  OUTILS_ENCART,
-  RAPPEL_ENCART_AFFICHE,
-} from "@/server/albert/tools/consignesEncart";
+  ENCART_TOOLS,
+  ENCART_SHOWN_REMINDER,
+} from "@/server/albert/tools/encartInstructions";
 
 export const PROPOSER_SUITES = "proposer_suites";
 
@@ -81,7 +81,7 @@ export function suitesEligibles({
 }
 
 /** Un encart a été affiché depuis la dernière demande de l'utilisateur. */
-export function encartAffiche({
+export function encartShownInTurn({
   messages,
 }: {
   messages: ModelMessage[];
@@ -96,13 +96,12 @@ export function encartAffiche({
         message.role === "tool" &&
         message.content.some(
           (part) =>
-            part.type === "tool-result" &&
-            OUTILS_ENCART.includes(part.toolName),
+            part.type === "tool-result" && ENCART_TOOLS.includes(part.toolName),
         ),
     );
 }
 
-export function suitesVersModele({
+export function suitesToModelOutput({
   output,
 }: {
   output: ProposerSuitesOutput;
@@ -110,7 +109,7 @@ export function suitesVersModele({
   return {
     type: "json",
     value: output.apres_encart
-      ? { suites: output.suites, consigne: RAPPEL_ENCART_AFFICHE }
+      ? { suites: output.suites, consigne: ENCART_SHOWN_REMINDER }
       : { suites: output.suites },
   };
 }
@@ -128,7 +127,7 @@ export const proposerSuitesTool = tool<
   inputSchema: proposerSuitesInputSchema,
   execute: async ({ suites }, { messages }): Promise<ProposerSuitesOutput> => ({
     suites: suitesEligibles({ suites, messages }),
-    ...(encartAffiche({ messages }) && { apres_encart: true as const }),
+    ...(encartShownInTurn({ messages }) && { apres_encart: true as const }),
   }),
-  toModelOutput: suitesVersModele,
+  toModelOutput: suitesToModelOutput,
 });

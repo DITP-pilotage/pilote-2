@@ -8,11 +8,11 @@
  * recopie pas », en fin de résultat, laissait une réponse sur cinq réécrire
  * la synthèse sous l'encart, jusqu'à 2 300 caractères (PIL-2078).
  */
-export const CONSIGNE_ENCART_AFFICHE =
+export const ENCART_SHOWN_INSTRUCTION =
   "L'encart ci-dessous est déjà affiché à l'utilisateur. Pour cette demande, ta réponse tient en une seule phrase, qui l'annonce : n'en reprends ni le texte, ni les chiffres, ni les chantiers, même si la demande pose des questions auxquelles il répond.";
 
 /** Les outils qui affichent un encart rédigé. */
-export const OUTILS_ENCART = [
+export const ENCART_TOOLS = [
   "rediger_synthese_territoire",
   "rediger_comparaison_territoires",
   "rediger_synthese_chantier",
@@ -22,5 +22,5 @@ export const OUTILS_ENCART = [
  * Rendu avec les suites proposées après un encart : la consigne de l'encart
  * est alors une étape plus haut, et la réponse recommençait à le résumer.
  */
-export const RAPPEL_ENCART_AFFICHE =
+export const ENCART_SHOWN_REMINDER =
   "L'encart est déjà affiché à l'utilisateur : ta réponse tient en une seule phrase, qui l'annonce, sans reprendre son contenu.";

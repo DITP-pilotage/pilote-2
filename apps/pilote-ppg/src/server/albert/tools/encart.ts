@@ -19,7 +19,7 @@ import type { GetChantiersQuery } from "@/server/chantiers/query/GetChantiersQue
 import type { GetTerritoiresIdentiteQuery } from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
 import type { Habilitations } from "@/shared/utilisateur/habilitation/Habilitation.interface";
 import type { DonneesEncartChantier } from "@/server/albert/tools/encartChantier";
-import { CONSIGNE_ENCART_AFFICHE } from "@/server/albert/tools/consignesEncart";
+import { ENCART_SHOWN_INSTRUCTION } from "@/server/albert/tools/encartInstructions";
 
 /** Ce que l'outil a collecté et passé au sous-agent de rédaction. */
 export type DonneesEncart = {
@@ -339,7 +339,7 @@ export const encartVersModele = ({
   });
   return {
     type: "text",
-    value: `${CONSIGNE_ENCART_AFFICHE}
+    value: `${ENCART_SHOWN_INSTRUCTION}
 
 ${output.markdown}
 

@@ -1,5 +1,5 @@
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
-import { CONSIGNE_ENCART_AFFICHE } from "@/server/albert/tools/consignesEncart";
+import { ENCART_SHOWN_INSTRUCTION } from "@/server/albert/tools/encartInstructions";
 import {
   ecartPourLeSousAgent,
   type EncartChantierOutput,
@@ -246,7 +246,7 @@ export const encartChantierVersModele = ({
 
   return {
     type: "text",
-    value: `${CONSIGNE_ENCART_AFFICHE}
+    value: `${ENCART_SHOWN_INSTRUCTION}
 
 ${output.markdown}
 

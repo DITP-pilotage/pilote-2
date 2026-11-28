@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { ModelMessage } from "ai";
 import {
-  encartAffiche,
+  encartShownInTurn,
   suitesEligibles,
-  suitesVersModele,
+  suitesToModelOutput,
 } from "@/server/albert/tools/proposerSuites";
 
 const QUESTION_TAUX = "Quel est le taux d'avancement de la Bretagne ?";
 
-const resultatOutil = (toolName: string): ModelMessage => ({
+const toolResultMessage = (toolName: string): ModelMessage => ({
   role: "tool",
   content: [
     {
@@ -80,45 +80,45 @@ describe("suitesEligibles", () => {
   });
 });
 
-describe("encartAffiche", () => {
+describe("encartShownInTurn", () => {
   it("reconnaît un encart rédigé depuis la dernière demande", () => {
     // Given
     const messages: ModelMessage[] = [
       { role: "user", content: "Fais-moi la synthèse de la Bretagne" },
-      resultatOutil("rediger_synthese_territoire"),
+      toolResultMessage("rediger_synthese_territoire"),
     ];
 
     // When
-    const affiche = encartAffiche({ messages });
+    const shown = encartShownInTurn({ messages });
 
     // Then
-    expect(affiche).toEqual(true);
+    expect(shown).toEqual(true);
   });
 
   it("ignore l'encart d'une demande précédente", () => {
     // Given
     const messages: ModelMessage[] = [
       { role: "user", content: "Fais-moi la synthèse de la Bretagne" },
-      resultatOutil("rediger_synthese_territoire"),
+      toolResultMessage("rediger_synthese_territoire"),
       { role: "assistant", content: "Voici la synthèse de la Bretagne." },
       { role: "user", content: QUESTION_TAUX },
-      resultatOutil("get_taux_avancement_territoire"),
+      toolResultMessage("get_taux_avancement_territoire"),
     ];
 
     // When
-    const affiche = encartAffiche({ messages });
+    const shown = encartShownInTurn({ messages });
 
     // Then
-    expect(affiche).toEqual(false);
+    expect(shown).toEqual(false);
   });
 });
 
-describe("suitesVersModele", () => {
+describe("suitesToModelOutput", () => {
   const suites = [{ label: "Quels chantiers sont en retard en Bretagne ?" }];
 
   it("rend les suites seules après des données", () => {
     // When
-    const rendu = suitesVersModele({ output: { suites } });
+    const rendu = suitesToModelOutput({ output: { suites } });
 
     // Then
     expect(rendu).toEqual({ type: "json", value: { suites } });
@@ -126,7 +126,9 @@ describe("suitesVersModele", () => {
 
   it("rappelle qu'une phrase suffit après un encart", () => {
     // When
-    const rendu = suitesVersModele({ output: { suites, apres_encart: true } });
+    const rendu = suitesToModelOutput({
+      output: { suites, apres_encart: true },
+    });
 
     // Then
     expect(rendu).toEqual({
