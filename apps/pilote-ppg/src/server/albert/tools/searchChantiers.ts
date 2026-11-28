@@ -1,6 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { Albert } from "@/server/albert/Albert";
+import { Albert, SEARCH_SUBAGENT_REASONING } from "@/server/albert/Albert";
 import { filtrerHallucinations } from "@/server/albert/subagents/filtrerHallucinations";
 import { buildSearchChantiersSystemPrompt } from "@/server/albert/subagents/searchChantiersSystemPrompt";
 import type {
@@ -74,6 +74,7 @@ Ne l'utilise pas pour : un chantier déjà désigné par son identifiant CH-XXX 
 
         const output = await Albert.generateStructuredOutput({
           systemPrompt: buildSearchChantiersSystemPrompt(),
+          reasoning: SEARCH_SUBAGENT_REASONING,
           prompt: buildSubagentPrompt(query, chantiers),
           schema: searchChantiersSubagentOutputSchema,
           abortSignal,

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
-import { Albert } from "@/server/albert/Albert";
+import { Albert, SEARCH_SUBAGENT_REASONING } from "@/server/albert/Albert";
 import { clarifyWithChoicesTool } from "@/server/albert/tools/clarifyWithChoices";
 
 vi.mock("@/config", () => ({
@@ -122,6 +122,24 @@ describe("réglages envoyés à l'API", () => {
     // Then
     expect(api.sentBody()).toEqual(
       expect.objectContaining({ reasoning_effort: "low", max_tokens: 2000 }),
+    );
+  });
+
+  test("un sous-agent de recherche garde le niveau de raisonnement par défaut", async () => {
+    // Given
+    const api = stubApi(JSON.stringify({ codes: [] }));
+
+    // When
+    await Albert.generateStructuredOutput({
+      systemPrompt: "Tu identifies des territoires.",
+      prompt: "Bretagne",
+      schema: z.object({ codes: z.array(z.string()) }),
+      reasoning: SEARCH_SUBAGENT_REASONING,
+    });
+
+    // Then
+    expect(api.sentBody()).toEqual(
+      expect.objectContaining({ reasoning_effort: "medium" }),
     );
   });
 });

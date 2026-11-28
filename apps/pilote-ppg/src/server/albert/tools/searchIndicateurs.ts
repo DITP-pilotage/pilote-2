@@ -1,7 +1,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { chantierIdsSchema } from "@/server/albert/tools/chantierId";
-import { Albert } from "@/server/albert/Albert";
+import { Albert, SEARCH_SUBAGENT_REASONING } from "@/server/albert/Albert";
 import { filtrerHallucinations } from "@/server/albert/subagents/filtrerHallucinations";
 import { buildSearchIndicateursSystemPrompt } from "@/server/albert/subagents/searchIndicateursSystemPrompt";
 import type {
@@ -105,6 +105,7 @@ Ne l'utilise pas pour : un indicateur déjà désigné par son identifiant (IND-
 
         const output = await Albert.generateStructuredOutput({
           systemPrompt: buildSearchIndicateursSystemPrompt(),
+          reasoning: SEARCH_SUBAGENT_REASONING,
           prompt: buildSubagentPrompt(query, indicateurs),
           schema: searchIndicateursSubagentOutputSchema,
           abortSignal,

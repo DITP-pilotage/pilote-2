@@ -80,6 +80,14 @@ const AGENT_MAX_OUTPUT_TOKENS = 6000;
 const SUBAGENT_REASONING = "low";
 
 /**
+ * Les sous-agents de recherche gardent le niveau par défaut de l'API : à
+ * « low », la recherche « Bretagne » rendait la région et ses quatre
+ * départements (108 fois sur 108 aux evals) au lieu de la région seule, et
+ * l'agent principal interrogeait alors cinq territoires.
+ */
+export const SEARCH_SUBAGENT_REASONING = "medium";
+
+/**
  * Plafonds de tokens écrits par un sous-agent, raisonnement compris : des
  * garde-fous, loin au-dessus de l'observé (507 tokens au plus pour une sortie
  * structurée, 3 738 pour un tableau de bord, 2 986 pour un encart). Une
@@ -166,12 +174,14 @@ export class Albert {
     systemPrompt,
     prompt,
     schema,
+    reasoning = SUBAGENT_REASONING,
     maxOutputTokens = SUBAGENT_MAX_OUTPUT_TOKENS,
     abortSignal,
   }: {
     systemPrompt: string;
     prompt: string;
     schema: T;
+    reasoning?: "low" | "medium";
     maxOutputTokens?: number;
     abortSignal?: AbortSignal;
   }): Promise<z.infer<T>> {
@@ -184,7 +194,7 @@ export class Albert {
       // sortie attendue explicitement.
       output: Output.object<z.infer<T>>({ schema }),
       temperature: TEMPERATURE_STRUCTURED_OUTPUT,
-      reasoning: SUBAGENT_REASONING,
+      reasoning,
       maxOutputTokens,
       abortSignal,
     });
