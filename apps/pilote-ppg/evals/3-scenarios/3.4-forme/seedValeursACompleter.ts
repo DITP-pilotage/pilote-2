@@ -120,3 +120,35 @@ export async function seedValeursACompleter() {
   }
   await sansValeurCible({ indicateurId: "IND-894", territoire: bretagne });
 }
+
+/** Le nombre d'indicateurs ajoutés à chacun des deux chantiers régionaux. */
+const INDICATEURS_PAR_CHANTIER = 16;
+
+/**
+ * Un périmètre où la liste des indicateurs à compléter ne tient plus dans une
+ * réponse : 32 indicateurs de plus sur la Bretagne, sans valeur initiale,
+ * répartis sur CH-007 et CH-018. Avec ceux de `seedValeursACompleter`, la
+ * région en compte 35 (PIL-2080).
+ */
+export async function seedIndicateursNombreux() {
+  await seedValeursACompleter();
+
+  const { bretagne } = TERRITOIRES;
+  for (const chantierId of ["CH-007", "CH-018"]) {
+    for (let rang = 1; rang <= INDICATEURS_PAR_CHANTIER; rang++) {
+      const indicateurId = `IND-${chantierId.slice(3)}${String(rang).padStart(2, "0")}`;
+      await fixtures.indicateurIdentite({
+        id: indicateurId,
+        chantier_id: chantierId,
+        nom: `Indicateur de suivi n° ${rang} du ${chantierId}`,
+      });
+      await fixtures.indicateurTerritoire({
+        id: indicateurId,
+        chantier_id: chantierId,
+        ...bretagne,
+        est_applicable: true,
+        valeur_initiale: null,
+      });
+    }
+  }
+}

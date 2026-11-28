@@ -131,6 +131,13 @@ export const TableauIndicateursACompleter = ({
           Exporter
         </Button>
       </div>
+      {detail.lignes_total !== undefined && (
+        <p className="mb-0 border-t border-dsfr-grey-925 px-4 py-2 text-sm text-dsfr-grey-50">
+          Le tableau affiche les {detail.lignes.length.toLocaleString("fr-FR")}{" "}
+          premières lignes sur {detail.lignes_total.toLocaleString("fr-FR")}.
+          Précisez un chantier ou un territoire pour obtenir le détail complet.
+        </p>
+      )}
       <details>
         <summary className="cursor-pointer border-t border-dsfr-grey-925 px-4 py-2 text-sm text-dsfr-grey-50">
           Afficher le détail

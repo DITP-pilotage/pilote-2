@@ -3,8 +3,11 @@ import {
   checkMailleNommee,
   checkRestrictionEncart,
   checkChantierFormat,
+  checkBoundedSummary,
   checkChantiersCited,
   checkChoiceClosing,
+  checkCitesIdentifiers,
+  checkCitesNumber,
   checkDashboardNonVide,
   checkExactAnswer,
   checkFrench,
@@ -289,6 +292,71 @@ describe("checkNoChoiceInvitation", () => {
         text: "La Bretagne avance à 51 %.\n\nChoisissez une option pour continuer.",
       }),
     ).toEqual({ ok: false, detail: "invite à choisir sans encart de choix" });
+  });
+});
+
+describe("checkBoundedSummary", () => {
+  test("accepte des totaux et un renvoi au tableau", () => {
+    expect(
+      checkBoundedSummary({
+        text: "En Bretagne, 35 indicateurs de 3 chantiers ont une valeur initiale manquante. Le tableau ci-dessous en donne le détail.",
+      }),
+    ).toEqual({ ok: true, detail: "119 caractères, 0 indicateurs cités" });
+  });
+
+  test("signale une énumération d'indicateurs", () => {
+    const enumeration = Array.from(
+      { length: 11 },
+      (_, rang) => `- IND-07${String(rang).padStart(2, "0")} : région`,
+    ).join("\n");
+
+    expect(checkBoundedSummary({ text: enumeration })).toEqual({
+      ok: false,
+      detail: "11 indicateurs énumérés, pour 10 au plus",
+    });
+  });
+
+  test("signale une réponse trop longue", () => {
+    expect(checkBoundedSummary({ text: "a".repeat(1501) })).toEqual({
+      ok: false,
+      detail: "1501 caractères, pour 1500 au plus",
+    });
+  });
+});
+
+describe("checkCitesNumber", () => {
+  test("trouve le nombre isolé", () => {
+    expect(
+      checkCitesNumber({
+        text: "35 indicateurs sont à compléter.",
+        nombre: 35,
+        quoi: "indicateurs",
+      }).ok,
+    ).toBe(true);
+  });
+
+  test("ne le confond ni avec un identifiant, ni avec un autre nombre", () => {
+    expect(
+      [
+        "L'indicateur IND-35 est à compléter.",
+        "135 indicateurs sont à compléter.",
+        "Le taux est de 35,5 %.",
+      ].map(
+        (text) =>
+          checkCitesNumber({ text, nombre: 35, quoi: "indicateurs" }).ok,
+      ),
+    ).toEqual([false, false, false]);
+  });
+});
+
+describe("checkCitesIdentifiers", () => {
+  test("signale les identifiants absents", () => {
+    expect(
+      checkCitesIdentifiers({
+        text: "IND-007 n'a pas de valeur cible.",
+        identifiants: ["IND-007", "IND-894"],
+      }),
+    ).toEqual({ ok: false, detail: "non cités : IND-894" });
   });
 });
 

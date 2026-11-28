@@ -101,4 +101,32 @@ describe("TableauIndicateursACompleter", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  test("signale un détail borné et invite à préciser la demande", () => {
+    // Given
+    const detail: DetailIndicateursACompleter = {
+      ...detailDe(lignesDeuxChantiers),
+      lignes_total: 14000,
+    };
+
+    // When
+    render(<TableauIndicateursACompleter detail={detail} />);
+
+    // Then
+    expect(
+      screen.getByText(
+        "Le tableau affiche les 3 premières lignes sur 14 000. Précisez un chantier ou un territoire pour obtenir le détail complet.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test("n'affiche aucun avertissement quand le détail est complet", () => {
+    // When
+    render(
+      <TableauIndicateursACompleter detail={detailDe(lignesDeuxChantiers)} />,
+    );
+
+    // Then
+    expect(screen.queryByText(/premières lignes sur/)).not.toBeInTheDocument();
+  });
 });

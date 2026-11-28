@@ -4,7 +4,12 @@ import type {
   LigneACompleter,
   Motif,
 } from "@/server/albert/tools/indicateursACompleter";
-import type { ResumeIndicateursACompleter } from "@/server/albert/tools/resumeIndicateursACompleter";
+import {
+  countIndicateurs,
+  MAX_SUMMARY_INDICATEURS,
+  type IndicateursACompleterTotals,
+  type ResumeIndicateursACompleter,
+} from "@/server/albert/tools/resumeIndicateursACompleter";
 import type { ChampsAcces } from "@/server/albert/tools/socleValeursIndicateurs";
 
 /**
@@ -18,11 +23,31 @@ const CONSIGNE_PRECISION =
 const CONSIGNE_TABLEAU =
   "Le détail par territoire est affiché dans un tableau sous ta réponse. Termine ta réponse par une phrase qui y renvoie.";
 
+const TRUNCATED_SUMMARY_INSTRUCTION = `Plus de ${MAX_SUMMARY_INDICATEURS} indicateurs sont concernés : tu n'en reçois que les totaux, et le tableau affiché sous ta réponse les détaille tous. Donne le périmètre, le nombre de chantiers et d'indicateurs concernés, puis, pour chaque motif de \`par_motif\`, son nombre d'indicateurs et son nombre de territoires par maille. N'énumère ni chantier ni indicateur. Termine par une phrase qui renvoie au tableau du détail et propose de préciser un chantier ou un territoire pour une liste plus fine.`;
+
+/**
+ * Au-delà, le détail ne transite plus en entier dans le message : 14 000
+ * lignes pesaient 3,5 Mo dans le flux de la réponse, puis dans la conversation
+ * enregistrée (PIL-2080).
+ */
+export const MAX_DETAIL_ROWS = 800;
+
+const formatNumber = (value: number) => value.toLocaleString("fr-FR");
+
+const truncatedDetailInstruction = ({
+  lignes_total,
+}: {
+  lignes_total: number;
+}) =>
+  `Le tableau n'affiche que les ${formatNumber(MAX_DETAIL_ROWS)} premières lignes sur ${formatNumber(lignes_total)} : dis-le, et propose de préciser un chantier ou un territoire pour obtenir le détail complet.`;
+
 export type DetailIndicateursACompleter = {
   motifs: Motif[];
   jalon?: number;
   perimetre: string;
   lignes: LigneACompleter[];
+  /** Le nombre de lignes avant la borne, quand `lignes` est tronqué. */
+  lignes_total?: number;
 };
 
 type ClarificationRenvoyee = ChampsAcces & {
@@ -32,6 +57,8 @@ type ClarificationRenvoyee = ChampsAcces & {
 type DonneesRenvoyees = ChampsAcces & {
   resume: ResumeIndicateursACompleter;
   detail: DetailIndicateursACompleter;
+  /** Présent quand le résumé dépasse `MAX_SUMMARY_INDICATEURS`. */
+  totaux?: IndicateursACompleterTotals;
 };
 
 export type GetIndicateursACompleterOutput =
@@ -76,12 +103,39 @@ export function indicateursACompleterVersModele({
     };
   }
   if (contientDesDonnees(output)) {
-    const { resume, detail: _detail, ...champsAcces } = output;
+    const { resume, detail, totaux, ...champsAcces } = output;
+    const truncatedDetail =
+      detail.lignes_total === undefined
+        ? []
+        : [truncatedDetailInstruction({ lignes_total: detail.lignes_total })];
+
+    if (countIndicateurs(resume) > MAX_SUMMARY_INDICATEURS) {
+      const { chantiers, ...entete } = resume;
+      return {
+        type: "json",
+        value: {
+          ...entete,
+          resume_tronque: true,
+          // Une conversation enregistrée avant la borne n'a pas de totaux.
+          totaux: totaux ?? {
+            chantiers: chantiers.length,
+            indicateurs: countIndicateurs(resume),
+          },
+          consigne: [TRUNCATED_SUMMARY_INSTRUCTION, ...truncatedDetail].join(
+            " ",
+          ),
+          ...champsAcces,
+        },
+      };
+    }
+
     return {
       type: "json",
       value: {
         ...resume,
-        ...(resume.chantiers.length > 0 && { consigne: CONSIGNE_TABLEAU }),
+        ...(resume.chantiers.length > 0 && {
+          consigne: [CONSIGNE_TABLEAU, ...truncatedDetail].join(" "),
+        }),
         ...champsAcces,
       },
     };
