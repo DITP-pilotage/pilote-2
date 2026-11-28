@@ -14,11 +14,15 @@ export type EntreeSommaireCentreAide = {
   chemin: string[];
   intertitres: string[];
   url: string;
+  /** Le contenu publié de la page : l'appelant y lit les pages qu'il retient. */
+  contenuMarkdown: string;
 };
 
 /**
  * Lu à chaque appel, sans cache : une page republiée est prise en compte
- * immédiatement. Une trentaine de lignes, la lecture ne coûte rien.
+ * immédiatement. Une trentaine de lignes, la lecture ne coûte rien. Le
+ * contenu vient avec le sommaire : une seule lecture sert à choisir les
+ * pages puis à y répondre (PIL-2081).
  */
 export class GetSommaireCentreAideQuery {
   private articleCentreAideRepository: ArticleCentreAideRepository;
@@ -36,12 +40,16 @@ export class GetSommaireCentreAideQuery {
       await this.articleCentreAideRepository.lister(),
     );
 
-    return pages.map((page) => ({
-      id: page.id,
-      titre: page.titre,
-      chemin: page.chemin,
-      intertitres: extraireIntertitres(convertirHtmlEnMarkdown(page.contenu)),
-      url: urlPageCentreAide(page.id),
-    }));
+    return pages.map((page) => {
+      const contenuMarkdown = convertirHtmlEnMarkdown(page.contenu);
+      return {
+        id: page.id,
+        titre: page.titre,
+        chemin: page.chemin,
+        intertitres: extraireIntertitres(contenuMarkdown),
+        url: urlPageCentreAide(page.id),
+        contenuMarkdown,
+      };
+    });
   }
 }

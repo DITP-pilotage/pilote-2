@@ -18,6 +18,7 @@ import { configuration } from "@/config";
 import { getPrisma } from "@/server/framework/persistence/PrismaTransaction";
 import { clarificationEnTexteMiddleware } from "@/server/albert/infrastructure/clarificationEnTexteMiddleware";
 import { choiceClosingMiddleware } from "@/server/albert/infrastructure/choiceClosingMiddleware";
+import { helpAnswerMiddleware } from "@/server/albert/infrastructure/helpAnswerMiddleware";
 
 export function withOptionalDevTools(model: LanguageModelV4): LanguageModelV4 {
   if (!configuration().albert.devTools) {
@@ -37,17 +38,22 @@ type ModelWrapper = (model: LanguageModelV4) => LanguageModelV4;
 let modelWrapper: ModelWrapper = (model) => model;
 
 /**
- * Le rattrapage des clarifications écrites en texte et la clôture d'un tour
- * qui attend un choix passent sous l'enveloppe externe : les evals tracent la
+ * Le rattrapage des clarifications écrites en texte et les étapes rendues
+ * sans le modèle (la clôture d'un tour qui attend un choix, la réponse du
+ * centre d'aide) passent sous l'enveloppe externe : les evals tracent la
  * sortie corrigée, celle que voit l'utilisateur. Le rattrapage ne s'applique
- * qu'aux appels qui exposent `clarify_with_choices`, la clôture qu'après un
- * résultat d'outil qui ne porte que des choix.
+ * qu'aux appels qui exposent `clarify_with_choices`, les étapes sans modèle
+ * qu'après un résultat d'outil qui porte déjà toute la réponse.
  */
 function createModel(modelId: string) {
   return modelWrapper(
     wrapLanguageModel({
       model: withOptionalDevTools(Albert.createProvider().chat(modelId)),
-      middleware: [choiceClosingMiddleware, clarificationEnTexteMiddleware],
+      middleware: [
+        choiceClosingMiddleware,
+        helpAnswerMiddleware,
+        clarificationEnTexteMiddleware,
+      ],
     }),
   );
 }
@@ -137,8 +143,8 @@ export class Albert {
     // On lit donc explicitement la derniere etape, comme avant. Le cumul reste
     // disponible via `event.usage` si l'equipe decide un jour de basculer.
     //
-    // Une étape de clôture (`choiceClosingMiddleware`) n'appelle pas le
-    // modèle : la dernière étape est alors celle qui la précède.
+    // Une étape rendue sans le modèle (`modelFreeStep`) n'a pas d'usage : la
+    // dernière étape est alors celle qui la précède.
     type Step = {
       usage?: { inputTokens?: number; outputTokens?: number };
       providerMetadata?: { pilote?: { closedWithoutModel?: boolean } };

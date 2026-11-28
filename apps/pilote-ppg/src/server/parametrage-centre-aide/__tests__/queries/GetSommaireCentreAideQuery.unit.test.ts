@@ -7,7 +7,7 @@ const GROUPE = "0192a000-0000-7000-8000-000000000011";
 const PAGE = "0192a000-0000-7000-8000-000000000012";
 
 describe("GetSommaireCentreAideQuery", () => {
-  it("renvoie chaque page visible avec son chemin, ses intertitres et son url", async () => {
+  it("renvoie chaque page visible avec son chemin, ses intertitres, son url et son contenu", async () => {
     // Given
     const articleCentreAideRepository = mock<ArticleCentreAideRepository>();
     articleCentreAideRepository.lister.mockResolvedValue([
@@ -44,6 +44,7 @@ describe("GetSommaireCentreAideQuery", () => {
         chemin: ["Notions clés"],
         intertitres: ["Pour un indicateur", "Bornes"],
         url: `/centre-aide-pilote?article=${PAGE}`,
+        contenuMarkdown: expect.stringContaining("## Pour un indicateur"),
       },
     ]);
   });
