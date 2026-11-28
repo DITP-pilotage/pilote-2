@@ -89,7 +89,7 @@ describe("réglages envoyés à l'API", () => {
     saveLlmCall.mockClear();
   });
 
-  test("l'agent principal plafonne la longueur d'une étape", async () => {
+  test("l'agent principal plafonne la longueur d'une étape, sans régler son raisonnement", async () => {
     // Given
     const api = stubApi("Bonjour");
 
@@ -102,7 +102,27 @@ describe("réglages envoyés à l'API", () => {
     });
 
     // Then
-    expect(api.sentBody().max_tokens).toEqual(6000);
+    expect(api.sentBody()).toEqual(
+      expect.objectContaining({ max_tokens: 6000 }),
+    );
+    expect(api.sentBody()).not.toHaveProperty("reasoning_effort");
+  });
+
+  test("un sous-agent abaisse son raisonnement et plafonne sa sortie", async () => {
+    // Given
+    const api = stubApi(JSON.stringify({ codes: [] }));
+
+    // When
+    await Albert.generateStructuredOutput({
+      systemPrompt: "Tu identifies des territoires.",
+      prompt: "Bretagne",
+      schema: z.object({ codes: z.array(z.string()) }),
+    });
+
+    // Then
+    expect(api.sentBody()).toEqual(
+      expect.objectContaining({ reasoning_effort: "low", max_tokens: 2000 }),
+    );
   });
 });
 

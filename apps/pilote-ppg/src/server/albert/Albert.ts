@@ -67,6 +67,28 @@ const TEMPERATURE_STRUCTURED_OUTPUT = 0;
  */
 const AGENT_MAX_OUTPUT_TOKENS = 6000;
 
+/**
+ * Le niveau de raisonnement des sous-agents, transmis à l'API par
+ * `reasoning_effort` (PIL-2081). Leurs tâches sont cadrées (remplir un
+ * gabarit, choisir dans une liste) : au niveau par défaut, le sous-agent
+ * d'encart écrivait 970 tokens dont 650 de raisonnement avant le premier mot
+ * affiché. À « low » : 440 à 520 tokens, premier mot trois fois plus tôt, à
+ * scores égaux aux evals (94,7 % contre 94,5 % sur les critères qui dépendent
+ * d'un sous-agent). L'agent principal, lui, garde son niveau : il lui sert à
+ * choisir ses outils (voir `systemPrompt.ts`).
+ */
+const SUBAGENT_REASONING = "low";
+
+/**
+ * Plafonds de tokens écrits par un sous-agent, raisonnement compris : des
+ * garde-fous, loin au-dessus de l'observé (507 tokens au plus pour une sortie
+ * structurée, 3 738 pour un tableau de bord, 2 986 pour un encart). Une
+ * sortie structurée coupée échoue : le plafond borne l'attente, pas la
+ * longueur visée.
+ */
+const SUBAGENT_MAX_OUTPUT_TOKENS = 2000;
+const SUBAGENT_TEXT_MAX_OUTPUT_TOKENS = 6000;
+
 export class Albert {
   static registerModelWrapper(wrapper: ModelWrapper) {
     modelWrapper = wrapper;
@@ -144,23 +166,26 @@ export class Albert {
     systemPrompt,
     prompt,
     schema,
+    maxOutputTokens = SUBAGENT_MAX_OUTPUT_TOKENS,
     abortSignal,
   }: {
     systemPrompt: string;
     prompt: string;
     schema: T;
+    maxOutputTokens?: number;
     abortSignal?: AbortSignal;
   }): Promise<z.infer<T>> {
     const result = await generateText({
       model: createModel(DEFAULT_MODEL),
       system: systemPrompt,
       prompt,
-      stopWhen: stepCountIs(5),
       // `Output.object` infere son type depuis le schema ; quand celui-ci est un
       // parametre generique, l'inference retombe sur `unknown`. On declare donc la
       // sortie attendue explicitement.
       output: Output.object<z.infer<T>>({ schema }),
       temperature: TEMPERATURE_STRUCTURED_OUTPUT,
+      reasoning: SUBAGENT_REASONING,
+      maxOutputTokens,
       abortSignal,
     });
     return result.output;
@@ -188,6 +213,8 @@ export class Albert {
       system: systemPrompt,
       prompt,
       temperature: TEMPERATURE_STREAM_TEXT,
+      reasoning: SUBAGENT_REASONING,
+      maxOutputTokens: SUBAGENT_TEXT_MAX_OUTPUT_TOKENS,
       abortSignal,
     });
     for await (const part of result.fullStream) {

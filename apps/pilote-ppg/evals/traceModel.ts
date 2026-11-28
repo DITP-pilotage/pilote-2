@@ -1,10 +1,61 @@
-import type { LanguageModelV4 } from "@ai-sdk/provider";
+import type {
+  LanguageModelV4,
+  LanguageModelV4Prompt,
+  LanguageModelV4StreamPart,
+  LanguageModelV4Usage,
+} from "@ai-sdk/provider";
 import { wrapLanguageModel } from "ai";
 import { reportTraceLocalStorage } from "evalite/traces";
 
+type TracedToolCall = { toolName: string; input: string };
+
+type Report = NonNullable<ReturnType<typeof reportTraceLocalStorage.getStore>>;
+
+function reportCall({
+  report,
+  prompt,
+  text,
+  toolCalls,
+  usage,
+  start,
+  end,
+  timeToFirstTextMs,
+}: {
+  report: Report;
+  prompt: LanguageModelV4Prompt;
+  text: string;
+  toolCalls: TracedToolCall[];
+  usage: LanguageModelV4Usage | undefined;
+  start: number;
+  end: number;
+  timeToFirstTextMs?: number;
+}) {
+  const inputTokens = usage?.inputTokens.total ?? 0;
+  const outputTokens = usage?.outputTokens.total ?? 0;
+
+  report({
+    input: prompt,
+    output: {
+      text,
+      toolCalls,
+      ...(timeToFirstTextMs !== undefined && { timeToFirstTextMs }),
+    },
+    usage: {
+      inputTokens,
+      outputTokens,
+      totalTokens: inputTokens + outputTokens,
+    },
+    start,
+    end,
+  });
+}
+
 /**
  * Remonte chaque appel LLM en trace dans l'UI d'Evalite : prompt envoyé,
- * texte et tool calls rendus, tokens, durée.
+ * texte et tool calls rendus, tokens, durée. Les appels en flux (les
+ * sous-agents qui rédigent un encart) sont tracés à la fin du flux, avec le
+ * délai avant le premier texte : sans eux, la moitié du temps d'une synthèse
+ * échappait à la mesure (PIL-2081).
  *
  * Écrit à la main plutôt qu'en réutilisant `wrapAISDKModel` d'Evalite : en
  * 1.0.0-beta.16, ce dernier lit et écrit le cache dès qu'un contexte de cache
@@ -29,30 +80,71 @@ export function traceModel(model: LanguageModelV4): LanguageModelV4 {
         const report = reportTraceLocalStorage.getStore();
         if (!report) return result;
 
-        const inputTokens = result.usage.inputTokens.total ?? 0;
-        const outputTokens = result.usage.outputTokens.total ?? 0;
-
-        report({
-          input: params.prompt,
-          output: {
-            text: result.content
-              .filter((part) => part.type === "text")
-              .map((part) => part.text)
-              .join(""),
-            toolCalls: result.content
-              .filter((part) => part.type === "tool-call")
-              .map((part) => ({ toolName: part.toolName, input: part.input })),
-          },
-          usage: {
-            inputTokens,
-            outputTokens,
-            totalTokens: inputTokens + outputTokens,
-          },
+        reportCall({
+          report,
+          prompt: params.prompt,
+          text: result.content
+            .filter((part) => part.type === "text")
+            .map((part) => part.text)
+            .join(""),
+          toolCalls: result.content
+            .filter((part) => part.type === "tool-call")
+            .map((part) => ({ toolName: part.toolName, input: part.input })),
+          usage: result.usage,
           start,
           end,
         });
 
         return result;
+      },
+
+      wrapStream: async ({ doStream, params }) => {
+        // Lu avant le flux : ses rappels ne s'exécutent plus dans le contexte
+        // asynchrone de la `task`.
+        const report = reportTraceLocalStorage.getStore();
+        const start = performance.now();
+        const result = await doStream();
+        if (!report) return result;
+
+        let text = "";
+        let timeToFirstTextMs: number | undefined;
+        const toolCalls: TracedToolCall[] = [];
+
+        return {
+          ...result,
+          stream: result.stream.pipeThrough(
+            new TransformStream<
+              LanguageModelV4StreamPart,
+              LanguageModelV4StreamPart
+            >({
+              transform(part, controller) {
+                if (part.type === "text-delta") {
+                  timeToFirstTextMs ??= performance.now() - start;
+                  text += part.delta;
+                }
+                if (part.type === "tool-call") {
+                  toolCalls.push({
+                    toolName: part.toolName,
+                    input: part.input,
+                  });
+                }
+                if (part.type === "finish") {
+                  reportCall({
+                    report,
+                    prompt: params.prompt,
+                    text,
+                    toolCalls,
+                    usage: part.usage,
+                    start,
+                    end: performance.now(),
+                    timeToFirstTextMs,
+                  });
+                }
+                controller.enqueue(part);
+              },
+            }),
+          ),
+        };
       },
     },
   });
