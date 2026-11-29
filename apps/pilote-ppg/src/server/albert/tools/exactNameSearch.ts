@@ -14,9 +14,9 @@ export const EXACT_MATCH_REASONING =
 export function normalizeName(text: string): string {
   return text
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[-'’‘ʼ]/g, " ")
+    .replace(/[-'\u2019\u2018\u02bc]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
