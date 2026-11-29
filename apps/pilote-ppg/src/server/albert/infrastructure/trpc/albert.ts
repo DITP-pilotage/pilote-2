@@ -102,6 +102,17 @@ const conversationsRouter = createTRPCRouter({
       );
       return query.run({ id: input.id });
     }),
+
+  dailyCosts: protectedProcedure
+    .input(z.object({ days: z.number().int().min(1).max(90).default(30) }))
+    .query(async ({ ctx, input }) => {
+      if (ctx.session.profil !== ProfilEnum.DITP_ADMIN) {
+        throw new UnauthorizedError("Accès réservé aux administrateurs");
+      }
+      return getContainer("albert")
+        .resolve("getDailyTurnCostsQuery")
+        .run({ days: input.days });
+    }),
 });
 
 const personsRouter = createTRPCRouter({
