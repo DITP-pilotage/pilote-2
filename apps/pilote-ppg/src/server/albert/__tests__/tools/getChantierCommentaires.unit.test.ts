@@ -109,9 +109,14 @@ const executeTool = async (
     type: "SELECTION",
     territoire_codes: ["REG-75"],
   },
+  { avecHistorique = false }: { avecHistorique?: boolean } = {},
 ): Promise<GetChantierCommentairesOutput> =>
   tool.execute!(
-    { chantier_id, perimetre },
+    {
+      chantier_id,
+      perimetre,
+      ...(avecHistorique && { avec_historique: true }),
+    },
     {
       toolCallId: "test",
       messages: [],
@@ -196,7 +201,9 @@ describe("createGetChantierCommentairesTool execute", () => {
     });
 
     // When
-    const result = await executeTool(tool, "CH-084");
+    const result = await executeTool(tool, "CH-084", undefined, {
+      avecHistorique: true,
+    });
 
     // Then
     expect(result.resultats[0].commentaires).toEqual([
@@ -226,6 +233,69 @@ describe("createGetChantierCommentairesTool execute", () => {
           {
             date_publication: "2024-12-26",
             contenu: "Synthèse v1",
+            auteur: REFERENCE_AUTEUR,
+          },
+        ],
+      },
+    ]);
+  });
+
+  test("ne renvoie par défaut que la version en vigueur de chaque commentaire, avec le nombre de versions antérieures", async () => {
+    // Given
+    const query = mock<GetChantierCommentairesQuery>({
+      execute: vi.fn(async () =>
+        resultatAvecCommentaires([
+          commentaire({
+            date_publication: "2026-02-26",
+            type: "commentaires_sur_les_donnees",
+            contenu: "<p>Données v3</p>",
+          }),
+          commentaire({
+            date_publication: "2026-02-20",
+            type: "synthese_des_resultats",
+            contenu: "<p>Synthèse</p>",
+          }),
+          commentaire({
+            date_publication: "2025-03-07",
+            type: "commentaires_sur_les_donnees",
+            contenu: "<p>Données v2</p>",
+          }),
+          commentaire({
+            date_publication: "2024-12-26",
+            type: "commentaires_sur_les_donnees",
+            contenu: "<p>Données v1</p>",
+          }),
+        ]),
+      ),
+    });
+    const tool = buildTool({
+      query,
+      territoiresAccessibles: ["REG-75"],
+      chantiersAccessibles: ["CH-084"],
+    });
+
+    // When
+    const result = await executeTool(tool, "CH-084");
+
+    // Then
+    expect(result.resultats[0].commentaires).toEqual([
+      {
+        type: "commentaires_sur_les_donnees",
+        versions: [
+          {
+            date_publication: "2026-02-26",
+            contenu: "Données v3",
+            auteur: REFERENCE_AUTEUR,
+          },
+        ],
+        versions_anterieures: 2,
+      },
+      {
+        type: "synthese_des_resultats",
+        versions: [
+          {
+            date_publication: "2026-02-20",
+            contenu: "Synthèse",
             auteur: REFERENCE_AUTEUR,
           },
         ],
@@ -269,7 +339,9 @@ describe("createGetChantierCommentairesTool execute", () => {
     });
 
     // When
-    const result = await executeTool(tool, "CH-084");
+    const result = await executeTool(tool, "CH-084", undefined, {
+      avecHistorique: true,
+    });
 
     // Then
     expect(result.resultats[0].commentaires).toEqual([
@@ -384,7 +456,9 @@ describe("createGetChantierCommentairesTool execute", () => {
     });
 
     // When
-    const result = await executeTool(tool, "CH-084");
+    const result = await executeTool(tool, "CH-084", undefined, {
+      avecHistorique: true,
+    });
 
     // Then
     expect(result.resultats[0].commentaires).toEqual([
