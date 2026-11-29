@@ -19,6 +19,7 @@ import { getPrisma } from "@/server/framework/persistence/PrismaTransaction";
 import { clarificationEnTexteMiddleware } from "@/server/albert/infrastructure/clarificationEnTexteMiddleware";
 import { choiceClosingMiddleware } from "@/server/albert/infrastructure/choiceClosingMiddleware";
 import { helpAnswerMiddleware } from "@/server/albert/infrastructure/helpAnswerMiddleware";
+import { compactPreviousTurns } from "@/server/albert/infrastructure/compactPreviousTurns";
 
 export function withOptionalDevTools(model: LanguageModelV4): LanguageModelV4 {
   if (!configuration().albert.devTools) {
@@ -252,7 +253,8 @@ export class Albert {
    * l'évènement de `streamText`.
    *
    * `history` : les messages des tours précédents, pour rejouer une
-   * conversation (les evals en plusieurs tours).
+   * conversation (les evals en plusieurs tours). Leurs résultats d'outils
+   * volumineux sont abrégés, comme dans `streamText`.
    */
   static async generateText({
     chatId,
@@ -274,7 +276,9 @@ export class Albert {
     const result = await generateText({
       model: createModel(model),
       system: systemPrompt,
-      messages: [...history, { role: "user", content: prompt }],
+      messages: compactPreviousTurns({
+        messages: [...history, { role: "user", content: prompt }],
+      }),
       tools,
       stopWhen: stepCountIs(50),
       temperature: TEMPERATURE_STREAM_TEXT,
@@ -309,7 +313,7 @@ export class Albert {
     return aiStreamText({
       model: createModel(model),
       system: systemPrompt,
-      messages: modelMessages,
+      messages: compactPreviousTurns({ messages: modelMessages }),
       tools,
       stopWhen: stepCountIs(50),
       temperature: TEMPERATURE_STREAM_TEXT,

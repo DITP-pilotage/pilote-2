@@ -705,6 +705,52 @@ describe("outils de rédaction d'encart", () => {
     expect(sortie).toEqual({ type: "text", value: "# Synthèse pour le Nord" });
   });
 
+  test("ne rend pas au modèle le texte des commentaires de synthèse longs d'un encart volumineux, et garde les chiffres et les personnes", () => {
+    // Given
+    const commentaireLong = "Deux postes restent vacants à Lille. ".repeat(20);
+    const chantiersEnRetard = Array.from({ length: 12 }, (_, index) => ({
+      ...chantierRenvoye(`CH-1${index + 10}`),
+      synthese: {
+        commentaire: commentaireLong,
+        date_commentaire: "2026-01-12",
+        auteur: personReference(AUTEUR_SYNTHESE_ID),
+      },
+    }));
+
+    // When
+    const { value } = encartVersModele({
+      output: encart({
+        markdown: "# Synthèse pour le Nord",
+        termine: true,
+        donnees: {
+          ...DONNEES_DU_NORD,
+          chantiers_en_retard: {
+            resultats: [
+              {
+                territoire_code: "DEPT-59",
+                territoire_nom: "Nord",
+                jalon: 2025,
+                chantiers: chantiersEnRetard,
+              },
+            ],
+          },
+        },
+      }),
+    });
+
+    // Then
+    expect(value).not.toContain("Deux postes restent vacants à Lille.");
+    expect(value).toContain(
+      '"commentaire_de_synthese":"[Texte abrégé : pour le lire en entier, appelle get_chantiers avec chantier_ids [\\"CH-110\\"] sur ce territoire.]"',
+    );
+    expect(value).toContain(
+      '"commentaire_de_synthese":"Deux postes restent vacants."',
+    );
+    expect(value).toContain('"ecart":"−14 points"');
+    expect(value).toContain(personReference(DIRECTEUR_PROJET_ID));
+    expect(value).toContain('"texte complet des commentaires de synthèse"');
+  });
+
   test("generateText retient le dernier résultat de l'outil", async () => {
     // Given
     subagentRedige(["# Synthèse", " pour le Nord"]);
@@ -869,6 +915,33 @@ describe("couvertureEncart", () => {
       ],
       ne_contient_pas: [
         "indicateurs",
+        "commentaires typés (sur les données, actions, résultats, freins)",
+        "objectifs",
+        "chantiers ni en retard ni en difficulté",
+        "autres territoires, dont les départements d'une région, et autres jalons",
+      ],
+    });
+  });
+
+  test("signale l'absence du texte complet des commentaires d'un encart volumineux", () => {
+    // When
+    const couverture = couvertureEncart({
+      jalon: 2025,
+      donnees: DONNEES_DU_NORD,
+      abridged: true,
+    });
+
+    // Then
+    expect(couverture).toEqual({
+      territoires: [{ code: "DEPT-59", nom: "Nord" }],
+      jalon: 2025,
+      contient: [
+        "taux d'avancement et position face à la médiane",
+        "chantiers en retard et en difficulté : écart, niveau de confiance, tendance, résumé du commentaire de synthèse",
+      ],
+      ne_contient_pas: [
+        "indicateurs",
+        "texte complet des commentaires de synthèse",
         "commentaires typés (sur les données, actions, résultats, freins)",
         "objectifs",
         "chantiers ni en retard ni en difficulté",

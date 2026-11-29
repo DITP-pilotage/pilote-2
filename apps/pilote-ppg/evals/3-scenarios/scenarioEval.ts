@@ -152,12 +152,12 @@ export function scenarioEval({
   profile?: EvalProfile;
   currentTerritory?: string;
   /** Données semées en plus du monde territorial, une fois par fichier. */
-  seedSupplementaire?: () => Promise<void>;
+  seedSupplementaire?: ({ authorId }: { authorId: string }) => Promise<void>;
 }) {
   const world = seedWorldPerFile(async () => {
     const seeded = await seedEvalWorld();
     await seedMondeTerritorial({ authorId: seeded.userId });
-    await seedSupplementaire?.();
+    await seedSupplementaire?.({ authorId: seeded.userId });
     return seeded;
   });
 

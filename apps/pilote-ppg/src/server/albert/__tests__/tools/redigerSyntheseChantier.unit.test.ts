@@ -342,4 +342,46 @@ describe("rediger_synthese_chantier", () => {
     expect(value).toContain('"chantier":"CH-071"');
     expect(value).toContain('"objectifs du chantier"');
   });
+
+  test("ne rend pas au modèle le texte des commentaires longs d'un encart volumineux, et garde les chiffres", async () => {
+    // Given
+    subagentRedige(["# CH-071"]);
+    const contenuLong = "Les recrutements reprennent à Vannes. ".repeat(250);
+    const commentairesQuery = mock<GetChantierCommentairesQuery>({
+      execute: vi.fn(async ({ chantierId, territoireCode }) => ({
+        resultats: [
+          {
+            territoire_code: territoireCode,
+            territoire_nom: "Morbihan",
+            chantier_id: chantierId,
+            commentaires: [
+              {
+                id: "commentaire-1",
+                date_publication: "2026-03-01T10:00:00.000Z",
+                contenu: `<p>${contenuLong}</p>`,
+                type: "commentaires_sur_les_donnees",
+                auteur_creation_id: AUTEUR_ID,
+                auteur_modification_id: AUTEUR_ID,
+              },
+            ],
+          },
+        ],
+        types_non_accessibles: [],
+      })),
+    });
+    const sorties = await collecter(
+      outil({ commentairesQuery }).execute!(INPUT, OPTIONS),
+    );
+
+    // When
+    const { value } = encartChantierVersModele({ output: sorties.at(-1)! });
+
+    // Then
+    expect(value).not.toContain("Les recrutements reprennent à Vannes.");
+    expect(value).toContain(
+      '"contenu":"[Texte abrégé : pour le lire en entier, appelle get_chantier_commentaires sur ce chantier et ce territoire.]"',
+    );
+    expect(value).toContain('"texte complet des commentaires"');
+    expect(value).toContain('"valeur_actuelle":"53,25 %"');
+  });
 });
