@@ -110,6 +110,7 @@ Ne l'utilise pas pour : les valeurs d'un chantier, d'un indicateur ou d'un terri
         if (sommaire.length === 0) return nonTrouve();
 
         const selection = await Albert.generateStructuredOutput({
+          toolName: "consulter_centre_aide",
           systemPrompt: buildCentreAideSelectionSystemPrompt(),
           prompt: buildPromptSelection(question, sommaire),
           schema: selectionOutputSchema,
@@ -124,6 +125,7 @@ Ne l'utilise pas pour : les valeurs d'un chantier, d'un indicateur ou d'un terri
         if (pages.length === 0) return nonTrouve();
 
         const reponse = await Albert.generateStructuredOutput({
+          toolName: "consulter_centre_aide",
           systemPrompt: buildCentreAideReponseSystemPrompt(),
           prompt: buildPromptReponse(question, pages),
           schema: reponseOutputSchema,

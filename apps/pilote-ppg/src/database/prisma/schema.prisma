@@ -994,18 +994,25 @@ enum llm_call_categorie_probleme {
 }
 
 model llm_calls {
-  id                  String                        @id @default(uuid()) @db.Uuid
-  chat_id             String
-  utilisateur_id      String                        @db.Uuid
-  transcript          Json
-  model               String
-  input_tokens        Int                           @default(0)
-  output_tokens       Int                           @default(0)
-  evaluation          llm_call_evaluation?
-  commentaire         String?
-  categories_probleme llm_call_categorie_probleme[] @default([])
-  created_at          DateTime                      @default(now())
-  updated_at          DateTime                      @default(now()) @updatedAt
+  id                      String                        @id @default(uuid()) @db.Uuid
+  chat_id                 String
+  utilisateur_id          String                        @db.Uuid
+  transcript              Json
+  model                   String
+  input_tokens            Int                           @default(0)
+  output_tokens           Int                           @default(0)
+  total_input_tokens      Int?
+  total_output_tokens     Int?
+  step_count              Int?
+  duration_ms             Int?
+  time_to_first_output_ms Int?
+  model_response_ms       Int?
+  subagent_calls          Json?
+  evaluation              llm_call_evaluation?
+  commentaire             String?
+  categories_probleme     llm_call_categorie_probleme[] @default([])
+  created_at              DateTime                      @default(now())
+  updated_at              DateTime                      @default(now()) @updatedAt
 
   utilisateur utilisateur @relation(fields: [utilisateur_id], references: [id])
 

@@ -34,6 +34,7 @@ describe("Albert.streamSubagentText", () => {
     // When
     const lecture = (async () => {
       for await (const morceau of Albert.streamSubagentText({
+        toolName: "rediger_synthese_territoire",
         systemPrompt: "Gabarit",
         prompt: "{}",
       })) {

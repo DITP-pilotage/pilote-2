@@ -282,6 +282,7 @@ const INTERVALLE_ENVOI_MS = 150;
 
 export async function* redigerEncart({
   type,
+  toolName,
   jalon,
   systemPrompt,
   donnees,
@@ -289,6 +290,7 @@ export async function* redigerEncart({
   maintenant = new Date(),
 }: {
   type: EncartTerritorialOutput["type"];
+  toolName: string;
   jalon: number;
   systemPrompt: string;
   donnees: DonneesEncart;
@@ -302,6 +304,7 @@ export async function* redigerEncart({
     donnees.chantiers_en_difficulte.acces_refuse === true;
 
   for await (const etat of streamerEncart({
+    toolName,
     jalon,
     systemPrompt,
     prompt: JSON.stringify(donneesPourLeSousAgent(donnees)),
@@ -321,6 +324,7 @@ export async function* redigerEncart({
  * Chaque outil y ajoute son type et, au dernier état, ses données.
  */
 export async function* streamerEncart({
+  toolName,
   jalon,
   systemPrompt,
   prompt,
@@ -328,6 +332,8 @@ export async function* streamerEncart({
   abortSignal,
   maintenant = new Date(),
 }: {
+  /** L'outil qui rédige l'encart : l'appel du sous-agent est enregistré avec le tour. */
+  toolName: string;
   jalon: number;
   systemPrompt: string;
   prompt: string;
@@ -352,6 +358,7 @@ export async function* streamerEncart({
   let markdown = "";
   let dernierEnvoi = Date.now();
   for await (const morceau of Albert.streamSubagentText({
+    toolName,
     systemPrompt,
     prompt,
     abortSignal,

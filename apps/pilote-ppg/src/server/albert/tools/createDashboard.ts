@@ -286,6 +286,7 @@ Ne l'utilise pas pour : un rendu absent de cette liste (répartition, histogramm
           : undefined;
 
         const output = await Albert.generateStructuredOutput({
+          toolName: "create_dashboard",
           systemPrompt: buildDashboardSystemPrompt(),
           prompt: buildSubagentPrompt(
             task,

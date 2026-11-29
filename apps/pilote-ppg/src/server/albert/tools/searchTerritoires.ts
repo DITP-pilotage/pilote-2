@@ -84,6 +84,7 @@ Ne l'utilise pas pour : un territoire déjà désigné par son code (NAT-FR, REG
         }
 
         const output = await Albert.generateStructuredOutput({
+          toolName: "search_territoires",
           systemPrompt: buildSearchTerritoiresSystemPrompt(),
           reasoning: SEARCH_SUBAGENT_REASONING,
           prompt: buildSubagentPrompt(query, territoires),

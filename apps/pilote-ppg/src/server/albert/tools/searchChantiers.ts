@@ -85,6 +85,7 @@ Ne l'utilise pas pour : un chantier déjà désigné par son identifiant CH-XXX 
         }
 
         const output = await Albert.generateStructuredOutput({
+          toolName: "search_chantiers",
           systemPrompt: buildSearchChantiersSystemPrompt(),
           reasoning: SEARCH_SUBAGENT_REASONING,
           prompt: buildSubagentPrompt(query, chantiers),

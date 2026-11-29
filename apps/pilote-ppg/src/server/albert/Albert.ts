@@ -20,6 +20,15 @@ import { clarificationEnTexteMiddleware } from "@/server/albert/infrastructure/c
 import { choiceClosingMiddleware } from "@/server/albert/infrastructure/choiceClosingMiddleware";
 import { helpAnswerMiddleware } from "@/server/albert/infrastructure/helpAnswerMiddleware";
 import { compactPreviousTurns } from "@/server/albert/infrastructure/compactPreviousTurns";
+import {
+  collectSubagentCalls,
+  recordSubagentCall,
+  type SubagentCall,
+} from "@/server/albert/infrastructure/subagentCalls";
+import {
+  turnCost,
+  type TurnEvent,
+} from "@/server/albert/infrastructure/turnCost";
 
 export function withOptionalDevTools(model: LanguageModelV4): LanguageModelV4 {
   if (!configuration().albert.devTools) {
@@ -121,12 +130,14 @@ export class Albert {
     chatId,
     userId,
     event,
+    subagentCalls,
     model = DEFAULT_MODEL,
   }: {
     id?: string;
     chatId: string;
     userId: string;
     event: unknown;
+    subagentCalls: SubagentCall[];
     model?: string;
   }) {
     // Round-trip JSON pour produire un objet plain : JSON.stringify skippe
@@ -172,6 +183,10 @@ export class Albert {
         transcript,
         input_tokens: usage?.inputTokens ?? 0,
         output_tokens: usage?.outputTokens ?? 0,
+        // Le coût réel du tour, à côté des colonnes de la dernière étape
+        // (PIL-2084).
+        ...turnCost({ event: event as TurnEvent }),
+        subagent_calls: subagentCalls,
         utilisateur_id: userId,
       },
     });
@@ -181,6 +196,7 @@ export class Albert {
     systemPrompt,
     prompt,
     schema,
+    toolName,
     reasoning = SUBAGENT_REASONING,
     maxOutputTokens = SUBAGENT_MAX_OUTPUT_TOKENS,
     abortSignal,
@@ -188,10 +204,13 @@ export class Albert {
     systemPrompt: string;
     prompt: string;
     schema: T;
+    /** L'outil qui lance le sous-agent : son appel est enregistré avec le tour. */
+    toolName: string;
     reasoning?: "low" | "medium";
     maxOutputTokens?: number;
     abortSignal?: AbortSignal;
   }): Promise<z.infer<T>> {
+    const start = performance.now();
     const result = await generateText({
       model: createModel(DEFAULT_MODEL),
       system: systemPrompt,
@@ -204,6 +223,12 @@ export class Albert {
       reasoning,
       maxOutputTokens,
       abortSignal,
+    });
+    recordSubagentCall({
+      tool: toolName,
+      duration_ms: Math.round(performance.now() - start),
+      input_tokens: result.usage.inputTokens ?? 0,
+      output_tokens: result.usage.outputTokens ?? 0,
     });
     return result.output;
   }
@@ -219,12 +244,16 @@ export class Albert {
   static async *streamSubagentText({
     systemPrompt,
     prompt,
+    toolName,
     abortSignal,
   }: {
     systemPrompt: string;
     prompt: string;
+    /** L'outil qui lance le sous-agent : son appel est enregistré avec le tour. */
+    toolName: string;
     abortSignal?: AbortSignal;
   }): AsyncGenerator<string> {
+    const start = performance.now();
     const result = aiStreamText({
       model: createModel(DEFAULT_MODEL),
       system: systemPrompt,
@@ -236,6 +265,14 @@ export class Albert {
     });
     for await (const part of result.fullStream) {
       if (part.type === "text-delta") yield part.text;
+      if (part.type === "finish") {
+        recordSubagentCall({
+          tool: toolName,
+          duration_ms: Math.round(performance.now() - start),
+          input_tokens: part.totalUsage.inputTokens ?? 0,
+          output_tokens: part.totalUsage.outputTokens ?? 0,
+        });
+      }
       if (part.type === "error") throw part.error;
       if (part.type === "abort") {
         throw new Error("La rédaction du sous-agent a été interrompue");
@@ -273,19 +310,30 @@ export class Albert {
     tools?: ToolSet;
     model?: string;
   }) {
-    const result = await generateText({
-      model: createModel(model),
-      system: systemPrompt,
-      messages: compactPreviousTurns({
-        messages: [...history, { role: "user", content: prompt }],
+    const { result, subagentCalls } = await collectSubagentCalls(
+      async (calls) => ({
+        result: await generateText({
+          model: createModel(model),
+          system: systemPrompt,
+          messages: compactPreviousTurns({
+            messages: [...history, { role: "user", content: prompt }],
+          }),
+          tools,
+          stopWhen: stepCountIs(50),
+          temperature: TEMPERATURE_STREAM_TEXT,
+          maxOutputTokens: AGENT_MAX_OUTPUT_TOKENS,
+        }),
+        subagentCalls: calls,
       }),
-      tools,
-      stopWhen: stepCountIs(50),
-      temperature: TEMPERATURE_STREAM_TEXT,
-      maxOutputTokens: AGENT_MAX_OUTPUT_TOKENS,
-    });
+    );
 
-    await Albert.saveLlmCall({ chatId, userId, event: result, model });
+    await Albert.saveLlmCall({
+      chatId,
+      userId,
+      event: result,
+      subagentCalls,
+      model,
+    });
 
     return result;
   }
@@ -310,16 +358,25 @@ export class Albert {
     // Les outils appliquent leur `toModelOutput` aux résultats de l'historique.
     const modelMessages = await convertToModelMessages(messages, { tools });
 
-    return aiStreamText({
-      model: createModel(model),
-      system: systemPrompt,
-      messages: compactPreviousTurns({ messages: modelMessages }),
-      tools,
-      stopWhen: stepCountIs(50),
-      temperature: TEMPERATURE_STREAM_TEXT,
-      maxOutputTokens: AGENT_MAX_OUTPUT_TOKENS,
-      onFinish: (event) =>
-        Albert.saveLlmCall({ id: llmCallId, chatId, userId, event, model }),
-    });
+    return collectSubagentCalls((subagentCalls) =>
+      aiStreamText({
+        model: createModel(model),
+        system: systemPrompt,
+        messages: compactPreviousTurns({ messages: modelMessages }),
+        tools,
+        stopWhen: stepCountIs(50),
+        temperature: TEMPERATURE_STREAM_TEXT,
+        maxOutputTokens: AGENT_MAX_OUTPUT_TOKENS,
+        onFinish: (event) =>
+          Albert.saveLlmCall({
+            id: llmCallId,
+            chatId,
+            userId,
+            event,
+            subagentCalls,
+            model,
+          }),
+      }),
+    );
   }
 }
