@@ -187,6 +187,12 @@ async function resolveIndicateurs(
   );
 }
 
+/**
+ * Un tableau de bord s'écrit en JSON, plus long que les autres sorties
+ * structurées : 3 738 tokens au plus aux evals (PIL-2081).
+ */
+const DASHBOARD_MAX_OUTPUT_TOKENS = 6000;
+
 const DEMANDE_DE_CARTE = /\bcart(?:e|es|ographie)\b/iu;
 
 /**
@@ -289,6 +295,7 @@ Ne l'utilise pas pour : un rendu absent de cette liste (répartition, histogramm
             indicateurs,
           ),
           schema: composeDashboardInputSchema,
+          maxOutputTokens: DASHBOARD_MAX_OUTPUT_TOKENS,
           abortSignal,
         });
 

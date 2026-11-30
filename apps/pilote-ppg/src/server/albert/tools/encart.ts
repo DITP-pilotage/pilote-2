@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { libelleOuAbsence } from "@/server/albert/tools/libelles";
+import {
+  designationMaille,
+  libelleOuAbsence,
+} from "@/server/albert/tools/libelles";
 import { Albert } from "@/server/albert/Albert";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { Perimetre } from "@/server/albert/domain/Perimetre";
@@ -124,10 +127,37 @@ export const indicateursPourLeSousAgent = (
     }),
   }));
 
-const vuePourLeSousAgent = (
-  vue: GetChantiersOutput,
-  indicateurs?: GetChantierIndicateursResult[],
-) => ({
+const chantierKey = ({
+  territoireCode,
+  chantierId,
+}: {
+  territoireCode: string;
+  chantierId: string;
+}) => `${territoireCode}|${chantierId}`;
+
+/** Les chantiers d'une vue, par territoire : ceux dont la fiche est rédigée. */
+const chantiersDeLaVue = (vue: GetChantiersOutput) =>
+  new Set(
+    vue.resultats.flatMap((resultat) =>
+      resultat.chantiers.map((chantier) =>
+        chantierKey({
+          territoireCode: resultat.territoire_code,
+          chantierId: chantier.chantier.id,
+        }),
+      ),
+    ),
+  );
+
+const vuePourLeSousAgent = ({
+  vue,
+  indicateurs,
+  dejaPresentes = new Set(),
+}: {
+  vue: GetChantiersOutput;
+  indicateurs?: GetChantierIndicateursResult[];
+  /** Les chantiers dont la fiche figure déjà dans la vue précédente. */
+  dejaPresentes?: Set<string>;
+}) => ({
   resultats: vue.resultats.map((resultat) => ({
     territoire_code: resultat.territoire_code,
     territoire_nom: resultat.territoire_nom,
@@ -135,43 +165,79 @@ const vuePourLeSousAgent = (
     // Un chantier de la vue en fait partie : les drapeaux est_en_retard et
     // est_en_difficulte, forcés à faux hors de l'accès complet, l'induisaient
     // en erreur.
-    chantiers: resultat.chantiers.map((chantier) => ({
-      id: chantier.chantier.id,
-      nom: chantier.chantier.nom,
-      ecart: ecartPourLeSousAgent({ ecart: chantier.ecart }),
-      niveau_de_confiance: chantier.niveau_de_confiance,
-      tendance: chantier.tendance,
-      commentaire_de_synthese: chantier.synthese?.commentaire ?? null,
-      auteur_synthese: chantier.synthese?.auteur ?? null,
-      directeurs_projet: chantier.chantier.directeurs_projet,
-      responsables_locaux: chantier.responsables_locaux,
-      coordinateurs_territoriaux: chantier.coordinateurs_territoriaux,
-      ...(indicateurs && {
-        indicateurs: indicateursPourLeSousAgent(
-          indicateurs.find(
-            (indicateursDuChantier) =>
-              indicateursDuChantier.territoire_code ===
-                resultat.territoire_code &&
-              indicateursDuChantier.chantier_id === chantier.chantier.id,
-          )?.indicateurs ?? [],
-        ),
-      }),
-    })),
+    chantiers: resultat.chantiers.map((chantier) => {
+      const identite = {
+        id: chantier.chantier.id,
+        nom: chantier.chantier.nom,
+        ecart: ecartPourLeSousAgent({ ecart: chantier.ecart }),
+        niveau_de_confiance: chantier.niveau_de_confiance,
+      };
+      if (
+        dejaPresentes.has(
+          chantierKey({
+            territoireCode: resultat.territoire_code,
+            chantierId: chantier.chantier.id,
+          }),
+        )
+      ) {
+        return { ...identite, deja_presente_en_retard: true };
+      }
+      return {
+        ...identite,
+        tendance: chantier.tendance,
+        commentaire_de_synthese: chantier.synthese?.commentaire ?? null,
+        auteur_synthese: chantier.synthese?.auteur ?? null,
+        directeurs_projet: chantier.chantier.directeurs_projet,
+        responsables_locaux: chantier.responsables_locaux,
+        coordinateurs_territoriaux: chantier.coordinateurs_territoriaux,
+        ...(indicateurs && {
+          indicateurs: indicateursPourLeSousAgent(
+            indicateurs.find(
+              (indicateursDuChantier) =>
+                indicateursDuChantier.territoire_code ===
+                  resultat.territoire_code &&
+                indicateursDuChantier.chantier_id === chantier.chantier.id,
+            )?.indicateurs ?? [],
+          ),
+        }),
+      };
+    }),
   })),
   ...(vue.non_applicable && { non_applicable: vue.non_applicable }),
 });
 
+const MAILLE_DANS_LA_PHRASE_DU_TAUX: Record<string, string> = {
+  national: "national",
+  région: "de la région",
+  département: "du département",
+};
+
+/**
+ * La maille telle que la phrase du taux l'écrit : le sous-agent la recopie.
+ * À lui de l'accorder, il écrivait « du région » huit fois sur neuf une fois
+ * son raisonnement abaissé (PIL-2081).
+ */
+const mailleDuTaux = ({ territoireCode }: { territoireCode: string }) =>
+  MAILLE_DANS_LA_PHRASE_DU_TAUX[designationMaille({ territoireCode })];
+
 /** Ce que le sous-agent lit : seulement ce que le gabarit écrit. */
 const donneesPourLeSousAgent = (donnees: DonneesEncart) => ({
-  taux: donnees.taux,
-  chantiers_en_retard: vuePourLeSousAgent(
-    donnees.chantiers_en_retard,
-    donnees.indicateurs,
-  ),
-  chantiers_en_difficulte: vuePourLeSousAgent(
-    donnees.chantiers_en_difficulte,
-    donnees.indicateurs,
-  ),
+  taux: donnees.taux.map((taux) => ({
+    ...taux,
+    maille: mailleDuTaux({ territoireCode: taux.territoire_code }),
+  })),
+  chantiers_en_retard: vuePourLeSousAgent({
+    vue: donnees.chantiers_en_retard,
+    indicateurs: donnees.indicateurs,
+  }),
+  // Un chantier en retard est aussi en difficulté quand son niveau de
+  // confiance le dit (PIL-2028) : sa fiche, déjà rédigée, n'est ni renvoyée
+  // ni réécrite (PIL-2081).
+  chantiers_en_difficulte: vuePourLeSousAgent({
+    vue: donnees.chantiers_en_difficulte,
+    indicateurs: donnees.indicateurs,
+    dejaPresentes: chantiersDeLaVue(donnees.chantiers_en_retard),
+  }),
 });
 
 /**

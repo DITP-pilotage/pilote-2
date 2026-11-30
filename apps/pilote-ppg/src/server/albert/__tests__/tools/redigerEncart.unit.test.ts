@@ -357,7 +357,7 @@ describe("outils de rédaction d'encart", () => {
     expect(
       JSON.parse(vi.mocked(Albert.streamSubagentText).mock.calls[0][0].prompt),
     ).toEqual({
-      taux: DONNEES_DU_NORD.taux,
+      taux: [{ ...DONNEES_DU_NORD.taux[0], maille: "du département" }],
       chantiers_en_retard: {
         resultats: [
           {
@@ -377,6 +377,55 @@ describe("outils de rédaction d'encart", () => {
         ],
       },
     });
+  });
+
+  test("ne renvoie pas deux fois la fiche d'un chantier en retard et en difficulté", async () => {
+    // Given
+    subagentRedige(["# Synthèse"]);
+    // CH-071 remonte dans les deux vues
+    const query = mock<GetChantiersQuery>({
+      execute: vi.fn(async (params: GetChantiersParams) =>
+        params.territoireCodes.map((territoireCode) => ({
+          territoire_code: territoireCode,
+          territoire_nom: NOMS[territoireCode] ?? null,
+          jalon: params.jalon,
+          chantiers: [chantier("CH-071")],
+        })),
+      ),
+    });
+
+    // When
+    await collecter(
+      syntheseDuNord({ query }).execute!(
+        { territoire_code: "DEPT-59", jalon: 2025 },
+        OPTIONS,
+      ),
+    );
+
+    // Then
+    expect(
+      JSON.parse(vi.mocked(Albert.streamSubagentText).mock.calls[0][0].prompt),
+    ).toEqual(
+      expect.objectContaining({
+        chantiers_en_difficulte: {
+          resultats: [
+            {
+              territoire_code: "DEPT-59",
+              territoire_nom: "Nord",
+              chantiers: [
+                {
+                  id: "CH-071",
+                  nom: "Chantier CH-071",
+                  ecart: "−14 points",
+                  niveau_de_confiance: "Objectifs compromis",
+                  deja_presente_en_retard: true,
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    );
   });
 
   test("à la demande, ajoute les indicateurs de chaque chantier, prêts à recopier, le pourcentage en %", async () => {

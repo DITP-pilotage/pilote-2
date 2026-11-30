@@ -1,6 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { Albert } from "@/server/albert/Albert";
+import { Albert, SEARCH_SUBAGENT_REASONING } from "@/server/albert/Albert";
 import { filtrerHallucinations } from "@/server/albert/subagents/filtrerHallucinations";
 import { buildSearchTerritoiresSystemPrompt } from "@/server/albert/subagents/searchTerritoiresSystemPrompt";
 import type {
@@ -67,6 +67,7 @@ Ne l'utilise pas pour : un territoire déjà désigné par son code (NAT-FR, REG
 
         const output = await Albert.generateStructuredOutput({
           systemPrompt: buildSearchTerritoiresSystemPrompt(),
+          reasoning: SEARCH_SUBAGENT_REASONING,
           prompt: buildSubagentPrompt(query, territoires),
           schema: searchTerritoiresSubagentOutputSchema,
           abortSignal,
