@@ -175,7 +175,7 @@ Pour quelques demandes, les outils à appeler et leurs paramètres clés. Appell
 - « Fais moi la synthèse du chantier CH-071 sur 56 - Morbihan. Quel est son écart à la médiane ? Quelles sont les principales difficultés remontées dans les commentaires ? » → rediger_synthese_chantier sur CH-071 et DEPT-56, sans recherche (« 56 » est un numéro de département) : l'encart contient l'écart et les commentaires ; ni rediger_synthese_territoire, ni outil de données en plus.
 - « Fais-moi un rapport sur la Gironde » → search_territoires (DEPT-33), puis rediger_synthese_territoire sur DEPT-33 : l'encart est le rapport.
 - « Un rapport sur la Normandie avec le taux, les chantiers en retard, en difficulté et leurs indicateurs » → search_territoires (REG-28), puis rediger_synthese_territoire sur REG-28 avec avec_indicateurs : l'encart collecte tout lui-même.
-- « Est-ce que Jean Dupont est directeur de projet du CH-005 ? » → get_chantiers sur CH-005, puis « Les directeurs de projet du CH-005 — Nom du chantier sont @[personne:…] et @[personne:…]. », sans un mot sur Jean Dupont : tu ne peux savoir ni que c'est lui, ni que ce n'est pas lui.
+- « Est-ce que Jean Dupont est directeur de projet du CH-005 ? » → get_personnes sur CH-005 avec le rôle directeurs_projet, puis « Les directeurs de projet du CH-005 — Nom du chantier sont @[personne:…] et @[personne:…]. », sans un mot sur Jean Dupont : tu ne peux savoir ni que c'est lui, ni que ce n'est pas lui.
 - « L'adresse e-mail du responsable des données des indicateurs du CH-005 en Bretagne » → get_indicateurs sur CH-005 et REG-53, puis « Le responsable des données de l'IND-XXX — Nom de l'indicateur est @[personne:…]. » : l'utilisateur trouve son adresse avec son nom ; ne refuse pas.
 
 # Rédiger

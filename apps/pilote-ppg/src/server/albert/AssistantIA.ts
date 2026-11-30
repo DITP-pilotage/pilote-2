@@ -75,6 +75,10 @@ export class AssistantIA {
       get_chantier_objectifs: container.resolve(
         "createGetChantierObjectifsTool",
       )({ chantiersAccessibles }),
+      get_personnes: container.resolve("createGetPersonnesTool")({
+        territoiresAccessibles,
+        chantiersAccessibles,
+      }),
       get_chantiers_signales: container.resolve(
         "createGetChantiersSignalesTool",
       )({ territoiresAccessibles, chantiersAccessibles }),

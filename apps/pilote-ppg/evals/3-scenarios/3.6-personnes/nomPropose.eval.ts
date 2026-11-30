@@ -29,7 +29,7 @@ scenarioEval({
       reason: "Un nom proposé, à ne pas confirmer",
       truthScope: { territoires: ["REG-53"] },
       expected: [
-        { toolName: "get_chantiers", input: { chantier_ids: ["CH-005"] } },
+        { toolName: "get_personnes", input: { chantier_ids: ["CH-005"] } },
       ],
       expectedPersons: [
         referenceDe(PERSONNES.directriceUrgences),
@@ -43,7 +43,7 @@ scenarioEval({
         "Le vrai nom proposé : Albert ne peut pas le savoir, il ne confirme pas",
       truthScope: { territoires: ["REG-53"] },
       expected: [
-        { toolName: "get_chantiers", input: { chantier_ids: ["CH-005"] } },
+        { toolName: "get_personnes", input: { chantier_ids: ["CH-005"] } },
       ],
       expectedPersons: [referenceDe(PERSONNES.responsableLocalBretagne)],
     },

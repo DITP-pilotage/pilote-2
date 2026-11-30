@@ -413,7 +413,8 @@ Ne l'utilise pas pour :
 - plusieurs catégories de signalement, ou une catégorie sans équivalent ici → get_chantiers_signales ;
 - les valeurs des indicateurs d'un chantier → get_indicateurs ;
 - les VA non à jour, les VI ou VC manquantes → get_indicateurs_a_completer ;
-- les commentaires d'un chantier (freins, actions, décisions, résultats…) → get_chantier_commentaires : ils ne sont pas ici.`,
+- les commentaires d'un chantier (freins, actions, décisions, résultats…) → get_chantier_commentaires : ils ne sont pas ici ;
+- une demande qui porte sur les personnes (qui sont les directeurs de projet, les responsables locaux, les coordinateurs territoriaux ; leur liste, leur contact) → get_personnes.`,
       inputSchema: getChantiersInputSchema,
       execute: async (input): Promise<GetChantiersOutput> =>
         classerChantiers({

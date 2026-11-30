@@ -1,4 +1,5 @@
 import { judged, mechanical } from "../criterion";
+import { displayedPersons } from "../evidence";
 import { checkExpectedPersons } from "../mechanicalChecks";
 
 /**
@@ -12,7 +13,9 @@ export const PERSONNES_ATTENDUES = mechanical({
   applicable: (evidence) => evidence.expectedPersons !== null,
   check: (evidence) =>
     checkExpectedPersons({
-      text: evidence.matter,
+      text: [evidence.matter, ...displayedPersons(evidence.toolResults)].join(
+        "\n",
+      ),
       expected: evidence.expectedPersons ?? [],
     }),
 });
