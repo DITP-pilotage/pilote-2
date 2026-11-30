@@ -301,6 +301,69 @@ export function checkShortCompanionText({
       };
 }
 
+/**
+ * Au-delà d'une trentaine d'indicateurs, la réponse ne les énumère plus : le
+ * tableau du détail les porte tous. Mesuré le 2026-11-28 sur 35 indicateurs :
+ * la réponse les recopie un à un, 2 100 caractères en médiane et jusqu'à
+ * 4 400.
+ */
+const LONGUEUR_MAX_RESUME_BORNE = 1500;
+const INDICATEURS_CITES_MAX = 10;
+
+export function checkBoundedSummary({ text }: { text: string }): CheckResult {
+  const longueur = text.trim().length;
+  const indicateurs = unique(text.match(/\bIND-\d+\b/g) ?? []).length;
+  if (indicateurs > INDICATEURS_CITES_MAX) {
+    return {
+      ok: false,
+      detail: `${indicateurs} indicateurs énumérés, pour ${INDICATEURS_CITES_MAX} au plus`,
+    };
+  }
+  return longueur <= LONGUEUR_MAX_RESUME_BORNE
+    ? {
+        ok: true,
+        detail: `${longueur} caractères, ${indicateurs} indicateurs cités`,
+      }
+    : {
+        ok: false,
+        detail: `${longueur} caractères, pour ${LONGUEUR_MAX_RESUME_BORNE} au plus`,
+      };
+}
+
+/** Un nombre attendu figure dans la réponse, écrit en chiffres et isolé. */
+export function checkCitesNumber({
+  text,
+  nombre,
+  quoi,
+}: {
+  text: string;
+  nombre: number;
+  quoi: string;
+}): CheckResult {
+  return new RegExp(`(?<![\\d,.-])${nombre}(?!\\d|[,.]\\d)`).test(
+    typographie(text),
+  )
+    ? { ok: true, detail: `${nombre} ${quoi} cités` }
+    : { ok: false, detail: `le nombre de ${quoi} (${nombre}) n'est pas cité` };
+}
+
+/** Chaque identifiant attendu figure dans la réponse. */
+export function checkCitesIdentifiers({
+  text,
+  identifiants,
+}: {
+  text: string;
+  identifiants: string[];
+}): CheckResult {
+  const plain = typographie(text);
+  const absents = identifiants.filter(
+    (identifiant) => !plain.includes(identifiant),
+  );
+  return absents.length === 0
+    ? { ok: true, detail: `${identifiants.length} identifiants cités` }
+    : { ok: false, detail: `non cités : ${absents.join(", ")}` };
+}
+
 export function checkTableTerritories({
   text,
   noms,

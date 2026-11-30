@@ -531,6 +531,162 @@ describe("get_indicateurs_a_completer", () => {
     });
   });
 
+  test("au-delà de 800 lignes : le détail est borné et dit combien de lignes il y avait", async () => {
+    // given
+    const lignesVa = Array.from({ length: 801 }, (_, rang) => ({
+      ...LIGNE_VA,
+      indicateurId: `IND-${String(rang).padStart(4, "0")}`,
+    }));
+    const { tool } = buildTool({ lignesVa, lignesViVc: [] });
+
+    // when
+    const result = await executeTool(tool, {
+      messages: MESSAGE_AVEC_TYPES,
+      motifs: ["va"],
+      perimetre: { type: "SELECTION", territoire_codes: ["DEPT-29"] },
+    });
+
+    // then
+    expect(
+      "detail" in result && {
+        lignes: result.detail.lignes.length,
+        lignes_total: result.detail.lignes_total,
+        totaux: result.totaux,
+      },
+    ).toEqual({
+      lignes: 800,
+      lignes_total: 801,
+      totaux: {
+        chantiers: 1,
+        indicateurs: 801,
+        par_motif: {
+          "VA non à jour": {
+            indicateurs: 801,
+            territoires: { départementale: 1 },
+          },
+        },
+      },
+    });
+  });
+
+  test("version modèle au-delà de 30 indicateurs : les totaux et une consigne, sans la liste", () => {
+    // given
+    const indicateurs = Array.from({ length: 31 }, (_, rang) => ({
+      indicateur: `IND-${rang} · Indicateur`,
+      "VA non à jour": { départementale: 1 },
+    }));
+    const output: GetIndicateursACompleterOutput = {
+      resume: {
+        perimetre: "tous vos territoires",
+        chantiers: [{ chantier: "CH-001 · Chantier", indicateurs }],
+        sans_valeur_a_completer: ["CH-018"],
+      },
+      totaux: {
+        chantiers: 1,
+        indicateurs: 31,
+        par_motif: {
+          "VA non à jour": {
+            indicateurs: 31,
+            territoires: { départementale: 1 },
+          },
+        },
+      },
+      detail: {
+        motifs: ["va"],
+        perimetre: "tous vos territoires",
+        lignes: [],
+      },
+      chantiers_non_accessibles: ["CH-999"],
+    };
+
+    // when
+    const result = indicateursACompleterVersModele({ output });
+
+    // then
+    expect(result).toEqual({
+      type: "json",
+      value: {
+        perimetre: "tous vos territoires",
+        sans_valeur_a_completer: ["CH-018"],
+        resume_tronque: true,
+        totaux: {
+          chantiers: 1,
+          indicateurs: 31,
+          par_motif: {
+            "VA non à jour": {
+              indicateurs: 31,
+              territoires: { départementale: 1 },
+            },
+          },
+        },
+        consigne:
+          "Plus de 30 indicateurs sont concernés : tu n'en reçois que les totaux, et le tableau affiché sous ta réponse les détaille tous. Donne le périmètre, le nombre de chantiers et d'indicateurs concernés, puis, pour chaque motif de `par_motif`, son nombre d'indicateurs et son nombre de territoires par maille. N'énumère ni chantier ni indicateur. Termine par une phrase qui renvoie au tableau du détail et propose de préciser un chantier ou un territoire pour une liste plus fine.",
+        chantiers_non_accessibles: ["CH-999"],
+      },
+    });
+  });
+
+  test("version modèle d'une conversation enregistrée avant la borne : totaux recomptés depuis le résumé", () => {
+    // given
+    const indicateurs = Array.from({ length: 31 }, (_, rang) => ({
+      indicateur: `IND-${rang} · Indicateur`,
+    }));
+    const output: GetIndicateursACompleterOutput = {
+      resume: {
+        perimetre: "tous vos territoires",
+        chantiers: [{ chantier: "CH-001 · Chantier", indicateurs }],
+      },
+      detail: {
+        motifs: ["va"],
+        perimetre: "tous vos territoires",
+        lignes: [],
+      },
+    };
+
+    // when
+    const result = indicateursACompleterVersModele({ output });
+
+    // then
+    expect(result.value).toEqual(
+      expect.objectContaining({
+        resume_tronque: true,
+        totaux: { chantiers: 1, indicateurs: 31 },
+      }),
+    );
+  });
+
+  test("version modèle d'un détail borné : la consigne dit que le tableau est partiel", () => {
+    // given
+    const output: GetIndicateursACompleterOutput = {
+      resume: {
+        perimetre: "tous vos territoires",
+        chantiers: [
+          {
+            chantier: "CH-001 · Chantier",
+            indicateurs: [{ indicateur: "IND-001 · Indicateur" }],
+          },
+        ],
+      },
+      detail: {
+        motifs: ["va"],
+        perimetre: "tous vos territoires",
+        lignes: [],
+        lignes_total: 14000,
+      },
+    };
+
+    // when
+    const result = indicateursACompleterVersModele({ output });
+
+    // then
+    expect(result.value).toEqual(
+      expect.objectContaining({
+        consigne:
+          "Le détail par territoire est affiché dans un tableau sous ta réponse. Termine ta réponse par une phrase qui y renvoie. Le tableau n'affiche que les 800 premières lignes sur 14\u202f000 : dis-le, et propose de préciser un chantier ou un territoire pour obtenir le détail complet.",
+      }),
+    );
+  });
+
   test("version modèle des données sans chantier : pas de consigne de fin", () => {
     // given
     const resume = { perimetre: "tous vos territoires", chantiers: [] };

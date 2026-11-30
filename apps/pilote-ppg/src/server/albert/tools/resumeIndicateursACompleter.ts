@@ -25,6 +25,32 @@ export type ResumeIndicateursACompleter = {
   sans_valeur_a_completer?: string[];
 };
 
+/**
+ * Ce que le modèle reçoit à la place du résumé quand il dépasse
+ * `MAX_SUMMARY_INDICATEURS` : des nombres exacts sur tout le périmètre, les
+ * territoires comptés une fois par motif et par maille.
+ */
+export type IndicateursACompleterTotals = {
+  chantiers: number;
+  indicateurs: number;
+  par_motif?: Partial<
+    Record<LibelleMotif, { indicateurs: number; territoires: NombresParMaille }>
+  >;
+};
+
+/**
+ * Au-delà, le résumé n'est plus lisible dans une réponse : 35 indicateurs
+ * donnaient déjà des réponses de 2 000 à 4 400 caractères, et 300 indicateurs
+ * 10 600 tokens de contexte pour une réponse de 3 000 tokens (PIL-2080).
+ */
+export const MAX_SUMMARY_INDICATEURS = 30;
+
+export const countIndicateurs = (resume: ResumeIndicateursACompleter) =>
+  resume.chantiers.reduce(
+    (total, chantier) => total + chantier.indicateurs.length,
+    0,
+  );
+
 const nombresParMaille = (
   lignes: LigneFusionnee[],
   mailles: $Enums.Maille[],
@@ -39,6 +65,39 @@ const nombresParMaille = (
       ).size,
     ]),
   );
+
+export function totalsOfIndicateursACompleter({
+  lignes,
+  motifs,
+  mailles,
+}: {
+  lignes: LigneFusionnee[];
+  motifs: Motif[];
+  mailles: $Enums.Maille[];
+}): IndicateursACompleterTotals {
+  const motifsConcernes = MOTIFS_ORDER.filter(
+    (motif) =>
+      motifs.includes(motif) && lignes.some((ligne) => ligne.motifs.has(motif)),
+  );
+  return {
+    chantiers: new Set(lignes.map((ligne) => ligne.chantierId)).size,
+    indicateurs: new Set(lignes.map((ligne) => ligne.indicateurId)).size,
+    par_motif: Object.fromEntries(
+      motifsConcernes.map((motif) => {
+        const lignesDuMotif = lignes.filter((ligne) => ligne.motifs.has(motif));
+        return [
+          LIBELLES_MOTIF[motif],
+          {
+            indicateurs: new Set(
+              lignesDuMotif.map((ligne) => ligne.indicateurId),
+            ).size,
+            territoires: nombresParMaille(lignesDuMotif, mailles),
+          },
+        ];
+      }),
+    ),
+  };
+}
 
 export function resumerIndicateursACompleter({
   lignes,

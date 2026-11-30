@@ -3,7 +3,10 @@ import type {
   LigneFusionnee,
   Motif,
 } from "@/server/albert/tools/indicateursACompleter";
-import { resumerIndicateursACompleter } from "@/server/albert/tools/resumeIndicateursACompleter";
+import {
+  resumerIndicateursACompleter,
+  totalsOfIndicateursACompleter,
+} from "@/server/albert/tools/resumeIndicateursACompleter";
 
 const ligne = ({
   chantierId = "CH-038",
@@ -208,6 +211,33 @@ describe("resumerIndicateursACompleter", () => {
         },
       ],
       sans_valeur_a_completer: ["CH-018"],
+    });
+  });
+});
+
+describe("totalsOfIndicateursACompleter", () => {
+  test("compte une fois un territoire concerné par plusieurs indicateurs", () => {
+    // When
+    const totaux = totalsOfIndicateursACompleter({
+      lignes: lignesBretagne,
+      motifs: ["va", "vc"],
+      mailles: ["REG", "DEPT"],
+    });
+
+    // Then
+    expect(totaux).toEqual({
+      chantiers: 1,
+      indicateurs: 2,
+      par_motif: {
+        "VA non à jour": {
+          indicateurs: 2,
+          territoires: { régionale: 1, départementale: 3 },
+        },
+        "VC manquante": {
+          indicateurs: 1,
+          territoires: { régionale: 0, départementale: 2 },
+        },
+      },
     });
   });
 });

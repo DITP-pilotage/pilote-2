@@ -22,9 +22,15 @@ import {
   type Motif,
 } from "@/server/albert/tools/indicateursACompleter";
 import { doitDemanderPrecision } from "@/server/albert/tools/precisionTypeDeValeurs";
-import { resumerIndicateursACompleter } from "@/server/albert/tools/resumeIndicateursACompleter";
+import {
+  countIndicateurs,
+  MAX_SUMMARY_INDICATEURS,
+  resumerIndicateursACompleter,
+  totalsOfIndicateursACompleter,
+} from "@/server/albert/tools/resumeIndicateursACompleter";
 import {
   indicateursACompleterVersModele,
+  MAX_DETAIL_ROWS,
   type GetIndicateursACompleterOutput,
 } from "@/server/albert/tools/sortieIndicateursACompleter";
 import {
@@ -295,23 +301,32 @@ Ne l'utilise pas pour :
                 chantiersAccessibles.includes(chantierId),
               );
 
+        const mailles = maillesDesTerritoires({
+          territoireCodes: acces.territoireCodes,
+          territoires,
+        });
+        const resume = resumerIndicateursACompleter({
+          lignes,
+          motifs,
+          mailles,
+          perimetre,
+          jalon: jalonDeLaVc,
+          demandesExplicites,
+        });
+
         return {
-          resume: resumerIndicateursACompleter({
-            lignes,
-            motifs,
-            mailles: maillesDesTerritoires({
-              territoireCodes: acces.territoireCodes,
-              territoires,
-            }),
-            perimetre,
-            jalon: jalonDeLaVc,
-            demandesExplicites,
+          resume,
+          ...(countIndicateurs(resume) > MAX_SUMMARY_INDICATEURS && {
+            totaux: totalsOfIndicateursACompleter({ lignes, motifs, mailles }),
           }),
           detail: {
             motifs,
             ...(jalonDeLaVc !== undefined && { jalon: jalonDeLaVc }),
             perimetre,
-            lignes: lignes.map(versLigneACompleter),
+            lignes: lignes.slice(0, MAX_DETAIL_ROWS).map(versLigneACompleter),
+            ...(lignes.length > MAX_DETAIL_ROWS && {
+              lignes_total: lignes.length,
+            }),
           },
           ...acces.champsAcces,
         };
