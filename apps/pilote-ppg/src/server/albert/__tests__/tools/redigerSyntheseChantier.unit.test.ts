@@ -336,8 +336,8 @@ describe("rediger_synthese_chantier", () => {
     const { value } = encartChantierVersModele({ output: sorties.at(-1)! });
 
     // Then
-    expect(value).toContain(
-      "# CH-071\n\n---\nContexte pour les questions suivantes.",
+    expect(value).toMatch(
+      /^L'encart ci-dessous est déjà affiché à l'utilisateur\. Pour cette demande, ta réponse tient en une seule phrase, qui l'annonce [^\n]+\n\n# CH-071\n\n---\nContexte pour les questions suivantes\./,
     );
     expect(value).toContain('"chantier":"CH-071"');
     expect(value).toContain('"objectifs du chantier"');

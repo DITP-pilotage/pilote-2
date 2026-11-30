@@ -634,7 +634,7 @@ describe("outils de rédaction d'encart", () => {
       {
         type: "text",
         value: expect.stringMatching(
-          /^# Synthèse pour le Nord\n\n---\nContexte pour les questions suivantes\. L'encart ci-dessus est déjà affiché à l'utilisateur : ne le recopie pas\./,
+          /^L'encart ci-dessous est déjà affiché à l'utilisateur\. Pour cette demande, ta réponse tient en une seule phrase, qui l'annonce [^\n]+\n\n# Synthèse pour le Nord\n\n---\nContexte pour les questions suivantes\. L'encart ci-dessus est déjà affiché à l'utilisateur : ne le recopie pas\./,
         ),
       },
     ]);

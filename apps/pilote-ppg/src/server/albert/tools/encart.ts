@@ -19,6 +19,7 @@ import type { GetChantiersQuery } from "@/server/chantiers/query/GetChantiersQue
 import type { GetTerritoiresIdentiteQuery } from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
 import type { Habilitations } from "@/shared/utilisateur/habilitation/Habilitation.interface";
 import type { DonneesEncartChantier } from "@/server/albert/tools/encartChantier";
+import { ENCART_SHOWN_INSTRUCTION } from "@/server/albert/tools/encartInstructions";
 
 /** Ce que l'outil a collecté et passé au sous-agent de rédaction. */
 export type DonneesEncart = {
@@ -338,7 +339,9 @@ export const encartVersModele = ({
   });
   return {
     type: "text",
-    value: `${output.markdown}
+    value: `${ENCART_SHOWN_INSTRUCTION}
+
+${output.markdown}
 
 ---
 Contexte pour les questions suivantes. L'encart ci-dessus est déjà affiché à l'utilisateur : ne le recopie pas. Pour une donnée hors de cette couverture, appelle l'outil correspondant sur ce périmètre.

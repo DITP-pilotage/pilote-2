@@ -54,6 +54,16 @@ const DEFAULT_MODEL = "openweight-large";
 const TEMPERATURE_STREAM_TEXT = 0.2;
 const TEMPERATURE_STRUCTURED_OUTPUT = 0;
 
+/**
+ * Plafond de tokens écrits par étape de l'agent principal, raisonnement
+ * compris (PIL-2078). Un garde-fou, pas une longueur cible : la plus longue
+ * réponse observée avec les outils actuels fait 3 168 tokens, et les réponses
+ * de 4 000 à 8 000 tokens relevées en octobre (plus de deux minutes
+ * d'écriture) venaient d'outils retirés depuis. Une réponse qui l'atteint
+ * s'arrête net : la route le signale à l'interface (`truncated`).
+ */
+const AGENT_MAX_OUTPUT_TOKENS = 6000;
+
 export class Albert {
   static registerModelWrapper(wrapper: ModelWrapper) {
     modelWrapper = wrapper;
@@ -210,6 +220,7 @@ export class Albert {
       tools,
       stopWhen: stepCountIs(50),
       temperature: TEMPERATURE_STREAM_TEXT,
+      maxOutputTokens: AGENT_MAX_OUTPUT_TOKENS,
     });
 
     await Albert.saveLlmCall({ chatId, userId, event: result, model });
@@ -244,6 +255,7 @@ export class Albert {
       tools,
       stopWhen: stepCountIs(50),
       temperature: TEMPERATURE_STREAM_TEXT,
+      maxOutputTokens: AGENT_MAX_OUTPUT_TOKENS,
       onFinish: (event) =>
         Albert.saveLlmCall({ id: llmCallId, chatId, userId, event, model }),
     });

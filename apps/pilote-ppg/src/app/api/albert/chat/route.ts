@@ -73,8 +73,13 @@ export async function POST(request: Request) {
     return result.toUIMessageStreamResponse<PiloteUIMessage>({
       originalMessages: messagesPilote,
       onError: onErreurFlux,
-      messageMetadata: ({ part }) =>
-        part.type === "start" ? { llmCallId } : undefined,
+      messageMetadata: ({ part }) => {
+        if (part.type === "start") return { llmCallId };
+        if (part.type === "finish" && part.finishReason === "length") {
+          return { truncated: true as const };
+        }
+        return undefined;
+      },
       onFinish: async ({ messages: messagesFinaux }) => {
         await enregistrerConversation.execute({
           id: body.id,

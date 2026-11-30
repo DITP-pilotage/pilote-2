@@ -23,6 +23,11 @@ export function buildChatSystemPrompt({
   const territoireCourant = decrireTerritoireCourant({ agentContext });
   const chantierCourant = decrireChantierCourant({ agentContext });
 
+  // « Reasoning: high » ne règle pas le niveau de raisonnement de l'API
+  // (`reasoning_effort`, laissé à « medium »), mais pèse quand même (PIL-2078) :
+  // sans cette ligne, l'agent écrit 35 % de tokens en moins par étape, propose
+  // un tiers de suites en moins et ne trace plus la courbe d'un indicateur
+  // (aucun essai sur 6, contre 5 sur 6).
   return `Reasoning: high
 
 Tu es Albert, l'assistant de PILOTE, l'outil de suivi des chantiers prioritaires du gouvernement. Tes utilisateurs sont des préfets, des coordinateurs territoriaux et des référents ministériels.
