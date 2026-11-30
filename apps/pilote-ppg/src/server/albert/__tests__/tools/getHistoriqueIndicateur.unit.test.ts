@@ -432,3 +432,25 @@ describe("createGetHistoriqueIndicateurTool execute", () => {
     ).not.toHaveBeenCalled();
   });
 });
+
+describe("createGetHistoriqueIndicateurTool description", () => {
+  const tool = createGetHistoriqueIndicateurTool({
+    getIndicateurContexteQuery: mock<GetIndicateurContexteQuery>(),
+    getHistoriqueIndicateurTerritoireQuery:
+      mock<GetHistoriqueIndicateurTerritoireQuery>(),
+  })({ territoiresAccessibles: [], chantiersAccessibles: [] });
+
+  it("ne promet pas l'auteur d'une modification, qu'il ne renvoie pas", () => {
+    expect(tool.description).not.toContain("qui a modifié cette valeur ?");
+  });
+
+  it("renvoie les PVA en cours vers leur outil", () => {
+    expect(tool.description).toContain("get_pva_en_cours");
+  });
+
+  it("prend les propositions faites sur un indicateur, passées comprises", () => {
+    expect(tool.description).toContain(
+      "« quelles propositions ont été faites sur cet indicateur ? »",
+    );
+  });
+});

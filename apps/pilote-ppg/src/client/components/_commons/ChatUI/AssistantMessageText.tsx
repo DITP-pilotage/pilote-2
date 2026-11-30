@@ -50,6 +50,7 @@ const TOOL_NAMES = [
   "get_historique_indicateur",
   "get_indicateurs_a_completer",
   "get_personnes",
+  "get_pva_en_cours",
 ];
 
 const TOOL_CALL_START_REGEX = new RegExp(

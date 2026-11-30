@@ -27,10 +27,11 @@ import { texteEncarts } from "@/components/_commons/ChatUI/texteEncarts";
 import type { EncartOutput } from "@/server/albert/tools/encart";
 import { BoutonCopier } from "@/components/_commons/BoutonCopier/BoutonCopier";
 import { TableauIndicateursACompleter } from "@/components/_commons/ChatUI/TableauIndicateursACompleter";
+import { TableauPvaEnCours } from "@/components/_commons/ChatUI/TableauPvaEnCours";
 import {
   choixPresentes,
   copyExportNames,
-  dernieresSuites,
+  suitesAffichees,
   llmCallIdOf,
 } from "@/components/_commons/ChatUI/assistantEvents";
 import { useChatTracking } from "@/components/_commons/ChatUI/ChatContext";
@@ -79,7 +80,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   const parts = message.parts ?? [];
   const sources = parts.filter(estSourcePart);
   const consultationCentreAide = derniereConsultationCentreAide(parts);
-  const suites = dernieresSuites(parts);
+  const suites = suitesAffichees(parts);
 
   const dernierChoix = parts.reduce<ReturnType<typeof choixPresentes>>(
     (dernier, part) => choixPresentes(part) ?? dernier,
@@ -247,6 +248,14 @@ export const AssistantMessage = memo(function AssistantMessage({
           "detail" in part.output &&
           part.output.detail.lignes.length > 0 ? (
             <TableauIndicateursACompleter
+              detail={part.output.detail}
+              key={part.toolCallId}
+            />
+          ) : part.type === "tool-get_pva_en_cours" &&
+            part.state === "output-available" &&
+            "detail" in part.output &&
+            part.output.detail.lignes.length > 0 ? (
+            <TableauPvaEnCours
               detail={part.output.detail}
               key={part.toolCallId}
             />

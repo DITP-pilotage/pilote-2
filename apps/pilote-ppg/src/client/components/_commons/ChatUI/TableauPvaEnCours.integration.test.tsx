@@ -1,0 +1,282 @@
+import { fireEvent, screen, within } from "@testing-library/react";
+import { render } from "@/components/shared/DataTable/testUtils";
+import "@testing-library/jest-dom";
+import { TableauPvaEnCours } from "@/components/_commons/ChatUI/TableauPvaEnCours";
+import type {
+  DetailPvaEnCours,
+  LignePvaDetail,
+} from "@/server/albert/tools/sortiePvaEnCours";
+
+const ligne = (
+  surcharge: Partial<LignePvaDetail> &
+    Pick<LignePvaDetail, "indicateur_id" | "territoire_code">,
+): LignePvaDetail => ({
+  chantier_id: "CH-012",
+  chantier_nom: "France Services",
+  indicateur_nom: `Nom ${surcharge.indicateur_id}`,
+  unite: "Nombre",
+  maille: "DEPT",
+  territoire_nom_affiche: `${surcharge.territoire_code.slice(5)} - Territoire`,
+  valeur_actuelle: 41,
+  date_valeur_actuelle: "2025-12-01",
+  valeur_proposee: 44,
+  date_valeur_proposee: "2026-03-01",
+  date_proposition: "2026-04-02",
+  etat: "EN_ATTENTE",
+  date_reception_accusee: null,
+  motif: "Trois structures oubliées",
+  source_donnee_et_methode_calcul: "Liste préfectorale",
+  auteur: "Marie Dupont",
+  ...surcharge,
+});
+
+const DETAIL: DetailPvaEnCours = {
+  perimetre: "Bretagne et ses départements",
+  lignes: [
+    ligne({
+      indicateur_id: "IND-245",
+      territoire_code: "DEPT-29",
+      territoire_nom_affiche: "29 - Finistère",
+    }),
+    ligne({
+      indicateur_id: "IND-246",
+      territoire_code: "DEPT-35",
+      territoire_nom_affiche: "35 - Ille-et-Vilaine",
+      etat: "RECEPTION_ACCUSEE",
+      date_reception_accusee: "2026-04-10",
+      valeur_actuelle: null,
+      date_valeur_actuelle: null,
+      motif: null,
+    }),
+  ],
+};
+
+const afficherDetail = (detail: DetailPvaEnCours) => {
+  render(<TableauPvaEnCours detail={detail} />);
+  fireEvent.click(screen.getByText("Afficher le détail"));
+};
+
+describe("TableauPvaEnCours", () => {
+  test("affiche l'en-tête avec le périmètre et les nombres", () => {
+    // When
+    render(<TableauPvaEnCours detail={DETAIL} />);
+
+    // Then
+    expect(
+      screen.getByText(
+        "PVA en cours · Bretagne et ses départements · 2 propositions · 1 chantier",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test("déplie une ligne avec motif, source, auteur et lien vers la page chantier", () => {
+    // Given
+    afficherDetail(DETAIL);
+
+    // When
+    fireEvent.click(
+      screen.getByRole("button", { name: /IND-245 Nom IND-245/ }),
+    );
+
+    // Then
+    expect(screen.getByText("Trois structures oubliées")).toBeInTheDocument();
+    expect(screen.getByText("Liste préfectorale")).toBeInTheDocument();
+    expect(
+      screen.getByText("Proposée par Marie Dupont le 02/04/2026"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: "Voir l'indicateur sur la page du chantier, 29 - Finistère",
+      }),
+    ).toHaveAttribute("href", "/chantier/CH-012/DEPT-29#indicateurs");
+  });
+
+  test("met l'unité et les mois sous les valeurs, et ne les répète pas dans le détail", () => {
+    // Given
+    afficherDetail(DETAIL);
+    const bouton = screen.getByRole("button", { name: /IND-245 Nom IND-245/ });
+
+    // When
+    fireEvent.click(bouton);
+
+    // Then
+    const ligneOuverte = bouton.closest("tr") as HTMLElement;
+    expect(
+      within(ligneOuverte).getByText("Nombre · déc. 2025 → mars 2026"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Unité")).not.toBeInTheDocument();
+  });
+
+  test("donne l'ancienneté sur la ligne et la date exacte dans le détail", () => {
+    // Given
+    afficherDetail(DETAIL);
+    const bouton = screen.getByRole("button", { name: /IND-245 Nom IND-245/ });
+
+    // When
+    fireEvent.click(bouton);
+
+    // Then
+    const ligneOuverte = bouton.closest("tr") as HTMLElement;
+    expect(
+      within(ligneOuverte).queryByText("02/04/2026"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Proposée par Marie Dupont le 02/04/2026"),
+    ).toBeInTheDocument();
+  });
+
+  test("ajoute l'accusé de réception au pied du détail", () => {
+    // Given
+    afficherDetail(DETAIL);
+
+    // When
+    fireEvent.click(
+      screen.getByRole("button", { name: /IND-246 Nom IND-246/ }),
+    );
+
+    // Then
+    expect(
+      screen.getByText(
+        "Proposée par Marie Dupont le 02/04/2026 · réception accusée le 10/04/2026",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test("signale un auteur non renseigné", () => {
+    // Given
+    afficherDetail({
+      perimetre: "Finistère",
+      lignes: [
+        ligne({
+          indicateur_id: "IND-245",
+          territoire_code: "DEPT-29",
+          auteur: null,
+        }),
+      ],
+    });
+
+    // When
+    fireEvent.click(
+      screen.getByRole("button", { name: /IND-245 Nom IND-245/ }),
+    );
+
+    // Then
+    expect(
+      screen.getByText("Proposée le 02/04/2026, auteur non renseigné"),
+    ).toBeInTheDocument();
+  });
+
+  test("n'écrit le code du chantier sur les lignes que hors regroupement par chantier", () => {
+    // Given
+    afficherDetail(DETAIL);
+    const ligneRegroupeeParChantier = screen
+      .getByRole("button", { name: /IND-245 Nom IND-245/ })
+      .closest("tr") as HTMLElement;
+    expect(
+      within(ligneRegroupeeParChantier).queryByText(/CH-012/),
+    ).not.toBeInTheDocument();
+
+    // When
+    fireEvent.change(screen.getByLabelText("Regrouper par"), {
+      target: { value: "aucun" },
+    });
+
+    // Then
+    const ligneSansRegroupement = screen
+      .getByRole("button", { name: /IND-245 Nom IND-245/ })
+      .closest("tr") as HTMLElement;
+    expect(
+      within(ligneSansRegroupement).getByText("CH-012 · IND-245"),
+    ).toBeInTheDocument();
+  });
+
+  test("affiche Non renseignée sans valeur actuelle et Non renseigné sans motif", () => {
+    // Given
+    afficherDetail(DETAIL);
+
+    // When
+    fireEvent.click(
+      screen.getByRole("button", { name: /IND-246 Nom IND-246/ }),
+    );
+
+    // Then
+    const ligneAccusee = screen
+      .getByRole("button", { name: /IND-246 Nom IND-246/ })
+      .closest("tr") as HTMLElement;
+    expect(
+      within(ligneAccusee).getByText("Non renseignée"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Non renseigné")).toBeInTheDocument();
+  });
+
+  test("distingue les états par leur badge", () => {
+    // When
+    afficherDetail(DETAIL);
+
+    // Then
+    expect(screen.getByText("En attente")).toBeInTheDocument();
+    expect(screen.getByText("Réception accusée")).toBeInTheDocument();
+  });
+
+  test("regroupe par territoire", () => {
+    // Given
+    afficherDetail(DETAIL);
+
+    // When
+    fireEvent.change(screen.getByLabelText("Regrouper par"), {
+      target: { value: "territoire" },
+    });
+
+    // Then
+    expect(
+      screen.getByRole("button", { name: "29 - Finistère · 1 proposition" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "35 - Ille-et-Vilaine · 1 proposition",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  test("déplie une ligne regroupée par indicateur", () => {
+    // Given
+    afficherDetail(DETAIL);
+    fireEvent.change(screen.getByLabelText("Regrouper par"), {
+      target: { value: "indicateur" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "IND-245 Nom IND-245 · 1 proposition",
+      }),
+    );
+
+    // When
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Détail de IND-245 Nom IND-245 · 29 - Finistère",
+      }),
+    );
+
+    // Then
+    expect(screen.getByText("Trois structures oubliées")).toBeInTheDocument();
+  });
+
+  test("place le lien vers la page chantier hors de la liste des informations", () => {
+    // Given
+    afficherDetail(DETAIL);
+
+    // When
+    fireEvent.click(
+      screen.getByRole("button", { name: /IND-245 Nom IND-245/ }),
+    );
+
+    // Then
+    expect(
+      screen
+        .getByRole("link", {
+          name: "Voir l'indicateur sur la page du chantier, 29 - Finistère",
+        })
+        .closest("dl"),
+    ).toBeNull();
+  });
+});

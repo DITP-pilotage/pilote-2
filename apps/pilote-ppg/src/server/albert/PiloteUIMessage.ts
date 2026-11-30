@@ -59,6 +59,8 @@ import {
 } from "@/server/albert/tools/getChantiersSignales";
 import { getIndicateursACompleterInputSchema } from "@/server/albert/tools/getIndicateursACompleter";
 import type { GetIndicateursACompleterOutput } from "@/server/albert/tools/sortieIndicateursACompleter";
+import { getPvaEnCoursInputSchema } from "@/server/albert/tools/getPvaEnCours";
+import type { GetPvaEnCoursOutput } from "@/server/albert/tools/sortiePvaEnCours";
 import {
   getEvolutionIndicateurInputSchema,
   type GetEvolutionIndicateurOutput,
@@ -112,6 +114,10 @@ export type PiloteUITools = {
   get_indicateurs_a_completer: {
     input: z.input<typeof getIndicateursACompleterInputSchema>;
     output: GetIndicateursACompleterOutput;
+  };
+  get_pva_en_cours: {
+    input: z.input<typeof getPvaEnCoursInputSchema>;
+    output: GetPvaEnCoursOutput;
   };
   get_evolution_indicateur: {
     input: z.input<typeof getEvolutionIndicateurInputSchema>;

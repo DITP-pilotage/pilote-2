@@ -110,6 +110,50 @@ function TableauGroupeLigneEntiere() {
   );
 }
 
+const depliable = createDataTableHook(
+  tableFeatures({
+    rowExpandingFeature,
+    expandedRowModel: createExpandedRowModel(),
+  }),
+);
+const colonnesDepliables = (() => {
+  const helper = depliable.createColumnHelper<Chantier>();
+  return helper.columns([
+    helper.accessor("nom", { header: "Nom" }),
+    helper.accessor("taux", { header: "Taux" }),
+  ]);
+})();
+
+function TableauDepliable() {
+  const table = depliable.useDataTable({
+    data: chantiers,
+    columns: colonnesDepliables,
+    getRowCanExpand: () => true,
+    initialState: { expanded: { "0": true } },
+  });
+  return (
+    <table.Root caption="Chantiers dépliables">
+      <table.Header />
+      <table.Body renderRowDetail={(row) => `Détail ${row.original.nom}`} />
+    </table.Root>
+  );
+}
+
+function TableauGroupeDepliable() {
+  const table = groupe.useDataTable({
+    data: chantiers,
+    columns: colonnesGroupees,
+    getRowCanExpand: () => true,
+    initialState: { grouping: ["ministere"], expanded: true },
+  });
+  return (
+    <table.Root caption="Chantiers groupés dépliables">
+      <table.Header />
+      <table.Body renderRowDetail={(row) => `Détail ${row.id}`} />
+    </table.Root>
+  );
+}
+
 describe("table.Body", () => {
   it("rend un seul lien nommé par ligne, sur la colonne principale", () => {
     render(<TableauPlat />);
@@ -187,5 +231,49 @@ describe("table.Body", () => {
       ["Ministère MEN"],
       ["MEN", "École", "10"],
     ]);
+  });
+
+  it("rend le détail d'une ligne dépliée sous elle, sur toute la largeur", () => {
+    render(<TableauDepliable />);
+
+    expect(
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((ligne) =>
+          within(ligne)
+            .getAllByRole("cell")
+            .map((cellule) => [
+              cellule.textContent,
+              cellule.getAttribute("colspan"),
+            ]),
+        ),
+    ).toEqual([
+      [
+        ["Eau", null],
+        ["20", null],
+      ],
+      [["Détail Eau", "2"]],
+      [
+        ["Air", null],
+        ["40", null],
+      ],
+      [
+        ["École", null],
+        ["10", null],
+      ],
+    ]);
+  });
+
+  it("ne rend aucun détail pour une ligne repliée", () => {
+    render(<TableauDepliable />);
+
+    expect(screen.queryByText("Détail Air")).not.toBeInTheDocument();
+  });
+
+  it("ne rend pas de détail sous une ligne de groupe dépliée", () => {
+    render(<TableauGroupeDepliable />);
+
+    expect(screen.queryByText(/Détail ministere:/)).not.toBeInTheDocument();
   });
 });

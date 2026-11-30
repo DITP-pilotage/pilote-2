@@ -1,4 +1,4 @@
-import { tool } from "ai";
+import { tool, type JSONValue, type ModelMessage } from "ai";
 import { z } from "zod";
 import { chantierIdsSchema } from "@/server/albert/tools/chantierId";
 import { $Enums } from "@prisma/client";
@@ -17,6 +17,20 @@ import {
   libelleCategorieSignalement,
   libelleNiveauDeConfiance,
 } from "@/server/albert/tools/libelles";
+import {
+  suitesEligibles,
+  type Suite,
+} from "@/server/albert/tools/proposerSuites";
+import type {
+  GetTerritoiresIdentiteQuery,
+  TerritoireIdentiteResult,
+} from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
+
+const CATEGORIE_PVA: TypeAlerteChantier =
+  "estEnAlertePossedePropositionsValeurAvancement";
+
+export const CONSIGNE_SUITE_PVA =
+  "Une suite vers le détail des PVA en cours est affichée par l'interface : ne la propose pas toi-même.";
 
 const TYPES_ALERTE_PAR_MAILLE: Record<$Enums.Maille, TypeAlerteChantier[]> = {
   NAT: [
@@ -75,7 +89,41 @@ export type GetChantiersSignalesOutput = {
   resultats: ChantierSignaleRenvoye[];
   acces_refuse?: boolean;
   categories_non_applicables: string[];
+  /** Affichée par l'interface en premier bouton, jamais lue par le modèle. */
+  suite_pva?: Suite;
 };
+
+/** Le périmètre du signalement, que la suite reprend pour que les nombres portent sur les mêmes territoires. */
+function libelleSuitePva({
+  territoire,
+  chantierIds,
+}: {
+  territoire: TerritoireIdentiteResult;
+  chantierIds: string[] | undefined;
+}): string {
+  const perimetre = {
+    NAT: "toutes les régions et tous les départements",
+    REG: `${territoire.nom} (${territoire.code}) et ses départements`,
+    DEPT: `${territoire.nom} (${territoire.code})`,
+  }[territoire.maille];
+  const chantiers =
+    chantierIds && chantierIds.length > 0
+      ? ` des chantiers ${chantierIds.join(", ")}`
+      : "";
+  return `Détaille les PVA en cours par indicateur${chantiers} : ${perimetre}`;
+}
+
+export function chantiersSignalesVersModele({
+  output,
+}: {
+  output: GetChantiersSignalesOutput;
+}): { type: "json"; value: JSONValue } {
+  const { suite_pva, ...reste } = output;
+  return {
+    type: "json",
+    value: suite_pva ? { ...reste, consigne_suite: CONSIGNE_SUITE_PVA } : reste,
+  };
+}
 
 function renvoyerChantierSignale({
   id,
@@ -97,8 +145,10 @@ function renvoyerChantierSignale({
 
 export function createGetChantiersSignalesTool({
   getChantiersSignalesDetailQuery,
+  getTerritoiresIdentiteQuery,
 }: {
   getChantiersSignalesDetailQuery: GetChantiersSignalesDetailQuery;
+  getTerritoiresIdentiteQuery: GetTerritoiresIdentiteQuery;
 }) {
   return ({
     territoiresAccessibles,
@@ -121,12 +171,15 @@ Catégories applicables : au national, les quatre dernières ; en région et en 
 - \`acces_refuse\` : l'utilisateur n'a pas accès à ce territoire ou à aucun des chantiers demandés.
 - \`categories_non_applicables\` : catégories demandées qui ne s'appliquent pas à la maille du territoire ; ce n'est pas une absence de résultat.
 Un seul territoire par appel, sans ses sous-territoires.
-Utilise-le pour : « quels chantiers sont signalés ? », « en alerte », plusieurs catégories à la fois, une catégorie sans équivalent dans get_chantiers, dont « sans synthèse renseignée » ou « niveau de confiance non renseigné » ("estEnAlerteMétéoNonRenseignée") : PILOTE calcule ce signalement, ne le déduis pas de get_chantiers.
+Utilise-le pour : « quels chantiers sont signalés ? », « en alerte », « quels chantiers ont des PVA ? » ("estEnAlertePossedePropositionsValeurAvancement"), plusieurs catégories à la fois, une catégorie sans équivalent dans get_chantiers, dont « sans synthèse renseignée » ou « niveau de confiance non renseigné » ("estEnAlerteMétéoNonRenseignée") : PILOTE calcule ce signalement, ne le déduis pas de get_chantiers.
 Exemple : « en retard ou sans synthèse renseignée » → cet outil avec "estEnAlerteÉcart" et "estEnAlerteMétéoNonRenseignée", sans appeler get_chantiers en plus.
-Ne l'utilise pas pour : le seul retard par rapport à la médiane ou la seule tendance en baisse → get_chantiers (view "en_retard" ou tendance "BAISSE").`,
+Ne l'utilise pas pour :
+- le seul retard par rapport à la médiane ou la seule tendance en baisse → get_chantiers (view "en_retard" ou tendance "BAISSE") ;
+- le détail des PVA par indicateur ou par territoire, les PVA à traiter → get_pva_en_cours.`,
       inputSchema: getChantiersSignalesInputSchema,
       execute: async (
         input: GetChantiersSignalesInput,
+        { messages }: { messages: ModelMessage[] },
       ): Promise<GetChantiersSignalesOutput> => {
         if (!territoiresAccessibles.includes(input.territoire_code)) {
           return {
@@ -181,13 +234,47 @@ Ne l'utilise pas pour : le seul retard par rapport à la médiane ou la seule te
                 typesAlerte: typesAlerteAInterroger,
               });
 
+        const suitePva = await construireSuitePva({
+          demandeePva: input.categories?.includes(CATEGORIE_PVA) ?? false,
+          avecPva: resultats.some((resultat) =>
+            resultat.typesAlerte.includes(CATEGORIE_PVA),
+          ),
+          territoireCode: input.territoire_code,
+          chantierIds: filteredChantierIds,
+        });
+        const [suiteEligible] = suitePva
+          ? suitesEligibles({ suites: [suitePva], messages })
+          : [];
+
         return {
           resultats: resultats.map(renvoyerChantierSignale),
           categories_non_applicables: typesAlerteNonApplicables.map(
             (categorie) => libelleCategorieSignalement({ categorie }),
           ),
+          ...(suiteEligible && { suite_pva: suiteEligible }),
         };
       },
+      toModelOutput: chantiersSignalesVersModele,
     });
+
+    async function construireSuitePva({
+      demandeePva,
+      avecPva,
+      territoireCode,
+      chantierIds,
+    }: {
+      demandeePva: boolean;
+      avecPva: boolean;
+      territoireCode: string;
+      chantierIds: string[] | undefined;
+    }): Promise<Suite | undefined> {
+      if (!demandeePva || !avecPva) return undefined;
+      const territoire = (await getTerritoiresIdentiteQuery.execute()).find(
+        ({ code }) => code === territoireCode,
+      );
+      return territoire
+        ? { label: libelleSuitePva({ territoire, chantierIds }) }
+        : undefined;
+    }
   };
 }

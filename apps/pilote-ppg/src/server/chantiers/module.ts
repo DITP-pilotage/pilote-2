@@ -71,6 +71,7 @@ import { GetRepartitionMeteoChantiersQuery } from "./infrastructure/queries/GetR
 import { GetChantiersSignalesQuery } from "./infrastructure/queries/GetChantiersSignalesQuery";
 import { GetChantiersSignalesDetailQuery } from "./infrastructure/queries/GetChantiersSignalesDetailQuery";
 import { GetIndicateursNonAJourQuery } from "./infrastructure/queries/GetIndicateursNonAJourQuery";
+import { GetPvaEnCoursQuery } from "./infrastructure/queries/GetPvaEnCoursQuery";
 import { GetIndicateursSansViVcQuery } from "./infrastructure/queries/GetIndicateursSansViVcQuery";
 import { GetTerritoiresNonAJourQuery } from "./infrastructure/queries/GetTerritoiresNonAJourQuery";
 import { ChantiersSignalesDataFetcher } from "./infrastructure/queries/ChantiersSignalesDataFetcher";
@@ -110,6 +111,7 @@ type ChantierExports = {
   getChantiersSignalesDetailQuery: GetChantiersSignalesDetailQuery;
   getIndicateursNonAJourQuery: GetIndicateursNonAJourQuery;
   getIndicateursSansViVcQuery: GetIndicateursSansViVcQuery;
+  getPvaEnCoursQuery: GetPvaEnCoursQuery;
 };
 
 type ChantierImports = IndicateurTerritoireValeurEvenementExports &
@@ -199,6 +201,7 @@ export const chantiersModule = defineModule<ChantierExports, ChantierCradle>()({
     "getChantiersSignalesDetailQuery",
     "getIndicateursNonAJourQuery",
     "getIndicateursSansViVcQuery",
+    "getPvaEnCoursQuery",
   ],
   register: (container, { asModuleClass, asModuleFunction }) => {
     container.register({
@@ -339,6 +342,7 @@ export const chantiersModule = defineModule<ChantierExports, ChantierCradle>()({
       ),
       getIndicateursNonAJourQuery: asModuleClass(GetIndicateursNonAJourQuery),
       getIndicateursSansViVcQuery: asModuleClass(GetIndicateursSansViVcQuery),
+      getPvaEnCoursQuery: asModuleClass(GetPvaEnCoursQuery),
       recupererEvolutionValeursAvancementTerritoiresQuery: asModuleClass(
         RecupererEvolutionValeursAvancementTerritoiresQuery,
       ),

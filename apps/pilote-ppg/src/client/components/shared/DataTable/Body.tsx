@@ -18,6 +18,8 @@ export type DataTableBodyProps = {
   renderGroupCell?: (cell: AnyCell) => ReactNode;
   // Remplace toute la ligne de groupe, par exemple par une seule cellule pleine largeur.
   renderGroupRow?: (row: AnyRow) => ReactNode;
+  // Rendu sous une ligne dépliée, dans une cellule pleine largeur.
+  renderRowDetail?: (row: AnyRow) => ReactNode;
 };
 
 const ROW_LINK_FOCUS =
@@ -141,27 +143,36 @@ export function DataTableBody({
   rowClassName,
   renderGroupCell,
   renderGroupRow,
+  renderRowDetail,
 }: DataTableBodyProps & { table: AnyTable }) {
   const canGroup = hasFeature(table, "columnGroupingFeature");
   return (
     <Table.Body className={clsxm(className)}>
-      {table
-        .getRowModel()
-        .rows.map((row: AnyRow) =>
-          renderGroupRow && canGroup && row.getIsGrouped() ? (
-            <Fragment key={row.id}>{renderGroupRow(row)}</Fragment>
-          ) : (
+      {table.getRowModel().rows.map((row: AnyRow) =>
+        renderGroupRow && canGroup && row.getIsGrouped() ? (
+          <Fragment key={row.id}>{renderGroupRow(row)}</Fragment>
+        ) : (
+          <Fragment key={row.id}>
             <DataTableRow
               cellClassName={cellClassName}
               cellTitle={cellTitle}
-              key={row.id}
               renderGroupCell={renderGroupCell}
               row={row}
               rowClassName={rowClassName}
               table={table}
             />
-          ),
-        )}
+            {renderRowDetail &&
+              !(canGroup && row.getIsGrouped()) &&
+              row.getIsExpanded() && (
+                <Table.Row>
+                  <Table.Cell colSpan={row.getVisibleCells().length}>
+                    {renderRowDetail(row)}
+                  </Table.Cell>
+                </Table.Row>
+              )}
+          </Fragment>
+        ),
+      )}
     </Table.Body>
   );
 }

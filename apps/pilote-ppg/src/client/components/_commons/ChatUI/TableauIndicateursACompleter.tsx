@@ -5,10 +5,7 @@ import { pluriel } from "@/client/utils/strings";
 import { csvIndicateursACompleter } from "@/components/_commons/ChatUI/csvIndicateursACompleter";
 import { libelleGroupe } from "@/components/_commons/ChatUI/detailIndicateursACompleter";
 import { LigneGroupeIndicateursACompleter } from "@/components/_commons/ChatUI/LigneGroupeIndicateursACompleter";
-import {
-  type Regroupement,
-  useTableauIndicateursACompleter,
-} from "@/components/_commons/ChatUI/useTableauIndicateursACompleter";
+import { useTableauIndicateursACompleter } from "@/components/_commons/ChatUI/useTableauIndicateursACompleter";
 import { Icone } from "@/components/_commons/Icone";
 import { ArrowSLine2Icon } from "@/components/_commons/Icones/ArrowSLine2Icon";
 import { DownloadIcon } from "@/components/_commons/Icones/DownloadIcon";
@@ -31,14 +28,14 @@ const RETRAIT_EN_TETE_PAR_NIVEAUX = [
   "[&_th:first-child]:pl-[3.25rem]",
 ];
 
-const SelecteurRegroupement = ({
+export const SelecteurRegroupement = <Valeur extends string>({
   regroupement,
   regroupements,
   onChange,
 }: {
-  regroupement: Regroupement;
-  regroupements: readonly { value: Regroupement; label: string }[];
-  onChange: (regroupement: Regroupement) => void;
+  regroupement: Valeur;
+  regroupements: readonly { value: Valeur; label: string }[];
+  onChange: (regroupement: Valeur) => void;
 }) => {
   const id = useId();
   return (
@@ -53,7 +50,7 @@ const SelecteurRegroupement = ({
             "appearance-none pl-3 pr-8 font-medium cursor-pointer",
           )}
           id={id}
-          onChange={(event) => onChange(event.target.value as Regroupement)}
+          onChange={(event) => onChange(event.target.value as Valeur)}
           value={regroupement}
         >
           {regroupements.map((option) => (

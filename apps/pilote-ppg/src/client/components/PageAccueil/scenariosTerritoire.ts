@@ -10,15 +10,56 @@ import { LineChartIcon } from "@/components/_commons/Icones/LineChartIcon";
 import { MapPin2Icon } from "@/components/_commons/Icones/MapPin2Icon";
 import { PieChartIcon } from "@/components/_commons/Icones/PieChartIcon";
 import { TimeIcon } from "@/components/_commons/Icones/TimeIcon";
+import { TodoIcon } from "@/components/_commons/Icones/TodoIcon";
+import { EditBoxIcon } from "@/components/_commons/Icones/EditBoxIcon";
+import type { ChatScenarioGroup } from "@/components/_commons/ChatUI/ChatEmptyState";
+import { ProfilEnum } from "@/shared/profil/ProfilEnum";
+
+/** Les profils non territoriaux, à qui l'accueil propose le suivi des données. */
+export const PROFILS_NATIONAUX_ASSISTANT: ReadonlySet<string> = new Set([
+  ProfilEnum.DITP_ADMIN,
+  ProfilEnum.DITP_PILOTAGE,
+  ProfilEnum.PR,
+  ProfilEnum.PM_ET_CABINET,
+  ProfilEnum.CABINET_MTFP,
+  ProfilEnum.CABINET_MINISTERIEL,
+  ProfilEnum.DIR_ADMIN_CENTRALE,
+  ProfilEnum.SECRETARIAT_GENERAL,
+  ProfilEnum.DIR_PROJET,
+  ProfilEnum.EQUIPE_DIR_PROJET,
+]);
+
+const SUIVI_DES_DONNEES: ChatScenarioGroup = {
+  label: "Suivi des données",
+  scenarios: [
+    {
+      id: "pva_a_traiter",
+      label: "Propositions de valeur d'avancement à traiter",
+      icone: EditBoxIcon,
+      message:
+        "Quelles sont les propositions de valeur d'avancement à traiter ?",
+      mode: "send",
+    },
+    {
+      id: "indicateurs_a_mettre_a_jour",
+      label: "Indicateurs à mettre à jour",
+      icone: TodoIcon,
+      message: "Quels indicateurs doivent être mis à jour ?",
+      mode: "send",
+    },
+  ],
+};
 
 export function scenariosTerritoireDITP({
   territoireCode,
   jalon,
   estDITPAdmin,
+  estProfilNational,
 }: {
   territoireCode: string;
   jalon: number;
   estDITPAdmin: boolean;
+  estProfilNational: boolean;
 }): ChatScenarios {
   const territoire = récupérerDétailsSurUnTerritoire(territoireCode);
   const estDepartement = territoire.maille === "departementale";
@@ -122,14 +163,17 @@ Quelles sont les principales difficultés remontées dans les commentaires ?`,
             : []),
         ],
       },
+      ...(estProfilNational ? [SUIVI_DES_DONNEES] : []),
     ],
   };
 }
 
 export function scenariosTerritoireCoordinateur({
   territoireCode,
+  estProfilNational,
 }: {
   territoireCode: string;
+  estProfilNational: boolean;
 }): ChatScenarios {
   const territoire = récupérerDétailsSurUnTerritoire(territoireCode);
 
@@ -184,6 +228,7 @@ Quelles sont les principales difficultés remontées dans les commentaires ?`,
           },
         ],
       },
+      ...(estProfilNational ? [SUIVI_DES_DONNEES] : []),
     ],
   };
 }
