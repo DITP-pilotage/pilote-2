@@ -8,6 +8,7 @@ import { LIBELLES_CATEGORIES } from "@/components/_commons/ChatUI/feedbackCatego
 import type { PiloteUIMessage } from "@/server/albert/PiloteUIMessage";
 import { clsxm } from "@/utils/clsxm";
 import { TextWithPersons } from "@/components/_commons/ChatUI/persons/TextWithPersons";
+import { TurnCostSummary } from "@/components/PagePanelAdministrateur/Albert/TurnCostSummary";
 
 type DetailConversation = NonNullable<
   inferRouterOutputs<
@@ -141,6 +142,13 @@ export const ConversationTranscript = ({
             {tour.reponse !== null && (
               <div className="mb-5">
                 <AssistantMessage message={tour.reponse} isStreaming={false} />
+              </div>
+            )}
+
+            {/* Hors du PDF : le document exporté reste la conversation. */}
+            {tour.llmCall?.cost && (
+              <div className="mb-5 print:hidden">
+                <TurnCostSummary cost={tour.llmCall.cost} />
               </div>
             )}
 

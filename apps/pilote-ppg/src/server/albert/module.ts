@@ -1,5 +1,6 @@
 import { ListerConversationsAdminQuery } from "@/server/albert/queries/ListerConversationsAdminQuery";
 import { RecupererConversationAdminQuery } from "@/server/albert/queries/RecupererConversationAdminQuery";
+import { GetDailyTurnCostsQuery } from "@/server/albert/queries/GetDailyTurnCostsQuery";
 import { ResolvePersonsQuery } from "@/server/albert/queries/ResolvePersonsQuery";
 import type { UtilisateurRepository } from "@/server/chantiers/domain/ports/UtilisateurRepository";
 import { PrismaUtilisateurRepository } from "@/server/chantiers/infrastructure/adapters/PrismaUtilisateurRepository";
@@ -98,6 +99,7 @@ type AlbertOwnCradle = {
   purgerConversationsExpireesUseCase: PurgerConversationsExpireesUseCase;
   listerConversationsAdminQuery: ListerConversationsAdminQuery;
   recupererConversationAdminQuery: RecupererConversationAdminQuery;
+  getDailyTurnCostsQuery: GetDailyTurnCostsQuery;
   resolvePersonsQuery: ResolvePersonsQuery;
   utilisateurRepository: UtilisateurRepository;
 };
@@ -176,6 +178,7 @@ export const albertModule = defineModule<NoExports, AlbertCradle>()({
       recupererConversationAdminQuery: asModuleClass(
         RecupererConversationAdminQuery,
       ),
+      getDailyTurnCostsQuery: asModuleClass(GetDailyTurnCostsQuery),
       resolvePersonsQuery: asModuleClass(ResolvePersonsQuery),
       utilisateurRepository: asModuleClass(PrismaUtilisateurRepository),
     } satisfies VerifyCradle<AlbertOwnCradle>);
