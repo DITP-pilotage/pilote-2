@@ -13,7 +13,14 @@ import { useAlbertConversation } from "@/components/_commons/ChatUI/AlbertConver
 import { remarkChantierLinks } from "@/components/_commons/ChatUI/remarkChantierLinks";
 import { remarkSautsDeLigne } from "@/components/_commons/ChatUI/remarkSautsDeLigne";
 import { remarkPersonReferences } from "@/components/_commons/ChatUI/persons/remarkPersonReferences";
-import { PersonMention } from "@/components/_commons/ChatUI/persons/PersonMention";
+import {
+  PersonMention,
+  PersonPending,
+} from "@/components/_commons/ChatUI/persons/PersonMention";
+import {
+  PENDING_PERSON_REFERENCE,
+  replaceUnfinishedPersonReference,
+} from "@/shared/personne/personReference";
 import {
   isInternalHref,
   linkEvent,
@@ -210,6 +217,7 @@ const MarkdownSpan = ({
 }: ComponentPropsWithoutRef<"span"> & ExtraProps) => {
   const personId = node?.properties.dataPersonId;
   if (typeof personId === "string") return <PersonMention id={personId} />;
+  if (node?.properties.dataPersonPending) return <PersonPending />;
   return <span {...props} />;
 };
 
@@ -224,7 +232,10 @@ export const AssistantMessageText = memo(function AssistantMessageText({
   streaming?: boolean;
 }) {
   const chantierLinkOptions = useChantierLinks();
-  const sanitized = stripParagraphesVides(stripPseudoToolCalls(text));
+  const sanitized = replaceUnfinishedPersonReference(
+    stripParagraphesVides(stripPseudoToolCalls(text)),
+    streaming ? PENDING_PERSON_REFERENCE : "",
+  );
   const remarkPlugins = useMemo<Options["remarkPlugins"]>(
     () => [
       remarkGfm,

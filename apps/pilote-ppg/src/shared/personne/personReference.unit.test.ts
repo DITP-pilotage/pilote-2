@@ -5,6 +5,7 @@ import {
   personIdsIn,
   personReference,
   replacePersonReferences,
+  replaceUnfinishedPersonReference,
 } from "@/shared/personne/personReference";
 
 const ID = "0b3c1f2e-8a4d-4c6b-9e1f-2a3b4c5d6e7f";
@@ -74,6 +75,35 @@ describe("personIdsIn", () => {
 
   test("ne renvoie rien pour un texte sans référence", () => {
     expect(personIdsIn('{"taux_avancement":42}')).toEqual([]);
+  });
+});
+
+describe("replaceUnfinishedPersonReference", () => {
+  test.each([
+    ["à peine ouverte", "piloté par @["],
+    ["au milieu de son préfixe", "piloté par @[perso"],
+    ["au milieu de l'identifiant", "piloté par @[personne:0b3c1f2e-8a4d"],
+    ["à laquelle il ne manque que le crochet", `piloté par @[personne:${ID}`],
+    ["aux crochets échappés d'un tableau", `piloté par @\\[personne:${ID}\\`],
+    ["écrite en code", "piloté par `@[personne:0b3c"],
+    [
+      "en majuscules avec un tiret Unicode",
+      "piloté par @[PERSONNE:0B3C1F2E‑8A",
+    ],
+  ])("remplace une référence %s en fin de texte", (_cas, texte) => {
+    expect(replaceUnfinishedPersonReference(texte, "…")).toBe("piloté par …");
+  });
+
+  test.each([
+    ["une référence complète", `piloté par @[personne:${ID}]`],
+    ["une arobase seule", "écrire à jeanne@"],
+    ["une autre référence", "voir @[chantier"],
+    [
+      "une référence inachevée suivie de texte",
+      "piloté par @[personne:0b3c et son équipe",
+    ],
+  ])("laisse intact un texte qui finit par %s", (_cas, texte) => {
+    expect(replaceUnfinishedPersonReference(texte, "…")).toBe(texte);
   });
 });
 
