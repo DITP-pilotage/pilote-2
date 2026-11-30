@@ -24,6 +24,7 @@ import type { Habilitations } from "@/shared/utilisateur/habilitation/Habilitati
 import type { DonneesEncartChantier } from "@/server/albert/tools/encartChantier";
 import { ENCART_SHOWN_INSTRUCTION } from "@/server/albert/tools/encartInstructions";
 import { abridgedText, isLargeResult } from "@/server/albert/tools/largeResult";
+import { personIdsIn } from "@/shared/personne/personReference";
 
 /** Ce que l'outil a collecté et passé au sous-agent de rédaction. */
 export type DonneesEncart = {
@@ -42,6 +43,8 @@ type EtatEncart = {
   markdown: string;
   termine: boolean;
   acces_refuse?: true;
+  /** Pendant la rédaction : les personnes que le texte peut citer, à résoudre sans attendre leur référence. */
+  personnes?: string[];
 };
 
 /**
@@ -341,11 +344,13 @@ export async function* streamerEncart({
   abortSignal?: AbortSignal;
   maintenant?: Date;
 }): AsyncGenerator<EtatEncart> {
+  const personnes = personIdsIn(prompt);
   const etat = (markdown: string, termine: boolean): EtatEncart => ({
     jalon,
     date_redaction: maintenant.toISOString(),
     markdown,
     termine,
+    ...(!termine && personnes.length > 0 && { personnes }),
   });
 
   if (accesRefuse) {

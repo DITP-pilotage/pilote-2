@@ -38,6 +38,7 @@ import {
   useAssistantTracking,
   type AssistantEvent,
 } from "@/components/_commons/ChatUI/useAssistantTracking";
+import { usePrefetchPersons } from "@/components/_commons/ChatUI/persons/usePrefetchPersons";
 
 export type { ChatScenario, ChatScenarioGroup, ChatScenarios };
 
@@ -73,6 +74,7 @@ export const ChatUI = ({
       experimental_throttle: 250,
     });
   const enCours = status === "submitted" || status === "streaming";
+  usePrefetchPersons({ messages, enabled: enCours });
   const trackAssistant = useAssistantTracking();
 
   const track = useCallback(

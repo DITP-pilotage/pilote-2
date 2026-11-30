@@ -37,6 +37,15 @@ export const replacePersonReferences = (
     replace(normalizePersonId(id)),
   );
 
+/** Les identifiants des personnes référencées dans un texte, sans doublon. */
+export const personIdsIn = (text: string): string[] => [
+  ...new Set(
+    Array.from(text.matchAll(PERSON_REFERENCE_PATTERN), (match) =>
+      normalizePersonId(match[1]),
+    ),
+  ),
+];
+
 export const formatPerson = (
   person: ResolvedPerson | null | undefined,
 ): string => {

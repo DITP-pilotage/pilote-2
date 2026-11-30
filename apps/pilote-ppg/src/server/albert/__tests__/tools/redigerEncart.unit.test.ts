@@ -263,6 +263,13 @@ const DONNEES_DU_NORD: DonneesEncart = {
   },
 };
 
+const PERSONNES_DU_NORD = [
+  AUTEUR_SYNTHESE_ID,
+  DIRECTEUR_PROJET_ID,
+  RESPONSABLE_LOCAL_ID,
+  COORDINATEUR_ID,
+];
+
 const encart = (
   surcharge: Partial<EncartTerritorialOutput>,
 ): EncartTerritorialOutput => ({
@@ -285,7 +292,7 @@ describe("outils de rédaction d'encart", () => {
     vi.clearAllMocks();
   });
 
-  test("rédige la synthèse en streaming puis rend les données", async () => {
+  test("rédige la synthèse en streaming, en annonçant les personnes que le texte peut citer, puis rend les données", async () => {
     // Given
     subagentRedige(["# Synthèse", " pour le Nord"]);
 
@@ -299,15 +306,28 @@ describe("outils de rédaction d'encart", () => {
 
     // Then
     expect(sorties).toEqual([
-      encart({ markdown: "" }),
-      encart({ markdown: "# Synthèse" }),
-      encart({ markdown: "# Synthèse pour le Nord" }),
+      encart({ markdown: "", personnes: PERSONNES_DU_NORD }),
+      encart({ markdown: "# Synthèse", personnes: PERSONNES_DU_NORD }),
+      encart({
+        markdown: "# Synthèse pour le Nord",
+        personnes: PERSONNES_DU_NORD,
+      }),
       encart({
         markdown: "# Synthèse pour le Nord",
         termine: true,
         donnees: DONNEES_DU_NORD,
       }),
     ]);
+  });
+
+  test("ne rend au modèle que le texte d'un encart en cours de rédaction, sans les personnes annoncées", () => {
+    // When
+    const sortie = encartVersModele({
+      output: encart({ markdown: "# Synthèse", personnes: PERSONNES_DU_NORD }),
+    });
+
+    // Then
+    expect(sortie).toEqual({ type: "text", value: "# Synthèse" });
   });
 
   test("regroupe les morceaux rédigés trop rapprochés", async () => {
