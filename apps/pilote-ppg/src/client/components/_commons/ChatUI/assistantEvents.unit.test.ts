@@ -9,6 +9,7 @@ import {
   propositionMode,
   propositionsShownEvent,
   questionType,
+  suitesAffichees,
   suitesPresentedEvent,
 } from "@/components/_commons/ChatUI/assistantEvents";
 import type { PiloteUIMessage } from "@/server/albert/PiloteUIMessage";
@@ -395,5 +396,75 @@ describe("exportsAvailableEvents", () => {
       { action: "view", name: "export.report_copy", dimensions },
       { action: "view", name: "export.report_pdf", dimensions },
     ]);
+  });
+});
+
+describe("suitesAffichees", () => {
+  const partSuites = (labels: string[]) => ({
+    type: "tool-proposer_suites" as const,
+    toolCallId: "call-suites",
+    state: "output-available" as const,
+    input: { suites: labels.map((label) => ({ label })) },
+    output: { suites: labels.map((label) => ({ label })) },
+  });
+  const SUITE_PVA =
+    "Détaille les PVA en cours par indicateur : Bretagne (REG-53) et ses départements";
+  const partSignales = {
+    type: "tool-get_chantiers_signales" as const,
+    toolCallId: "call-signales",
+    state: "output-available" as const,
+    input: { territoire_code: "REG-53" },
+    output: {
+      resultats: [],
+      categories_non_applicables: [],
+      suite_pva: { label: SUITE_PVA },
+    },
+  };
+
+  it("place la suite des chantiers signalés avant celles du modèle, deux au plus", () => {
+    // When
+    const suites = suitesAffichees([
+      partSignales,
+      partSuites([
+        "Synthèse de la Bretagne",
+        "Chantiers en retard en Bretagne",
+      ]),
+    ]);
+
+    // Then
+    expect(suites).toEqual([
+      { label: SUITE_PVA },
+      { label: "Synthèse de la Bretagne" },
+    ]);
+  });
+
+  it("ne duplique pas une suite que le modèle reprend", () => {
+    // When
+    const suites = suitesAffichees([
+      partSignales,
+      partSuites([SUITE_PVA, "Synthèse de la Bretagne"]),
+    ]);
+
+    // Then
+    expect(suites).toEqual([
+      { label: SUITE_PVA },
+      { label: "Synthèse de la Bretagne" },
+    ]);
+  });
+
+  it("affiche la suite des chantiers signalés sans suite du modèle", () => {
+    // When
+    const suites = suitesAffichees([partSignales]);
+
+    // Then
+    expect(suites).toEqual([{ label: SUITE_PVA }]);
+  });
+
+  it("ne renvoie rien sans aucune suite", () => {
+    // When
+    const suites = suitesAffichees([{ type: "text", text: "Bonjour" }]);
+
+    // Then
+    expect(suites).toBeNull();
   });
 });

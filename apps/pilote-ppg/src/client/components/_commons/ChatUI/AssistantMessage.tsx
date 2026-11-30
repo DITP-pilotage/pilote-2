@@ -31,7 +31,7 @@ import { TableauPvaEnCours } from "@/components/_commons/ChatUI/TableauPvaEnCour
 import {
   choixPresentes,
   copyExportNames,
-  dernieresSuites,
+  suitesAffichees,
   llmCallIdOf,
 } from "@/components/_commons/ChatUI/assistantEvents";
 import { useChatTracking } from "@/components/_commons/ChatUI/ChatContext";
@@ -80,7 +80,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   const parts = message.parts ?? [];
   const sources = parts.filter(estSourcePart);
   const consultationCentreAide = derniereConsultationCentreAide(parts);
-  const suites = dernieresSuites(parts);
+  const suites = suitesAffichees(parts);
 
   const dernierChoix = parts.reduce<ReturnType<typeof choixPresentes>>(
     (dernier, part) => choixPresentes(part) ?? dernier,

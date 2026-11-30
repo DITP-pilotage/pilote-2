@@ -1,4 +1,4 @@
-import { tool } from "ai";
+import { tool, type JSONValue, type ModelMessage } from "ai";
 import { z } from "zod";
 import { chantierIdsSchema } from "@/server/albert/tools/chantierId";
 import { $Enums } from "@prisma/client";
@@ -17,6 +17,20 @@ import {
   libelleCategorieSignalement,
   libelleNiveauDeConfiance,
 } from "@/server/albert/tools/libelles";
+import {
+  suitesEligibles,
+  type Suite,
+} from "@/server/albert/tools/proposerSuites";
+import type {
+  GetTerritoiresIdentiteQuery,
+  TerritoireIdentiteResult,
+} from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
+
+const CATEGORIE_PVA: TypeAlerteChantier =
+  "estEnAlertePossedePropositionsValeurAvancement";
+
+export const CONSIGNE_SUITE_PVA =
+  "Une suite vers le détail des PVA en cours est affichée par l'interface : ne la propose pas toi-même.";
 
 const TYPES_ALERTE_PAR_MAILLE: Record<$Enums.Maille, TypeAlerteChantier[]> = {
   NAT: [
@@ -75,7 +89,41 @@ export type GetChantiersSignalesOutput = {
   resultats: ChantierSignaleRenvoye[];
   acces_refuse?: boolean;
   categories_non_applicables: string[];
+  /** Affichée par l'interface en premier bouton, jamais lue par le modèle. */
+  suite_pva?: Suite;
 };
+
+/** Le périmètre du signalement, que la suite reprend pour que les nombres portent sur les mêmes territoires. */
+function libelleSuitePva({
+  territoire,
+  chantierIds,
+}: {
+  territoire: TerritoireIdentiteResult;
+  chantierIds: string[] | undefined;
+}): string {
+  const perimetre = {
+    NAT: "toutes les régions et tous les départements",
+    REG: `${territoire.nom} (${territoire.code}) et ses départements`,
+    DEPT: `${territoire.nom} (${territoire.code})`,
+  }[territoire.maille];
+  const chantiers =
+    chantierIds && chantierIds.length > 0
+      ? ` des chantiers ${chantierIds.join(", ")}`
+      : "";
+  return `Détaille les PVA en cours par indicateur${chantiers} : ${perimetre}`;
+}
+
+export function chantiersSignalesVersModele({
+  output,
+}: {
+  output: GetChantiersSignalesOutput;
+}): { type: "json"; value: JSONValue } {
+  const { suite_pva, ...reste } = output;
+  return {
+    type: "json",
+    value: suite_pva ? { ...reste, consigne_suite: CONSIGNE_SUITE_PVA } : reste,
+  };
+}
 
 function renvoyerChantierSignale({
   id,
@@ -97,8 +145,10 @@ function renvoyerChantierSignale({
 
 export function createGetChantiersSignalesTool({
   getChantiersSignalesDetailQuery,
+  getTerritoiresIdentiteQuery,
 }: {
   getChantiersSignalesDetailQuery: GetChantiersSignalesDetailQuery;
+  getTerritoiresIdentiteQuery: GetTerritoiresIdentiteQuery;
 }) {
   return ({
     territoiresAccessibles,
@@ -129,6 +179,7 @@ Ne l'utilise pas pour :
       inputSchema: getChantiersSignalesInputSchema,
       execute: async (
         input: GetChantiersSignalesInput,
+        { messages }: { messages: ModelMessage[] },
       ): Promise<GetChantiersSignalesOutput> => {
         if (!territoiresAccessibles.includes(input.territoire_code)) {
           return {
@@ -183,13 +234,47 @@ Ne l'utilise pas pour :
                 typesAlerte: typesAlerteAInterroger,
               });
 
+        // La requête ne renvoie que les catégories interrogées : un chantier
+        // signalé pour une PVA suppose que la demande les incluait (toutes
+        // les catégories, ou une liste qui les contient).
+        const suitePva = await construireSuitePva({
+          avecPva: resultats.some((resultat) =>
+            resultat.typesAlerte.includes(CATEGORIE_PVA),
+          ),
+          territoireCode: input.territoire_code,
+          chantierIds: filteredChantierIds,
+        });
+        const [suiteEligible] = suitePva
+          ? suitesEligibles({ suites: [suitePva], messages })
+          : [];
+
         return {
           resultats: resultats.map(renvoyerChantierSignale),
           categories_non_applicables: typesAlerteNonApplicables.map(
             (categorie) => libelleCategorieSignalement({ categorie }),
           ),
+          ...(suiteEligible && { suite_pva: suiteEligible }),
         };
       },
+      toModelOutput: chantiersSignalesVersModele,
     });
+
+    async function construireSuitePva({
+      avecPva,
+      territoireCode,
+      chantierIds,
+    }: {
+      avecPva: boolean;
+      territoireCode: string;
+      chantierIds: string[] | undefined;
+    }): Promise<Suite | undefined> {
+      if (!avecPva) return undefined;
+      const territoire = (await getTerritoiresIdentiteQuery.execute()).find(
+        ({ code }) => code === territoireCode,
+      );
+      return territoire
+        ? { label: libelleSuitePva({ territoire, chantierIds }) }
+        : undefined;
+    }
   };
 }
