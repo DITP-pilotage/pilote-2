@@ -3,6 +3,10 @@ import { z } from "zod";
 import { Albert, SEARCH_SUBAGENT_REASONING } from "@/server/albert/Albert";
 import { filtrerHallucinations } from "@/server/albert/subagents/filtrerHallucinations";
 import { buildSearchChantiersSystemPrompt } from "@/server/albert/subagents/searchChantiersSystemPrompt";
+import {
+  EXACT_MATCH_REASONING,
+  findByExactNameOrId,
+} from "@/server/albert/tools/exactNameSearch";
 import type {
   ChantierIdentiteResult,
   GetChantiersIdentiteQuery,
@@ -69,6 +73,14 @@ Ne l'utilise pas pour : un chantier déjà désigné par son identifiant CH-XXX 
           return {
             chantiers: [],
             reasoning: "Aucun chantier accessible pour cet utilisateur.",
+          };
+        }
+
+        const exact = findByExactNameOrId({ query, items: chantiers });
+        if (exact) {
+          return {
+            chantiers: [{ id: exact.id, nom: exact.nom }],
+            reasoning: EXACT_MATCH_REASONING,
           };
         }
 

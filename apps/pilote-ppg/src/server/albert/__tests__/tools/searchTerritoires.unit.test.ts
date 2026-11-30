@@ -58,13 +58,36 @@ describe("createSearchTerritoiresTool execute", () => {
     ]);
 
     // When
-    const result = await executeTool(tool, "la Bretagne");
+    const result = await executeTool(tool, "les Bretons");
 
     // Then
     expect(result).toEqual({
       territoires: [{ code: "REG-53", nom: "Bretagne", maille: "regionale" }],
       reasoning: "test",
     });
+  });
+
+  test("résout des noms exacts de territoires sans consulter le LLM", async () => {
+    // Given
+    const appelLLM = vi.spyOn(Albert, "generateStructuredOutput");
+    const tool = buildTool([
+      territoire("REG-53", "Bretagne", "REG"),
+      territoire("DEPT-33", "Gironde", "DEPT"),
+      territoire("DEPT-59", "Nord", "DEPT"),
+    ]);
+
+    // When
+    const result = await executeTool(tool, "le Nord et la Gironde");
+
+    // Then
+    expect(result).toEqual({
+      territoires: [
+        { code: "DEPT-59", nom: "Nord", maille: "DEPT" },
+        { code: "DEPT-33", nom: "Gironde", maille: "DEPT" },
+      ],
+      reasoning: "Correspondance exacte avec le référentiel.",
+    });
+    expect(appelLLM).not.toHaveBeenCalled();
   });
 
   test("renvoie une sortie vide avec les instructions _vide quand le sous-agent ne matche rien", async () => {

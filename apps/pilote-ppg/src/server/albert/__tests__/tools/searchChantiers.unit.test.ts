@@ -62,6 +62,28 @@ describe("createSearchChantiersTool execute", () => {
     });
   });
 
+  test("résout un nom exact de chantier sans consulter le LLM", async () => {
+    // Given
+    const appelLLM = vi.spyOn(Albert, "generateStructuredOutput");
+    const tool = buildTool({
+      chantiers: [
+        chantier("CH-014", "Réduire la mortalité routière"),
+        chantier("CH-015", "Développer les énergies renouvelables"),
+      ],
+      chantiersAccessibles: ["CH-014", "CH-015"],
+    });
+
+    // When
+    const result = await executeTool(tool, "Réduire la mortalité routière");
+
+    // Then
+    expect(result).toEqual({
+      chantiers: [{ id: "CH-014", nom: "Réduire la mortalité routière" }],
+      reasoning: "Correspondance exacte avec le référentiel.",
+    });
+    expect(appelLLM).not.toHaveBeenCalled();
+  });
+
   test("filtre les identifiants hallucinés par le sous-agent", async () => {
     // Given
     vi.spyOn(Albert, "generateStructuredOutput").mockResolvedValue({

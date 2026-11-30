@@ -3,6 +3,10 @@ import { z } from "zod";
 import { Albert, SEARCH_SUBAGENT_REASONING } from "@/server/albert/Albert";
 import { filtrerHallucinations } from "@/server/albert/subagents/filtrerHallucinations";
 import { buildSearchTerritoiresSystemPrompt } from "@/server/albert/subagents/searchTerritoiresSystemPrompt";
+import {
+  EXACT_MATCH_REASONING,
+  resolveTerritoiresByName,
+} from "@/server/albert/tools/exactNameSearch";
 import type {
   GetTerritoiresIdentiteQuery,
   TerritoireIdentiteResult,
@@ -64,6 +68,20 @@ Ne l'utilise pas pour : un territoire déjà désigné par son code (NAT-FR, REG
         { abortSignal },
       ): Promise<SearchTerritoiresOutput> => {
         const territoires = await getTerritoiresIdentiteQuery.execute();
+
+        // Un nom du référentiel se résout sans sous-agent : c'est le cas de la
+        // plupart des recherches (« la Bretagne », « Nord, Gironde »).
+        const exact = resolveTerritoiresByName({ query, territoires });
+        if (exact) {
+          return {
+            territoires: exact.map(({ code, nom, maille }) => ({
+              code,
+              nom,
+              maille,
+            })),
+            reasoning: EXACT_MATCH_REASONING,
+          };
+        }
 
         const output = await Albert.generateStructuredOutput({
           systemPrompt: buildSearchTerritoiresSystemPrompt(),

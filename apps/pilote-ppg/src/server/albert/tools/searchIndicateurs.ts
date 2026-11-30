@@ -4,6 +4,10 @@ import { chantierIdsSchema } from "@/server/albert/tools/chantierId";
 import { Albert, SEARCH_SUBAGENT_REASONING } from "@/server/albert/Albert";
 import { filtrerHallucinations } from "@/server/albert/subagents/filtrerHallucinations";
 import { buildSearchIndicateursSystemPrompt } from "@/server/albert/subagents/searchIndicateursSystemPrompt";
+import {
+  EXACT_MATCH_REASONING,
+  findByExactNameOrId,
+} from "@/server/albert/tools/exactNameSearch";
 import type {
   GetIndicateursIdentiteQuery,
   IndicateurIdentiteResult,
@@ -100,6 +104,20 @@ Ne l'utilise pas pour : un indicateur déjà désigné par son identifiant (IND-
           return {
             indicateurs: [],
             reasoning: "Aucun indicateur accessible dans le périmètre demandé.",
+          };
+        }
+
+        const exact = findByExactNameOrId({ query, items: indicateurs });
+        if (exact) {
+          return {
+            indicateurs: [
+              {
+                id: exact.id,
+                nom: exact.nom,
+                chantier: { id: exact.chantier.id, nom: exact.chantier.nom },
+              },
+            ],
+            reasoning: EXACT_MATCH_REASONING,
           };
         }
 
