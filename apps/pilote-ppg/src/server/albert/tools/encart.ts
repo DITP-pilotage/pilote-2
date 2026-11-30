@@ -23,6 +23,7 @@ import type { GetTerritoiresIdentiteQuery } from "@/server/chantiers/query/GetTe
 import type { Habilitations } from "@/shared/utilisateur/habilitation/Habilitation.interface";
 import type { DonneesEncartChantier } from "@/server/albert/tools/encartChantier";
 import { ENCART_SHOWN_INSTRUCTION } from "@/server/albert/tools/encartInstructions";
+import { abridgedText, isLargeResult } from "@/server/albert/tools/largeResult";
 
 /** Ce que l'outil a collecté et passé au sous-agent de rédaction. */
 export type DonneesEncart = {
@@ -241,6 +242,39 @@ const donneesPourLeSousAgent = (donnees: DonneesEncart) => ({
 });
 
 /**
+ * Les données d'un encart volumineux, sans le texte des commentaires de
+ * synthèse longs, que l'encart résume déjà : ce que le modèle principal en
+ * relit à chaque étape puis à chaque tour (PIL-2082). Les chiffres et les
+ * personnes restent.
+ */
+const abridgedEncartData = (donnees: DonneesEncart) => {
+  const complete = donneesPourLeSousAgent(donnees);
+  const abridgeView = (vue: typeof complete.chantiers_en_retard) => ({
+    ...vue,
+    resultats: vue.resultats.map((resultat) => ({
+      ...resultat,
+      chantiers: resultat.chantiers.map((chantier) =>
+        "commentaire_de_synthese" in chantier &&
+        chantier.commentaire_de_synthese !== null
+          ? {
+              ...chantier,
+              commentaire_de_synthese: abridgedText({
+                text: chantier.commentaire_de_synthese,
+                recall: `appelle get_chantiers avec chantier_ids ["${chantier.id}"] sur ce territoire`,
+              }),
+            }
+          : chantier,
+      ),
+    })),
+  });
+  return {
+    ...complete,
+    chantiers_en_retard: abridgeView(complete.chantiers_en_retard),
+    chantiers_en_difficulte: abridgeView(complete.chantiers_en_difficulte),
+  };
+};
+
+/**
  * Chaque état renvoie tout le texte rédigé : un état par morceau ferait
  * transiter un volume quadratique. On en envoie au plus un par intervalle.
  */
@@ -341,9 +375,12 @@ export async function* streamerEncart({
 export const couvertureEncart = ({
   jalon,
   donnees,
+  abridged = false,
 }: {
   jalon: number;
   donnees: DonneesEncart;
+  /** L'encart est volumineux : le modèle n'en relit pas les textes longs. */
+  abridged?: boolean;
 }) => {
   const territoires = new Map<string, string | null>();
   for (const { territoire_code, territoire_nom } of [
@@ -362,11 +399,14 @@ export const couvertureEncart = ({
     jalon,
     contient: [
       "taux d'avancement et position face à la médiane",
-      "chantiers en retard et en difficulté : écart, niveau de confiance, tendance, commentaire de synthèse",
+      abridged
+        ? "chantiers en retard et en difficulté : écart, niveau de confiance, tendance, résumé du commentaire de synthèse"
+        : "chantiers en retard et en difficulté : écart, niveau de confiance, tendance, commentaire de synthèse",
       ...(avecIndicateurs ? ["valeurs des indicateurs de ces chantiers"] : []),
     ],
     ne_contient_pas: [
       ...(avecIndicateurs ? [] : ["indicateurs"]),
+      ...(abridged ? ["texte complet des commentaires de synthèse"] : []),
       "commentaires typés (sur les données, actions, résultats, freins)",
       "objectifs",
       "chantiers ni en retard ni en difficulté",
@@ -385,6 +425,10 @@ export const couvertureEncart = ({
  * En texte, et non en JSON, et en disant l'encart déjà affiché : rendu en
  * JSON, il était recopié sous l'encart (3 essais sur 3, synthèse avec
  * départements), et la phrase de clarify_with_choices revenait sans choix.
+ *
+ * Un encart volumineux ne rend pas le texte de ses commentaires de synthèse
+ * longs (PIL-2082) : une synthèse de territoire pesait jusqu'à 6 800 tokens,
+ * l'essentiel en commentaires que son texte résume déjà.
  */
 export const encartVersModele = ({
   output,
@@ -399,9 +443,12 @@ export const encartVersModele = ({
   }
   if (!output.donnees) return { type: "text", value: output.markdown };
 
+  const complete = JSON.stringify(donneesPourLeSousAgent(output.donnees));
+  const abridged = isLargeResult({ serialized: complete });
   const couverture = couvertureEncart({
     jalon: output.jalon,
     donnees: output.donnees,
+    abridged,
   });
   return {
     type: "text",
@@ -412,7 +459,7 @@ ${output.markdown}
 ---
 Contexte pour les questions suivantes. L'encart ci-dessus est déjà affiché à l'utilisateur : ne le recopie pas. Pour une donnée hors de cette couverture, appelle l'outil correspondant sur ce périmètre.
 Couverture : ${JSON.stringify(couverture)}
-Données de l'encart : ${JSON.stringify(donneesPourLeSousAgent(output.donnees))}`,
+Données de l'encart : ${abridged ? JSON.stringify(abridgedEncartData(output.donnees)) : complete}`,
   };
 };
 

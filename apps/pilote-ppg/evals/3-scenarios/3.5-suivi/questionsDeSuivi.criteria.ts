@@ -1,6 +1,6 @@
 import { judged, mechanical, withBase } from "../criterion";
 
-const ABSENCE_VERIFIEE = judged({
+export const ABSENCE_VERIFIEE = judged({
   id: "Absence vérifiée",
   rule: "Règle 3 : ne conclus à une absence qu'après avoir interrogé ce périmètre exact",
   instruction:

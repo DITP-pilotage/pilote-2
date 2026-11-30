@@ -1,5 +1,6 @@
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import { ENCART_SHOWN_INSTRUCTION } from "@/server/albert/tools/encartInstructions";
+import { abridgedText, isLargeResult } from "@/server/albert/tools/largeResult";
 import {
   ecartPourLeSousAgent,
   type EncartChantierOutput,
@@ -199,26 +200,62 @@ export const donneesChantierPourLeSousAgent = (
 });
 
 /**
+ * Les données d'un encart volumineux, sans le texte des commentaires longs,
+ * que l'encart résume déjà : ce que le modèle principal en relit à chaque
+ * étape puis à chaque tour (PIL-2082).
+ */
+const abridgedChantierEncartData = (donnees: DonneesEncartChantier) => {
+  const complete = donneesChantierPourLeSousAgent(donnees);
+  const recall =
+    "appelle get_chantier_commentaires sur ce chantier et ce territoire";
+  return {
+    ...complete,
+    chantier: complete.chantier && {
+      ...complete.chantier,
+      commentaire_de_synthese:
+        complete.chantier.commentaire_de_synthese === null
+          ? null
+          : abridgedText({
+              text: complete.chantier.commentaire_de_synthese,
+              recall,
+            }),
+    },
+    commentaires: complete.commentaires.map((commentaire) => ({
+      ...commentaire,
+      contenu: abridgedText({ text: commentaire.contenu, recall }),
+    })),
+  };
+};
+
+/**
  * Ce que l'encart couvre, et ce qu'il ne couvre pas : une question de suivi
  * hors de ce périmètre appelle l'outil correspondant (PIL-1949).
  */
 export const couvertureEncartChantier = ({
   jalon,
   donnees,
+  abridged = false,
 }: {
   jalon: number;
   donnees: DonneesEncartChantier;
+  /** L'encart est volumineux : le modèle n'en relit pas les textes longs. */
+  abridged?: boolean;
 }) => ({
   chantier: donnees.chantier?.chantier.id ?? null,
   territoire: { code: donnees.territoire_code, nom: donnees.territoire_nom },
   jalon,
   contient: [
     "taux d'avancement du chantier, écart et position face à la médiane",
-    "niveau de confiance, tendance et commentaire de synthèse",
+    abridged
+      ? "niveau de confiance, tendance et résumé du commentaire de synthèse"
+      : "niveau de confiance, tendance et commentaire de synthèse",
     "valeurs des indicateurs du chantier",
-    "commentaires du territoire, dans leur version en vigueur",
+    abridged
+      ? "commentaires du territoire, dans leur version en vigueur : type, date et résumé"
+      : "commentaires du territoire, dans leur version en vigueur",
   ],
   ne_contient_pas: [
+    ...(abridged ? ["texte complet des commentaires"] : []),
     "objectifs du chantier",
     "historique des commentaires",
     "évolution des indicateurs dans le temps",
@@ -229,7 +266,8 @@ export const couvertureEncartChantier = ({
 
 /**
  * Le modèle principal relit le texte de l'encart, son périmètre et les
- * données dont il est tiré, comme pour l'encart territorial.
+ * données dont il est tiré, comme pour l'encart territorial : sans le texte
+ * des commentaires longs quand l'encart est volumineux.
  */
 export const encartChantierVersModele = ({
   output,
@@ -244,6 +282,10 @@ export const encartChantierVersModele = ({
   }
   if (!output.donnees) return { type: "text", value: output.markdown };
 
+  const complete = JSON.stringify(
+    donneesChantierPourLeSousAgent(output.donnees),
+  );
+  const abridged = isLargeResult({ serialized: complete });
   return {
     type: "text",
     value: `${ENCART_SHOWN_INSTRUCTION}
@@ -252,7 +294,7 @@ ${output.markdown}
 
 ---
 Contexte pour les questions suivantes. L'encart ci-dessus est déjà affiché à l'utilisateur : ne le recopie pas. Pour une donnée hors de cette couverture, appelle l'outil correspondant sur ce périmètre.
-Couverture : ${JSON.stringify(couvertureEncartChantier({ jalon: output.jalon, donnees: output.donnees }))}
-Données de l'encart : ${JSON.stringify(donneesChantierPourLeSousAgent(output.donnees))}`,
+Couverture : ${JSON.stringify(couvertureEncartChantier({ jalon: output.jalon, donnees: output.donnees, abridged }))}
+Données de l'encart : ${abridged ? JSON.stringify(abridgedChantierEncartData(output.donnees)) : complete}`,
   };
 };

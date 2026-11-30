@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import type { ModelMessage } from "ai";
 import { z } from "zod";
 import { Albert, SEARCH_SUBAGENT_REASONING } from "@/server/albert/Albert";
 import { clarifyWithChoicesTool } from "@/server/albert/tools/clarifyWithChoices";
@@ -177,5 +178,74 @@ describe("tour clos par un encart de choix", () => {
       text: "Choisissez une option pour continuer.",
       savedTokens: [{ input_tokens: 120, output_tokens: 40 }],
     });
+  });
+});
+
+describe("résultats volumineux des tours précédents", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    saveLlmCall.mockClear();
+  });
+
+  const LONG_COMMENT = "Deux postes restent vacants à Lille. ".repeat(20);
+
+  const chantiersEnRetard = {
+    resultats: [
+      {
+        territoire_code: "DEPT-59",
+        territoire_nom: "Nord",
+        chantiers: Array.from({ length: 12 }, (_, index) => ({
+          chantier: { id: `CH-1${index + 10}`, nom: "Chantier" },
+          ecart: -14,
+          synthese: { commentaire: LONG_COMMENT },
+        })),
+      },
+    ],
+  };
+
+  const history: ModelMessage[] = [
+    { role: "user", content: "Quels sont les chantiers en retard ?" },
+    {
+      role: "assistant",
+      content: [
+        {
+          type: "tool-call",
+          toolCallId: "appel-1",
+          toolName: "get_chantiers",
+          input: {},
+        },
+      ],
+    },
+    {
+      role: "tool",
+      content: [
+        {
+          type: "tool-result",
+          toolCallId: "appel-1",
+          toolName: "get_chantiers",
+          output: { type: "json", value: chantiersEnRetard },
+        },
+      ],
+    },
+    { role: "assistant", content: "Douze chantiers sont en retard." },
+  ];
+
+  test("generateText les envoie à l'API sans leurs textes longs", async () => {
+    // Given
+    const api = stubApi("Le CH-110.");
+
+    // When
+    await Albert.generateText({
+      chatId: "chat-1",
+      prompt: "Lequel a le plus grand retard ?",
+      history,
+      systemPrompt: "Tu es Albert.",
+      userId: "utilisateur-1",
+    });
+
+    // Then
+    const sentMessages = JSON.stringify(api.sentBody().messages);
+    expect(sentMessages).not.toContain("Deux postes restent vacants à Lille.");
+    expect(sentMessages).toContain("Texte abrégé : pour le lire en entier");
   });
 });

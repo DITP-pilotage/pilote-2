@@ -47,6 +47,12 @@ export const getChantierCommentairesInputSchema = z.object({
     .describe(
       "Types de contenus à récupérer. Omettre pour tout récupérer. Les types nationaux sont automatiquement recherchés au niveau national (NAT-FR) si l'utilisateur y a accès, même quand le périmètre est régional ou départemental.",
     ),
+  avec_historique: z
+    .boolean()
+    .optional()
+    .describe(
+      "true : renvoie aussi les versions antérieures de chaque commentaire, pour son évolution ou son historique.",
+    ),
 });
 
 type VersionCommentaire = {
@@ -59,6 +65,8 @@ type VersionCommentaire = {
 type CommentaireAvecVersions = {
   type: string;
   versions: VersionCommentaire[];
+  /** Le nombre de versions plus anciennes, quand l'outil ne les renvoie pas. */
+  versions_anterieures?: number;
 };
 
 type ResultatCommentaires = Omit<
@@ -129,6 +137,24 @@ export function regrouperParType({
   return [...versionsParType].map(([type, versions]) => ({ type, versions }));
 }
 
+/**
+ * La version en vigueur de chaque commentaire, et le nombre de celles qui la
+ * précèdent (PIL-2082). L'historique complet pesait jusqu'à 24 000 tokens
+ * pour un chantier (34 versions de 3 commentaires), relus à chaque étape du
+ * tour : il ne se lit plus que sur demande, par `avec_historique`.
+ */
+export function currentVersionsOnly({
+  commentaires,
+}: {
+  commentaires: CommentaireAvecVersions[];
+}): CommentaireAvecVersions[] {
+  return commentaires.map(({ type, versions }) => ({
+    type,
+    versions: versions.slice(0, 1),
+    ...(versions.length > 1 && { versions_anterieures: versions.length - 1 }),
+  }));
+}
+
 export function createGetChantierCommentairesTool({
   getChantierCommentairesQuery,
   territoireResolver,
@@ -148,7 +174,7 @@ export function createGetChantierCommentairesTool({
     return tool({
       description: `Renvoie les commentaires publiés d'un chantier sur les territoires du périmètre, un par type, regroupés par territoire (\`territoire_nom\` : le territoire pour lequel ils sont rédigés).
 - \`chantier_nom\` : le nom du chantier, à écrire avec son identifiant (« CH-XXX — Nom »).
-- \`versions\` : l'historique des publications d'un même commentaire, de la plus récente à la plus ancienne ; la première est celle en vigueur. Pour une analyse, décris l'évolution plutôt que de restituer chaque version.
+- \`versions\` : l'historique des publications d'un même commentaire, de la plus récente à la plus ancienne ; la première est celle en vigueur, la seule renvoyée sans \`avec_historique\`. Pour une analyse, décris l'évolution plutôt que de restituer chaque version.
 - \`auteur\` (et \`modifie_par\` quand une autre personne l'a modifiée) : la référence de la personne, à recopier telle quelle pour la citer.
 
 Types de commentaires :
@@ -215,12 +241,17 @@ Ne l'utilise pas pour : l'ambition du chantier, ce qui a été fait ou ce qu'il 
           chantier_nom: chantier?.nom ?? null,
           resultats: results
             .flatMap((result) => result.resultats)
-            .map((resultat) => ({
-              ...resultat,
-              commentaires: regrouperParType({
+            .map((resultat) => {
+              const commentaires = regrouperParType({
                 commentaires: resultat.commentaires,
-              }),
-            })),
+              });
+              return {
+                ...resultat,
+                commentaires: input.avec_historique
+                  ? commentaires
+                  : currentVersionsOnly({ commentaires }),
+              };
+            }),
           types_non_accessibles: [
             ...new Set(
               results.flatMap((result) => result.types_non_accessibles),
