@@ -108,6 +108,20 @@ const CASES: ToolCase[] = [
       "CAS NÉGATIF : pas une catégorie de signalement → get_indicateurs_a_completer",
     forbidden: ["get_chantiers_signales"],
   },
+  {
+    question: "Quels chantiers ont des PVA à traiter en Bretagne ?",
+    reason:
+      "la question porte sur des chantiers : cet outil avec la catégorie PVA, pas get_pva_en_cours",
+    expected: [
+      {
+        toolName: "get_chantiers_signales",
+        input: {
+          categories: ["estEnAlertePossedePropositionsValeurAvancement"],
+        },
+      },
+    ],
+    forbidden: ["get_pva_en_cours"],
+  },
 ];
 
 toolSelectionEval({

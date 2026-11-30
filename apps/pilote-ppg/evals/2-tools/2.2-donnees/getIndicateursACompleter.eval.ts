@@ -223,6 +223,11 @@ const CASES: ToolCase[] = [
       "CAS NÉGATIF : la valeur d'un indicateur, pas une valeur manquante → get_indicateurs",
     forbidden: ["get_indicateurs_a_completer"],
   },
+  {
+    question: "Quelles PVA sont à traiter sur le CH-018 ?",
+    reason: "CAS NÉGATIF : « PVA » n'est pas « VA » → get_pva_en_cours",
+    forbidden: ["get_indicateurs_a_completer"],
+  },
 ];
 
 toolSelectionEval({

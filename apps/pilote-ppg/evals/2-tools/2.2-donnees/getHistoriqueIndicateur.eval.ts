@@ -87,6 +87,12 @@ const CASES: ToolCase[] = [
     reason: "CAS NÉGATIF : chantiers signalés PVA → get_chantiers_signales",
     forbidden: ["get_historique_indicateur"],
   },
+  {
+    question: "Quelles PVA sont en attente sur l'IND-894 ?",
+    reason:
+      "CAS NÉGATIF : les PVA en cours, pas l'historique → get_pva_en_cours",
+    forbidden: ["get_historique_indicateur"],
+  },
 ];
 
 toolSelectionEval({

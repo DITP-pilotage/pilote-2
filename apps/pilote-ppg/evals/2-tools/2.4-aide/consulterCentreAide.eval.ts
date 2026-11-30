@@ -41,6 +41,7 @@ const CASES: ToolCase[] = [
     question: "À quoi sert une proposition de valeur d'avancement ?",
     reason: "fonctionnement des PVA, pas leur contenu",
     expected: ATTENDU,
+    forbidden: ["get_pva_en_cours"],
   },
   {
     question: "Comment donner accès à PILOTE à un collègue ?",
