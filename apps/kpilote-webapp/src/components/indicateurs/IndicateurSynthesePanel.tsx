@@ -2,7 +2,7 @@ import { type SensSouhaite, type UniteIndicateurApiModel } from '@pilote/kpilote
 import { interpretDifference, interpretExtremes } from '@pilote/kpilote-shared/interpretation'
 import { useSuspenseQueries } from '@tanstack/react-query'
 
-import { IndicateurProgression } from '@/components/indicateurs/IndicateurProgression'
+import { IndicateurCible } from '@/components/indicateurs/IndicateurCible'
 import { Pill } from '@pilote/kpilote-ui/Pill'
 import { Heading, Text } from '@pilote/kpilote-ui/Typography'
 import { clsxm } from '@/lib/clsxm'
@@ -73,9 +73,9 @@ export function IndicateurSynthesePanel({
   const stats = remarquables.items[0] ?? { min: null, max: null, mediane: null }
 
   // Le taux et l'objectif portent sur « Tous » (objectif de l'individu) : pour une
-  // modalité, ni taux ni bloc « Progression », qui montrerait l'objectif de « Tous ».
-  const lastPoint = modalites.length > 0 ? undefined : tauxProgression.items.at(-1)
-  const taux = lastPoint?.tauxProgression ?? null
+  // modalité, pas de bloc « Cible », qui montrerait l'objectif de « Tous ».
+  const showCible = modalites.length === 0
+  const cible = tauxProgression.items.at(-1) ?? null
 
   const extremes = interpretExtremes({
     sensSouhaite,
@@ -89,7 +89,7 @@ export function IndicateurSynthesePanel({
   return (
     <section className="rounded-xl border border-border bg-surface p-6 sm:p-8">
       <div className="flex flex-col gap-6 sm:grid sm:grid-cols-[1fr_1px_1fr] sm:items-start sm:gap-x-11">
-        {/* Gauche — la valeur, sa trajectoire, puis la progression */}
+        {/* Gauche — la valeur, sa trajectoire, puis la cible */}
         <div className="flex flex-col gap-4 sm:col-start-1">
           <div>
             <Text variant="kicker" as="p">
@@ -126,14 +126,7 @@ export function IndicateurSynthesePanel({
             )}
           </div>
 
-          {lastPoint && (
-            <IndicateurProgression
-              taux={taux}
-              valeurCible={lastPoint.valeurCible}
-              dateCible={lastPoint.dateCible}
-              unite={unite}
-            />
-          )}
+          {showCible && <IndicateurCible cible={cible} unite={unite} />}
         </div>
 
         {/* Séparateur vertical pleine hauteur (desktop) */}

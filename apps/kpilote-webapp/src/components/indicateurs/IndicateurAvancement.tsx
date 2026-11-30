@@ -1,11 +1,11 @@
 import { type SensSouhaite, type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
 import { useSuspenseQueries } from '@tanstack/react-query'
 
-import { IndicateurCardCible } from '@/components/indicateurs/IndicateurCardCible'
 import { IndicateurCardConfiance } from '@/components/indicateurs/IndicateurCardConfiance'
 import { IndicateurCardIndividu } from '@/components/indicateurs/IndicateurCardIndividu'
 import { IndicateurCardValeur } from '@/components/indicateurs/IndicateurCardValeur'
 import { IndicateurCardVariation } from '@/components/indicateurs/IndicateurCardVariation'
+import { IndicateurCible } from '@/components/indicateurs/IndicateurCible'
 import { type ReferentielGroup } from '@/lib/individus/hierarchy'
 import { derniereValeurQueryOptions } from '@/queries/dernieresValeurs'
 import { dernierNiveauConfianceQueryOptions } from '@/queries/derniersNiveauxConfiance'
@@ -82,7 +82,7 @@ export function IndicateurAvancement({
         sensSouhaite={sensSouhaite}
       />
       <div className="mt-auto flex flex-col gap-4">
-        <IndicateurCardCible dernierTaux={dernierTaux} unite={unite} />
+        <IndicateurCible cible={dernierTaux} unite={unite} />
         <IndicateurCardConfiance dernierNiveau={dernierNiveau} />
       </div>
     </div>
