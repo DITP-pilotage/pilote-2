@@ -160,7 +160,7 @@ motif sans cliquer.
    après la navigation, Next ne trouve pas l'ancre sur une page non encore
    chargée).
 6. Suite depuis les chantiers signalés : décidée et rédigée par le code,
-   affichée par l'interface (voir 5.).
+   affichée par l'interface ; dans une PR stackée (voir 4.).
 7. Deux prompts sur l'accueil, pour tout profil absent de `profilsTerritoriaux`.
 8. Tableau : mise en page A.
 
@@ -312,26 +312,9 @@ débord `@5xl:-mx-16`).
 
 ### 4. Suite depuis les chantiers signalés
 
-Quand au moins un chantier signalé ressort avec la catégorie
-`estEnAlertePossedePropositionsValeurAvancement` (décision du 2026-11-30). La
-requête ne renvoie que les catégories interrogées : c'est donc le cas seulement
-si la demande incluait les PVA, soit tous les signalements, soit une liste qui
-les contient :
-
-- la sortie porte `suite_pva: { label }`, libellé écrit par le code, par
-  exemple « Détaille les PVA en cours par indicateur en Bretagne et dans ses
-  départements » ;
-- périmètre du libellé = celui du signalement : depuis NAT-FR, toutes les
-  régions et tous les départements ; depuis une région, la région et ses
-  départements ; depuis un département, ce département ; les chantiers ne sont
-  cités que si la demande en ciblait (`chantier_ids`) ;
-- l'interface affiche cette suite en premier bouton, fusionnée avec celles de
-  `proposer_suites` (deux au plus, sans doublon, sans reprendre une question
-  déjà posée, comme `suitesEligibles`) ;
-- le modèle ne reçoit pas le libellé, seulement une consigne : la suite vers le
-  détail des PVA est affichée par l'interface, ne la propose pas toi-même.
-
-Une demande dont la liste exclut les PVA n'a pas de suite imposée.
+Sortie de cette PR le 2026-11-30 (demande de Triko) : la suite des chantiers
+signalés vers le détail des PVA en cours fait l'objet d'une PR stackée sur
+celle-ci, qui en décrit la conception.
 
 ### 5. Prompts de l'accueil
 
@@ -371,7 +354,7 @@ Dans `systemPrompt.ts` :
 Dans les descriptions d'outils :
 
 - `get_chantiers_signales` : les chantiers qui ont des PVA, le détail des PVA
-  par indicateur ou territoire → `get_pva_en_cours` ; la consigne de suite (4.).
+  par indicateur ou territoire → `get_pva_en_cours`.
 - `get_historique_indicateur` : `type_filtre: "PROPOSITIONS"` pour l'historique
   des propositions d'un indicateur sur un territoire, pas pour toute question
   sur les PVA ; les PVA en cours → `get_pva_en_cours` ; retirer « qui a modifié
@@ -398,8 +381,6 @@ Dans les descriptions d'outils :
   accessibles, `sans_pva_en_cours`, nombres par chantier et par indicateur,
   `toModelOutput` sans `detail` et sans aucune donnée d'auteur. Pas de tests sur
   le texte des descriptions ou du prompt : les evals mesurent l'aiguillage.
-- Unitaires, `get_chantiers_signales` : `suite_pva` présente dès qu'un chantier
-  ressort avec la catégorie PVA, absente sinon ; libellé par maille.
 - Client : un test d'intégration du tableau, comme
   `TableauIndicateursACompleter.integration.test.tsx` (ligne dépliée, « Non
   renseigné », lien) ; le CSV en unitaire comme `csvIndicateursACompleter`.
@@ -473,7 +454,7 @@ qu'aucun changement ne touche hors du prompt système commun.
    réception accusée).
 4. **Suite imposée dès qu'un chantier ressort avec la catégorie PVA** (règle de
    Triko du 2026-11-30, simplifiée : la requête ne renvoie que les catégories
-   interrogées).
+   interrogées) ; dans la PR stackée.
 5. **Liste positive des profils** pour les prompts.
 6. **Auteurs aussi stockés dans `llm_calls.transcript`** (relevé à la relecture
    finale) : `Albert.saveLlmCall` sérialise les résultats bruts des outils, détail
