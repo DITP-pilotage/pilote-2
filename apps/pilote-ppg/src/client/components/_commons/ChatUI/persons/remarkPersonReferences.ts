@@ -1,4 +1,5 @@
 import {
+  PENDING_PERSON_REFERENCE,
   PERSON_REFERENCE_PATTERN,
   isOnlyPersonReference,
   normalizePersonId,
@@ -6,7 +7,10 @@ import {
 import type { MarkdownNode } from "@/components/_commons/ChatUI/remarkChantierLinks";
 
 type PersonMentionNode = MarkdownNode & {
-  data: { hName: "span"; hProperties: { dataPersonId: string } };
+  data: {
+    hName: "span";
+    hProperties: { dataPersonId: string } | { dataPersonPending: "true" };
+  };
 };
 
 const personMention = (id: string): PersonMentionNode => ({
@@ -15,16 +19,36 @@ const personMention = (id: string): PersonMentionNode => ({
   children: [{ type: "text", value: "une personne" }],
 });
 
+const pendingPersonMention = (): PersonMentionNode => ({
+  type: "personMention",
+  data: { hName: "span", hProperties: { dataPersonPending: "true" } },
+  children: [{ type: "text", value: "…" }],
+});
+
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Le groupe 1 porte l'id d'une référence complète ; il est absent pour celle
+// en cours d'écriture.
+const MENTION_PATTERN = new RegExp(
+  `${PERSON_REFERENCE_PATTERN.source}|${escapeRegExp(PENDING_PERSON_REFERENCE)}`,
+  "gi",
+);
+
 const splitText = (text: string): MarkdownNode[] | null => {
   const nodes: MarkdownNode[] = [];
   let cursor = 0;
 
-  for (const match of text.matchAll(PERSON_REFERENCE_PATTERN)) {
+  for (const match of text.matchAll(MENTION_PATTERN)) {
     const start = match.index;
     if (start > cursor) {
       nodes.push({ type: "text", value: text.slice(cursor, start) });
     }
-    nodes.push(personMention(normalizePersonId(match[1])));
+    nodes.push(
+      match[1] === undefined
+        ? pendingPersonMention()
+        : personMention(normalizePersonId(match[1])),
+    );
     cursor = start + match[0].length;
   }
 

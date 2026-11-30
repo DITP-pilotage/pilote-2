@@ -3,6 +3,7 @@ import { readCachedPerson } from "@/components/_commons/ChatUI/persons/usePerson
 import {
   formatPerson,
   replacePersonReferences,
+  replaceUnfinishedPersonReference,
 } from "@/shared/personne/personReference";
 
 // Synchrone : le presse-papiers exige le geste de l'utilisateur, qu'un appel
@@ -14,6 +15,6 @@ export const textWithCachedPersons = ({
   text: string;
   queryClient: QueryClient;
 }): string =>
-  replacePersonReferences(text, (id) =>
+  replacePersonReferences(replaceUnfinishedPersonReference(text, ""), (id) =>
     formatPerson(readCachedPerson(queryClient, id)),
   );

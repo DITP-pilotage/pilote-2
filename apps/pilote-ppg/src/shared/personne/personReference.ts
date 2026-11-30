@@ -17,6 +17,19 @@ const UUID = `[0-9a-f]{8}(?:${DASH}[0-9a-f]{4}){3}${DASH}[0-9a-f]{12}`;
 const REFERENCE = `@\\\\?\\[personne:(${UUID})\\\\?\\]`;
 
 export const PERSON_REFERENCE_PATTERN = new RegExp(REFERENCE, "gi");
+
+/** Ce qui tient la place d'une personne dont la référence est en cours d'écriture. */
+export const PENDING_PERSON_REFERENCE = "@[personne:…]";
+
+// Tout début de référence resté ouvert en fin de texte : `@[`, `@[perso`,
+// `@[personne:0b3c1f2e-8a4d`. L'accent grave vient d'une référence que le
+// modèle écrit en code.
+const startOf = (word: string, rest: string): string =>
+  word.split("").reduceRight((tail, char) => `(?:${char}${tail})?`, rest);
+const UNFINISHED_REFERENCE_PATTERN = new RegExp(
+  `\`?@\\\\?\\[${startOf("personne:", `(?:[${DASHES}0-9a-f]{0,36}\\\\?)?`)}$`,
+  "i",
+);
 const ONLY_REFERENCE_PATTERN = new RegExp(`^${REFERENCE}$`, "i");
 
 export const personReference = (id: string): string => `@[personne:${id}]`;
@@ -36,6 +49,16 @@ export const replacePersonReferences = (
   text.replace(PERSON_REFERENCE_PATTERN, (_reference, id: string) =>
     replace(normalizePersonId(id)),
   );
+
+/**
+ * Le modèle met une quarantaine de tokens à écrire une référence, que rien ne
+ * permet de résoudre avant sa fermeture : son début s'affichait tel quel au fil
+ * de l'écriture, et restait dans une réponse interrompue.
+ */
+export const replaceUnfinishedPersonReference = (
+  text: string,
+  replacement: string,
+): string => text.replace(UNFINISHED_REFERENCE_PATTERN, replacement);
 
 /** Les identifiants des personnes référencées dans un texte, sans doublon. */
 export const personIdsIn = (text: string): string[] => [
