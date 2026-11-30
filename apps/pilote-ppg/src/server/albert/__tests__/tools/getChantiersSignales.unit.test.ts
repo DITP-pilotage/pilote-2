@@ -67,7 +67,7 @@ describe("createGetChantiersSignalesTool description", () => {
     expect(tool.description).toContain("« sans synthèse renseignée »");
   });
 
-  test("répond sur les chantiers qui ont des PVA et renvoie leur détail à get_pva_en_cours", () => {
+  test("laisse les chantiers qui ont des PVA à get_pva_en_cours", () => {
     // When
     const tool = buildTool({
       queryResult: [],
@@ -76,8 +76,9 @@ describe("createGetChantiersSignalesTool description", () => {
     });
 
     // Then
-    expect(tool.description).toContain("« quels chantiers ont des PVA ? »");
-    expect(tool.description).toContain("get_pva_en_cours");
+    expect(tool.description).toContain(
+      "les chantiers qui ont des PVA (« quels chantiers ont des PVA ? »), le détail des PVA par indicateur ou par territoire, les PVA à traiter → get_pva_en_cours",
+    );
   });
 });
 
@@ -328,7 +329,7 @@ describe("createGetChantiersSignalesTool suite vers les PVA", () => {
     });
   });
 
-  test("ne propose pas de suite sans la catégorie PVA demandée", async () => {
+  test("propose la suite sur tous les signalements dès qu'un chantier est signalé pour une PVA", async () => {
     // Given
     const tool = buildTool({
       queryResult: [CHANTIER_AVEC_PVA],
@@ -340,7 +341,10 @@ describe("createGetChantiersSignalesTool suite vers les PVA", () => {
     const result = await executeTool(tool, { territoire_code: "REG-53" });
 
     // Then
-    expect(result).not.toHaveProperty("suite_pva");
+    expect(result.suite_pva).toEqual({
+      label:
+        "Détaille les PVA en cours par indicateur : Bretagne (REG-53) et ses départements",
+    });
   });
 
   test("ne propose pas de suite quand aucun chantier n'a de PVA", async () => {

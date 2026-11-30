@@ -44,6 +44,7 @@ const CAPACITES = [
   "l'évolution des valeurs d'un indicateur dans le temps",
   "l'historique des actions sur les valeurs d'un indicateur (imports, saisies)",
   "les valeurs d'avancement qui ne sont pas à jour, et les valeurs initiales ou cibles manquantes",
+  "les propositions de valeur d'avancement (PVA) en attente de décision, par chantier, indicateur ou territoire",
   "les commentaires et les objectifs d'un chantier",
   "une synthèse d'un territoire ou une comparaison de territoires",
   "un tableau de bord : taux, médiane, listes de chantiers, tableau d'indicateurs, cartographies du taux d'avancement ou des niveaux de confiance, courbes du taux d'avancement ou de la valeur d'un indicateur",

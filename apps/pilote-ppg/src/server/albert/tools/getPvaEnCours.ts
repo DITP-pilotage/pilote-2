@@ -32,16 +32,21 @@ export const getPvaEnCoursInputSchema = z.object({
 type GetPvaEnCoursInput = z.infer<typeof getPvaEnCoursInputSchema>;
 
 /**
- * Aucune PVA n'existe au national : « en France » désigne alors tous les
- * territoires, plutôt qu'une réponse vide que le modèle prendrait pour définitive.
+ * Aucune PVA n'existe au national, et presque toutes sont départementales :
+ * « en France » désigne tous les territoires, « en Bretagne » la région et ses
+ * départements, comme le signalement des chantiers en région. Sans cela, la
+ * réponse serait vide ou presque, et le modèle la prendrait pour définitive.
  */
 function perimetreDesPva(
   perimetre: GetPvaEnCoursInput["perimetre"],
 ): GetPvaEnCoursInput["perimetre"] {
-  return perimetre.type === "SELECTION" &&
-    perimetre.territoire_codes.every((code) => code === TERRITOIRE_NATIONAL)
-    ? { type: "TOUS_TERRITOIRES" }
-    : perimetre;
+  if (perimetre.type !== "SELECTION") return perimetre;
+  const codes = [...new Set(perimetre.territoire_codes)];
+  if (codes.every((code) => code === TERRITOIRE_NATIONAL))
+    return { type: "TOUS_TERRITOIRES" };
+  if (codes.length === 1 && codes[0]!.startsWith("REG-"))
+    return { type: "REGION_ET_SES_DEPARTEMENTS", region_code: codes[0]! };
+  return perimetre;
 }
 
 export function createGetPvaEnCoursTool({
@@ -64,11 +69,12 @@ export function createGetPvaEnCoursTool({
   }) =>
     tool({
       description: `Renvoie les propositions de valeur d'avancement (PVA) en cours : celles en attente de décision de la direction de projet, y compris celles dont elle a accusé réception. Les propositions acceptées, refusées ou supprimées n'en font pas partie.
-Utilise-le pour les PVA elles-mêmes, à traiter ou en attente de décision, détaillées par indicateur et territoire.
+Utilise-le pour les PVA à traiter ou en attente de décision, détaillées par indicateur et territoire, et pour les chantiers qui en ont : « quels chantiers ont des PVA ? », « quels chantiers ont une proposition en attente ? ».
+Une région seule (« en Bretagne ») est interrogée avec ses départements : presque toutes les PVA sont départementales.
 Les nombres sont calculés par l'outil : \`nombre_pva\` (total), \`dont_reception_accusee\`, \`nombre_pva\` par chantier, et par indicateur le nombre de PVA par maille.
 - Rédaction :
   - cite le périmètre interrogé (\`perimetre\`) ;
-  - présente les PVA par chantier puis par indicateur, avec les nombres par maille ;
+  - présente les PVA par chantier puis par indicateur, avec les nombres par maille ; à « quels chantiers ont des PVA ? », cite les chantiers et leur nombre de PVA ;
   - cite les totaux fournis, n'en calcule jamais toi-même ;
   - sur un seul territoire interrogé, dis sur quels chantiers et indicateurs il a des PVA en cours, sans nombre de territoires ;
   - quand il y a au moins une PVA, termine par une phrase qui introduit le tableau du détail affiché sous la réponse ;
@@ -81,7 +87,7 @@ Les nombres sont calculés par l'outil : \`nombre_pva\` (total), \`dont_receptio
 - \`indicateurs_introuvables\` : l'identifiant n'existe pas ou n'est pas publié ; dis-le.
 - Un ensemble de territoires (« la Bretagne et ses départements », « tous les départements ») : un seul appel avec le \`perimetre\` adapté.
 Ne l'utilise pas pour :
-- une question dont l'objet est des chantiers (« quels chantiers ont des PVA ? », « quels chantiers ont une proposition en attente ? »), les chantiers signalés → get_chantiers_signales, même si elle dit « en attente » ;
+- les chantiers signalés, en alerte, à surveiller → get_chantiers_signales ;
 - les propositions faites sur un indicateur, passées comprises (« quelles propositions ont été faites », acceptées, refusées, quand) → get_historique_indicateur : tu ne reçois que les PVA en cours ;
 - comment proposer ou traiter une PVA, qui peut l'accepter → consulter_centre_aide ;
 - les valeurs d'avancement non à jour, les indicateurs à mettre à jour → get_indicateurs_a_completer.`,

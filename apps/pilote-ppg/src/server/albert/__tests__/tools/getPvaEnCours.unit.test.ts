@@ -99,7 +99,7 @@ const buildTool = ({
     getTerritoiresIdentiteQuery,
     territoireResolver,
   })({ territoiresAccessibles, chantiersAccessibles });
-  return { tool, getPvaEnCoursQuery };
+  return { tool, getPvaEnCoursQuery, territoireResolver };
 };
 
 const executeTool = async (
@@ -297,14 +297,42 @@ describe("get_pva_en_cours", () => {
     );
   });
 
-  test("laisse les chantiers en attente aux chantiers signalés et l'historique des propositions à l'historique", () => {
+  test("répond aux chantiers qui ont des PVA et laisse les signalements et l'historique à leurs outils", () => {
     // When
     const { tool } = buildTool();
 
     // Then
-    expect(tool.description).toContain("même si elle dit « en attente »");
+    expect(tool.description).toContain(
+      "« quels chantiers ont des PVA ? », « quels chantiers ont une proposition en attente ? »",
+    );
+    expect(tool.description).toContain(
+      "les chantiers signalés, en alerte, à surveiller → get_chantiers_signales",
+    );
     expect(tool.description).toContain(
       "« quelles propositions ont été faites »",
+    );
+  });
+
+  test("interroge la région et ses départements quand la demande ne vise qu'une région", async () => {
+    // Given
+    const { tool, territoireResolver } = buildTool();
+
+    // When
+    const result = await executeTool(tool, {
+      perimetre: { type: "SELECTION", territoire_codes: ["REG-53"] },
+    });
+
+    // Then
+    expect(territoireResolver.resoudre).toHaveBeenCalledWith({
+      type: "REGION_ET_SES_DEPARTEMENTS",
+      region_code: "REG-53",
+    });
+    expect(result).toEqual(
+      expect.objectContaining({
+        resume: expect.objectContaining({
+          perimetre: "Bretagne et ses départements",
+        }),
+      }),
     );
   });
 

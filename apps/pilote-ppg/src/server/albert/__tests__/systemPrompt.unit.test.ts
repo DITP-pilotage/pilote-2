@@ -463,4 +463,17 @@ describe("buildChatSystemPrompt", () => {
       "Les propositions faites sur un indicateur, passées comprises",
     );
   });
+
+  it("envoie les chantiers qui ont des PVA vers get_pva_en_cours", () => {
+    // When
+    const prompt = buildChatSystemPrompt({
+      territoiresAccessibles: [],
+      agentContext: null,
+    });
+
+    // Then
+    expect(prompt).toContain(
+      "« quels chantiers ont des PVA », « une proposition en attente » : get_pva_en_cours aussi",
+    );
+  });
 });

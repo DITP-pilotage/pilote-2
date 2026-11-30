@@ -10,8 +10,8 @@ import { toolSelectionEval } from "../toolSelectionEval";
  * indicateur ni territoire cité, l'appel se fait sans filtre (tous les
  * territoires de l'utilisateur).
  *
- * Les cas négatifs gardent les frontières avec les outils voisins : les
- * chantiers qui ont des PVA (`get_chantiers_signales`), les VA non à jour
+ * Il répond aussi aux chantiers qui ont des PVA. Les cas négatifs gardent
+ * les frontières avec les outils voisins : les VA non à jour
  * (`get_indicateurs_a_completer`) et le fonctionnement des PVA
  * (`consulter_centre_aide`).
  */
@@ -52,13 +52,10 @@ const CASES: ToolCase[] = [
   {
     question: "Liste les PVA en cours en Bretagne",
     reason:
-      "territoire nommé : recherche, puis une région seule est une sélection",
+      "territoire nommé : recherche, puis cet outil ; le code étend une région seule à ses départements",
     expected: [
       { toolName: "search_territoires" },
-      {
-        toolName: "get_pva_en_cours",
-        input: { perimetre: { type: "SELECTION" } },
-      },
+      { toolName: "get_pva_en_cours" },
     ],
   },
   {
@@ -96,8 +93,12 @@ const CASES: ToolCase[] = [
   {
     question: "Quels chantiers ont des PVA en Bretagne ?",
     reason:
-      "CAS NÉGATIF : la question porte sur des chantiers → get_chantiers_signales",
-    forbidden: ["get_pva_en_cours"],
+      "les chantiers qui ont des PVA : cet outil, pas les chantiers signalés",
+    expected: [
+      { toolName: "search_territoires" },
+      { toolName: "get_pva_en_cours" },
+    ],
+    forbidden: ["get_chantiers_signales"],
   },
   {
     question: "Quelles valeurs d'avancement ne sont pas à jour sur le CH-018 ?",

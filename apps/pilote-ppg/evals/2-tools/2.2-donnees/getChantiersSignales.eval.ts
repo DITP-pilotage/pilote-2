@@ -61,16 +61,17 @@ const CASES: ToolCase[] = [
   },
   {
     question:
+      "En Bretagne, quels chantiers sont signalés pour un retard ou une proposition de valeur d'avancement ?",
+    reason:
+      "signalements dont les PVA : cet outil ; le modèle peut aussi détailler les PVA avec get_pva_en_cours",
+    expected: [{ toolName: "get_chantiers_signales" }],
+  },
+  {
+    question:
       "Quels chantiers ont une proposition de valeur d'avancement en attente en Bretagne ?",
-    reason: "catégorie PVA",
-    expected: [
-      {
-        toolName: "get_chantiers_signales",
-        input: {
-          categories: ["estEnAlertePossedePropositionsValeurAvancement"],
-        },
-      },
-    ],
+    reason:
+      "CAS NÉGATIF : les chantiers qui ont une PVA, sans parler de signalement → get_pva_en_cours",
+    forbidden: ["get_chantiers_signales"],
   },
   {
     question:
@@ -107,20 +108,6 @@ const CASES: ToolCase[] = [
     reason:
       "CAS NÉGATIF : pas une catégorie de signalement → get_indicateurs_a_completer",
     forbidden: ["get_chantiers_signales"],
-  },
-  {
-    question: "Quels chantiers ont des PVA à traiter en Bretagne ?",
-    reason:
-      "la question porte sur des chantiers : cet outil avec la catégorie PVA, pas get_pva_en_cours",
-    expected: [
-      {
-        toolName: "get_chantiers_signales",
-        input: {
-          categories: ["estEnAlertePossedePropositionsValeurAvancement"],
-        },
-      },
-    ],
-    forbidden: ["get_pva_en_cours"],
   },
 ];
 

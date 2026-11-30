@@ -171,11 +171,11 @@ Catégories applicables : au national, les quatre dernières ; en région et en 
 - \`acces_refuse\` : l'utilisateur n'a pas accès à ce territoire ou à aucun des chantiers demandés.
 - \`categories_non_applicables\` : catégories demandées qui ne s'appliquent pas à la maille du territoire ; ce n'est pas une absence de résultat.
 Un seul territoire par appel, sans ses sous-territoires.
-Utilise-le pour : « quels chantiers sont signalés ? », « en alerte », « quels chantiers ont des PVA ? » ("estEnAlertePossedePropositionsValeurAvancement"), plusieurs catégories à la fois, une catégorie sans équivalent dans get_chantiers, dont « sans synthèse renseignée » ou « niveau de confiance non renseigné » ("estEnAlerteMétéoNonRenseignée") : PILOTE calcule ce signalement, ne le déduis pas de get_chantiers.
+Utilise-le pour : « quels chantiers sont signalés ? », « en alerte », plusieurs catégories à la fois, une catégorie sans équivalent dans get_chantiers, dont « sans synthèse renseignée » ou « niveau de confiance non renseigné » ("estEnAlerteMétéoNonRenseignée") : PILOTE calcule ce signalement, ne le déduis pas de get_chantiers.
 Exemple : « en retard ou sans synthèse renseignée » → cet outil avec "estEnAlerteÉcart" et "estEnAlerteMétéoNonRenseignée", sans appeler get_chantiers en plus.
 Ne l'utilise pas pour :
 - le seul retard par rapport à la médiane ou la seule tendance en baisse → get_chantiers (view "en_retard" ou tendance "BAISSE") ;
-- le détail des PVA par indicateur ou par territoire, les PVA à traiter → get_pva_en_cours.`,
+- les chantiers qui ont des PVA (« quels chantiers ont des PVA ? »), le détail des PVA par indicateur ou par territoire, les PVA à traiter → get_pva_en_cours.`,
       inputSchema: getChantiersSignalesInputSchema,
       execute: async (
         input: GetChantiersSignalesInput,
@@ -234,8 +234,10 @@ Ne l'utilise pas pour :
                 typesAlerte: typesAlerteAInterroger,
               });
 
+        // La requête ne renvoie que les catégories interrogées : un chantier
+        // signalé pour une PVA suppose que la demande les incluait (toutes
+        // les catégories, ou une liste qui les contient).
         const suitePva = await construireSuitePva({
-          demandeePva: input.categories?.includes(CATEGORIE_PVA) ?? false,
           avecPva: resultats.some((resultat) =>
             resultat.typesAlerte.includes(CATEGORIE_PVA),
           ),
@@ -258,17 +260,15 @@ Ne l'utilise pas pour :
     });
 
     async function construireSuitePva({
-      demandeePva,
       avecPva,
       territoireCode,
       chantierIds,
     }: {
-      demandeePva: boolean;
       avecPva: boolean;
       territoireCode: string;
       chantierIds: string[] | undefined;
     }): Promise<Suite | undefined> {
-      if (!demandeePva || !avecPva) return undefined;
+      if (!avecPva) return undefined;
       const territoire = (await getTerritoiresIdentiteQuery.execute()).find(
         ({ code }) => code === territoireCode,
       );
