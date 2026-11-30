@@ -122,6 +122,7 @@ Ne l'utilise pas pour : un indicateur déjà désigné par son identifiant (IND-
         }
 
         const output = await Albert.generateStructuredOutput({
+          toolName: "search_indicateurs",
           systemPrompt: buildSearchIndicateursSystemPrompt(),
           reasoning: SEARCH_SUBAGENT_REASONING,
           prompt: buildSubagentPrompt(query, indicateurs),

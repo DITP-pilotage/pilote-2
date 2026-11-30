@@ -67,6 +67,7 @@ L'interface affiche l'encart : écris ensuite une seule phrase, sans répéter s
         });
 
         for await (const etat of streamerEncart({
+          toolName: "rediger_synthese_chantier",
           jalon,
           systemPrompt: buildSyntheseChantierSystemPrompt(),
           prompt:

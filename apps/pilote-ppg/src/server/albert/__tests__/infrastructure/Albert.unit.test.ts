@@ -115,6 +115,7 @@ describe("réglages envoyés à l'API", () => {
 
     // When
     await Albert.generateStructuredOutput({
+      toolName: "search_territoires",
       systemPrompt: "Tu identifies des territoires.",
       prompt: "Bretagne",
       schema: z.object({ codes: z.array(z.string()) }),
@@ -132,6 +133,7 @@ describe("réglages envoyés à l'API", () => {
 
     // When
     await Albert.generateStructuredOutput({
+      toolName: "search_territoires",
       systemPrompt: "Tu identifies des territoires.",
       prompt: "Bretagne",
       schema: z.object({ codes: z.array(z.string()) }),

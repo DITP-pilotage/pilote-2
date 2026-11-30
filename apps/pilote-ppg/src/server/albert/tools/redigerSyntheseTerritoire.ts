@@ -70,6 +70,7 @@ L'interface affiche l'encart : écris ensuite une seule phrase, sans répéter s
         });
         yield* redigerEncart({
           type: "synthese",
+          toolName: "rediger_synthese_territoire",
           jalon,
           systemPrompt: buildSyntheseTerritoireSystemPrompt(),
           donnees,

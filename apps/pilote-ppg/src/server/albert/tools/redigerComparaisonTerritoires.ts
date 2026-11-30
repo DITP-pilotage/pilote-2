@@ -84,6 +84,7 @@ L'interface affiche l'encart : écris ensuite une seule phrase, sans répéter s
         });
         yield* redigerEncart({
           type: "comparaison",
+          toolName: "rediger_comparaison_territoires",
           jalon,
           systemPrompt: buildComparaisonTerritoiresSystemPrompt(),
           donnees,
