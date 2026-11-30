@@ -23,3 +23,16 @@ export const PROPOSITION_TYPES_EVENEMENT = [
   "PROPOSITION_VALEUR_IGNOREE_VALEUR_HISTORISEE",
   "PROPOSITION_VALEUR_ACCEPTEE_AVEC_MODIFICATION",
 ] as const satisfies readonly TypeEvenement[];
+
+/** Le dernier événement d'une proposition qui la laisse en attente de décision. */
+export const PROPOSITION_TYPES_EVENEMENT_EN_COURS: readonly TypeEvenement[] = [
+  "PROPOSITION_VALEUR_CREEE",
+  "PROPOSITION_VALEUR_MODIFIEE",
+  "PROPOSITION_VALEUR_ACCUSEE_RECEPTION",
+];
+
+/** Les événements qui portent le contenu d'une proposition : valeur, motif, source, auteur. */
+export const PROPOSITION_TYPES_EVENEMENT_CONTENU: readonly TypeEvenement[] = [
+  "PROPOSITION_VALEUR_CREEE",
+  "PROPOSITION_VALEUR_MODIFIEE",
+];

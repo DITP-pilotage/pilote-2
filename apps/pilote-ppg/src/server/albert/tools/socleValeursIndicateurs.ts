@@ -1,8 +1,6 @@
-import type { $Enums } from "@prisma/client";
 import { z } from "zod";
 import { chantierIdsSchema } from "@/server/albert/tools/chantierId";
 import type { GetIndicateursIdentiteQuery } from "@/server/chantiers/query/GetIndicateursIdentiteQuery";
-import type { TerritoireIdentiteResult } from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import {
   descriptionPerimetre,
@@ -206,25 +204,6 @@ export async function resoudreAccesIndicateurs({
     territoireCodes,
     indicateurIds,
   };
-}
-
-const MAILLES_DE_LA_PLUS_LARGE: $Enums.Maille[] = ["NAT", "REG", "DEPT"];
-
-/** Les mailles des territoires interrogés, de la plus large à la plus fine. */
-export function maillesDesTerritoires({
-  territoireCodes,
-  territoires,
-}: {
-  territoireCodes: string[];
-  territoires: TerritoireIdentiteResult[];
-}): $Enums.Maille[] {
-  const codes = new Set(territoireCodes);
-  const mailles = new Set(
-    territoires
-      .filter((territoire) => codes.has(territoire.code))
-      .map((territoire) => territoire.maille),
-  );
-  return MAILLES_DE_LA_PLUS_LARGE.filter((maille) => mailles.has(maille));
 }
 
 /** Le périmètre interrogé, tel que le modèle le cite : éléments demandés, puis territoires. */

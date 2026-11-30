@@ -1,10 +1,8 @@
 import {
-  PROFILS_NATIONAUX_ASSISTANT,
   scenariosTerritoireCoordinateur,
   scenariosTerritoireDITP,
 } from "@/components/PageAccueil/scenariosTerritoire";
 import type { ChatScenarios } from "@/components/_commons/ChatUI/ChatUI";
-import { ProfilEnum } from "@/shared/profil/ProfilEnum";
 
 const idsDesScenarios = (scenarios: ChatScenarios) =>
   scenarios.kind === "grouped"
@@ -107,23 +105,5 @@ describe("suivi des données", () => {
         mode: "send",
       },
     ]);
-  });
-
-  test("vise les profils nationaux et aucun profil territorial", () => {
-    // Then
-    expect([...PROFILS_NATIONAUX_ASSISTANT].sort()).toEqual(
-      [
-        ProfilEnum.DITP_ADMIN,
-        ProfilEnum.DITP_PILOTAGE,
-        ProfilEnum.PR,
-        ProfilEnum.PM_ET_CABINET,
-        ProfilEnum.CABINET_MTFP,
-        ProfilEnum.CABINET_MINISTERIEL,
-        ProfilEnum.DIR_ADMIN_CENTRALE,
-        ProfilEnum.SECRETARIAT_GENERAL,
-        ProfilEnum.DIR_PROJET,
-        ProfilEnum.EQUIPE_DIR_PROJET,
-      ].sort(),
-    );
   });
 });

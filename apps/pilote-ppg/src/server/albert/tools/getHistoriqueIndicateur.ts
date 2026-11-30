@@ -71,7 +71,6 @@ export function createGetHistoriqueIndicateurTool({
 - \`introuvable\` : aucun indicateur ne porte cet identifiant.
 - \`agrege_bloque\` : à cette maille, les valeurs sont agrégées depuis la maille inférieure ; il n'y a pas d'historique à cette maille.
 - \`besoin_precision\` : trop d'événements pour les présenter d'un coup. Propose une période entre les bornes fournies, puis rappelle l'outil avec \`date_debut\` et \`date_fin\` au format ISO.
-- L'auteur d'une action n'est pas renvoyé : ne le cite jamais.
 Utilise-le pour : l'historique d'un indicateur sur un territoire, dont celui de ses propositions de valeur d'avancement (PVA) — « quelles propositions ont été faites sur cet indicateur ? », leurs étapes, acceptées ou refusées, et quand : mets alors \`type_filtre\` à "PROPOSITIONS".
 Ne l'utilise pas pour :
 - la tendance ou l'évolution de la valeur → get_evolution_indicateur ;

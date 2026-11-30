@@ -14,7 +14,6 @@ import { BoutonExportDesDonnees } from "@/components/PageAccueil/BoutonExportDes
 import { useAssistantPageContext } from "@/components/_commons/ChatUI/AlbertConversationProvider";
 import { construireAgentContextTerritoire } from "@/components/PageAccueil/agentContextTerritoire";
 import {
-  PROFILS_NATIONAUX_ASSISTANT,
   scenariosTerritoireCoordinateur,
   scenariosTerritoireDITP,
 } from "@/components/PageAccueil/scenariosTerritoire";
@@ -27,6 +26,7 @@ import { Ministère } from "@/shared/ministere/Ministere.interface";
 import { MailleInterne } from "@/shared/maille/Maille.interface";
 import { ProfilEnum } from "@/shared/profil/ProfilEnum";
 import { profilsRégionaux } from "@/server/gestion-utilisateur/domain/Utilisateur.interface";
+import { profilsTerritoriaux } from "@/shared/utilisateur/Utilisateur.interface";
 import { estAutoriséAConsulterLaFicheTerritoriale } from "@/client/utils/fiche-territoriale/fiche-territoriale";
 import { clsxm } from "@/utils/clsxm";
 import type { AlbertAccess } from "@/server/albert-access/domain/checkAlbertAccess";
@@ -90,9 +90,8 @@ export const BasePageAccueilLayout: FunctionComponent<
   const { data: session } = useSession();
   const profil = useProfilUtilisateurConnecte();
   const estDITPAdmin = session?.profil === ProfilEnum.DITP_ADMIN;
-  const estProfilNational = PROFILS_NATIONAUX_ASSISTANT.has(
-    session?.profil ?? "",
-  );
+  const estProfilNational =
+    !!session && !profilsTerritoriaux.includes(session.profil);
 
   const contexteAssistant = useMemo(
     () => ({

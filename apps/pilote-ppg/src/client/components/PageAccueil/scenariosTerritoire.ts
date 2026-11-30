@@ -13,22 +13,8 @@ import { TimeIcon } from "@/components/_commons/Icones/TimeIcon";
 import { TodoIcon } from "@/components/_commons/Icones/TodoIcon";
 import { EditBoxIcon } from "@/components/_commons/Icones/EditBoxIcon";
 import type { ChatScenarioGroup } from "@/components/_commons/ChatUI/ChatEmptyState";
-import { ProfilEnum } from "@/shared/profil/ProfilEnum";
 
-/** Les profils non territoriaux, à qui l'accueil propose le suivi des données. */
-export const PROFILS_NATIONAUX_ASSISTANT: ReadonlySet<string> = new Set([
-  ProfilEnum.DITP_ADMIN,
-  ProfilEnum.DITP_PILOTAGE,
-  ProfilEnum.PR,
-  ProfilEnum.PM_ET_CABINET,
-  ProfilEnum.CABINET_MTFP,
-  ProfilEnum.CABINET_MINISTERIEL,
-  ProfilEnum.DIR_ADMIN_CENTRALE,
-  ProfilEnum.SECRETARIAT_GENERAL,
-  ProfilEnum.DIR_PROJET,
-  ProfilEnum.EQUIPE_DIR_PROJET,
-]);
-
+/** Le suivi des données, proposé aux profils non territoriaux. */
 const SUIVI_DES_DONNEES: ChatScenarioGroup = {
   label: "Suivi des données",
   scenarios: [

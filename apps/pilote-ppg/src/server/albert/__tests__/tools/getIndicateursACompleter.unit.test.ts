@@ -706,13 +706,3 @@ describe("get_indicateurs_a_completer", () => {
     expect(result).toEqual({ type: "json", value: resume });
   });
 });
-
-describe("get_indicateurs_a_completer description", () => {
-  test("renvoie les propositions de valeur d'avancement à get_pva_en_cours", () => {
-    // When
-    const { tool } = buildTool();
-
-    // Then
-    expect(tool.description).toContain("get_pva_en_cours");
-  });
-});

@@ -22,9 +22,10 @@ const ILLE_ET_VILAINE = {
 type Territoire = typeof FINISTERE | typeof ILLE_ET_VILAINE;
 
 async function seedChantier({
+  id,
   statut = "PUBLIE",
-}: { statut?: "PUBLIE" | "BROUILLON" } = {}) {
-  const chantier = await fixtures.chantierIdentite({ statut });
+}: { id?: string; statut?: "PUBLIE" | "BROUILLON" } = {}) {
+  const chantier = await fixtures.chantierIdentite({ id, statut });
   for (const territoire of [FINISTERE, ILLE_ET_VILAINE]) {
     await fixtures.chantierTerritoire({ id: chantier.id, ...territoire });
   }
@@ -32,17 +33,20 @@ async function seedChantier({
 }
 
 async function seedIndicateur({
+  id,
   chantierId,
   territoire = FINISTERE,
   statut = "PUBLIE",
   estApplicable = true,
 }: {
+  id?: string;
   chantierId: string;
   territoire?: Territoire;
   statut?: $Enums.type_statut_indicateur;
   estApplicable?: boolean;
 }) {
   const indicateur = await fixtures.indicateurIdentite({
+    id,
     chantier_id: chantierId,
     nom: "Nombre de France Services labellisées",
     unite_mesure: "Nombre",
@@ -494,6 +498,80 @@ describe("GetPvaEnCoursQuery", () => {
           sourceDonneeEtMethodeCalcul,
         })),
       ).toEqual([{ motif: null, sourceDonneeEtMethodeCalcul: null }]);
+    }),
+  );
+
+  it(
+    "trie par chantier, puis par indicateur et par territoire",
+    createIntegrationTest(async () => {
+      // Given
+      const auteur = await fixtures.utilisateur();
+      // Le premier chantier porte le dernier indicateur : le chantier passe avant l'indicateur.
+      const chantierB = await seedChantier({ id: "CH-PVA-B" });
+      const chantierA = await seedChantier({ id: "CH-PVA-A" });
+      const indicateurDeB = await seedIndicateur({
+        id: "IND-PVA-1",
+        chantierId: chantierB.id,
+      });
+      const indicateurDeA = await seedIndicateur({
+        id: "IND-PVA-2",
+        chantierId: chantierA.id,
+        territoire: ILLE_ET_VILAINE,
+      });
+      await fixtures.indicateurTerritoire({
+        id: indicateurDeA.id,
+        chantier_id: chantierA.id,
+        ...FINISTERE,
+        est_applicable: true,
+      });
+      for (const [indicateur, territoire] of [
+        [indicateurDeB, FINISTERE],
+        [indicateurDeA, ILLE_ET_VILAINE],
+        [indicateurDeA, FINISTERE],
+      ] as const) {
+        await evenement({
+          indicateurId: indicateur.id,
+          territoire,
+          type: "PROPOSITION_VALEUR_CREEE",
+          ordre: 1,
+          auteurId: auteur.id,
+        });
+      }
+
+      // When
+      const lignes = await query.execute({
+        chantierIds: [chantierA.id, chantierB.id],
+        territoireCodes: [
+          FINISTERE.territoire_code,
+          ILLE_ET_VILAINE.territoire_code,
+        ],
+        jalon: JALON,
+      });
+
+      // Then
+      expect(
+        lignes.map(({ chantierId, indicateurId, territoireCode }) => ({
+          chantierId,
+          indicateurId,
+          territoireCode,
+        })),
+      ).toEqual([
+        {
+          chantierId: "CH-PVA-A",
+          indicateurId: "IND-PVA-2",
+          territoireCode: "DEPT-29",
+        },
+        {
+          chantierId: "CH-PVA-A",
+          indicateurId: "IND-PVA-2",
+          territoireCode: "DEPT-35",
+        },
+        {
+          chantierId: "CH-PVA-B",
+          indicateurId: "IND-PVA-1",
+          territoireCode: "DEPT-29",
+        },
+      ]);
     }),
   );
 });

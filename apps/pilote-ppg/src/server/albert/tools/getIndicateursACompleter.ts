@@ -1,3 +1,4 @@
+import type { $Enums } from "@prisma/client";
 import { tool, type ModelMessage } from "ai";
 import { z } from "zod";
 import { configuration } from "@/config";
@@ -8,7 +9,10 @@ import type {
   ValeursRecherchees,
 } from "@/server/chantiers/infrastructure/queries/GetIndicateursSansViVcQuery";
 import type { GetIndicateursIdentiteQuery } from "@/server/chantiers/query/GetIndicateursIdentiteQuery";
-import type { GetTerritoiresIdentiteQuery } from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
+import type {
+  GetTerritoiresIdentiteQuery,
+  TerritoireIdentiteResult,
+} from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { ClarifyWithChoicesOutput } from "@/server/albert/tools/clarifyWithChoices";
 import {
@@ -34,7 +38,6 @@ import {
   CONSIGNE_ACCES_REFUSE,
   indicateurIdsSchema,
   libellePerimetre,
-  maillesDesTerritoires,
   perimetreIndicateursSchema,
   resoudreAccesIndicateurs,
 } from "@/server/albert/tools/socleValeursIndicateurs";
@@ -67,6 +70,24 @@ function ordonnerMotifs(motifs: Motif[]): Motif[] {
 function valeursRecherchees(motifs: Motif[]): ValeursRecherchees {
   if (motifs.includes("vi") && motifs.includes("vc")) return "vi_et_vc";
   return motifs.includes("vi") ? "vi" : "vc";
+}
+
+const MAILLES_DE_LA_PLUS_LARGE: $Enums.Maille[] = ["NAT", "REG", "DEPT"];
+
+function maillesDesTerritoires({
+  territoireCodes,
+  territoires,
+}: {
+  territoireCodes: string[];
+  territoires: TerritoireIdentiteResult[];
+}): $Enums.Maille[] {
+  const codes = new Set(territoireCodes);
+  const mailles = new Set(
+    territoires
+      .filter((territoire) => codes.has(territoire.code))
+      .map((territoire) => territoire.maille),
+  );
+  return MAILLES_DE_LA_PLUS_LARGE.filter((maille) => mailles.has(maille));
 }
 
 function libellePerimetreClarification({

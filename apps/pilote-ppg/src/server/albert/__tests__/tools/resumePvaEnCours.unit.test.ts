@@ -44,13 +44,11 @@ const LIGNES: LignePvaEnCours[] = [
 ];
 
 describe("resumerPvaEnCours", () => {
-  test("compte les PVA au total, par chantier et dont la réception est accusée", () => {
+  test("compte les PVA au total, par chantier et par indicateur", () => {
     // When
     const resume = resumerPvaEnCours({
       lignes: LIGNES,
-      mailles: ["REG", "DEPT"],
       perimetre: "tous vos territoires",
-      unSeulTerritoire: false,
       demandesExplicites: [],
     });
 
@@ -58,99 +56,26 @@ describe("resumerPvaEnCours", () => {
     expect(resume).toEqual({
       perimetre: "tous vos territoires",
       nombre_pva: 3,
-      dont_reception_accusee: 1,
       chantiers: [
         {
           chantier: "CH-012 · Nom CH-012",
           nombre_pva: 2,
-          indicateurs: [
-            {
-              indicateur: "IND-245 · Nom IND-245",
-              régionale: 0,
-              départementale: 2,
-            },
-          ],
+          indicateurs: [{ indicateur: "IND-245 · Nom IND-245", nombre_pva: 2 }],
         },
         {
           chantier: "CH-047 · Nom CH-047",
           nombre_pva: 1,
-          indicateurs: [
-            {
-              indicateur: "IND-901 · Nom IND-901",
-              régionale: 1,
-              départementale: 0,
-            },
-          ],
+          indicateurs: [{ indicateur: "IND-901 · Nom IND-901", nombre_pva: 1 }],
         },
       ],
     });
-  });
-
-  test("compte des PVA et non des territoires par maille", () => {
-    // Given
-    const deuxDatesDeValeur = [
-      ligne({
-        chantierId: "CH-012",
-        indicateurId: "IND-245",
-        territoireCode: "DEPT-29",
-        dateValeurProposee: "2025-12-01",
-      }),
-      ligne({
-        chantierId: "CH-012",
-        indicateurId: "IND-245",
-        territoireCode: "DEPT-29",
-        dateValeurProposee: "2026-03-01",
-      }),
-    ];
-
-    // When
-    const resume = resumerPvaEnCours({
-      lignes: deuxDatesDeValeur,
-      mailles: ["DEPT"],
-      perimetre: "tous vos départements",
-      unSeulTerritoire: false,
-      demandesExplicites: [],
-    });
-
-    // Then
-    expect(resume.chantiers).toEqual([
-      {
-        chantier: "CH-012 · Nom CH-012",
-        nombre_pva: 2,
-        indicateurs: [
-          { indicateur: "IND-245 · Nom IND-245", départementale: 2 },
-        ],
-      },
-    ]);
-  });
-
-  test("omet les nombres par maille sur un seul territoire interrogé", () => {
-    // When
-    const resume = resumerPvaEnCours({
-      lignes: [LIGNES[0]!],
-      mailles: ["DEPT"],
-      perimetre: "Finistère",
-      unSeulTerritoire: true,
-      demandesExplicites: [],
-    });
-
-    // Then
-    expect(resume.chantiers).toEqual([
-      {
-        chantier: "CH-012 · Nom CH-012",
-        nombre_pva: 1,
-        indicateurs: [{ indicateur: "IND-245 · Nom IND-245" }],
-      },
-    ]);
   });
 
   test("signale les chantiers ou indicateurs demandés sans PVA en cours", () => {
     // When
     const resume = resumerPvaEnCours({
       lignes: LIGNES,
-      mailles: ["REG", "DEPT"],
       perimetre: "CH-012, CH-018, tous vos territoires",
-      unSeulTerritoire: false,
       demandesExplicites: ["CH-012", "CH-018"],
     });
 
@@ -162,9 +87,7 @@ describe("resumerPvaEnCours", () => {
     // When
     const resume = resumerPvaEnCours({
       lignes: LIGNES,
-      mailles: ["REG", "DEPT"],
       perimetre: "IND-245, tous vos territoires",
-      unSeulTerritoire: false,
       demandesExplicites: ["IND-245"],
     });
 

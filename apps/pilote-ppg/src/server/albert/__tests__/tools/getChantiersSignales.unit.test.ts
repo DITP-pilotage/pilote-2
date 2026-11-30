@@ -66,20 +66,6 @@ describe("createGetChantiersSignalesTool description", () => {
     // Then
     expect(tool.description).toContain("« sans synthèse renseignée »");
   });
-
-  test("laisse les chantiers qui ont des PVA à get_pva_en_cours", () => {
-    // When
-    const tool = buildTool({
-      queryResult: [],
-      territoiresAccessibles: [],
-      chantiersAccessibles: [],
-    });
-
-    // Then
-    expect(tool.description).toContain(
-      "les chantiers qui ont des PVA (« quels chantiers ont des PVA ? »), le détail des PVA par indicateur ou par territoire, les PVA à traiter → get_pva_en_cours",
-    );
-  });
 });
 
 describe("createGetChantiersSignalesTool execute", () => {

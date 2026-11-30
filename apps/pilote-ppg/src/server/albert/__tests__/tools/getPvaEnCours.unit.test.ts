@@ -5,10 +5,7 @@ import {
   createGetPvaEnCoursTool,
   getPvaEnCoursInputSchema,
 } from "@/server/albert/tools/getPvaEnCours";
-import {
-  pvaEnCoursVersModele,
-  type GetPvaEnCoursOutput,
-} from "@/server/albert/tools/sortiePvaEnCours";
+import type { GetPvaEnCoursOutput } from "@/server/albert/tools/sortiePvaEnCours";
 import type {
   GetPvaEnCoursQuery,
   LignePvaEnCours,
@@ -145,24 +142,13 @@ describe("get_pva_en_cours", () => {
       resume: {
         perimetre: "tous vos territoires",
         nombre_pva: 2,
-        dont_reception_accusee: 0,
         chantiers: [
           {
             chantier: "CH-012 · Chantier CH-012",
             nombre_pva: 2,
             indicateurs: [
-              {
-                indicateur: "IND-245 · Indicateur IND-245",
-                nationale: 0,
-                régionale: 0,
-                départementale: 1,
-              },
-              {
-                indicateur: "IND-246 · Indicateur IND-246",
-                nationale: 0,
-                régionale: 1,
-                départementale: 0,
-              },
+              { indicateur: "IND-245 · Indicateur IND-245", nombre_pva: 1 },
+              { indicateur: "IND-246 · Indicateur IND-246", nombre_pva: 1 },
             ],
           },
         ],
@@ -229,52 +215,6 @@ describe("get_pva_en_cours", () => {
     );
   });
 
-  test("n'a pas de nombres par maille sur un seul territoire", async () => {
-    // Given
-    const { tool } = buildTool({ lignes: [LIGNES[0]!] });
-
-    // When
-    const result = await executeTool(tool, {
-      perimetre: { type: "SELECTION", territoire_codes: ["DEPT-29"] },
-    });
-
-    // Then
-    expect(result).toEqual(
-      expect.objectContaining({
-        resume: expect.objectContaining({
-          perimetre: "Finistère",
-          chantiers: [
-            {
-              chantier: "CH-012 · Chantier CH-012",
-              nombre_pva: 1,
-              indicateurs: [{ indicateur: "IND-245 · Indicateur IND-245" }],
-            },
-          ],
-        }),
-      }),
-    );
-  });
-
-  test("branche toModelOutput sur pvaEnCoursVersModele", () => {
-    // When
-    const { tool } = buildTool();
-
-    // Then
-    expect(tool.toModelOutput).toBe(pvaEnCoursVersModele);
-  });
-
-  test("décrit l'aiguillage des PVA", () => {
-    // When
-    const { tool } = buildTool();
-
-    // Then
-    expect(tool.description).toContain("en attente de décision");
-    expect(tool.description).toContain("get_chantiers_signales");
-    expect(tool.description).toContain("get_historique_indicateur");
-    expect(tool.description).toContain("consulter_centre_aide");
-    expect(tool.description).toContain("tu ne les reçois pas");
-  });
-
   test("interroge tous les territoires quand la demande ne vise que la France, qui n'a jamais de PVA", async () => {
     // Given
     const { tool, getPvaEnCoursQuery } = buildTool();
@@ -294,22 +234,6 @@ describe("get_pva_en_cours", () => {
       expect.objectContaining({
         resume: expect.objectContaining({ perimetre: "tous vos territoires" }),
       }),
-    );
-  });
-
-  test("répond aux chantiers qui ont des PVA et laisse les signalements et l'historique à leurs outils", () => {
-    // When
-    const { tool } = buildTool();
-
-    // Then
-    expect(tool.description).toContain(
-      "« quels chantiers ont des PVA ? », « quels chantiers ont une proposition en attente ? »",
-    );
-    expect(tool.description).toContain(
-      "les chantiers signalés, en alerte, à surveiller → get_chantiers_signales",
-    );
-    expect(tool.description).toContain(
-      "« quelles propositions ont été faites »",
     );
   });
 

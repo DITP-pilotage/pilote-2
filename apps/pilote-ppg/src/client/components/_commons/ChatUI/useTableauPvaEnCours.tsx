@@ -10,15 +10,14 @@ import {
 } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { filtreTerritoires } from "@/client/utils/territoire/filtreTerritoires";
-import {
-  BoutonDeplierPva,
-  CellulePvaEnCours,
-} from "@/components/_commons/ChatUI/CellulePvaEnCours";
+import { CellulePvaEnCours } from "@/components/_commons/ChatUI/CellulePvaEnCours";
 import {
   LIBELLES_ETAT,
   libelleChantier,
+  libelleIndicateur,
   libelleTerritoire,
 } from "@/components/_commons/ChatUI/detailPvaEnCours";
+import { IconeDepliage } from "@/components/_commons/ChatUI/IconeDepliage";
 import { createDataTableHook } from "@/components/shared/DataTable/createDataTableHook";
 import { filterFnOneOf } from "@/components/shared/DataTable/filterFns";
 import type {
@@ -29,6 +28,7 @@ import type {
   DetailPvaEnCours,
   LignePvaDetail,
 } from "@/server/albert/tools/sortiePvaEnCours";
+import { clsxm } from "@/utils/clsxm";
 
 const tableauPvaEnCours = createDataTableHook(
   tableFeatures({
@@ -66,7 +66,7 @@ const COLONNES: { id: ColonneTableauPva; titre: string }[] = [
   { id: "indicateur", titre: "Indicateur" },
   { id: "territoire", titre: "Territoire" },
   { id: "valeurs", titre: "Valeur d'avancement → proposée" },
-  { id: "proposee_le", titre: "Proposée" },
+  { id: "proposee_le", titre: "Proposée le" },
   { id: "etat", titre: "État" },
 ];
 
@@ -152,11 +152,20 @@ const useColonnes = (lignes: LignePvaDetail[], avecChantier: boolean) =>
         id: "deplier",
         header: () => <span className="sr-only">Détail</span>,
         cell: ({ row }) => (
-          <BoutonDeplierPva
-            deplie={row.getIsExpanded()}
-            ligne={row.original}
-            onBasculer={() => row.toggleExpanded()}
-          />
+          <button
+            aria-expanded={row.getIsExpanded()}
+            aria-label={`Détail de ${libelleIndicateur(row.original)} · ${libelleTerritoire(row.original)}`}
+            className={clsxm(
+              "flex h-6 w-6 items-center justify-center p-0",
+              row.getIsExpanded()
+                ? "text-dsfr-blue-france-sun-113"
+                : "text-dsfr-mention-grey",
+            )}
+            onClick={row.getToggleExpandedHandler()}
+            type="button"
+          >
+            <IconeDepliage deplie={row.getIsExpanded()} />
+          </button>
         ),
         meta: { label: "Détail", width: "2rem" },
       }),

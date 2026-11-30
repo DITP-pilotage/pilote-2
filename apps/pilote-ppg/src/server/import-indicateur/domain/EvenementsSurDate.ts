@@ -3,17 +3,17 @@ import {
   DonneesComplementaires,
   IndicateurTerritoireValeurEvenement,
 } from "@/server/indicateur-territoire-valeur-evenement/domain/IndicateurTerritoireValeurEvenement";
+import { PROPOSITION_TYPES_EVENEMENT_EN_COURS } from "@/server/indicateur-territoire-valeur-evenement/domain/TypeEvenement";
 import { IndicateurData } from "@/server/import-indicateur/domain/IndicateurData";
 import { BadRequestError } from "@/shared/errors/bad-request-error";
 
 const estPropositionEnCours = (
   evenementsPropositionValeur: IndicateurTerritoireValeurEvenement | undefined,
 ) =>
-  evenementsPropositionValeur?.typeEvenement === "PROPOSITION_VALEUR_CREEE" ||
-  evenementsPropositionValeur?.typeEvenement ===
-    "PROPOSITION_VALEUR_MODIFIEE" ||
-  evenementsPropositionValeur?.typeEvenement ===
-    "PROPOSITION_VALEUR_ACCUSEE_RECEPTION";
+  evenementsPropositionValeur !== undefined &&
+  PROPOSITION_TYPES_EVENEMENT_EN_COURS.includes(
+    evenementsPropositionValeur.typeEvenement,
+  );
 
 type IdentifiantFlux = {
   indicId: string;

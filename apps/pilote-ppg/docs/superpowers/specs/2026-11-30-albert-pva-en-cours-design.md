@@ -75,7 +75,9 @@ région, 284 en département, aucune au national), sur 42 chantiers ; motif au
   C'est la règle du modèle dbt `int_propositions_valeurs` (`DISTINCT ON
 (indic_id, territoire_code, date_valeur)`), qui alimente le signalement, de
   `recupererLesPropositionsEnCoursParChantierIds` (rapport des propositions) et
-  de `estPropositionEnCours` (`EvenementsSurDate.ts`, une date à la fois). La
+  de `estPropositionEnCours` (`EvenementsSurDate.ts`, une date à la fois) ; les
+  trois partagent depuis la relecture du 2026-11-30 les listes de
+  `TypeEvenement.ts` (`PROPOSITION_TYPES_EVENEMENT_EN_COURS`, `_CONTENU`). La
   page chantier (`recupererPropositionValeurAvancement`) prend, elle, le dernier
   événement toutes dates confondues : on ne la suit pas, pour rester cohérent
   avec le signalement. Acceptées, acceptées avec modification, refusées,
@@ -218,8 +220,7 @@ territoire courant de la session sauf s'il est nommé).
 Exécution :
 
 1. `resoudreAccesIndicateurs` ; `sans_resultat` → renvoie les champs d'accès.
-2. `GetPvaEnCoursQuery` et `GetTerritoiresIdentiteQuery` (nom du périmètre,
-   mailles interrogées).
+2. `GetPvaEnCoursQuery` et `GetTerritoiresIdentiteQuery` (nom du périmètre).
 3. Renvoie `{ resume, detail, ...champsAcces }`.
 
 `toModelOutput` (fichier `sortiePvaEnCours.ts`, sans dépendance serveur, importé
@@ -232,7 +233,6 @@ ajoute la consigne de tableau quand il y a au moins une PVA.
 {
   "perimetre": "tous vos territoires",
   "nombre_pva": 303,
-  "dont_reception_accusee": 41,
   "chantiers": [
     {
       "chantier": "CH-012 · Déployer le réseau France Services",
@@ -240,8 +240,7 @@ ajoute la consigne de tableau quand il y a au moins une PVA.
       "indicateurs": [
         {
           "indicateur": "IND-245 · Nombre de France Services labellisées",
-          "régions": 0,
-          "départements": 2,
+          "nombre_pva": 2,
         },
       ],
     },
@@ -250,13 +249,11 @@ ajoute la consigne de tableau quand il y a au moins une PVA.
 }
 ```
 
-- Les totaux (`nombre_pva` global et par chantier, `dont_reception_accusee`) sont
+- Les nombres (`nombre_pva` global, par chantier et par indicateur) sont
   calculés par le code : contrairement aux indicateurs à compléter, chaque PVA
   est distincte et la somme a un sens. Le modèle n'additionne rien.
-- Nombres par maille : des nombres de PVA (pas de territoires), seulement pour
-  les mailles du périmètre interrogé, à 0 compris (« aucun département »). Sur
-  un seul territoire interrogé, pas de nombres par maille : la liste des
-  chantiers et indicateurs suffit.
+- Relecture du 2026-11-30 : l'essentiel seulement. Plus de nombres par maille
+  ni de `dont_reception_accusee` ; le tableau porte le reste.
 - Aucun nom de territoire, aucune date, aucun motif, aucun auteur.
 - `sans_pva_en_cours` couvre aussi l'écart avec le signalement : un chantier
   signalé dont la PVA a été acceptée depuis le dernier datajob est dit « sans
@@ -270,11 +267,10 @@ ajoute la consigne de tableau quand il y a au moins une PVA.
 
 - définition : PVA en attente de décision de la direction de projet, y compris
   celles dont elle a accusé réception ;
-- rédaction : citer le périmètre ; présenter par chantier puis indicateur avec
-  les nombres par maille ; citer les totaux fournis, ne jamais en calculer ;
-  terminer par une phrase qui introduit le tableau ;
-- motif, valeurs, dates, auteurs, noms de territoires : tu ne les reçois pas,
-  renvoie au tableau ;
+- les nombres de PVA sont calculés par l'outil (total, par chantier, par
+  indicateur) ;
+- pas de consignes de rédaction (retirées à la relecture du 2026-11-30) : la
+  consigne de tableau de la sortie suffit ;
 - `sans_pva_en_cours` : aucune PVA en attente de décision, jamais « aucune
   donnée » ;
 - liste vide : réponse définitive, sans rappel ni clarification ;
@@ -296,18 +292,19 @@ débord `@5xl:-mx-16`).
   bouton « Exporter ».
 - Recherche (territoire, indicateur) et « Regrouper par » (chantier par
   défaut ; indicateur, territoire).
-- Colonnes (design revu le 2026-11-30, maquette en artefact) : triangle de
-  dépliage (colonne dédiée, gris, bleu et tourné une fois ouvert) · Indicateur
+- Colonnes (design revu le 2026-11-30, maquette en artefact) : chevron de
+  dépliage (colonne dédiée, gris, bleu une fois ouvert ; même icône que les
+  lignes de groupe, `IconeDepliage`) · Indicateur
   (code en petit au-dessus du nom sur trois lignes au plus ; le code du chantier
   seulement hors regroupement par chantier) · Territoire · Valeur d'avancement →
-  proposée (l'unité, sauf « % » qui suit les nombres, et les mois en dessous :
-  « déc. 2025 » ou « nov. → déc. 2025 ») · Proposée (ancienneté, date exacte au
-  survol) · État (badge « En attente » ou « Réception accusée »). Pas d'écart
+  proposée (l'unité, sauf le pourcentage — unité « pourcentage », toute casse —
+  qui suit les nombres, et les mois en dessous : « 12/2025 » ou
+  « 11/2025 → 12/2025 ») · Proposée le (jj/mm/aaaa) · État (badge « En attente » ou « Réception accusée »). Pas d'écart
   affiché entre les valeurs (écarté par Triko).
 - Ligne dépliée, sans répéter les valeurs : motif et source et méthode de calcul
-  en paragraphes, puis un pied « Proposée par {auteur} le {date} » (« · réception
-  accusée le {date} » s'il y a lieu ; « Proposée le {date}, auteur non
-  renseigné » sans auteur) et le lien bleu « Voir l'indicateur sur la page
+  en paragraphes, puis un pied « Proposée par {auteur} » (« · réception
+  accusée le {date} » s'il y a lieu ; « Auteur non renseigné » sans auteur ;
+  la date de proposition est sur la ligne) et le lien bleu « Voir l'indicateur sur la page
   chantier » vers `/chantier/{chantierId}/{territoireCode}`, sans ancre (nom
   accessible complété de l'indicateur et du territoire).
 - « Non renseigné(e) » en gris italique pour toute information absente.
@@ -398,8 +395,9 @@ Dans les descriptions d'outils :
   chantier non publié, indicateur non applicable exclus ; filtres chantier,
   territoire, indicateur ; motif ou source absents → `null`.
 - Unitaires, outil et résumé : accès refusé, chantiers ou indicateurs non
-  accessibles, `sans_pva_en_cours`, totaux, un seul territoire sans nombres par
-  maille, `toModelOutput` sans `detail` et sans aucune donnée d'auteur.
+  accessibles, `sans_pva_en_cours`, nombres par chantier et par indicateur,
+  `toModelOutput` sans `detail` et sans aucune donnée d'auteur. Pas de tests sur
+  le texte des descriptions ou du prompt : les evals mesurent l'aiguillage.
 - Unitaires, `get_chantiers_signales` : `suite_pva` présente dès qu'un chantier
   ressort avec la catégorie PVA, absente sinon ; libellé par maille.
 - Client : un test d'intégration du tableau, comme

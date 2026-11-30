@@ -32,7 +32,6 @@ const avecLignes = (lignes: LignePvaEnCours[]): GetPvaEnCoursOutput => ({
   resume: {
     perimetre: "tous vos territoires",
     nombre_pva: lignes.length,
-    dont_reception_accusee: 0,
     chantiers:
       lignes.length > 0
         ? [
@@ -42,7 +41,7 @@ const avecLignes = (lignes: LignePvaEnCours[]): GetPvaEnCoursOutput => ({
               indicateurs: [
                 {
                   indicateur: "IND-245 · Nombre de France Services labellisées",
-                  départementale: lignes.length,
+                  nombre_pva: lignes.length,
                 },
               ],
             },
@@ -64,7 +63,6 @@ describe("pvaEnCoursVersModele", () => {
     expect(value).toEqual({
       perimetre: "tous vos territoires",
       nombre_pva: 1,
-      dont_reception_accusee: 0,
       chantiers: [
         {
           chantier: "CH-012 · France Services",
@@ -72,7 +70,7 @@ describe("pvaEnCoursVersModele", () => {
           indicateurs: [
             {
               indicateur: "IND-245 · Nombre de France Services labellisées",
-              départementale: 1,
+              nombre_pva: 1,
             },
           ],
         },

@@ -109,9 +109,7 @@ describe("TableauPvaEnCours", () => {
     // Then
     expect(screen.getByText("Trois structures oubliées")).toBeInTheDocument();
     expect(screen.getByText("Liste préfectorale")).toBeInTheDocument();
-    expect(
-      screen.getByText("Proposée par Marie Dupont le 02/04/2026"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Proposée par Marie Dupont")).toBeInTheDocument();
     expect(
       screen.getByRole("link", {
         name: "Voir l'indicateur sur la page chantier : IND-245 Nom IND-245 · 29 - Finistère",
@@ -133,12 +131,12 @@ describe("TableauPvaEnCours", () => {
     // Then
     const ligneOuverte = bouton.closest("tr") as HTMLElement;
     expect(
-      within(ligneOuverte).getByText("Nombre · déc. 2025 → mars 2026"),
+      within(ligneOuverte).getByText("Nombre · 12/2025 → 03/2026"),
     ).toBeInTheDocument();
     expect(screen.queryByText("Unité")).not.toBeInTheDocument();
   });
 
-  test("donne l'ancienneté sur la ligne et la date exacte dans le détail", () => {
+  test("donne la date de proposition sur la ligne, sans la répéter dans le détail", () => {
     // Given
     afficherDetail(DETAIL);
     const bouton = screen.getByRole("button", { name: /IND-245 Nom IND-245/ });
@@ -148,11 +146,10 @@ describe("TableauPvaEnCours", () => {
 
     // Then
     const ligneOuverte = bouton.closest("tr") as HTMLElement;
+    expect(within(ligneOuverte).getByText("02/04/2026")).toBeInTheDocument();
+    expect(screen.getByText("Proposée par Marie Dupont")).toBeInTheDocument();
     expect(
-      within(ligneOuverte).queryByText("02/04/2026"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Proposée par Marie Dupont le 02/04/2026"),
+      screen.getByRole("columnheader", { name: "Proposée le" }),
     ).toBeInTheDocument();
   });
 
@@ -168,7 +165,7 @@ describe("TableauPvaEnCours", () => {
     // Then
     expect(
       screen.getByText(
-        "Proposée par Marie Dupont le 02/04/2026 · réception accusée le 10/04/2026",
+        "Proposée par Marie Dupont · réception accusée le 10/04/2026",
       ),
     ).toBeInTheDocument();
   });
@@ -192,9 +189,7 @@ describe("TableauPvaEnCours", () => {
     );
 
     // Then
-    expect(
-      screen.getByText("Proposée le 02/04/2026, auteur non renseigné"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Auteur non renseigné")).toBeInTheDocument();
   });
 
   test("n'écrit le code du chantier sur les lignes que hors regroupement par chantier", () => {
