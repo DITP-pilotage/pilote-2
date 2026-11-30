@@ -301,8 +301,9 @@ débord `@5xl:-mx-16`).
 - Ligne dépliée, sans répéter les valeurs : motif et source et méthode de calcul
   en paragraphes, puis un pied « Proposée par {auteur} le {date} » (« · réception
   accusée le {date} » s'il y a lieu ; « Proposée le {date}, auteur non
-  renseigné » sans auteur) et le lien « Voir l'indicateur sur la page du chantier,
-  {territoire} » vers `/chantier/{chantierId}/{territoireCode}#indicateurs`.
+  renseigné » sans auteur) et le lien bleu « Voir l'indicateur sur la page
+  chantier » vers `/chantier/{chantierId}/{territoireCode}#indicateurs` (nom
+  accessible complété de l'indicateur et du territoire).
 - « Non renseigné(e) » en gris italique pour toute information absente.
 - Export CSV : toutes les colonnes et tous les champs du détail.
 

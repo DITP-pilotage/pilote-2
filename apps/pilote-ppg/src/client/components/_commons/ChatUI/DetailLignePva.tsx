@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   lienPageChantier,
+  libelleIndicateur,
   libelleTerritoire,
   NON_RENSEIGNE,
   NON_RENSEIGNEE,
@@ -36,11 +37,11 @@ export const DetailLignePva = ({ ligne }: { ligne: LignePvaDetail }) => (
     <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-dsfr-grey-900 pt-2.5 text-[13px]/5 text-dsfr-grey-200">
       <p className="mb-0 text-[13px]/5">{phraseProposition(ligne)}</p>
       <Link
-        className="text-[13px]/5 font-medium"
+        aria-label={`Voir l'indicateur sur la page chantier : ${libelleIndicateur(ligne)} · ${libelleTerritoire(ligne)}`}
+        className="text-[13px]/5 font-medium text-dsfr-blue-france-sun-113"
         href={lienPageChantier(ligne)}
       >
-        Voir l&apos;indicateur sur la page du chantier,{" "}
-        {libelleTerritoire(ligne)}
+        Voir l&apos;indicateur sur la page chantier
       </Link>
     </div>
   </div>

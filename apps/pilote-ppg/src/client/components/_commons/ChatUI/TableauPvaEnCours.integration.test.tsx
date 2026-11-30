@@ -86,9 +86,12 @@ describe("TableauPvaEnCours", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", {
-        name: "Voir l'indicateur sur la page du chantier, 29 - Finistère",
+        name: "Voir l'indicateur sur la page chantier : IND-245 Nom IND-245 · 29 - Finistère",
       }),
     ).toHaveAttribute("href", "/chantier/CH-012/DEPT-29#indicateurs");
+    expect(
+      screen.getByText("Voir l'indicateur sur la page chantier"),
+    ).toBeInTheDocument();
   });
 
   test("met l'unité et les mois sous les valeurs, et ne les répète pas dans le détail", () => {
@@ -274,7 +277,7 @@ describe("TableauPvaEnCours", () => {
     expect(
       screen
         .getByRole("link", {
-          name: "Voir l'indicateur sur la page du chantier, 29 - Finistère",
+          name: "Voir l'indicateur sur la page chantier : IND-245 Nom IND-245 · 29 - Finistère",
         })
         .closest("dl"),
     ).toBeNull();
