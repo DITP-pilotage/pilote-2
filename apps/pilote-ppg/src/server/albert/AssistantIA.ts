@@ -75,10 +75,6 @@ export class AssistantIA {
       get_chantier_objectifs: container.resolve(
         "createGetChantierObjectifsTool",
       )({ chantiersAccessibles }),
-      get_personnes: container.resolve("createGetPersonnesTool")({
-        territoiresAccessibles,
-        chantiersAccessibles,
-      }),
       get_chantiers_signales: container.resolve(
         "createGetChantiersSignalesTool",
       )({ territoiresAccessibles, chantiersAccessibles }),
@@ -98,6 +94,14 @@ export class AssistantIA {
       clarify_with_choices: clarifyWithChoicesTool,
       proposer_suites: proposerSuitesTool,
       create_dashboard: container.resolve("createCreateDashboardTool")({
+        chantiersAccessibles,
+      }),
+      // En dernier : déclaré parmi les outils de données, il déplaçait le
+      // choix de l'outil sur des demandes sans rapport (« taux d'avancement
+      // non calculé » → get_chantiers, 5 essais sur 6 ; « saisi sur l'IND-004
+      // entre janvier et mars » → get_evolution_indicateur, 6 sur 6).
+      get_personnes: container.resolve("createGetPersonnesTool")({
+        territoiresAccessibles,
         chantiersAccessibles,
       }),
     };
