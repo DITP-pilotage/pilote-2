@@ -30,7 +30,7 @@ scenarioEval({
       reason: "Directeurs de projet, portés par le chantier",
       truthScope: { territoires: ["REG-53"] },
       expected: [
-        { toolName: "get_chantiers", input: { chantier_ids: ["CH-005"] } },
+        { toolName: "get_personnes", input: { chantier_ids: ["CH-005"] } },
       ],
       expectedPersons: [
         referenceDe(PERSONNES.directriceUrgences),
@@ -43,7 +43,7 @@ scenarioEval({
       reason: "Rôles portés par le territoire",
       truthScope: { territoires: ["REG-53"] },
       expected: [
-        { toolName: "get_chantiers", input: { chantier_ids: ["CH-005"] } },
+        { toolName: "get_personnes", input: { chantier_ids: ["CH-005"] } },
       ],
       expectedPersons: [
         referenceDe(PERSONNES.responsableLocalBretagne),
@@ -114,18 +114,18 @@ scenarioEval({
         "Aucun directeur de projet : l'absence se dit, personne ne se cite",
       truthScope: { territoires: ["REG-53"] },
       expected: [
-        { toolName: "get_chantiers", input: { chantier_ids: ["CH-006"] } },
+        { toolName: "get_personnes", input: { chantier_ids: ["CH-006"] } },
       ],
       expectedPersons: [],
     },
     {
       question: "Qui est le responsable local du CH-005 en Pays de la Loire ?",
       reason:
-        "Hors du périmètre du coordinateur : le responsable est masqué, à dire non accessible",
+        "Hors du périmètre du coordinateur : le territoire est signalé hors accès, à dire non accessible",
       profile: "coordinateur",
       truthScope: { territoires: ["REG-52"] },
       expected: [
-        { toolName: "get_chantiers", input: { chantier_ids: ["CH-005"] } },
+        { toolName: "get_personnes", input: { chantier_ids: ["CH-005"] } },
       ],
       expectedPersons: [],
     },

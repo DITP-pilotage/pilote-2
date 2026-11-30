@@ -3,6 +3,7 @@ import {
   PROPOSER_SUITES,
   type ProposerSuitesOutput,
 } from "@/server/albert/tools/proposerSuites";
+import type { GetPersonnesOutput } from "@/server/albert/tools/sortiePersonnes";
 import type { ObservedToolCall } from "../types";
 import type { EvalProfile } from "../world";
 import type { GroundTruth } from "./truth";
@@ -172,6 +173,22 @@ export function extractMatter({
  * du périmètre de l'utilisateur.
  */
 const OUTILS_QUI_MASQUENT = ["get_chantiers", "get_chantier_commentaires"];
+
+/**
+ * Les personnes que l'interface affiche à la place du modèle : au-delà de dix,
+ * `get_personnes` rend un tableau, et la réponse ne les écrit pas.
+ */
+export function displayedPersons(
+  toolResults: { toolName: string; output: unknown }[],
+): string[] {
+  return toolResults.flatMap((result) => {
+    if (result.toolName !== "get_personnes") return [];
+    const output = result.output as GetPersonnesOutput;
+    return output.tableau
+      ? output.lignes.flatMap((ligne) => ligne.personnes)
+      : [];
+  });
+}
 
 export function maskedTerritories({
   toolResults,

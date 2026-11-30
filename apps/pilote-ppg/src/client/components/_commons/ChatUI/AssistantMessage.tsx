@@ -36,6 +36,7 @@ import {
 import { useChatTracking } from "@/components/_commons/ChatUI/ChatContext";
 import { useQueryClient } from "@tanstack/react-query";
 import { textWithCachedPersons } from "@/components/_commons/ChatUI/persons/textWithCachedPersons";
+import { TableauPersonnes } from "@/components/_commons/ChatUI/TableauPersonnes";
 
 const TYPES_ENCART: Record<string, EncartOutput["type"]> = {
   "tool-rediger_synthese_territoire": "synthese",
@@ -251,6 +252,16 @@ export const AssistantMessage = memo(function AssistantMessage({
             />
           ) : null,
         )}
+
+      {/* Le tableau est la réponse : il s'affiche dès le résultat de l'outil,
+          sans attendre la phrase que le modèle écrit ensuite. */}
+      {parts.map((part) =>
+        part.type === "tool-get_personnes" &&
+        part.state === "output-available" &&
+        part.output.tableau ? (
+          <TableauPersonnes key={part.toolCallId} output={part.output} />
+        ) : null,
+      )}
 
       {/* Les choix ferment la réponse, même si le modèle a écrit du texte après
           l'appel. Seule la dernière question compte : les précédentes sont dépassées. */}

@@ -5,6 +5,8 @@ import type {
 import { redigerSyntheseTerritoireInputSchema } from "@/server/albert/tools/redigerSyntheseTerritoire";
 import { redigerComparaisonTerritoiresInputSchema } from "@/server/albert/tools/redigerComparaisonTerritoires";
 import { redigerSyntheseChantierInputSchema } from "@/server/albert/tools/redigerSyntheseChantier";
+import { getPersonnesInputSchema } from "@/server/albert/tools/getPersonnes";
+import type { GetPersonnesOutput } from "@/server/albert/tools/sortiePersonnes";
 import type { UIDataTypes, UIMessage } from "ai";
 import type { z } from "zod";
 import {
@@ -98,6 +100,10 @@ export type PiloteUITools = {
   get_chantier_objectifs: {
     input: z.input<typeof getChantierObjectifsInputSchema>;
     output: GetChantierObjectifsOutput;
+  };
+  get_personnes: {
+    input: z.input<typeof getPersonnesInputSchema>;
+    output: GetPersonnesOutput;
   };
   get_chantiers_signales: {
     input: z.input<typeof getChantiersSignalesInputSchema>;

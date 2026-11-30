@@ -8,6 +8,7 @@ import type {
   PiloteUITools,
 } from "@/server/albert/PiloteUIMessage";
 import { indicateursACompleterVersModele } from "@/server/albert/tools/sortieIndicateursACompleter";
+import { personnesVersModele } from "@/server/albert/tools/sortiePersonnes";
 import { clsxm } from "@/utils/clsxm";
 
 export type SourceToolPart = Extract<
@@ -21,6 +22,7 @@ export type SourceToolPart = Extract<
       | "tool-get_indicateurs"
       | "tool-get_chantier_commentaires"
       | "tool-get_chantier_objectifs"
+      | "tool-get_personnes"
       | "tool-search_chantiers"
       | "tool-search_indicateurs"
       | "tool-search_territoires"
@@ -38,6 +40,7 @@ const LIBELLES: Record<SourceToolPart["type"], string> = {
   "tool-get_indicateurs": "Indicateurs",
   "tool-get_chantier_commentaires": "Commentaires",
   "tool-get_chantier_objectifs": "Objectifs",
+  "tool-get_personnes": "Personnes",
   "tool-search_chantiers": "Recherche de chantiers",
   "tool-search_indicateurs": "Recherche d'indicateurs",
   "tool-search_territoires": "Recherche de territoires",
@@ -78,6 +81,9 @@ const sortieAffichee = (part: SourceToolPart): unknown => {
     part.state === "output-available"
   ) {
     return indicateursACompleterVersModele({ output: part.output }).value;
+  }
+  if (part.type === "tool-get_personnes" && part.state === "output-available") {
+    return personnesVersModele({ output: part.output }).value;
   }
   return (
     (part as { output?: unknown }).output ??
