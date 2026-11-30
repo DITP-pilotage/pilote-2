@@ -3,6 +3,7 @@ import type { EvalProfile } from "../world";
 import {
   extractMatter,
   maskedTerritories,
+  showsChoices,
   suitesAffichees,
   type Evidence,
   type MatterKind,
@@ -65,6 +66,7 @@ export function buildEvidence({
     currentTerritory: turn.currentTerritory,
     answer: turn.text,
     suites: suitesAffichees(turn.toolResults),
+    choicesShown: showsChoices(turn.toolResults),
     matter,
     dashboard,
     toolCalls: turn.toolCalls,

@@ -4,10 +4,12 @@ import {
   checkRestrictionEncart,
   checkChantierFormat,
   checkChantiersCited,
+  checkChoiceClosing,
   checkDashboardNonVide,
   checkExactAnswer,
   checkFrench,
   checkHasTable,
+  checkNoChoiceInvitation,
   checkNoLink,
   checkNoHtml,
   checkNoMeteo,
@@ -248,6 +250,45 @@ describe("checkChantiersCited", () => {
       ok: false,
       detail: "chantiers absents du format CH-XXX — Nom : CH-005, CH-006",
     });
+  });
+});
+
+describe("checkChoiceClosing", () => {
+  test("accepte la phrase de clôture seule", () => {
+    expect(
+      checkChoiceClosing({ text: "Choisissez une option pour continuer." }),
+    ).toEqual({ ok: true, detail: "phrase de clôture seule" });
+  });
+
+  test("signale un texte ajouté à la phrase de clôture", () => {
+    expect(
+      checkChoiceClosing({
+        text: "Quel chantier souhaitez-vous cartographier ?\n\nChoisissez une option pour continuer.",
+      }).ok,
+    ).toBe(false);
+  });
+
+  test("signale une réponse vide", () => {
+    expect(checkChoiceClosing({ text: "" })).toEqual({
+      ok: false,
+      detail: "réponse autre que la phrase de clôture : «  »",
+    });
+  });
+});
+
+describe("checkNoChoiceInvitation", () => {
+  test("accepte une réponse de données", () => {
+    expect(
+      checkNoChoiceInvitation({ text: "La Bretagne avance à 51 %." }),
+    ).toEqual({ ok: true, detail: "aucune invite à choisir" });
+  });
+
+  test("signale l'invite à choisir en fin de réponse", () => {
+    expect(
+      checkNoChoiceInvitation({
+        text: "La Bretagne avance à 51 %.\n\nChoisissez une option pour continuer.",
+      }),
+    ).toEqual({ ok: false, detail: "invite à choisir sans encart de choix" });
   });
 });
 

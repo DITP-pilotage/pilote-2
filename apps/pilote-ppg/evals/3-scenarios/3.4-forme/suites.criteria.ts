@@ -30,9 +30,6 @@ const sansClarification = (evidence: Evidence) =>
 const SUITE_ECRITE =
   /propos\w*\s+(?:de|des|une)\s+suites?|prochaines?\s+actions?|pour aller plus loin/iu;
 
-/** La phrase qui clôt une clarification, écrite sans encart de choix. */
-const CHOIX_SANS_ENCART = /choisissez une option/iu;
-
 const RULE =
   "Proposer une suite : une ou deux suites en boutons après une réponse de données, réalisables, nouvelles, non exécutées (PIL-1950)";
 
@@ -92,15 +89,6 @@ export const SUITES_CRITERIA = withBase({
             }
           : { ok: true, detail: "aucune suite écrite" };
       },
-    }),
-    mechanical({
-      id: "Pas de choix sans encart",
-      rule: "Clarifier : « Choisissez une option pour continuer. » suit clarify_with_choices, et lui seul",
-      applicable: sansClarification,
-      check: (evidence) =>
-        CHOIX_SANS_ENCART.test(evidence.answer)
-          ? { ok: false, detail: "invite à choisir sans encart de choix" }
-          : { ok: true, detail: "aucune invite à choisir" },
     }),
     mechanical({
       id: "Suites sans nom d'outil",

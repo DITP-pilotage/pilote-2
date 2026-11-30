@@ -17,6 +17,7 @@ import { z } from "zod";
 import { configuration } from "@/config";
 import { getPrisma } from "@/server/framework/persistence/PrismaTransaction";
 import { clarificationEnTexteMiddleware } from "@/server/albert/infrastructure/clarificationEnTexteMiddleware";
+import { choiceClosingMiddleware } from "@/server/albert/infrastructure/choiceClosingMiddleware";
 
 export function withOptionalDevTools(model: LanguageModelV4): LanguageModelV4 {
   if (!configuration().albert.devTools) {
@@ -36,15 +37,17 @@ type ModelWrapper = (model: LanguageModelV4) => LanguageModelV4;
 let modelWrapper: ModelWrapper = (model) => model;
 
 /**
- * Le rattrapage des clarifications écrites en texte passe sous l'enveloppe
- * externe : les evals tracent la sortie corrigée, celle que voit l'utilisateur.
- * Il ne s'applique qu'aux appels qui exposent `clarify_with_choices`.
+ * Le rattrapage des clarifications écrites en texte et la clôture d'un tour
+ * qui attend un choix passent sous l'enveloppe externe : les evals tracent la
+ * sortie corrigée, celle que voit l'utilisateur. Le rattrapage ne s'applique
+ * qu'aux appels qui exposent `clarify_with_choices`, la clôture qu'après un
+ * résultat d'outil qui ne porte que des choix.
  */
 function createModel(modelId: string) {
   return modelWrapper(
     wrapLanguageModel({
       model: withOptionalDevTools(Albert.createProvider().chat(modelId)),
-      middleware: clarificationEnTexteMiddleware,
+      middleware: [choiceClosingMiddleware, clarificationEnTexteMiddleware],
     }),
   );
 }
@@ -103,11 +106,23 @@ export class Albert {
     // llm_calls.input_tokens / output_tokens et rendrait l'historique incomparable.
     // On lit donc explicitement la derniere etape, comme avant. Le cumul reste
     // disponible via `event.usage` si l'equipe decide un jour de basculer.
+    //
+    // Une étape de clôture (`choiceClosingMiddleware`) n'appelle pas le
+    // modèle : la dernière étape est alors celle qui la précède.
+    type Step = {
+      usage?: { inputTokens?: number; outputTokens?: number };
+      providerMetadata?: { pilote?: { closedWithoutModel?: boolean } };
+    };
     const évènement = event as {
-      finalStep?: { usage?: { inputTokens?: number; outputTokens?: number } };
+      steps?: Step[];
+      finalStep?: Step;
       usage?: { inputTokens?: number; outputTokens?: number };
     };
-    const usage = évènement?.finalStep?.usage ?? évènement?.usage;
+    const lastModelStep =
+      évènement?.steps?.findLast(
+        (step) => !step.providerMetadata?.pilote?.closedWithoutModel,
+      ) ?? évènement?.finalStep;
+    const usage = lastModelStep?.usage ?? évènement?.usage;
 
     // `getPrisma()` et non le client global : sans ça, l'écriture sort de la
     // transaction ambiante quand il y en a une. En production il n'y en a pas,
