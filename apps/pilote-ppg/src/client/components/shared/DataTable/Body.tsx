@@ -146,6 +146,7 @@ export function DataTableBody({
   renderRowDetail,
 }: DataTableBodyProps & { table: AnyTable }) {
   const canGroup = hasFeature(table, "columnGroupingFeature");
+  const canExpand = hasFeature(table, "rowExpandingFeature");
   return (
     <Table.Body className={clsxm(className)}>
       {table.getRowModel().rows.map((row: AnyRow) =>
@@ -162,6 +163,7 @@ export function DataTableBody({
               table={table}
             />
             {renderRowDetail &&
+              canExpand &&
               !(canGroup && row.getIsGrouped()) &&
               row.getIsExpanded() && (
                 <Table.Row>

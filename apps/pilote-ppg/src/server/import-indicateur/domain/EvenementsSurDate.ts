@@ -3,7 +3,10 @@ import {
   DonneesComplementaires,
   IndicateurTerritoireValeurEvenement,
 } from "@/server/indicateur-territoire-valeur-evenement/domain/IndicateurTerritoireValeurEvenement";
-import { PROPOSITION_TYPES_EVENEMENT_EN_COURS } from "@/server/indicateur-territoire-valeur-evenement/domain/TypeEvenement";
+import {
+  PROPOSITION_TYPES_EVENEMENT_CONTENU,
+  PROPOSITION_TYPES_EVENEMENT_EN_COURS,
+} from "@/server/indicateur-territoire-valeur-evenement/domain/TypeEvenement";
 import { IndicateurData } from "@/server/import-indicateur/domain/IndicateurData";
 import { BadRequestError } from "@/shared/errors/bad-request-error";
 
@@ -107,9 +110,7 @@ export class EvenementsSurDate {
   evenementsPropositionValeurCreeeOuModifiee() {
     return this.evenementsSurDate
       .filter((evenement) =>
-        ["PROPOSITION_VALEUR_CREEE", "PROPOSITION_VALEUR_MODIFIEE"].includes(
-          evenement.typeEvenement,
-        ),
+        PROPOSITION_TYPES_EVENEMENT_CONTENU.includes(evenement.typeEvenement),
       )
       .sort((evenement1, evenement2) => evenement2.ordre - evenement1.ordre);
   }

@@ -38,7 +38,7 @@ export type LignePvaEnCours = {
 
 const includeEvenement = (jalon: number) =>
   ({
-    auteur: true,
+    auteur: { select: { prenom: true, nom: true } },
     indicateur_territoire: {
       include: {
         territoire: true,
