@@ -5,7 +5,7 @@ describe("uniteEtMois", () => {
     expect(
       uniteEtMois({
         unite: "M€",
-        date_valeur_actuelle: "2025-12-01",
+        date_valeur_avancement: "2025-12-01",
         date_valeur_proposee: "2025-12-01",
       }),
     ).toBe("M€ · déc. 2025");
@@ -15,7 +15,7 @@ describe("uniteEtMois", () => {
     expect(
       uniteEtMois({
         unite: "%",
-        date_valeur_actuelle: "2025-11-01",
+        date_valeur_avancement: "2025-11-01",
         date_valeur_proposee: "2025-12-01",
       }),
     ).toBe("nov. → déc. 2025");
@@ -25,17 +25,17 @@ describe("uniteEtMois", () => {
     expect(
       uniteEtMois({
         unite: null,
-        date_valeur_actuelle: "2024-12-01",
+        date_valeur_avancement: "2024-12-01",
         date_valeur_proposee: "2025-03-01",
       }),
     ).toBe("déc. 2024 → mars 2025");
   });
 
-  test("donne le seul mois proposé sans valeur actuelle", () => {
+  test("donne le seul mois proposé sans valeur d'avancement", () => {
     expect(
       uniteEtMois({
         unite: "contrôles",
-        date_valeur_actuelle: null,
+        date_valeur_avancement: null,
         date_valeur_proposee: "2025-12-01",
       }),
     ).toBe("contrôles · déc. 2025");

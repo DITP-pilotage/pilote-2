@@ -65,7 +65,7 @@ const COLONNES: { id: ColonneTableauPva; titre: string }[] = [
   { id: "chantier", titre: "Chantier" },
   { id: "indicateur", titre: "Indicateur" },
   { id: "territoire", titre: "Territoire" },
-  { id: "valeurs", titre: "Valeur actuelle → proposée" },
+  { id: "valeurs", titre: "Valeur d'avancement → proposée" },
   { id: "proposee_le", titre: "Proposée" },
   { id: "etat", titre: "État" },
 ];

@@ -23,11 +23,11 @@ const VARIANTES_ETAT: Record<EtatPva, BadgeVariant> = {
   RECEPTION_ACCUSEE: "info",
 };
 
-const ValeurActuelle = ({ ligne }: { ligne: LignePvaDetail }) =>
-  ligne.valeur_actuelle === null ? (
+const ValeurAvancement = ({ ligne }: { ligne: LignePvaDetail }) =>
+  ligne.valeur_avancement === null ? (
     <span className="italic text-dsfr-mention-grey">{NON_RENSEIGNEE}</span>
   ) : (
-    <>{valeurAffichee(ligne.valeur_actuelle, ligne.unite)}</>
+    <>{valeurAffichee(ligne.valeur_avancement, ligne.unite)}</>
   );
 
 /** Le triangle qui déplie le détail d'une ligne, dans une colonne jamais regroupée ni masquée. */
@@ -92,7 +92,7 @@ export const CellulePvaEnCours = ({
     return (
       <>
         <span className="block">
-          <ValeurActuelle ligne={ligne} /> →{" "}
+          <ValeurAvancement ligne={ligne} /> →{" "}
           <b>{valeurAffichee(ligne.valeur_proposee, ligne.unite)}</b>
         </span>
         <span className="block text-xs/4 text-dsfr-mention-grey">

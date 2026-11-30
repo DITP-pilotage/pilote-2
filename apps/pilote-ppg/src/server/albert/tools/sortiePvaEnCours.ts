@@ -24,8 +24,8 @@ export type LignePvaDetail = {
   maille: $Enums.Maille;
   territoire_code: string;
   territoire_nom_affiche: string;
-  valeur_actuelle: number | null;
-  date_valeur_actuelle: string | null;
+  valeur_avancement: number | null;
+  date_valeur_avancement: string | null;
   valeur_proposee: number;
   date_valeur_proposee: string;
   date_proposition: string;
@@ -62,8 +62,8 @@ export function versLignePvaDetail(ligne: LignePvaEnCours): LignePvaDetail {
     maille: ligne.maille,
     territoire_code: ligne.territoireCode,
     territoire_nom_affiche: ligne.territoireNomAffiche,
-    valeur_actuelle: ligne.valeurActuelle,
-    date_valeur_actuelle: ligne.dateValeurActuelle,
+    valeur_avancement: ligne.valeurAvancement,
+    date_valeur_avancement: ligne.dateValeurAvancement,
     valeur_proposee: ligne.valeurProposee,
     date_valeur_proposee: ligne.dateValeurProposee,
     date_proposition: ligne.dateProposition,

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienInterneAssistant } from "@/components/_commons/ChatUI/AssistantMessageText";
 import {
   lienPageChantier,
   libelleIndicateur,
@@ -36,13 +36,14 @@ export const DetailLignePva = ({ ligne }: { ligne: LignePvaDetail }) => (
     </dl>
     <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-dsfr-grey-900 pt-2.5 text-[13px]/5 text-dsfr-grey-200">
       <p className="mb-0 text-[13px]/5">{phraseProposition(ligne)}</p>
-      <Link
-        aria-label={`Voir l'indicateur sur la page chantier : ${libelleIndicateur(ligne)} · ${libelleTerritoire(ligne)}`}
+      {/* Comme les liens des réponses : le plein écran passe en fenêtre pour laisser voir la page. */}
+      <LienInterneAssistant
         className="text-[13px]/5 font-medium text-dsfr-blue-france-sun-113"
         href={lienPageChantier(ligne)}
+        libelle={`Voir l'indicateur sur la page chantier : ${libelleIndicateur(ligne)} · ${libelleTerritoire(ligne)}`}
       >
         Voir l&apos;indicateur sur la page chantier
-      </Link>
+      </LienInterneAssistant>
     </div>
   </div>
 );

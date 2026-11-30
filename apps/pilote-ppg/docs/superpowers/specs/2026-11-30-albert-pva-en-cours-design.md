@@ -33,7 +33,7 @@ région, 284 en département, aucune au national), sur 42 chantiers ; motif au
    identifiant d'indicateur ou un territoire.
 2. Préciser la recherche par chantier, indicateur ou territoire.
 3. Montrer, pour chaque PVA, dans un tableau : chantier, indicateur, territoire,
-   valeur actuelle et sa date, valeur proposée et sa date d'application, unité,
+   valeur d'avancement et sa date, valeur proposée et sa date d'application, unité,
    date de proposition, état de traitement, motif, source et méthode de calcul,
    auteur. Toute information absente est affichée « Non renseigné(e) ».
 4. Relier chaque ligne à la page du chantier, sur le bon territoire.
@@ -73,7 +73,7 @@ région, 284 en département, aucune au national), sur 42 chantiers ; motif au
   valeur. Elle est en cours quand le dernier événement `PROPOSITION_VALEUR_*` de
   ce flux (tri `ordre` desc) est `CREEE`, `MODIFIEE` ou `ACCUSEE_RECEPTION`.
   C'est la règle du modèle dbt `int_propositions_valeurs` (`DISTINCT ON
-  (indic_id, territoire_code, date_valeur)`), qui alimente le signalement, de
+(indic_id, territoire_code, date_valeur)`), qui alimente le signalement, de
   `recupererLesPropositionsEnCoursParChantierIds` (rapport des propositions) et
   de `estPropositionEnCours` (`EvenementsSurDate.ts`, une date à la fois). La
   page chantier (`recupererPropositionValeurAvancement`) prend, elle, le dernier
@@ -84,7 +84,7 @@ région, 284 en département, aucune au national), sur 42 chantiers ; motif au
   création ne l'interdit qu'après la date effective : la requête ne doit pas le
   supposer.
 - **Filtres du rapport des propositions** : `indicateur_territoire.est_applicable
-  = true`, indicateur et chantier `PUBLIE`, en plus des accès.
+= true`, indicateur et chantier `PUBLIE`, en plus des accès.
 - **Contenu d'une PVA dont la réception est accusée** : valeur, motif, source,
   auteur et date de proposition viennent du dernier événement `CREEE` ou
   `MODIFIEE` du même flux. La date de l'accusé vient de l'événement
@@ -92,9 +92,9 @@ région, 284 en département, aucune au national), sur 42 chantiers ; motif au
 - **Clé stockée** : `donnees_complementaires.motif` et
   `donnees_complementaires.source_donnee_methode_calcul` (snake_case en base, le
   domaine l'appelle `sourceDonneeEtMethodeCalcul`).
-- **Valeur actuelle** : `indicateur_territoire_jalon.valeur_actuelle` et
+- **Valeur d'avancement** : `indicateur_territoire_jalon.valeur_actuelle` et
   `date_valeur_actuelle` au jalon par défaut (`getAnneeDateDeBascule(new Date(),
-  configuration().dateBasculeAffichageValeursAnneePrecedente)`, celui des autres
+configuration().dateBasculeAffichageValeursAnneePrecedente)`, celui des autres
   outils de l'assistant). `valeur_actuelle_mandat` et
   `date_valeur_actuelle_mandat` sont dépréciés (Triko), même si les modales PVA
   de la page chantier les affichent encore. Pas de ligne pour ce jalon →
@@ -115,11 +115,11 @@ région, 284 en département, aucune au national), sur 42 chantiers ; motif au
 
 ### Ce que le modèle reçoit
 
-| | Approche | Pour | Contre |
-|---|---|---|---|
-| **A** | Résumé seul, toujours ; détail dans le tableau | Comportement stable et prévisible, identique aux indicateurs à compléter | Une demande de détail (« quel motif ? ») renvoie au tableau |
-| B | Détail au modèle sous un seuil fixé par le code | Répond aux demandes ciblées | L'utilisateur ne sait jamais s'il aura le détail ou le résumé |
-| C | Un second outil de détail | Deux outils aux sorties simples | Un outil de plus à aiguiller |
+|       | Approche                                        | Pour                                                                     | Contre                                                        |
+| ----- | ----------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| **A** | Résumé seul, toujours ; détail dans le tableau  | Comportement stable et prévisible, identique aux indicateurs à compléter | Une demande de détail (« quel motif ? ») renvoie au tableau   |
+| B     | Détail au modèle sous un seuil fixé par le code | Répond aux demandes ciblées                                              | L'utilisateur ne sait jamais s'il aura le détail ou le résumé |
+| C     | Un second outil de détail                       | Deux outils aux sorties simples                                          | Un outil de plus à aiguiller                                  |
 
 **Choix de Triko : A maintenant, C dans une PR suivante.** B est écarté parce
 que la même question donnerait tantôt un détail, tantôt un résumé.
@@ -128,10 +128,10 @@ que la même question donnerait tantôt un détail, tantôt un résumé.
 
 Maquettes : `.superpowers/brainstorm/56205-1796030192/content/tableau-pva.html`.
 
-| | Mise en page | Pour | Contre |
-|---|---|---|---|
-| **A** | 5 colonnes, détail en dépliant la ligne | Tout se lit en entier, y compris le motif et la source | Un clic par ligne pour lire le motif |
-| B | 6 colonnes, motif sur deux lignes, source en infobulle | Le motif se lit d'un coup d'œil | Source visible au survol seulement |
+|       | Mise en page                                           | Pour                                                   | Contre                               |
+| ----- | ------------------------------------------------------ | ------------------------------------------------------ | ------------------------------------ |
+| **A** | 5 colonnes, détail en dépliant la ligne                | Tout se lit en entier, y compris le motif et la source | Un clic par ligne pour lire le motif |
+| B     | 6 colonnes, motif sur deux lignes, source en infobulle | Le motif se lit d'un coup d'œil                        | Source visible au survol seulement   |
 
 **Choix de Triko : A.** B reste en réserve si l'usage montre qu'on veut lire le
 motif sans cliquer.
@@ -143,18 +143,20 @@ motif sans cliquer.
 2. Auteurs jamais transmis au modèle.
 3. Aiguillage :
 
-   | Demande | Outil |
-   |---|---|
-   | « Quels chantiers ont des PVA ? », chantiers signalés, en alerte, à surveiller | `get_chantiers_signales`, avec une suite vers `get_pva_en_cours` |
-   | Lister ou compter les PVA en cours, « à traiter », « en attente de décision », par chantier, indicateur ou territoire | `get_pva_en_cours` |
-   | Le sort des propositions d'un indicateur sur un territoire (acceptée, refusée, quand) | `get_historique_indicateur` (`PROPOSITIONS`) |
-   | Comment proposer ou traiter une PVA, qui peut l'accepter | `consulter_centre_aide` |
-   | La carte des PVA d'un chantier | tableau de bord |
-   | VA non à jour, indicateurs à mettre à jour | `get_indicateurs_a_completer` |
+   | Demande                                                                                                               | Outil                                                            |
+   | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+   | « Quels chantiers ont des PVA ? », chantiers signalés, en alerte, à surveiller                                        | `get_chantiers_signales`, avec une suite vers `get_pva_en_cours` |
+   | Lister ou compter les PVA en cours, « à traiter », « en attente de décision », par chantier, indicateur ou territoire | `get_pva_en_cours`                                               |
+   | Le sort des propositions d'un indicateur sur un territoire (acceptée, refusée, quand)                                 | `get_historique_indicateur` (`PROPOSITIONS`)                     |
+   | Comment proposer ou traiter une PVA, qui peut l'accepter                                                              | `consulter_centre_aide`                                          |
+   | La carte des PVA d'un chantier                                                                                        | tableau de bord                                                  |
+   | VA non à jour, indicateurs à mettre à jour                                                                            | `get_indicateurs_a_completer`                                    |
 
 4. `proposer_suites` garde son nom.
-5. Lien de chaque ligne : page du chantier sur le territoire de la PVA, section
-   Indicateurs. Ancre par indicateur dans une PR à part.
+5. Lien de chaque ligne : page du chantier sur le territoire de la PVA, sans
+   ancre (abandonnée le 2026-11-30 : les sections de la page chantier arrivent
+   après la navigation, Next ne trouve pas l'ancre sur une page non encore
+   chargée).
 6. Suite depuis les chantiers signalés : décidée et rédigée par le code,
    affichée par l'interface (voir 5.).
 7. Deux prompts sur l'accueil, pour tout profil absent de `profilsTerritoriaux`.
@@ -183,8 +185,8 @@ type LignePvaEnCours = {
   maille: $Enums.Maille;
   territoireCode: string;
   territoireNomAffiche: string; // « 29 - Finistère »
-  valeurActuelle: number | null; // au jalon par défaut
-  dateValeurActuelle: string | null; // ISO, au jalon par défaut
+  valeurAvancement: number | null; // au jalon par défaut
+  dateValeurAvancement: string | null; // ISO, au jalon par défaut
   valeurProposee: number;
   dateValeurProposee: string; // ISO, le mois auquel la proposition s'applique
   dateProposition: string; // ISO, date_creation du dernier CREEE ou MODIFIEE
@@ -236,11 +238,15 @@ ajoute la consigne de tableau quand il y a au moins une PVA.
       "chantier": "CH-012 · Déployer le réseau France Services",
       "nombre_pva": 3,
       "indicateurs": [
-        { "indicateur": "IND-245 · Nombre de France Services labellisées", "régions": 0, "départements": 2 }
-      ]
-    }
+        {
+          "indicateur": "IND-245 · Nombre de France Services labellisées",
+          "régions": 0,
+          "départements": 2,
+        },
+      ],
+    },
   ],
-  "sans_pva_en_cours": ["CH-018"] // demandés explicitement, sans PVA en cours
+  "sans_pva_en_cours": ["CH-018"], // demandés explicitement, sans PVA en cours
 }
 ```
 
@@ -293,7 +299,7 @@ débord `@5xl:-mx-16`).
 - Colonnes (design revu le 2026-11-30, maquette en artefact) : triangle de
   dépliage (colonne dédiée, gris, bleu et tourné une fois ouvert) · Indicateur
   (code en petit au-dessus du nom sur trois lignes au plus ; le code du chantier
-  seulement hors regroupement par chantier) · Territoire · Valeur actuelle →
+  seulement hors regroupement par chantier) · Territoire · Valeur d'avancement →
   proposée (l'unité, sauf « % » qui suit les nombres, et les mois en dessous :
   « déc. 2025 » ou « nov. → déc. 2025 ») · Proposée (ancienneté, date exacte au
   survol) · État (badge « En attente » ou « Réception accusée »). Pas d'écart
@@ -302,7 +308,7 @@ débord `@5xl:-mx-16`).
   en paragraphes, puis un pied « Proposée par {auteur} le {date} » (« · réception
   accusée le {date} » s'il y a lieu ; « Proposée le {date}, auteur non
   renseigné » sans auteur) et le lien bleu « Voir l'indicateur sur la page
-  chantier » vers `/chantier/{chantierId}/{territoireCode}#indicateurs` (nom
+  chantier » vers `/chantier/{chantierId}/{territoireCode}`, sans ancre (nom
   accessible complété de l'indicateur et du territoire).
 - « Non renseigné(e) » en gris italique pour toute information absente.
 - Export CSV : toutes les colonnes et tous les champs du détail.
@@ -416,19 +422,19 @@ Dans les descriptions d'outils :
 
 ### Suites impactées
 
-| Suite | Pourquoi |
-|---|---|
-| `2.2 getChantiersSignales` | description modifiée, suite imposée, « quels chantiers ont des PVA ? » |
-| `2.2 getHistoriqueIndicateur` | description recadrée (PVA, « qui a modifié ») |
-| `2.2 getIndicateursACompleter` | « VA » / « PVA » dans le prompt système, description modifiée |
-| `2.2 getChantiers` | frontière chantiers signalés / en retard, description des signalés modifiée |
-| `2.2 getEvolutionIndicateur` | frontière évolution / historique, description de l'historique modifiée |
-| `2.3 clarifyWithChoices` | clarifications de `get_indicateurs_a_completer`, nouvel outil dans le jeu |
-| `2.4 consulterCentreAide` | « À quoi sert une PVA ? » doit rester au centre d'aide |
-| `3.3 casFrontiere` | frontière centre d'aide / données |
-| `3.4 suites` | `proposer_suites` fusionné avec la suite imposée |
-| `3.4 valeursACompleter` | scénarios des indicateurs à compléter |
-| `3.5 questionsDeSuivi` | suites de conversation sur les mêmes outils |
+| Suite                          | Pourquoi                                                                    |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| `2.2 getChantiersSignales`     | description modifiée, suite imposée, « quels chantiers ont des PVA ? »      |
+| `2.2 getHistoriqueIndicateur`  | description recadrée (PVA, « qui a modifié »)                               |
+| `2.2 getIndicateursACompleter` | « VA » / « PVA » dans le prompt système, description modifiée               |
+| `2.2 getChantiers`             | frontière chantiers signalés / en retard, description des signalés modifiée |
+| `2.2 getEvolutionIndicateur`   | frontière évolution / historique, description de l'historique modifiée      |
+| `2.3 clarifyWithChoices`       | clarifications de `get_indicateurs_a_completer`, nouvel outil dans le jeu   |
+| `2.4 consulterCentreAide`      | « À quoi sert une PVA ? » doit rester au centre d'aide                      |
+| `3.3 casFrontiere`             | frontière centre d'aide / données                                           |
+| `3.4 suites`                   | `proposer_suites` fusionné avec la suite imposée                            |
+| `3.4 valeursACompleter`        | scénarios des indicateurs à compléter                                       |
+| `3.5 questionsDeSuivi`         | suites de conversation sur les mêmes outils                                 |
 
 Écartées : les synthèses, comparaisons, tableaux de bord et `3.6-personnes`,
 qu'aucun changement ne touche hors du prompt système commun.
@@ -444,16 +450,16 @@ qu'aucun changement ne touche hors du prompt système commun.
 
 ## Couverture du ticket
 
-| Critère d'acceptation | Ici |
-|---|---|
-| Les deux préprompts pour les profils concernés | Oui (5.) |
-| Demande globale sans identifiant préalable | Oui |
-| Seules les PVA en attente de décision, avec ou sans accusé | Oui (1.) |
-| Demande de détail restituant la bonne proposition | **Reportée** à l'outil de détail ; en attendant, dans le tableau |
+| Critère d'acceptation                                      | Ici                                                                                |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Les deux préprompts pour les profils concernés             | Oui (5.)                                                                           |
+| Demande globale sans identifiant préalable                 | Oui                                                                                |
+| Seules les PVA en attente de décision, avec ou sans accusé | Oui (1.)                                                                           |
+| Demande de détail restituant la bonne proposition          | **Reportée** à l'outil de détail ; en attendant, dans le tableau                   |
 | Restriction chantier ou territoire conservée pour la suite | Par les règles de références du prompt système ; pleinement avec l'outil de détail |
-| Gros volume → tableau directement | Tableau toujours affiché |
-| Aucune PVA → dit explicitement ; rien hors droits | Oui |
-| Ligne → ancre de l'indicateur sur le bon territoire | Page chantier et territoire ; **ancre reportée** |
+| Gros volume → tableau directement                          | Tableau toujours affiché                                                           |
+| Aucune PVA → dit explicitement ; rien hors droits          | Oui                                                                                |
+| Ligne → ancre de l'indicateur sur le bon territoire        | Page chantier et territoire ; **ancre reportée**                                   |
 
 ## Choix faits par Claude, à vérifier
 

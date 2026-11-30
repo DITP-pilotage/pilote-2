@@ -14,8 +14,8 @@ describe("csvPvaEnCours", () => {
           maille: "DEPT",
           territoire_code: "DEPT-29",
           territoire_nom_affiche: "29 - Finistère",
-          valeur_actuelle: null,
-          date_valeur_actuelle: null,
+          valeur_avancement: null,
+          date_valeur_avancement: null,
           valeur_proposee: 1250.5,
           date_valeur_proposee: "2026-03-01",
           date_proposition: "2026-04-02",
@@ -30,7 +30,7 @@ describe("csvPvaEnCours", () => {
 
     // Then
     expect(csv.split("\n")).toEqual([
-      '﻿"Chantier";"Indicateur";"Territoire";"Valeur actuelle";"Date de la valeur actuelle";"Valeur proposée";"Date d\'application";"Unité";"Proposée le";"État";"Réception accusée le";"Motif";"Source et méthode de calcul";"Auteur"',
+      '﻿"Chantier";"Indicateur";"Territoire";"Valeur d\'avancement";"Date de la valeur d\'avancement";"Valeur proposée";"Date d\'application";"Unité";"Proposée le";"État";"Réception accusée le";"Motif";"Source et méthode de calcul";"Auteur"',
       '"CH-012 France Services";"IND-245 Nombre de France Services labellisées";"29 - Finistère";"Non renseignée";"Non renseignée";"1\u202f250,5";"03/2026";"Non renseignée";"02/04/2026";"Réception accusée";"10/04/2026";"Trois structures oubliées";"Non renseignée";"Marie Dupont"',
     ]);
   });

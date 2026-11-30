@@ -42,20 +42,20 @@ const formatMois = new Intl.DateTimeFormat("fr-FR", {
 
 /** « déc. 2025 », ou « nov. → déc. 2025 » quand les deux valeurs portent sur des mois différents. */
 const moisDesValeurs = ({
-  date_valeur_actuelle,
+  date_valeur_avancement,
   date_valeur_proposee,
-}: Pick<LignePvaDetail, "date_valeur_actuelle" | "date_valeur_proposee">) => {
+}: Pick<LignePvaDetail, "date_valeur_avancement" | "date_valeur_proposee">) => {
   const proposee = new Date(date_valeur_proposee);
   if (
-    !date_valeur_actuelle ||
-    date_valeur_actuelle.slice(0, 7) === date_valeur_proposee.slice(0, 7)
+    !date_valeur_avancement ||
+    date_valeur_avancement.slice(0, 7) === date_valeur_proposee.slice(0, 7)
   )
     return formatMoisAnnee.format(proposee);
-  const actuelle = new Date(date_valeur_actuelle);
+  const avancement = new Date(date_valeur_avancement);
   const debut =
-    actuelle.getUTCFullYear() === proposee.getUTCFullYear()
-      ? formatMois.format(actuelle)
-      : formatMoisAnnee.format(actuelle);
+    avancement.getUTCFullYear() === proposee.getUTCFullYear()
+      ? formatMois.format(avancement)
+      : formatMoisAnnee.format(avancement);
   return `${debut} → ${formatMoisAnnee.format(proposee)}`;
 };
 
@@ -63,7 +63,7 @@ const moisDesValeurs = ({
 export const uniteEtMois = (
   ligne: Pick<
     LignePvaDetail,
-    "unite" | "date_valeur_actuelle" | "date_valeur_proposee"
+    "unite" | "date_valeur_avancement" | "date_valeur_proposee"
   >,
 ) => {
   const mois = moisDesValeurs(ligne);
@@ -105,7 +105,7 @@ export const anciennete = (dateIso: string, maintenant = new Date()) => {
 };
 
 export const lienPageChantier = (ligne: LignePvaDetail) =>
-  `/chantier/${ligne.chantier_id}/${ligne.territoire_code}#indicateurs`;
+  `/chantier/${ligne.chantier_id}/${ligne.territoire_code}`;
 
 export type ColonnePva = {
   id: string;
@@ -119,19 +119,19 @@ export const colonnesPva: ColonnePva[] = [
   { id: "indicateur", titre: "Indicateur", valeur: libelleIndicateur },
   { id: "territoire", titre: "Territoire", valeur: libelleTerritoire },
   {
-    id: "valeur_actuelle",
-    titre: "Valeur actuelle",
+    id: "valeur_avancement",
+    titre: "Valeur d'avancement",
     valeur: (ligne) =>
-      ligne.valeur_actuelle === null
+      ligne.valeur_avancement === null
         ? NON_RENSEIGNEE
-        : valeurAffichee(ligne.valeur_actuelle, ligne.unite),
+        : valeurAffichee(ligne.valeur_avancement, ligne.unite),
   },
   {
-    id: "date_valeur_actuelle",
-    titre: "Date de la valeur actuelle",
+    id: "date_valeur_avancement",
+    titre: "Date de la valeur d'avancement",
     valeur: (ligne) =>
-      ligne.date_valeur_actuelle
-        ? moisAnnee(ligne.date_valeur_actuelle)
+      ligne.date_valeur_avancement
+        ? moisAnnee(ligne.date_valeur_avancement)
         : NON_RENSEIGNEE,
   },
   {

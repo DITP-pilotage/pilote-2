@@ -17,8 +17,8 @@ export type LignePvaEnCours = {
   /** Le libellé des écrans PILOTE (« 29 - Finistère »). */
   territoireNomAffiche: string;
   /** Au jalon demandé. */
-  valeurActuelle: number | null;
-  dateValeurActuelle: string | null;
+  valeurAvancement: number | null;
+  dateValeurAvancement: string | null;
   valeurProposee: number;
   /** Le mois auquel la proposition s'applique. */
   dateValeurProposee: string;
@@ -159,8 +159,8 @@ export class GetPvaEnCoursQuery {
             maille: indicateurTerritoire.maille,
             territoireCode: contenu.territoire_code,
             territoireNomAffiche: indicateurTerritoire.territoire.nom_affiche,
-            valeurActuelle: jalon?.valeur_actuelle ?? null,
-            dateValeurActuelle: jalon?.date_valeur_actuelle
+            valeurAvancement: jalon?.valeur_actuelle ?? null,
+            dateValeurAvancement: jalon?.date_valeur_actuelle
               ? toISODate(jalon.date_valeur_actuelle)
               : null,
             valeurProposee: contenu.valeur,

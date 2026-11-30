@@ -251,8 +251,8 @@ describe("GetPvaEnCoursQuery", () => {
           maille: "DEPT",
           territoireCode: "DEPT-29",
           territoireNomAffiche: expect.stringContaining("Finistère"),
-          valeurActuelle: null,
-          dateValeurActuelle: null,
+          valeurAvancement: null,
+          dateValeurAvancement: null,
           valeurProposee: 44,
           dateValeurProposee: "2026-03-01",
           dateProposition: "2026-04-02",
@@ -315,7 +315,7 @@ describe("GetPvaEnCoursQuery", () => {
   );
 
   it(
-    "donne la valeur actuelle du jalon demandé et null sans ligne à ce jalon",
+    "donne la valeur d'avancement du jalon demandé et null sans ligne à ce jalon",
     createIntegrationTest(async () => {
       // Given
       const auteur = await fixtures.utilisateur();
@@ -354,22 +354,24 @@ describe("GetPvaEnCoursQuery", () => {
 
       // Then
       expect(
-        lignes.map(({ indicateurId, valeurActuelle, dateValeurActuelle }) => ({
-          indicateurId,
-          valeurActuelle,
-          dateValeurActuelle,
-        })),
+        lignes.map(
+          ({ indicateurId, valeurAvancement, dateValeurAvancement }) => ({
+            indicateurId,
+            valeurAvancement,
+            dateValeurAvancement,
+          }),
+        ),
       ).toEqual(
         [
           {
             indicateurId: avecJalon.id,
-            valeurActuelle: 41,
-            dateValeurActuelle: "2025-12-01",
+            valeurAvancement: 41,
+            dateValeurAvancement: "2025-12-01",
           },
           {
             indicateurId: sansJalon.id,
-            valeurActuelle: null,
-            dateValeurActuelle: null,
+            valeurAvancement: null,
+            dateValeurAvancement: null,
           },
         ].sort((gauche, droite) =>
           gauche.indicateurId.localeCompare(droite.indicateurId),

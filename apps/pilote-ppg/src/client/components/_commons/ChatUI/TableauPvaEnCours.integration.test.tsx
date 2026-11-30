@@ -7,6 +7,29 @@ import type {
   LignePvaDetail,
 } from "@/server/albert/tools/sortiePvaEnCours";
 
+const assistant = vi.hoisted(() => ({
+  push: vi.fn(),
+  passerEnFenetre: vi.fn(),
+  minimize: vi.fn(),
+}));
+
+vi.mock("next/router", () => ({
+  useRouter: () => ({ push: assistant.push }),
+}));
+
+vi.mock(
+  "@/components/_commons/ChatUI/AlbertConversationProvider",
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    useAlbertConversation: () => ({
+      display: "modal",
+      vuesDisponibles: ["floating", "sidePanel", "modal"],
+      passerEnFenetre: assistant.passerEnFenetre,
+      minimize: assistant.minimize,
+    }),
+  }),
+);
+
 const ligne = (
   surcharge: Partial<LignePvaDetail> &
     Pick<LignePvaDetail, "indicateur_id" | "territoire_code">,
@@ -17,8 +40,8 @@ const ligne = (
   unite: "Nombre",
   maille: "DEPT",
   territoire_nom_affiche: `${surcharge.territoire_code.slice(5)} - Territoire`,
-  valeur_actuelle: 41,
-  date_valeur_actuelle: "2025-12-01",
+  valeur_avancement: 41,
+  date_valeur_avancement: "2025-12-01",
   valeur_proposee: 44,
   date_valeur_proposee: "2026-03-01",
   date_proposition: "2026-04-02",
@@ -44,8 +67,8 @@ const DETAIL: DetailPvaEnCours = {
       territoire_nom_affiche: "35 - Ille-et-Vilaine",
       etat: "RECEPTION_ACCUSEE",
       date_reception_accusee: "2026-04-10",
-      valeur_actuelle: null,
-      date_valeur_actuelle: null,
+      valeur_avancement: null,
+      date_valeur_avancement: null,
       motif: null,
     }),
   ],
@@ -66,6 +89,11 @@ describe("TableauPvaEnCours", () => {
       screen.getByText(
         "PVA en cours · Bretagne et ses départements · 2 propositions · 1 chantier",
       ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", {
+        name: "Valeur d'avancement → proposée",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -88,7 +116,7 @@ describe("TableauPvaEnCours", () => {
       screen.getByRole("link", {
         name: "Voir l'indicateur sur la page chantier : IND-245 Nom IND-245 · 29 - Finistère",
       }),
-    ).toHaveAttribute("href", "/chantier/CH-012/DEPT-29#indicateurs");
+    ).toHaveAttribute("href", "/chantier/CH-012/DEPT-29");
     expect(
       screen.getByText("Voir l'indicateur sur la page chantier"),
     ).toBeInTheDocument();
@@ -193,7 +221,7 @@ describe("TableauPvaEnCours", () => {
     ).toBeInTheDocument();
   });
 
-  test("affiche Non renseignée sans valeur actuelle et Non renseigné sans motif", () => {
+  test("affiche Non renseignée sans valeur d'avancement et Non renseigné sans motif", () => {
     // Given
     afficherDetail(DETAIL);
 
@@ -281,5 +309,24 @@ describe("TableauPvaEnCours", () => {
         })
         .closest("dl"),
     ).toBeNull();
+  });
+
+  test("passe l'assistant du plein écran à la fenêtre flottante et ouvre la page chantier", () => {
+    // Given
+    afficherDetail(DETAIL);
+    fireEvent.click(
+      screen.getByRole("button", { name: /IND-245 Nom IND-245/ }),
+    );
+
+    // When
+    fireEvent.click(
+      screen.getByRole("link", {
+        name: "Voir l'indicateur sur la page chantier : IND-245 Nom IND-245 · 29 - Finistère",
+      }),
+    );
+
+    // Then
+    expect(assistant.passerEnFenetre).toHaveBeenCalledOnce();
+    expect(assistant.push).toHaveBeenCalledWith("/chantier/CH-012/DEPT-29");
   });
 });
