@@ -6,10 +6,6 @@ import type {
   EntreeSommaireCentreAide,
   GetSommaireCentreAideQuery,
 } from "@/server/parametrage-centre-aide/queries/GetSommaireCentreAideQuery";
-import type {
-  GetPagesCentreAideQuery,
-  PageCentreAide,
-} from "@/server/parametrage-centre-aide/queries/GetPagesCentreAideQuery";
 
 const entree = (id: string, titre: string): EntreeSommaireCentreAide => ({
   id,
@@ -17,35 +13,14 @@ const entree = (id: string, titre: string): EntreeSommaireCentreAide => ({
   chemin: ["Notions clés"],
   intertitres: [],
   url: `/centre-aide-pilote?article=${id}`,
-});
-
-const pageCentreAide = (id: string, titre: string): PageCentreAide => ({
-  id,
-  titre,
-  chemin: ["Notions clés"],
-  url: `/centre-aide-pilote?article=${id}`,
   contenuMarkdown: `Contenu de ${titre}`,
 });
 
-const buildTool = ({
-  sommaire,
-  pages,
-}: {
-  sommaire: EntreeSommaireCentreAide[];
-  pages: PageCentreAide[];
-}) => {
-  const getSommaireCentreAideQuery = mock<GetSommaireCentreAideQuery>({
-    execute: async () => sommaire,
-  });
-  const getPagesCentreAideQuery = mock<GetPagesCentreAideQuery>();
-  getPagesCentreAideQuery.execute.mockImplementation(async ({ ids }) =>
-    pages.filter((page) => ids.includes(page.id)),
-  );
-  const tool = createConsulterCentreAideTool({
-    getSommaireCentreAideQuery,
-    getPagesCentreAideQuery,
-  })();
-  return { tool, getPagesCentreAideQuery };
+const buildTool = ({ sommaire }: { sommaire: EntreeSommaireCentreAide[] }) => {
+  const getSommaireCentreAideQuery = mock<GetSommaireCentreAideQuery>();
+  getSommaireCentreAideQuery.execute.mockResolvedValue(sommaire);
+  const tool = createConsulterCentreAideTool({ getSommaireCentreAideQuery })();
+  return { tool, getSommaireCentreAideQuery };
 };
 
 const executeTool = (
@@ -79,10 +54,6 @@ describe("createConsulterCentreAideTool execute", () => {
       });
     const { tool } = buildTool({
       sommaire: [entree("taux", "Le taux"), entree("meteo", "La météo")],
-      pages: [
-        pageCentreAide("taux", "Le taux"),
-        pageCentreAide("meteo", "La météo"),
-      ],
     });
 
     // When
@@ -106,32 +77,44 @@ describe("createConsulterCentreAideTool execute", () => {
     });
   });
 
-  test("ne lit que les pages du sommaire, et au plus trois", async () => {
+  test("ne donne à lire que les pages du sommaire, au plus trois, lues une seule fois", async () => {
     // Given
-    vi.spyOn(Albert, "generateStructuredOutput")
+    const appelLLM = vi
+      .spyOn(Albert, "generateStructuredOutput")
       .mockResolvedValueOnce({
         ids: ["inventee", "p1", "p2", "p3", "p4"],
         reasoning: "test",
       })
       .mockResolvedValueOnce({ trouve: false, reponse: "", sourcesIds: [] });
-    const { tool, getPagesCentreAideQuery } = buildTool({
+    const { tool, getSommaireCentreAideQuery } = buildTool({
       sommaire: ["p1", "p2", "p3", "p4"].map((id) => entree(id, id)),
-      pages: [],
     });
 
     // When
     await executeTool(tool, "question");
 
     // Then
-    expect(getPagesCentreAideQuery.execute).toHaveBeenCalledWith({
-      ids: ["p1", "p2", "p3"],
-    });
+    expect(appelLLM.mock.calls[1][0].prompt)
+      .toEqual(`<question>question</question>
+
+<pages>
+<page id="p1" titre="p1">
+Contenu de p1
+</page>
+<page id="p2" titre="p2">
+Contenu de p2
+</page>
+<page id="p3" titre="p3">
+Contenu de p3
+</page>
+</pages>`);
+    expect(getSommaireCentreAideQuery.execute).toHaveBeenCalledTimes(1);
   });
 
   test("ne consulte pas le LLM quand le centre d'aide est vide", async () => {
     // Given
     const appelLLM = vi.spyOn(Albert, "generateStructuredOutput");
-    const { tool } = buildTool({ sommaire: [], pages: [] });
+    const { tool } = buildTool({ sommaire: [] });
 
     // When
     const result = await executeTool(tool, "question");
@@ -148,7 +131,6 @@ describe("createConsulterCentreAideTool execute", () => {
       .mockResolvedValueOnce({ ids: [], reasoning: "hors sujet" });
     const { tool } = buildTool({
       sommaire: [entree("taux", "Le taux")],
-      pages: [],
     });
 
     // When
@@ -170,7 +152,6 @@ describe("createConsulterCentreAideTool execute", () => {
       });
     const { tool } = buildTool({
       sommaire: [entree("taux", "Le taux")],
-      pages: [pageCentreAide("taux", "Le taux")],
     });
 
     // When
@@ -191,7 +172,6 @@ describe("createConsulterCentreAideTool execute", () => {
       });
     const { tool } = buildTool({
       sommaire: [entree("taux", "Le taux")],
-      pages: [pageCentreAide("taux", "Le taux")],
     });
 
     // When
@@ -212,7 +192,6 @@ describe("createConsulterCentreAideTool execute", () => {
       });
     const { tool } = buildTool({
       sommaire: [entree("taux", "Le taux")],
-      pages: [pageCentreAide("taux", "Le taux")],
     });
 
     // When

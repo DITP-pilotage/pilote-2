@@ -16,11 +16,9 @@ import { DepublierArticleCentreAideUseCase } from "./usecases/DepublierArticleCe
 import { BasculerVisibiliteArticleCentreAideUseCase } from "./usecases/BasculerVisibiliteArticleCentreAideUseCase";
 import { DeplacerArticleCentreAideUseCase } from "./usecases/DeplacerArticleCentreAideUseCase";
 import { GetSommaireCentreAideQuery } from "./queries/GetSommaireCentreAideQuery";
-import { GetPagesCentreAideQuery } from "./queries/GetPagesCentreAideQuery";
 
 type ParametrageCentreAideExports = {
   getSommaireCentreAideQuery: GetSommaireCentreAideQuery;
-  getPagesCentreAideQuery: GetPagesCentreAideQuery;
 };
 
 type ParametrageCentreAideCradle = ParametrageCentreAideExports & {
@@ -42,7 +40,7 @@ export const parametrageCentreAideModule = defineModule<
 >()({
   name: "parametrageCentreAide",
   imports: ["framework"],
-  exports: ["getSommaireCentreAideQuery", "getPagesCentreAideQuery"],
+  exports: ["getSommaireCentreAideQuery"],
   register: (container, { asModuleClass }) => {
     container.register({
       creerArticleCentreAideUseCase: asModuleClass(
@@ -74,7 +72,6 @@ export const parametrageCentreAideModule = defineModule<
       ),
       transaction: asModuleClass(PrismaTransaction),
       getSommaireCentreAideQuery: asModuleClass(GetSommaireCentreAideQuery),
-      getPagesCentreAideQuery: asModuleClass(GetPagesCentreAideQuery),
     } satisfies VerifyCradle<ParametrageCentreAideCradle>);
   },
 });

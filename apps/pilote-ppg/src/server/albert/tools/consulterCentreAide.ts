@@ -8,10 +8,6 @@ import type {
   EntreeSommaireCentreAide,
   GetSommaireCentreAideQuery,
 } from "@/server/parametrage-centre-aide/queries/GetSommaireCentreAideQuery";
-import type {
-  GetPagesCentreAideQuery,
-  PageCentreAide,
-} from "@/server/parametrage-centre-aide/queries/GetPagesCentreAideQuery";
 
 const NOMBRE_MAX_PAGES = 3;
 
@@ -76,7 +72,7 @@ ${JSON.stringify(
 
 const buildPromptReponse = (
   question: string,
-  pages: PageCentreAide[],
+  pages: EntreeSommaireCentreAide[],
 ) => `<question>${question}</question>
 
 <pages>
@@ -93,10 +89,8 @@ ${page.contenuMarkdown}
 
 export function createConsulterCentreAideTool({
   getSommaireCentreAideQuery,
-  getPagesCentreAideQuery,
 }: {
   getSommaireCentreAideQuery: GetSommaireCentreAideQuery;
-  getPagesCentreAideQuery: GetPagesCentreAideQuery;
 }) {
   return () =>
     tool({
@@ -122,18 +116,11 @@ Ne l'utilise pas pour : les valeurs d'un chantier, d'un indicateur ou d'un terri
           abortSignal,
         });
 
-        const idsRetenus = filtrerHallucinations({
+        const pages = filtrerHallucinations({
           items: sansDoublon(selection.ids),
           references: new Map(sommaire.map((entree) => [entree.id, entree])),
           getId: (id) => id,
-        })
-          .slice(0, NOMBRE_MAX_PAGES)
-          .map((entree) => entree.id);
-        if (idsRetenus.length === 0) return nonTrouve();
-
-        const pages = await getPagesCentreAideQuery.execute({
-          ids: idsRetenus,
-        });
+        }).slice(0, NOMBRE_MAX_PAGES);
         if (pages.length === 0) return nonTrouve();
 
         const reponse = await Albert.generateStructuredOutput({

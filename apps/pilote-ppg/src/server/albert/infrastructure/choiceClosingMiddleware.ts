@@ -1,25 +1,17 @@
-import { generateId } from "ai";
 import type {
   LanguageModelV4CallOptions,
-  LanguageModelV4GenerateResult,
   LanguageModelV4Middleware,
-  LanguageModelV4StreamPart,
-  LanguageModelV4Usage,
 } from "@ai-sdk/provider";
+import {
+  modelFreeResult,
+  modelFreeStream,
+} from "@/server/albert/infrastructure/modelFreeStep";
 import { isPrecisionRequest } from "@/server/albert/tools/sortieIndicateursACompleter";
 
 export const CHOICE_CLOSING_SENTENCE = "Choisissez une option pour continuer.";
 
 const CLARIFY_WITH_CHOICES = "clarify_with_choices";
 const GET_INDICATEURS_A_COMPLETER = "get_indicateurs_a_completer";
-
-const NO_USAGE: LanguageModelV4Usage = {
-  inputTokens: { total: 0, noCache: 0, cacheRead: 0, cacheWrite: 0 },
-  outputTokens: { total: 0, text: 0, reasoning: 0 },
-};
-
-// Visible dans le transcript de `llm_calls` : l'étape n'a pas appelé le modèle.
-const PROVIDER_METADATA = { pilote: { closedWithoutModel: true } };
 
 /**
  * Clôt le tour sans appeler le modèle quand l'étape précédente n'a fait
@@ -37,10 +29,14 @@ export const choiceClosingMiddleware: LanguageModelV4Middleware = {
   specificationVersion: "v4",
 
   wrapGenerate: async ({ doGenerate, params }) =>
-    awaitsChoice({ params }) ? closingResult() : doGenerate(),
+    awaitsChoice({ params })
+      ? modelFreeResult({ text: CHOICE_CLOSING_SENTENCE })
+      : doGenerate(),
 
   wrapStream: async ({ doStream, params }) =>
-    awaitsChoice({ params }) ? { stream: closingStream() } : doStream(),
+    awaitsChoice({ params })
+      ? { stream: modelFreeStream({ text: CHOICE_CLOSING_SENTENCE }) }
+      : doStream(),
 };
 
 /** Le dernier message du prompt ne porte que des choix affichés. */
@@ -66,36 +62,4 @@ function awaitsChoice({
             isPrecisionRequest({ value: output.value }))),
     )
   );
-}
-
-function closingResult(): LanguageModelV4GenerateResult {
-  return {
-    content: [{ type: "text", text: CHOICE_CLOSING_SENTENCE }],
-    finishReason: { unified: "stop", raw: undefined },
-    usage: NO_USAGE,
-    providerMetadata: PROVIDER_METADATA,
-    warnings: [],
-  };
-}
-
-function closingStream(): ReadableStream<LanguageModelV4StreamPart> {
-  const id = generateId();
-  const parts: LanguageModelV4StreamPart[] = [
-    { type: "stream-start", warnings: [] },
-    { type: "text-start", id },
-    { type: "text-delta", id, delta: CHOICE_CLOSING_SENTENCE },
-    { type: "text-end", id },
-    {
-      type: "finish",
-      finishReason: { unified: "stop", raw: undefined },
-      usage: NO_USAGE,
-      providerMetadata: PROVIDER_METADATA,
-    },
-  ];
-  return new ReadableStream({
-    start(controller) {
-      for (const part of parts) controller.enqueue(part);
-      controller.close();
-    },
-  });
 }
