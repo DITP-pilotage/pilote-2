@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseNombre } from './nombre'
+import { parseNombre, roundToSignificantDigits } from './nombre'
+
+describe('roundToSignificantDigits', () => {
+  it('arrondit au nombre de chiffres significatifs demandé', () => {
+    expect(roundToSignificantDigits({ value: 1678, digits: 1 })).toBe(2000)
+    expect(roundToSignificantDigits({ value: 12480.3, digits: 2 })).toBe(12000)
+    expect(roundToSignificantDigits({ value: 0.456, digits: 2 })).toBe(0.46)
+    expect(roundToSignificantDigits({ value: -437, digits: 1 })).toBe(-400)
+  })
+
+  it('laisse zéro tel quel', () => {
+    expect(roundToSignificantDigits({ value: 0, digits: 1 })).toBe(0)
+  })
+})
 
 describe('parseNombre', () => {
   it('garde un nombre natif', () => {

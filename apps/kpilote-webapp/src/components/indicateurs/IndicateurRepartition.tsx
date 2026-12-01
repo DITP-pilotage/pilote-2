@@ -41,7 +41,11 @@ export function IndicateurRepartition({
     // Sans carte, la liste prend toute la largeur.
     <div className={clsxm('grid gap-6', carte && 'lg:grid-cols-2')}>
       {carte ? (
-        <Card kicker={carte.nom}>
+        <Card
+          kicker={
+            unite?.abbreviation ? `Carte des valeurs (${unite.abbreviation})` : 'Carte des valeurs'
+          }
+        >
           <WidgetRenderer
             widget={carte}
             indicateurId={indicateurId}
