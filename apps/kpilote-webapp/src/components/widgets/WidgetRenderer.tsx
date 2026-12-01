@@ -34,6 +34,9 @@ const RENDERERS: Record<string, (props: WidgetRendererProps) => React.ReactNode>
   ),
 }
 
+// Un type de widget sans rendu connu afficherait un bloc vide : on l'écarte en amont.
+export const hasWidgetRenderer = (type: string): boolean => type in RENDERERS
+
 export function WidgetRenderer(props: WidgetRendererProps) {
   const renderer = RENDERERS[props.widget.type]
   if (!renderer) return null
