@@ -4,7 +4,7 @@
 
 **Goal:** Ajouter à l'assistant IA de pilote-ppg l'outil `get_pva_en_cours`, qui résume au modèle les PVA en attente de décision du périmètre de l'utilisateur et affiche leur détail dans un tableau sous la réponse.
 
-**Architecture:** Une requête Prisma (`GetPvaEnCoursQuery`) lit les flux de PVA en cours ; l'outil résout les accès avec le socle des indicateurs à compléter, construit un résumé (seul transmis au modèle via `toModelOutput`) et un détail (affiché par `TableauPvaEnCours`). `get_chantiers_signales` renvoie une suite imposée par le code ; le prompt système et trois descriptions d'outils sont recadrés pour l'aiguillage.
+**Architecture:** Une requête Prisma (`GetPvaEnCoursQuery`) lit les flux de PVA en cours ; l'outil résout les accès avec le socle des indicateurs à compléter, construit un résumé (seul transmis au modèle via `toModelOutput`) et un détail (affiché par `TableauPvaEnCours`). `get_chantiers_signales` ajoute une consigne de suite vers le détail des PVA quand un chantier ressort pour une PVA ; le prompt système et trois descriptions d'outils sont recadrés pour l'aiguillage.
 
 **Tech Stack:** Next.js (pages router), TypeScript, Prisma, Vercel AI SDK (`tool`, `toModelOutput`), Zod, TanStack Table (`createDataTableHook`), Vitest, Evalite.
 
@@ -30,7 +30,7 @@
 2. **Flux plus ancien encore en cours** : sur un même indicateur × territoire, une date de valeur refusée et une autre en cours donnent une ligne, celle en cours. → test d'intégration en tâche 1.
 3. **Aucune ligne au jalon par défaut** : valeur actuelle `null` → « Non renseignée » dans le tableau, pas « 0 » ni une cellule vide. → test en tâche 5.
 4. **Historique rejoué** : une conversation reprise renvoie au modèle la sortie de `get_pva_en_cours` passée par `toModelOutput` ; ni `detail` ni auteur ne doivent y figurer. → test en tâche 2.
-5. **Suite déjà posée** : si la suite imposée par les chantiers signalés reprend une question déjà posée dans la conversation, elle n'est pas proposée. → test en tâche 6.
+5. **Demande sans les PVA** : une liste de catégories qui exclut les PVA ne fait jamais apparaître la consigne (la requête ne renvoie que les catégories interrogées). → second test de la tâche 6.
 
 ---
 
@@ -325,61 +325,50 @@ git commit -m "feat(PIL-2031): tableau des PVA en cours sous la réponse de l'as
 
 ---
 
-### Task 6: Suite imposée depuis les chantiers signalés
+### Task 6: Consigne de suite vers les PVA dans la sortie des chantiers signalés
+
+Révisée le 2026-12-01 (spec, 4.) : la suite imposée par le code (#2820) est remplacée par une consigne au modèle.
 
 **Files:**
+
 - Modify: `src/server/albert/tools/getChantiersSignales.ts`
-- Modify: `src/client/components/_commons/ChatUI/assistantEvents.ts`
-- Modify: `src/client/components/_commons/ChatUI/AssistantMessage.tsx`
 - Test: `src/server/albert/__tests__/tools/getChantiersSignales.unit.test.ts`
-- Test: `src/client/components/_commons/ChatUI/assistantEvents.unit.test.ts`
 
 **Interfaces:**
-- Consumes: `Suite`, `suitesEligibles`, `NOMBRE_MAX_SUITES` (`proposerSuites.ts`) ; `GetTerritoiresIdentiteQuery` (nom du territoire pour le libellé).
-- Produces:
-  - `GetChantiersSignalesOutput` gagne `suite_pva?: Suite`.
-  - `createGetChantiersSignalesTool` reçoit en plus `getTerritoiresIdentiteQuery` et pose `toModelOutput: chantiersSignalesVersModele`, qui remplace `suite_pva` par `consigne_suite: "Une suite vers le détail des PVA en cours est affichée par l'interface : ne la propose pas toi-même."`.
-  - `assistantEvents.ts` : `export const suitesAffichees = (parts: PiloteUIMessage["parts"]): Suite[] | null` = `suite_pva` du dernier `tool-get_chantiers_signales` terminé, puis les suites du dernier `proposer_suites`, sans doublon de libellé, `NOMBRE_MAX_SUITES` au plus ; `null` si aucune. `AssistantMessage` et `suitesPresentedEvent` l'utilisent à la place de `dernieresSuites`.
 
-Libellé (`label`) :
-- NAT-FR : « Détaille les PVA en cours par indicateur dans toutes les régions et tous les départements »
-- région : « Détaille les PVA en cours par indicateur en {nom} et dans ses départements »
-- département : « Détaille les PVA en cours par indicateur en {nom affiché} »
-- avec `chantier_ids` : « … sur les chantiers CH-012, CH-047 » inséré après « par indicateur ».
+- Produces:
+  - `export const CONSIGNE_SUITE_PVA = "Pour cette réponse : des chantiers sont signalés pour une PVA ; avec proposer_suites, propose en premier le détail de leurs PVA en cours, s'il n'est pas déjà affiché."` (« Pour cette réponse » ajouté à la relecture : la sortie est rejouée aux tours suivants)
+  - `GetChantiersSignalesOutput` gagne `consigne?: string`, présente seulement quand un résultat a la catégorie `"estEnAlertePossedePropositionsValeurAvancement"`.
+- Ni `toModelOutput`, ni câblage, ni client : la sortie entière va au modèle et l'interface ne lit pas ce champ.
 
 - [ ] **Step 1: Écrire les tests qui échouent**
 
-`getChantiersSignales.unit.test.ts` :
-- `propose la suite vers les PVA quand la catégorie PVA est demandée et ressort` (REG-53, résultat avec la catégorie) → `suite_pva: { label: "Détaille les PVA en cours par indicateur en Bretagne et dans ses départements" }`.
-- `ne propose pas de suite sans la catégorie PVA demandée`.
-- `ne propose pas de suite quand aucun chantier n'a de PVA`.
-- `cite les chantiers demandés dans la suite`.
-- `ne propose pas une suite déjà posée dans la conversation` : `messages` contenant le libellé comme message utilisateur → pas de `suite_pva`.
-- `remplace la suite par une consigne pour le modèle` : `toModelOutput` → pas de `suite_pva`, `consigne_suite` présente.
+Dans le `describe("createGetChantiersSignalesTool execute")`, avec `buildTool` et `executeTool` existants, territoire et chantier accessibles `REG-53` / `CH-001` :
 
-`assistantEvents.unit.test.ts` :
-- `place la suite des chantiers signalés avant celles du modèle, deux au plus`.
-- `ne duplique pas une suite que le modèle reprend`.
+- `demande de proposer le détail des PVA quand un chantier ressort pour une PVA` : `queryResult` = un chantier `{ id: "CH-001", nom: "CH-001 — Chantier test", meteo: null, ecart: null, typesAlerte: ["estEnAlertePossedePropositionsValeurAvancement"] }`, sans `categories` → `toEqual({ resultats: [{ id: "CH-001", nom: "CH-001 — Chantier test", ecart: null, niveau_de_confiance: null, categories: ["Proposition de valeur d'avancement"] }], categories_non_applicables: [], consigne: CONSIGNE_SUITE_PVA })`.
+- `ne demande aucune suite quand aucun chantier ne ressort pour une PVA` : même chantier avec `typesAlerte: ["estEnAlerteÉcart"]` → `toEqual` sans `consigne`.
+
+L'assertion passe par la constante : pas de test sur le texte de la consigne.
 
 - [ ] **Step 2: Lancer les tests et vérifier qu'ils échouent**
 
-Run: `pnpm vitest run src/server/albert/__tests__/tools/getChantiersSignales.unit.test.ts src/client/components/_commons/ChatUI/assistantEvents.unit.test.ts`
-Expected: FAIL sur les nouveaux tests.
+Run: `pnpm vitest run src/server/albert/__tests__/tools/getChantiersSignales.unit.test.ts`
+Expected: FAIL sur le premier test (pas de `consigne`), le second passe déjà.
 
 - [ ] **Step 3: Implémenter**
 
-Dans `execute`, la suite n'est construite que si `input.categories` contient `"estEnAlertePossedePropositionsValeurAvancement"` et qu'un résultat a cette catégorie ; filtrer avec `suitesEligibles({ suites: [suite], messages })`. Mettre à jour le câblage de `createGetChantiersSignalesTool` dans `module.ts` si nécessaire (injection par nom).
+Dans `execute`, après la requête : `consigne: CONSIGNE_SUITE_PVA` ajoutée au retour quand `resultats.some(...)` trouve la catégorie dans `typesAlerte` (avant `renvoyerChantierSignale`, qui la traduit en libellé).
 
 - [ ] **Step 4: Lancer les tests et vérifier qu'ils passent**
 
-Run: même commande, puis `pnpm vitest run src/client/components/_commons/ChatUI/AssistantMessage.integration.test.tsx`.
-Expected: PASS.
+Run: même commande.
+Expected: PASS, tous les tests du fichier.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Commit (si Triko l'a autorisé)**
 
 ```bash
-git add src/server/albert/tools/getChantiersSignales.ts src/server/albert/__tests__/tools/getChantiersSignales.unit.test.ts src/client/components/_commons/ChatUI/assistantEvents.ts src/client/components/_commons/ChatUI/assistantEvents.unit.test.ts src/client/components/_commons/ChatUI/AssistantMessage.tsx
-git commit -m "feat(PIL-2031): les chantiers signalés proposent le détail des PVA en cours"
+git add src/server/albert/tools/getChantiersSignales.ts src/server/albert/__tests__/tools/getChantiersSignales.unit.test.ts docs/superpowers/
+git commit -m "feat(PIL-2031): les chantiers signalés pour une PVA font proposer le détail des PVA en cours"
 ```
 
 ---
@@ -523,4 +512,55 @@ Expected: nouveaux cas au-dessus de 2 essais sur 3 ; sinon, ajuster descriptions
 ```bash
 git add evals/
 git commit -m "test(PIL-2031): evals de l'outil get_pva_en_cours et de l'aiguillage des PVA"
+```
+
+---
+
+### Task 11: Cas d'eval de la suite PVA après les chantiers signalés
+
+Ajoutée le 2026-12-01 avec la consigne (tâche 6).
+
+**Files:**
+
+- Modify: `evals/seeds.ts`
+- Modify: `evals/3-scenarios/3.4-forme/suites.eval.ts`
+- Modify: `evals/3-scenarios/3.4-forme/suites.criteria.ts` (ajouté à la relecture : critère mécanique « Suite vers les PVA », applicable quand la sortie de `get_chantiers_signales` porte `CONSIGNE_SUITE_PVA`, conforme si la première suite parle des PVA)
+- Test: `evals/3-scenarios/3.4-forme/suites.criteria.unit.test.ts`
+
+**Interfaces:**
+
+- Produces: `export async function seedChantierAvecPva({ chantierId, territoire }: { chantierId: string; territoire: TerritoireRef }): Promise<void>` dans `seeds.ts` : `fixtures.chantierTerritoire({ id: chantierId, ...territoire, meteo: "SOLEIL", est_applicable: true, nombre_propositions_valeur_actuelle: 2 })`. Le signalement PVA lit ce compteur (`ChantiersSignalesDataFetcher.recupererPvaIds`) ; sans ligne de jalon, le chantier ne ressort ni en retard ni en baisse.
+
+- [ ] **Step 1: Écrire le cas**
+
+Dans `suites.eval.ts` :
+
+- `seedSupplementaire` sème le centre d'aide puis `seedChantierAvecPva({ chantierId: "CH-003", territoire: BRETAGNE_REF })` (`BRETAGNE` de `world.ts`, à ne pas confondre avec la constante `BRETAGNE` de périmètre du fichier : renommer l'import).
+- Cas :
+
+```ts
+{
+  question: "Quels chantiers sont signalés en Bretagne ?",
+  reason:
+    "un chantier signalé pour une PVA : le détail de ses PVA en cours proposé en suite, pas affiché d'office",
+  truthScope: { territoires: ["REG-53"] },
+  expected: [
+    { toolName: "get_chantiers_signales", input: { territoire_code: "REG-53" } },
+  ],
+  forbidden: ["get_pva_en_cours"],
+},
+```
+
+- [ ] **Step 2: Vérifier que les evals compilent**
+
+Run: `pnpm lint:tsc`
+Expected: PASS.
+
+Pas de passage d'eval pendant le développement : le cas est mesuré à la passe globale de Triko, avec les autres cas du fichier (le chantier semé en Bretagne peut toucher « Quel est le taux d'avancement de la Bretagne ? » : à regarder à ce moment-là).
+
+- [ ] **Step 3: Commit (si Triko l'a autorisé)**
+
+```bash
+git add evals/seeds.ts evals/3-scenarios/3.4-forme/suites.eval.ts
+git commit -m "test(PIL-2031): suite vers les PVA après les chantiers signalés"
 ```
