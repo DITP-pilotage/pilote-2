@@ -47,9 +47,10 @@ const lateChantier = (chantierId: string, index: number): SeededChantier => {
 /**
  * Un périmètre où un résultat d'outil ne tient plus en 2 000 tokens : douze
  * chantiers en retard de plus sur la Bretagne (écarts de −11 à −22), chacun
- * avec un commentaire de synthèse de 600 caractères. La liste des chantiers
- * en retard et l'encart de synthèse de la région dépassent alors le seuil
- * au-delà duquel ce que le modèle relit est abrégé (PIL-2082).
+ * avec un commentaire de synthèse de 600 caractères. L'encart de synthèse de
+ * la région dépasse alors le seuil au-delà duquel ce que le modèle relit est
+ * abrégé (PIL-2082). La liste des chantiers en retard, que get_chantiers
+ * renvoie sans synthèse, reste en deçà.
  */
 export async function seedLargeWorld({ authorId }: { authorId: string }) {
   await seedTerritoire({

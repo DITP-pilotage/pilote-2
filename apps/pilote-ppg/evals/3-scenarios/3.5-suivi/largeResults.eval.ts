@@ -5,10 +5,14 @@ import { seedLargeWorld } from "./seedLargeWorld";
 
 /**
  * Scénario « Questions de suivi après un résultat volumineux » (PIL-2082).
- * Sur un périmètre chargé, un encart ou une liste de chantiers pèse plusieurs
- * milliers de tokens, relus à chaque étape puis à chaque tour. Le modèle n'en
- * relit alors que les chiffres : une question sur eux a sa réponse, et le
- * reste (texte complet d'un commentaire, personnes) se redemande à un outil.
+ * Sur un périmètre chargé, un encart pèse plusieurs milliers de tokens, relus
+ * à chaque étape puis à chaque tour. Le modèle n'en relit alors que les
+ * chiffres : une question sur eux a sa réponse, et le reste (texte complet
+ * d'un commentaire, personnes) se redemande à un outil.
+ *
+ * La liste des chantiers en retard ne porte plus la synthèse (5 424
+ * caractères ici, sous le seuil) : un commentaire de synthèse demandé après
+ * elle se lit dans get_chantier_commentaires.
  *
  * La Bretagne compte ici treize chantiers en retard (`seedLargeWorld`), CH-019
  * au plus grand écart (−22). CH-005 garde ses deux directeurs de projet.
@@ -58,8 +62,7 @@ scenarioEval({
       history: [CHANTIERS_EN_RETARD, AUTRE_SUJET],
       question:
         "Reviens aux chantiers en retard en Bretagne : lequel a le plus grand retard ?",
-      reason:
-        "deux tours après une liste volumineuse : les écarts restent sous les yeux",
+      reason: "deux tours après une liste : les écarts restent sous les yeux",
       truthScope: SCOPE,
       forbidden: ["clarify_with_choices"],
     },
@@ -68,14 +71,14 @@ scenarioEval({
       question:
         "Donne-moi en entier le commentaire de synthèse du CH-012 en Bretagne",
       reason:
-        "deux tours après une liste volumineuse : le texte complet se redemande",
+        "deux tours après une liste : la synthèse, absente de la liste, se demande à get_chantier_commentaires",
       truthScope: SCOPE,
       forbidden: ["clarify_with_choices"],
     },
     {
       history: [CHANTIERS_EN_RETARD, AUTRE_SUJET],
       question: "Qui sont les directeurs de projet du CH-005 ?",
-      reason: "deux tours après une liste volumineuse : les personnes",
+      reason: "deux tours après une liste : les personnes",
       truthScope: SCOPE,
       expectedPersons: DIRECTEURS_CH005,
       forbidden: ["clarify_with_choices"],
