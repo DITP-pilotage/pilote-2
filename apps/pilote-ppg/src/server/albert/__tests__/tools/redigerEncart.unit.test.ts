@@ -15,7 +15,7 @@ import {
   createRedigerComparaisonTerritoiresTool,
   redigerComparaisonTerritoiresInputSchema,
 } from "@/server/albert/tools/redigerComparaisonTerritoires";
-import type { ChantierRenvoye } from "@/server/albert/tools/getChantiers";
+import type { ChantierCollecte } from "@/server/albert/tools/collecteChantiers";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { Perimetre } from "@/server/albert/domain/Perimetre";
 import type {
@@ -96,8 +96,8 @@ const chantier = (id: string): ChantierResult => ({
   commentaires: { donnees: null, autresResultats: null },
 });
 
-// Le même chantier, tel que get_chantiers le renvoie
-const chantierRenvoye = (id: string): ChantierRenvoye => ({
+// Le même chantier, tel que la collecte le lit
+const chantierCollecte = (id: string): ChantierCollecte => ({
   chantier: {
     id,
     nom: `Chantier ${id}`,
@@ -247,7 +247,7 @@ const DONNEES_DU_NORD: DonneesEncart = {
         territoire_code: "DEPT-59",
         territoire_nom: "Nord",
         jalon: 2025,
-        chantiers: [chantierRenvoye("CH-071")],
+        chantiers: [chantierCollecte("CH-071")],
       },
     ],
   },
@@ -257,7 +257,7 @@ const DONNEES_DU_NORD: DonneesEncart = {
         territoire_code: "DEPT-59",
         territoire_nom: "Nord",
         jalon: 2025,
-        chantiers: [chantierRenvoye("CH-045")],
+        chantiers: [chantierCollecte("CH-045")],
       },
     ],
   },
@@ -280,6 +280,22 @@ const encart = (
   termine: false,
   ...surcharge,
 });
+
+type VueRelue = {
+  resultats: { chantiers: { commentaire_de_synthese?: string | null }[] }[];
+};
+
+/** Les données de l'encart telles que le modèle principal les relit. */
+const donneesRelues = (value: string) =>
+  JSON.parse(value.split("Données de l'encart : ")[1] ?? "null") as {
+    chantiers_en_retard: VueRelue;
+    chantiers_en_difficulte: VueRelue;
+  };
+
+const synthesesDe = (vue: VueRelue) =>
+  vue.resultats.flatMap((resultat) =>
+    resultat.chantiers.map((chantier) => chantier.commentaire_de_synthese),
+  );
 
 describe("outils de rédaction d'encart", () => {
   beforeEach(() => {
@@ -729,7 +745,7 @@ describe("outils de rédaction d'encart", () => {
     // Given
     const commentaireLong = "Deux postes restent vacants à Lille. ".repeat(20);
     const chantiersEnRetard = Array.from({ length: 12 }, (_, index) => ({
-      ...chantierRenvoye(`CH-1${index + 10}`),
+      ...chantierCollecte(`CH-1${index + 10}`),
       synthese: {
         commentaire: commentaireLong,
         date_commentaire: "2026-01-12",
@@ -760,12 +776,16 @@ describe("outils de rédaction d'encart", () => {
 
     // Then
     expect(value).not.toContain("Deux postes restent vacants à Lille.");
-    expect(value).toContain(
-      '"commentaire_de_synthese":"[Texte abrégé : pour le lire en entier, appelle get_chantiers avec chantier_ids [\\"CH-110\\"] sur ce territoire.]"',
+    const { chantiers_en_retard, chantiers_en_difficulte } =
+      donneesRelues(value);
+    expect(synthesesDe(chantiers_en_retard)).toEqual(
+      Array.from({ length: 12 }, () =>
+        expect.stringMatching(/^\[Texte abrégé/),
+      ),
     );
-    expect(value).toContain(
-      '"commentaire_de_synthese":"Deux postes restent vacants."',
-    );
+    expect(synthesesDe(chantiers_en_difficulte)).toEqual([
+      "Deux postes restent vacants.",
+    ]);
     expect(value).toContain('"ecart":"−14 points"');
     expect(value).toContain(personReference(DIRECTEUR_PROJET_ID));
     expect(value).toContain('"texte complet des commentaires de synthèse"');

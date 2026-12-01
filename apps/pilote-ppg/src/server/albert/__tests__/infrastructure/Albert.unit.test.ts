@@ -191,29 +191,36 @@ describe("résultats volumineux des tours précédents", () => {
 
   const LONG_COMMENT = "Deux postes restent vacants à Lille. ".repeat(20);
 
-  const chantiersEnRetard = {
+  const commentairesDuChantier = {
+    chantier_nom: "Chantier",
     resultats: [
       {
         territoire_code: "DEPT-59",
         territoire_nom: "Nord",
-        chantiers: Array.from({ length: 12 }, (_, index) => ({
-          chantier: { id: `CH-1${index + 10}`, nom: "Chantier" },
-          ecart: -14,
-          synthese: { commentaire: LONG_COMMENT },
-        })),
+        chantier_id: "CH-110",
+        commentaires: [
+          {
+            type: "commentaires_sur_les_donnees",
+            versions: Array.from({ length: 12 }, (_, index) => ({
+              date_publication: `2026-${String(index + 1).padStart(2, "0")}-01`,
+              contenu: LONG_COMMENT,
+            })),
+          },
+        ],
       },
     ],
+    types_non_accessibles: [],
   };
 
   const history: ModelMessage[] = [
-    { role: "user", content: "Quels sont les chantiers en retard ?" },
+    { role: "user", content: "Que disent les commentaires du CH-110 ?" },
     {
       role: "assistant",
       content: [
         {
           type: "tool-call",
           toolCallId: "appel-1",
-          toolName: "get_chantiers",
+          toolName: "get_chantier_commentaires",
           input: {},
         },
       ],
@@ -224,22 +231,22 @@ describe("résultats volumineux des tours précédents", () => {
         {
           type: "tool-result",
           toolCallId: "appel-1",
-          toolName: "get_chantiers",
-          output: { type: "json", value: chantiersEnRetard },
+          toolName: "get_chantier_commentaires",
+          output: { type: "json", value: commentairesDuChantier },
         },
       ],
     },
-    { role: "assistant", content: "Douze chantiers sont en retard." },
+    { role: "assistant", content: "Voici les commentaires du CH-110." },
   ];
 
   test("generateText les envoie à l'API sans leurs textes longs", async () => {
     // Given
-    const api = stubApi("Le CH-110.");
+    const api = stubApi("Celui de décembre.");
 
     // When
     await Albert.generateText({
       chatId: "chat-1",
-      prompt: "Lequel a le plus grand retard ?",
+      prompt: "Lequel est le plus récent ?",
       history,
       systemPrompt: "Tu es Albert.",
       userId: "utilisateur-1",

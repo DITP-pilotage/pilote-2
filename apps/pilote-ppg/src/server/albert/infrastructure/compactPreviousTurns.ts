@@ -26,38 +26,6 @@ const mapList = ({
   ),
 });
 
-/** Une liste de chantiers, sans le texte des commentaires de synthèse longs. */
-function abridgeChantiers(value: JSONObject): JSONObject {
-  return mapList({
-    parent: value,
-    key: "resultats",
-    change: (resultat) =>
-      mapList({
-        parent: resultat,
-        key: "chantiers",
-        change: (chantier) => {
-          const { synthese } = chantier;
-          if (!isObject(synthese) || typeof synthese.commentaire !== "string") {
-            return chantier;
-          }
-          const chantierId = isObject(chantier.chantier)
-            ? chantier.chantier.id
-            : undefined;
-          return {
-            ...chantier,
-            synthese: {
-              ...synthese,
-              commentaire: abridgedText({
-                text: synthese.commentaire,
-                recall: `rappelle get_chantiers avec chantier_ids ["${String(chantierId)}"] sur ce territoire`,
-              }),
-            },
-          };
-        },
-      }),
-  });
-}
-
 /** Les commentaires d'un chantier, sans le texte des versions longues. */
 function abridgeCommentaires(value: JSONObject): JSONObject {
   return mapList({
@@ -92,7 +60,6 @@ function abridgeCommentaires(value: JSONObject): JSONObject {
  * laissé tel quel.
  */
 const ABRIDGERS: Record<string, (value: JSONObject) => JSONObject> = {
-  get_chantiers: abridgeChantiers,
   get_chantier_commentaires: abridgeCommentaires,
 };
 

@@ -51,7 +51,9 @@ const CASES: ToolCase[] = [
   },
   {
     question: "Qui a rédigé la synthèse des résultats du CH-005 en Bretagne ?",
-    reason: "CAS NÉGATIF : l'auteur d'une synthèse est porté par le chantier",
+    reason:
+      "CAS NÉGATIF : l'auteur d'une synthèse est porté par celle-ci, que renvoie get_chantier_commentaires",
+    expected: [{ toolName: "get_chantier_commentaires" }],
     forbidden: ["get_personnes"],
   },
   {
