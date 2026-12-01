@@ -248,7 +248,8 @@ const donneesPourLeSousAgent = (donnees: DonneesEncart) => ({
  * Les données d'un encart volumineux, sans le texte des commentaires de
  * synthèse longs, que l'encart résume déjà : ce que le modèle principal en
  * relit à chaque étape puis à chaque tour (PIL-2082). Les chiffres et les
- * personnes restent.
+ * personnes restent. La synthèse se relit dans get_chantier_commentaires :
+ * get_chantiers ne la renvoie plus.
  */
 const abridgedEncartData = (donnees: DonneesEncart) => {
   const complete = donneesPourLeSousAgent(donnees);
@@ -263,7 +264,7 @@ const abridgedEncartData = (donnees: DonneesEncart) => {
               ...chantier,
               commentaire_de_synthese: abridgedText({
                 text: chantier.commentaire_de_synthese,
-                recall: `appelle get_chantiers avec chantier_ids ["${chantier.id}"] sur ce territoire`,
+                recall: `appelle get_chantier_commentaires avec chantier_id "${chantier.id}" et types ["synthese_des_resultats"] sur ce territoire`,
               }),
             }
           : chantier,
