@@ -170,6 +170,7 @@ export function IndicateurResultatsTab({
             indicateurId={indicateurId}
             referentielId={referentielId}
             modalites={modalites}
+            unite={unite}
           />
           <div className="space-y-4">
             <Heading as="h3" size="md">
