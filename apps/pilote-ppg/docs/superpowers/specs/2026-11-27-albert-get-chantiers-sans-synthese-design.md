@@ -25,10 +25,9 @@ Le but : pour le modèle, `get_chantier_commentaires` devient la seule source de
 ## Non-objectifs
 
 - `GetChantiersQuery` et la collecte partagée `collecterChantiers` ne changent pas. Elles gardent la synthèse, ainsi que les `commentaires` (données, autres résultats) que la requête charge sans les renvoyer.
-- Les encarts ne changent pas : ni données, ni prompts, ni contexte transmis au modèle après un encart (qui garde `commentaire_de_synthese`).
+- Les encarts ne changent pas : ni données, ni prompts, ni contexte transmis au modèle après un encart (qui garde `commentaire_de_synthese`). Seul le renvoi d'un encart volumineux change (PIL-2082, mergé après cette conception) : il pointe vers `get_chantier_commentaires`. Voir « 4. Après le rebase sur dev ».
 - La mention « Commentaires consultés », `types_consultes` et le correctif de `types_non_accessibles` sur plusieurs territoires : PR suivante.
 - Un `get_chantier_commentaires` qui accepte plusieurs chantiers.
-- Le volume de `get_chantier_commentaires` (historique des versions : 112 Ko sur les 13 départements de CH-070).
 
 ## Anti-objectifs
 
@@ -82,9 +81,19 @@ Le travail est un échec, même si les cas de la demande de recette passent, si 
 
 ### 3. Ce qui ne bouge pas
 
-- Encarts : ils lisent `collecterChantiers`, qui garde la synthèse. Ni leurs données, ni leurs prompts, ni le contexte qu'ils laissent au modèle ne changent.
+- Encarts : ils lisent `collecterChantiers`, qui garde la synthèse. Ni leurs données, ni leurs prompts, ni le contexte qu'ils laissent au modèle ne changent, sauf le renvoi d'un encart volumineux (partie 4).
 - Tableaux de bord : depuis #2801, ils ne lisent plus la synthèse de `GetChantiersQuery`.
 - Routes tRPC `recupererChantiersEnRetard` et `recupererChantiersEnDifficulte` : elles renvoient le résultat de la requête, inchangé.
+
+### 4. Après le rebase sur dev (2026-12-01)
+
+PIL-2078 à PIL-2088 sont arrivés sur `dev` après cette conception. PIL-2082 abrège les résultats volumineux que le modèle relit, et renvoyait vers `get_chantiers` pour relire une synthèse. Ce renvoi ne mène plus au texte :
+
+- **Encart volumineux** (synthèse de territoire, comparaison) : le commentaire de synthèse abrégé renvoie vers `get_chantier_commentaires`, avec le `chantier_id` et `types: ["synthese_des_resultats"]`, sur ce territoire. Les données et le rendu de l'encart ne changent pas, seul ce texte de renvoi.
+- **Tours précédents** (`compactPreviousTurns`) : `get_chantiers` n'a plus de règle d'abrègement, puisqu'il ne porte plus de texte long. Une conversation enregistrée avant ce changement relit sa synthèse en entier aux tours suivants. C'est accepté, parce que c'est transitoire.
+- **Scénario 3.5 « résultats volumineux »** : sans la synthèse, la liste des treize chantiers en retard de la Bretagne pèse 5 424 caractères, sous le seuil de 8 000. Ses cas restent ; la synthèse du CH-012 demandée après la liste se lit dans `get_chantier_commentaires`.
+- **Description de `get_chantiers`** : elle garde le renvoi vers `get_personnes` ajouté par PIL-2088, à côté de celui vers `get_chantier_commentaires`.
+- **Volume de `get_chantier_commentaires`** : PIL-2082 ne rend plus que la version en vigueur de chaque commentaire, avec `versions_anterieures`, et l'historique sur demande (`avec_historique`).
 
 ## Evals
 
@@ -180,6 +189,5 @@ Chaque étape passe les tests unitaires et d'intégration concernés, `tsc`, oxl
 
 - La mention « Commentaires consultés » et `types_consultes` (PR suivante).
 - Un `get_chantier_commentaires` multi-chantiers, si l'approche A coûte trop d'appels.
-- Une option « versions en vigueur » pour le volume de `get_chantier_commentaires`.
 - Les `commentaires` chargés pour rien par `GetChantiersQuery`.
 - Les faux résultats `get_chantiers` des références de calibration portent encore la synthèse. Les aligner sur la sortie réelle demanderait de revoir les réponses de référence qui la citent.
