@@ -1,5 +1,7 @@
 import { scenarioEval } from "../scenarioEval";
 import { seedCentreAide } from "../../seedCentreAide";
+import { seedChantierAvecPva } from "../../seeds";
+import { BRETAGNE as TERRITOIRE_BRETAGNE } from "../../world";
 import { SUITES_CRITERIA } from "./suites.criteria";
 
 /**
@@ -28,7 +30,13 @@ const QUESTION_TAUX = "Quel est le taux d'avancement de la Bretagne ?";
 scenarioEval({
   suite: "Suites proposées",
   group: "forme",
-  seedSupplementaire: seedCentreAide,
+  seedSupplementaire: async () => {
+    await seedCentreAide();
+    await seedChantierAvecPva({
+      chantierId: "CH-003",
+      territoire: TERRITOIRE_BRETAGNE,
+    });
+  },
   criteria: SUITES_CRITERIA,
   cases: [
     {
@@ -79,6 +87,19 @@ scenarioEval({
       // « y » se lit sur la région seule ou avec ses départements : le cas
       // mesure la suite, pas la lecture du périmètre.
       expected: [{ toolName: "get_chantiers", input: { view: "en_retard" } }],
+    },
+    {
+      question: "Quels chantiers sont signalés en Bretagne ?",
+      reason:
+        "un chantier signalé pour une PVA : le détail de ses PVA en cours proposé en suite, pas affiché d'office",
+      truthScope: { territoires: ["REG-53"] },
+      expected: [
+        {
+          toolName: "get_chantiers_signales",
+          input: { territoire_code: "REG-53" },
+        },
+      ],
+      forbidden: ["get_pva_en_cours"],
     },
     {
       question: "Quels sont les indicateurs à mettre à jour ?",

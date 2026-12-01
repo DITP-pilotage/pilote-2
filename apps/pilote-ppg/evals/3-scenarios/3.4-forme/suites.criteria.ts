@@ -1,3 +1,4 @@
+import { CONSIGNE_SUITE_PVA } from "@/server/albert/tools/getChantiersSignales";
 import { judged, mechanical, withBase } from "../criterion";
 import type { Evidence } from "../evidence";
 import { checkNoToolName } from "../mechanicalChecks";
@@ -21,6 +22,19 @@ const avecSuites = (evidence: Evidence) => evidence.suites.length > 0;
 
 const sansClarification = (evidence: Evidence) =>
   !evidence.toolCalls.some((call) => call.toolName === "clarify_with_choices");
+
+/** Des chantiers ressortent pour une PVA : la sortie demande cette suite. */
+const signalementPva = (evidence: Evidence) =>
+  evidence.toolResults.some(
+    ({ toolName, output }) =>
+      toolName === "get_chantiers_signales" &&
+      typeof output === "object" &&
+      output !== null &&
+      "consigne" in output &&
+      output.consigne === CONSIGNE_SUITE_PVA,
+  );
+
+const SUITE_PVA = /\bPVA\b|propositions? de valeur/iu;
 
 /**
  * Les en-têtes que gpt-oss écrit quand il rédige ses suites au lieu de les
@@ -66,6 +80,20 @@ export const SUITES_CRITERIA = withBase({
           ? evidence.suites.join(" | ")
           : "aucune suite affichée",
       }),
+    }),
+    mechanical({
+      id: "Suite vers les PVA",
+      rule: "Après des chantiers signalés pour une PVA : le détail de leurs PVA en cours proposé en premier",
+      applicable: signalementPva,
+      check: (evidence) => {
+        const premiere = evidence.suites[0];
+        return premiere && SUITE_PVA.test(premiere)
+          ? { ok: true, detail: premiere }
+          : {
+              ok: false,
+              detail: `première suite : « ${premiere ?? "aucune"} »`,
+            };
+      },
     }),
     mechanical({
       id: "Pas de suite",
