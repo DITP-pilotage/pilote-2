@@ -87,7 +87,7 @@ describe("TableauPvaEnCours", () => {
     // Then
     expect(
       screen.getByText(
-        "PVA en cours · Bretagne et ses départements · 2 propositions · 1 chantier",
+        "Propositions de valeur d'avancement en cours · Bretagne et ses départements · 2 propositions · 1 chantier",
       ),
     ).toBeInTheDocument();
     expect(

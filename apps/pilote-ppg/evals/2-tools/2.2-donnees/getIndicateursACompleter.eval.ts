@@ -225,7 +225,8 @@ const CASES: ToolCase[] = [
   },
   {
     question: "Quelles PVA sont à traiter sur le CH-018 ?",
-    reason: "CAS NÉGATIF : « PVA » n'est pas « VA » → get_pva_en_cours",
+    reason:
+      "CAS NÉGATIF : « PVA » n'est pas « VA » → get_propositions_en_cours",
     forbidden: ["get_indicateurs_a_completer"],
   },
 ];

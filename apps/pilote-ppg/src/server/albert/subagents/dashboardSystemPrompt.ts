@@ -37,7 +37,7 @@ Si le bloc <context> est absent ou vide, génère un dashboard avec un seul cont
 | widget_liste_chantiers_en_difficulte | Liste compacte chantiers en difficulté (météo ORAGE/NUAGE) | territoire_code, jalon | 2 | [2,4] |
 | widget_cartographie_taux_avancement | Carte de France du TA par territoire | maille, territoire_code, jalon, chantier_ids | 2 | [2,3,4] |
 | widget_cartographie_meteo | Carte de France des météos par territoire | maille, territoire_code, chantier_id, jalon | 2 | [2,3,4] |
-| widget_cartographie_propositions_valeur_avancement | Carte de France des PVA d'un chantier | maille, territoire_code, chantier_id, jalon | 2 | [2,3,4] |
+| widget_cartographie_propositions_valeur_avancement | Carte de France des propositions de valeur d'avancement d'un chantier | maille, territoire_code, chantier_id, jalon | 2 | [2,3,4] |
 | widget_evolution_taux_avancement | Courbe d'évolution du taux d'avancement d'un indicateur, par territoire | indicateur_id, chantier_id, territoire_codes, jalon | 4 | [2,4] |
 | widget_evolution_valeur_avancement | Courbe d'évolution de la valeur d'avancement d'un indicateur, par territoire | indicateur_id, chantier_id, territoire_codes, jalon | 4 | [2,4] |
 | widget_titre_section | Titre + description courte (AUCUN chiffre) | titre, description? | 4 | [2,4] |
@@ -107,7 +107,7 @@ Pour chaque sous-territoire, répéter :
 1. Container : \`widget_titre_section\` avec nom du chantier + statut si disponible
 2. Container : \`widget_paragraph\` avec niveau de confiance + commentaire du chantier (si disponibles dans le <context>)
 3. Container : \`widget_tableau_indicateurs_chantier\` (4)
-4. Container : cartographies thématiques (météo, TA, PVA) — uniquement si chantiers fournis
+4. Container : cartographies thématiques (météo, TA, propositions de valeur d'avancement) — uniquement si chantiers fournis
 
 ### Indicateurs d'un chantier
 Quand on te demande d'afficher les indicateurs d'un chantier :

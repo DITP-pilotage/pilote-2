@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ajouter à l'assistant IA de pilote-ppg l'outil `get_pva_en_cours`, qui résume au modèle les PVA en attente de décision du périmètre de l'utilisateur et affiche leur détail dans un tableau sous la réponse.
+**Goal:** Ajouter à l'assistant IA de pilote-ppg l'outil `get_propositions_en_cours`, qui résume au modèle les PVA en attente de décision du périmètre de l'utilisateur et affiche leur détail dans un tableau sous la réponse.
 
 **Architecture:** Une requête Prisma (`GetPvaEnCoursQuery`) lit les flux de PVA en cours ; l'outil résout les accès avec le socle des indicateurs à compléter, construit un résumé (seul transmis au modèle via `toModelOutput`) et un détail (affiché par `TableauPvaEnCours`). `get_chantiers_signales` ajoute une consigne de suite vers le détail des PVA quand un chantier ressort pour une PVA ; le prompt système et trois descriptions d'outils sont recadrés pour l'aiguillage.
 
@@ -29,7 +29,7 @@
 1. **Accusé de réception** : la ligne montre la valeur, le motif, la source, l'auteur et la date du dernier `CREEE`/`MODIFIEE`, pas ceux de l'accusé (dont le motif est celui de la direction de projet). → test d'intégration en tâche 1.
 2. **Flux plus ancien encore en cours** : sur un même indicateur × territoire, une date de valeur refusée et une autre en cours donnent une ligne, celle en cours. → test d'intégration en tâche 1.
 3. **Aucune ligne au jalon par défaut** : valeur actuelle `null` → « Non renseignée » dans le tableau, pas « 0 » ni une cellule vide. → test en tâche 5.
-4. **Historique rejoué** : une conversation reprise renvoie au modèle la sortie de `get_pva_en_cours` passée par `toModelOutput` ; ni `detail` ni auteur ne doivent y figurer. → test en tâche 2.
+4. **Historique rejoué** : une conversation reprise renvoie au modèle la sortie de `get_propositions_en_cours` passée par `toModelOutput` ; ni `detail` ni auteur ne doivent y figurer. → test en tâche 2.
 5. **Demande sans les PVA** : une liste de catégories qui exclut les PVA ne fait jamais apparaître la consigne (la requête ne renvoie que les catégories interrogées). → second test de la tâche 6.
 
 ---
@@ -170,13 +170,13 @@ git commit -m "feat(PIL-2031): résumé et sortie des PVA en cours pour le modè
 
 ---
 
-### Task 3: Outil `get_pva_en_cours` et câblage serveur
+### Task 3: Outil `get_propositions_en_cours` et câblage serveur
 
 **Files:**
 - Create: `src/server/albert/tools/getPvaEnCours.ts`
 - Modify: `src/server/albert/module.ts` (cradle + `register`, comme `createGetIndicateursACompleterTool`)
-- Modify: `src/server/albert/AssistantIA.ts` (entrée `get_pva_en_cours` après `get_indicateurs_a_completer`)
-- Modify: `src/server/albert/PiloteUIMessage.ts` (entrée `get_pva_en_cours` dans `PiloteUITools`)
+- Modify: `src/server/albert/AssistantIA.ts` (entrée `get_propositions_en_cours` après `get_indicateurs_a_completer`)
+- Modify: `src/server/albert/PiloteUIMessage.ts` (entrée `get_propositions_en_cours` dans `PiloteUITools`)
 - Test: `src/server/albert/__tests__/tools/getPvaEnCours.unit.test.ts`
 
 **Interfaces:**
@@ -191,7 +191,7 @@ git commit -m "feat(PIL-2031): résumé et sortie des PVA en cours pour le modè
     territoireResolver: TerritoireResolver;
   }): (acces: { territoiresAccessibles: string[]; chantiersAccessibles: string[] }) => Tool;
   ```
-  Nom de l'outil dans la ToolSet : `get_pva_en_cours`.
+  Nom de l'outil dans la ToolSet : `get_propositions_en_cours`.
 
 - [ ] **Step 1: Écrire les tests unitaires qui échouent**
 
@@ -212,7 +212,7 @@ Expected: FAIL, module introuvable.
 
 - [ ] **Step 3: Implémenter `createGetPvaEnCoursTool`**
 
-Même déroulé que `createGetIndicateursACompleterTool`, sans clarification ni motifs : `resoudreAccesIndicateurs` → requête (avec `jalon`) et `getTerritoiresIdentiteQuery.execute()` en parallèle → `{ resume, detail, ...acces.champsAcces }`. Reprendre `libellePerimetre` et `maillesDesTerritoires` de `getIndicateursACompleter.ts` en les exportant de ce fichier (ou en les déplaçant dans `socleValeursIndicateurs.ts`) plutôt que de les dupliquer. `unSeulTerritoire` = `acces.territoireCodes.length === 1`. Description : couvrir chaque point de la section « 2. Outil `get_pva_en_cours` → Description » de la spec, en reprenant `CONSIGNE_ACCES_REFUSE` et les consignes des champs d'accès de `get_indicateurs_a_completer`. Câbler `module.ts`, `AssistantIA.ts`, `PiloteUIMessage.ts` (`input: z.input<typeof getPvaEnCoursInputSchema>`, `output: GetPvaEnCoursOutput`).
+Même déroulé que `createGetIndicateursACompleterTool`, sans clarification ni motifs : `resoudreAccesIndicateurs` → requête (avec `jalon`) et `getTerritoiresIdentiteQuery.execute()` en parallèle → `{ resume, detail, ...acces.champsAcces }`. Reprendre `libellePerimetre` et `maillesDesTerritoires` de `getIndicateursACompleter.ts` en les exportant de ce fichier (ou en les déplaçant dans `socleValeursIndicateurs.ts`) plutôt que de les dupliquer. `unSeulTerritoire` = `acces.territoireCodes.length === 1`. Description : couvrir chaque point de la section « 2. Outil `get_propositions_en_cours` → Description » de la spec, en reprenant `CONSIGNE_ACCES_REFUSE` et les consignes des champs d'accès de `get_indicateurs_a_completer`. Câbler `module.ts`, `AssistantIA.ts`, `PiloteUIMessage.ts` (`input: z.input<typeof getPvaEnCoursInputSchema>`, `output: GetPvaEnCoursOutput`).
 
 - [ ] **Step 4: Lancer les tests et vérifier qu'ils passent**
 
@@ -223,7 +223,7 @@ Expected: PASS ; `tsc` sans erreur.
 
 ```bash
 git add src/server/albert/tools/getPvaEnCours.ts src/server/albert/tools/getIndicateursACompleter.ts src/server/albert/tools/socleValeursIndicateurs.ts src/server/albert/module.ts src/server/albert/AssistantIA.ts src/server/albert/PiloteUIMessage.ts src/server/albert/__tests__/tools/getPvaEnCours.unit.test.ts
-git commit -m "feat(PIL-2031): outil get_pva_en_cours de l'assistant"
+git commit -m "feat(PIL-2031): outil get_propositions_en_cours de l'assistant"
 ```
 
 ---
@@ -271,7 +271,7 @@ git commit -m "feat(PIL-2031): ligne dépliable dans DataTable"
 - Create: `src/client/components/_commons/ChatUI/TableauPvaEnCours.tsx`
 - Modify: `src/client/components/_commons/ChatUI/AssistantMessage.tsx` (rendu sous la réponse, comme `TableauIndicateursACompleter`)
 - Modify: `src/client/components/_commons/ChatUI/SourcesConsultees.tsx` (type, libellé « PVA en cours », `sortieAffichee` via `pvaEnCoursVersModele`)
-- Modify: `src/client/components/_commons/ChatUI/AssistantMessageText.tsx` (`get_pva_en_cours` dans `TOOL_NAMES`)
+- Modify: `src/client/components/_commons/ChatUI/AssistantMessageText.tsx` (`get_propositions_en_cours` dans `TOOL_NAMES`)
 - Test: `src/client/components/_commons/ChatUI/TableauPvaEnCours.integration.test.tsx`
 - Test: `src/client/components/_commons/ChatUI/csvPvaEnCours.unit.test.ts`
 
@@ -337,7 +337,7 @@ Révisée le 2026-12-01 (spec, 4.) : la suite imposée par le code (#2820) est r
 **Interfaces:**
 
 - Produces:
-  - `export const CONSIGNE_SUITE_PVA = "Pour cette réponse : des chantiers sont signalés pour une PVA ; avec proposer_suites, propose en premier le détail de leurs PVA en cours, s'il n'est pas déjà affiché."` (« Pour cette réponse » ajouté à la relecture : la sortie est rejouée aux tours suivants)
+  - `export const CONSIGNE_SUITE_PVA = "Pour cette réponse : des chantiers sont signalés pour une proposition de valeur d'avancement ; avec proposer_suites, propose en premier le détail de leurs propositions de valeur d'avancement en cours, s'il n'est pas déjà affiché."` (« Pour cette réponse » ajouté à la relecture : la sortie est rejouée aux tours suivants)
   - `GetChantiersSignalesOutput` gagne `consigne?: string`, présente seulement quand un résultat a la catégorie `"estEnAlertePossedePropositionsValeurAvancement"`.
 - Ni `toModelOutput`, ni câblage, ni client : la sortie entière va au modèle et l'interface ne lit pas ce champ.
 
@@ -423,10 +423,10 @@ git commit -m "feat(PIL-2031): prompts de suivi des données pour les profils na
 
 Contenu : section « 6. Prompt système et descriptions » de la spec, point par point. Phrases à faire figurer telles quelles (les tests les vérifient) :
 - prompt système, glossaire : « Proposition de valeur d'avancement (PVA) » ;
-- prompt système, vocabulaire : « « PVA » n'est pas « VA » » et « get_pva_en_cours » ;
-- `get_historique_indicateur` : la description ne contient plus « qui a modifié cette valeur ? » et contient « get_pva_en_cours » ;
-- `get_chantiers_signales` : la description contient « quels chantiers ont des PVA ? » et « get_pva_en_cours » ;
-- `get_indicateurs_a_completer` : la description contient « get_pva_en_cours ».
+- prompt système, vocabulaire : « « PVA » n'est pas « VA » » et « get_propositions_en_cours » ;
+- `get_historique_indicateur` : la description ne contient plus « qui a modifié cette valeur ? » et contient « get_propositions_en_cours » ;
+- `get_chantiers_signales` : la description contient « quels chantiers ont des PVA ? » et « get_propositions_en_cours » ;
+- `get_indicateurs_a_completer` : la description contient « get_propositions_en_cours ».
 
 - [ ] **Step 1: Écrire les tests qui échouent** (une assertion `toContain` / `not.toContain` par phrase ci-dessus, dans le fichier de test de chaque outil et dans `systemPrompt.unit.test.ts`).
 - [ ] **Step 2: Lancer les tests et vérifier qu'ils échouent**
@@ -480,16 +480,16 @@ Pour chaque suite : score moyen avant / après ; pour chaque cas, score moyen de
 **Files:**
 - Create: `evals/2-tools/2.2-donnees/getPvaEnCours.eval.ts`
 - Modify: `evals/2-tools/2.2-donnees/getChantiersSignales.eval.ts`, `getHistoriqueIndicateur.eval.ts`, `getIndicateursACompleter.eval.ts`
-- Modify: `evals/2-tools/2.4-aide/consulterCentreAide.eval.ts` (seulement si le cas « À quoi sert une PVA ? » n'interdit pas encore `get_pva_en_cours`)
+- Modify: `evals/2-tools/2.4-aide/consulterCentreAide.eval.ts` (seulement si le cas « À quoi sert une PVA ? » n'interdit pas encore `get_propositions_en_cours`)
 
-Cas `getPvaEnCours.eval.ts` (`toolSelectionEval({ famille: "donnees", tool: "get_pva_en_cours", cases })`) :
-- « Quelles sont les propositions de valeur d'avancement à traiter ? » → `get_pva_en_cours`, sans `chantier_ids` ni `indicateur_ids`.
+Cas `getPvaEnCours.eval.ts` (`toolSelectionEval({ famille: "donnees", tool: "get_propositions_en_cours", cases })`) :
+- « Quelles sont les propositions de valeur d'avancement à traiter ? » → `get_propositions_en_cours`, sans `chantier_ids` ni `indicateur_ids`.
 - « Liste les PVA en cours sur le CH-018 » → `chantier_ids: ["CH-018"]`.
 - « Quelles PVA sont en attente sur l'IND-894 ? » → `indicateur_ids: ["IND-894"]`.
 - « Quelles propositions de valeur d'avancement attendent une décision dans tous les départements ? » → `perimetre: { type: "TOUS_DEPARTEMENTS" }`.
-- CAS NÉGATIF « Quels chantiers ont des PVA en Bretagne ? » → `forbidden: ["get_pva_en_cours"]`.
-- CAS NÉGATIF « Quelles valeurs d'avancement ne sont pas à jour sur le CH-018 ? » → `forbidden: ["get_pva_en_cours"]`.
-- CAS NÉGATIF « Comment faire une proposition de valeur d'avancement ? » → `forbidden: ["get_pva_en_cours"]`.
+- CAS NÉGATIF « Quels chantiers ont des PVA en Bretagne ? » → `forbidden: ["get_propositions_en_cours"]`.
+- CAS NÉGATIF « Quelles valeurs d'avancement ne sont pas à jour sur le CH-018 ? » → `forbidden: ["get_propositions_en_cours"]`.
+- CAS NÉGATIF « Comment faire une proposition de valeur d'avancement ? » → `forbidden: ["get_propositions_en_cours"]`.
 
 Cas ajoutés :
 - `getChantiersSignales` : « Quels chantiers ont des PVA à traiter en Bretagne ? » → `get_chantiers_signales` avec la catégorie PVA.
@@ -511,7 +511,7 @@ Expected: nouveaux cas au-dessus de 2 essais sur 3 ; sinon, ajuster descriptions
 
 ```bash
 git add evals/
-git commit -m "test(PIL-2031): evals de l'outil get_pva_en_cours et de l'aiguillage des PVA"
+git commit -m "test(PIL-2031): evals de l'outil get_propositions_en_cours et de l'aiguillage des PVA"
 ```
 
 ---
@@ -547,7 +547,7 @@ Dans `suites.eval.ts` :
   expected: [
     { toolName: "get_chantiers_signales", input: { territoire_code: "REG-53" } },
   ],
-  forbidden: ["get_pva_en_cours"],
+  forbidden: ["get_propositions_en_cours"],
 },
 ```
 

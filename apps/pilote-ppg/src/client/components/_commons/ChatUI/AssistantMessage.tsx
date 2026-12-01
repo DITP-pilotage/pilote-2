@@ -251,7 +251,7 @@ export const AssistantMessage = memo(function AssistantMessage({
               detail={part.output.detail}
               key={part.toolCallId}
             />
-          ) : part.type === "tool-get_pva_en_cours" &&
+          ) : part.type === "tool-get_propositions_en_cours" &&
             part.state === "output-available" &&
             "detail" in part.output &&
             part.output.detail.lignes.length > 0 ? (

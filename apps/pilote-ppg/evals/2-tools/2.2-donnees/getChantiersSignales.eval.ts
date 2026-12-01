@@ -63,14 +63,14 @@ const CASES: ToolCase[] = [
     question:
       "En Bretagne, quels chantiers sont signalés pour un retard ou une proposition de valeur d'avancement ?",
     reason:
-      "signalements dont les PVA : cet outil ; le modèle peut aussi détailler les PVA avec get_pva_en_cours",
+      "signalements dont les PVA : cet outil ; le modèle peut aussi détailler les PVA avec get_propositions_en_cours",
     expected: [{ toolName: "get_chantiers_signales" }],
   },
   {
     question:
       "Quels chantiers ont une proposition de valeur d'avancement en attente en Bretagne ?",
     reason:
-      "CAS NÉGATIF : les chantiers qui ont une PVA, sans parler de signalement → get_pva_en_cours",
+      "CAS NÉGATIF : les chantiers qui ont une PVA, sans parler de signalement → get_propositions_en_cours",
     forbidden: ["get_chantiers_signales"],
   },
   {

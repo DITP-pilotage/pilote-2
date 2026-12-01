@@ -67,11 +67,11 @@ export function createGetPvaEnCoursTool({
     chantiersAccessibles: string[];
   }) =>
     tool({
-      description: `Renvoie les propositions de valeur d'avancement (PVA) en cours : celles en attente de décision de la direction de projet, y compris celles dont elle a accusé réception. Les propositions acceptées, refusées ou supprimées n'en font pas partie.
-Utilise-le pour les PVA à traiter ou en attente de décision, détaillées par indicateur et territoire, et pour les chantiers qui en ont : « quels chantiers ont des PVA ? », « quels chantiers ont une proposition en attente ? ».
-Une région seule (« en Bretagne ») est interrogée avec ses départements : presque toutes les PVA sont départementales.
-Les nombres de PVA sont calculés par l'outil : au total (\`nombre_pva\`), par chantier et par indicateur.
-- \`sans_pva_en_cours\` : ces chantiers ou indicateurs n'ont aucune PVA en attente de décision sur ce périmètre, jamais « aucune donnée ».
+      description: `Renvoie les propositions de valeur d'avancement en cours : celles en attente de décision de la direction de projet, y compris celles dont elle a accusé réception. Les propositions acceptées, refusées ou supprimées n'en font pas partie.
+Utilise-le pour les propositions à traiter ou en attente de décision, détaillées par indicateur et territoire, et pour les chantiers qui en ont : « quels chantiers ont une proposition en attente ? ».
+Une région seule (« en Bretagne ») est interrogée avec ses départements : presque toutes les propositions sont départementales.
+Les nombres de propositions sont calculés par l'outil : au total (\`nombre_propositions\`), par chantier et par indicateur.
+- \`sans_proposition_en_cours\` : ces chantiers ou indicateurs n'ont aucune proposition en attente de décision sur ce périmètre, jamais « aucune donnée ».
 - Liste vide : c'est la réponse définitive. Ne rappelle jamais l'outil avec les mêmes arguments et ne demande pas de précision.
 - ${CONSIGNE_ACCES_REFUSE}
 - \`chantiers_non_accessibles\`, \`indicateurs_non_accessibles\` : demandés mais hors du périmètre de l'utilisateur ; dis-le une seule fois, n'en dis rien d'autre.
@@ -79,8 +79,8 @@ Les nombres de PVA sont calculés par l'outil : au total (\`nombre_pva\`), par c
 - Un ensemble de territoires (« la Bretagne et ses départements », « tous les départements ») : un seul appel avec le \`perimetre\` adapté.
 Ne l'utilise pas pour :
 - les chantiers signalés, en alerte, à surveiller → get_chantiers_signales ;
-- les propositions faites sur un indicateur, passées comprises (« quelles propositions ont été faites », acceptées, refusées, quand) → get_historique_indicateur : tu ne reçois que les PVA en cours ;
-- comment proposer ou traiter une PVA, qui peut l'accepter → consulter_centre_aide ;
+- les propositions faites sur un indicateur, passées comprises (« quelles propositions ont été faites », acceptées, refusées, quand) → get_historique_indicateur : tu ne reçois que les propositions en cours ;
+- comment proposer ou traiter une proposition, qui peut l'accepter → consulter_centre_aide ;
 - les valeurs d'avancement non à jour, les indicateurs à mettre à jour → get_indicateurs_a_completer.`,
       inputSchema: getPvaEnCoursInputSchema,
       execute: async (

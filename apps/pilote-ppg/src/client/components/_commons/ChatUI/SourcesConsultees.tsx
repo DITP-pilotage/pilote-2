@@ -20,7 +20,7 @@ export type SourceToolPart = Extract<
       | "tool-get_chantiers"
       | "tool-get_chantiers_signales"
       | "tool-get_indicateurs_a_completer"
-      | "tool-get_pva_en_cours"
+      | "tool-get_propositions_en_cours"
       | "tool-get_indicateurs"
       | "tool-get_chantier_commentaires"
       | "tool-get_chantier_objectifs"
@@ -39,7 +39,7 @@ const LIBELLES: Record<SourceToolPart["type"], string> = {
   "tool-get_chantiers": "Chantiers",
   "tool-get_chantiers_signales": "Chantiers signalés",
   "tool-get_indicateurs_a_completer": "Indicateurs à compléter",
-  "tool-get_pva_en_cours": "PVA en cours",
+  "tool-get_propositions_en_cours": "Propositions de valeur d'avancement",
   "tool-get_indicateurs": "Indicateurs",
   "tool-get_chantier_commentaires": "Commentaires",
   "tool-get_chantier_objectifs": "Objectifs",
@@ -89,7 +89,7 @@ const sortieAffichee = (part: SourceToolPart): unknown => {
     return personnesVersModele({ output: part.output }).value;
   }
   if (
-    part.type === "tool-get_pva_en_cours" &&
+    part.type === "tool-get_propositions_en_cours" &&
     part.state === "output-available"
   ) {
     return pvaEnCoursVersModele({ output: part.output }).value;

@@ -81,7 +81,7 @@ export class AssistantIA {
       get_indicateurs_a_completer: container.resolve(
         "createGetIndicateursACompleterTool",
       )({ territoiresAccessibles, chantiersAccessibles }),
-      get_pva_en_cours: container.resolve("createGetPvaEnCoursTool")({
+      get_propositions_en_cours: container.resolve("createGetPvaEnCoursTool")({
         territoiresAccessibles,
         chantiersAccessibles,
       }),

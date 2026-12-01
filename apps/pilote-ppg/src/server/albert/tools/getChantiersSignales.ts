@@ -23,7 +23,7 @@ import {
  * Bornée à la réponse : la sortie est rejouée aux tours suivants.
  */
 export const CONSIGNE_SUITE_PVA =
-  "Pour cette réponse : des chantiers sont signalés pour une PVA ; avec proposer_suites, propose en premier le détail de leurs PVA en cours, s'il n'est pas déjà affiché.";
+  "Pour cette réponse : des chantiers sont signalés pour une proposition de valeur d'avancement ; avec proposer_suites, propose en premier le détail de leurs propositions de valeur d'avancement en cours, s'il n'est pas déjà affiché.";
 
 const TYPES_ALERTE_PAR_MAILLE: Record<$Enums.Maille, TypeAlerteChantier[]> = {
   NAT: [
@@ -133,7 +133,7 @@ Utilise-le pour : « quels chantiers sont signalés ? », « en alerte », plusi
 Exemple : « en retard ou sans synthèse renseignée » → cet outil avec "estEnAlerteÉcart" et "estEnAlerteMétéoNonRenseignée", sans appeler get_chantiers en plus.
 Ne l'utilise pas pour :
 - le seul retard par rapport à la médiane ou la seule tendance en baisse → get_chantiers (view "en_retard" ou tendance "BAISSE") ;
-- les chantiers qui ont des PVA (« quels chantiers ont des PVA ? »), le détail des PVA par indicateur ou par territoire, les PVA à traiter → get_pva_en_cours.`,
+- les chantiers qui ont une proposition de valeur d'avancement en attente, le détail des propositions par indicateur ou par territoire, les propositions à traiter → get_propositions_en_cours.`,
       inputSchema: getChantiersSignalesInputSchema,
       execute: async (
         input: GetChantiersSignalesInput,

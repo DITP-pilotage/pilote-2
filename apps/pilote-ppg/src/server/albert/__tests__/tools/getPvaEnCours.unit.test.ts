@@ -114,7 +114,7 @@ const executeTool = async (
     context: {},
   }) as Promise<GetPvaEnCoursOutput>;
 
-describe("get_pva_en_cours", () => {
+describe("get_propositions_en_cours", () => {
   test("interroge tous les territoires accessibles par défaut, au jalon par défaut", async () => {
     // Given
     const { tool, getPvaEnCoursQuery } = buildTool();
@@ -141,14 +141,20 @@ describe("get_pva_en_cours", () => {
     expect(result).toEqual({
       resume: {
         perimetre: "tous vos territoires",
-        nombre_pva: 2,
+        nombre_propositions: 2,
         chantiers: [
           {
             chantier: "CH-012 · Chantier CH-012",
-            nombre_pva: 2,
+            nombre_propositions: 2,
             indicateurs: [
-              { indicateur: "IND-245 · Indicateur IND-245", nombre_pva: 1 },
-              { indicateur: "IND-246 · Indicateur IND-246", nombre_pva: 1 },
+              {
+                indicateur: "IND-245 · Indicateur IND-245",
+                nombre_propositions: 1,
+              },
+              {
+                indicateur: "IND-246 · Indicateur IND-246",
+                nombre_propositions: 1,
+              },
             ],
           },
         ],
@@ -210,7 +216,9 @@ describe("get_pva_en_cours", () => {
     // Then
     expect(result).toEqual(
       expect.objectContaining({
-        resume: expect.objectContaining({ sans_pva_en_cours: ["CH-018"] }),
+        resume: expect.objectContaining({
+          sans_proposition_en_cours: ["CH-018"],
+        }),
       }),
     );
   });
@@ -269,7 +277,7 @@ describe("get_pva_en_cours", () => {
       role: "assistant",
       parts: [
         {
-          type: "tool-get_pva_en_cours",
+          type: "tool-get_propositions_en_cours",
           toolCallId: "appel-1",
           state: "output-available",
           input: {},
@@ -280,7 +288,7 @@ describe("get_pva_en_cours", () => {
 
     // When
     const messages = await convertToModelMessages([message], {
-      tools: { get_pva_en_cours: tool },
+      tools: { get_propositions_en_cours: tool },
     });
 
     // Then
