@@ -97,7 +97,8 @@ export function showsChoices(
   return toolResults.some(
     ({ toolName, output }) =>
       toolName === "clarify_with_choices" ||
-      (toolName === "get_indicateurs_a_completer" &&
+      ((toolName === "get_indicateurs_a_completer" ||
+        toolName === "get_personnes") &&
         typeof output === "object" &&
         output !== null &&
         "clarification" in output),

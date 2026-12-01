@@ -12,6 +12,7 @@ import {
   suitesPresentedEvent,
 } from "@/components/_commons/ChatUI/assistantEvents";
 import type { PiloteUIMessage } from "@/server/albert/PiloteUIMessage";
+import { clarificationResponsables } from "@/server/albert/tools/sortiePersonnes";
 
 const userMessage: PiloteUIMessage = {
   id: "m-1",
@@ -246,6 +247,43 @@ describe("choicesPresentedEvent", () => {
         conversation_id: "conv-1",
         llm_call_id: "llm-1",
         nombre_choix: 3,
+      },
+    });
+  });
+
+  it("compte les choix renvoyés par get_personnes devant « les responsables »", () => {
+    // Given
+    const avecClarification: PiloteUIMessage = {
+      ...assistantMessage,
+      parts: [
+        {
+          type: "tool-get_personnes",
+          toolCallId: "call-3",
+          state: "output-available",
+          input: { roles: ["responsables"], chantier_ids: ["CH-005"] },
+          output: clarificationResponsables({
+            chantierIds: ["CH-005"],
+            perimetre: undefined,
+            territoires: [],
+          }),
+        },
+      ],
+    };
+
+    // When
+    const event = choicesPresentedEvent({
+      conversationId: "conv-1",
+      message: avecClarification,
+    });
+
+    // Then
+    expect(event).toEqual({
+      action: "view",
+      name: "response.choices",
+      dimensions: {
+        conversation_id: "conv-1",
+        llm_call_id: "llm-1",
+        nombre_choix: 2,
       },
     });
   });

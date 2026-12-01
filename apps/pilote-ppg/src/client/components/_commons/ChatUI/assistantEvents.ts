@@ -80,7 +80,7 @@ export const answerOutcomeEvent = ({
     : { action: "success", name: "answer.complete", dimensions };
 };
 
-/** La question à choix présentée par l'un des deux outils qui en posent. */
+/** La question à choix présentée par l'un des outils qui en posent. */
 export const choixPresentes = (
   part: PiloteUIMessage["parts"][number],
 ): ClarifyWithChoicesOutput | null => {
@@ -95,6 +95,8 @@ export const choixPresentes = (
     "clarification" in part.output
   )
     return part.output.clarification;
+  if (part.type === "tool-get_personnes" && part.state === "output-available")
+    return part.output.clarification ?? null;
   return null;
 };
 

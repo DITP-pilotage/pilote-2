@@ -1,6 +1,8 @@
 import type { JSONValue } from "ai";
 import type { GetPersonnesResult } from "@/server/albert/queries/GetPersonnesQuery";
 import { personReference } from "@/shared/personne/personReference";
+import type { Perimetre } from "@/server/albert/domain/Perimetre";
+import type { ClarifyWithChoicesOutput } from "@/server/albert/tools/clarifyWithChoices";
 
 export const ROLES_PERSONNES = [
   "directeurs_projet",
@@ -59,6 +61,8 @@ export type GetPersonnesOutput = {
   territoires_hors_acces?: string[];
   chantiers_hors_acces?: string[];
   acces_refuse?: true;
+  /** La demande dit « les responsables » sans préciser lesquels : l'interface fait choisir. */
+  clarification?: ClarifyWithChoicesOutput;
 };
 
 const references = (ids: string[]) => [...new Set(ids)].map(personReference);
@@ -165,6 +169,75 @@ export function composerLignes({
   };
 }
 
+const MAX_TERRITOIRES_NOMMES = 3;
+
+/** Ce sur quoi porte la demande, repris dans chaque choix : « du CH-012 (Bretagne) ». */
+function objetDeLaDemande({
+  chantierIds,
+  perimetre,
+  territoires,
+}: {
+  chantierIds: string[];
+  perimetre: Perimetre | undefined;
+  territoires: { code: string; nom: string }[];
+}): string {
+  const chantiers = [...new Set(chantierIds)];
+  const nomDe = (code: string) =>
+    territoires.find((territoire) => territoire.code === code)?.nom ?? code;
+  const lieu = (() => {
+    switch (perimetre?.type) {
+      case "SELECTION": {
+        const codes = [...new Set(perimetre.territoire_codes)];
+        return codes.length > MAX_TERRITOIRES_NOMMES
+          ? `${codes.length} territoires`
+          : codes.map(nomDe).join(", ");
+      }
+      case "REGION_ET_SES_DEPARTEMENTS":
+        return `${nomDe(perimetre.region_code)} et ses départements`;
+      case "HABILITATION_REGION":
+        return "toutes les régions";
+      case "HABILITATION_DEPARTEMENT":
+        return "tous les départements";
+      case "FRANCE_ET_SES_REGIONS":
+        return "la France et ses régions";
+      case "HABILITATION_TERRITOIRE":
+      case undefined:
+        return "";
+    }
+  })();
+
+  return [
+    chantiers.length === 1
+      ? ` du ${chantiers[0]}`
+      : chantiers.length > 1
+        ? ` des ${chantiers.join(", ")}`
+        : "",
+    lieu ? ` (${lieu})` : "",
+  ].join("");
+}
+
+/** Les deux seuls choix devant « les responsables » : tous les rôles, ou les responsables locaux. */
+export function clarificationResponsables(params: {
+  chantierIds: string[];
+  perimetre: Perimetre | undefined;
+  territoires: { code: string; nom: string }[];
+}): GetPersonnesOutput {
+  const objet = objetDeLaDemande(params);
+  const choix = (label: string) => ({ label, value: label });
+  return {
+    ...sortiePersonnes({ lignes: [], sansPersonne: [] }),
+    clarification: {
+      question: `De quels responsables${objet} parlez-vous ?`,
+      choices: [
+        choix(
+          `Tous les responsables${objet} : directeurs de projet, responsables locaux et coordinateurs territoriaux`,
+        ),
+        choix(`Les responsables locaux${objet}`),
+      ],
+    },
+  };
+}
+
 const compter = (valeurs: (string | undefined)[]) =>
   new Set(valeurs.filter((valeur) => valeur !== undefined)).size;
 
@@ -219,6 +292,9 @@ const PERSONNES_CITEES_INSTRUCTION =
 const TABLEAU_AFFICHE_INSTRUCTION =
   "Le tableau de ces personnes, avec leur nom, est déjà affiché à l'utilisateur sous ta réponse. Ta réponse tient en une ou deux phrases : elle dit ce que le tableau contient à partir des totaux, et ce qui n'a personne de renseigné. Ne liste aucune personne et n'écris aucune référence. Pour citer une personne précise, rappelle get_personnes sur son seul territoire.";
 
+const PRECISION_DEMANDEE_INSTRUCTION =
+  "Les choix sont affichés à l'utilisateur, et ta réponse s'arrête là. À son message suivant, il répond par l'un des choix : rappelle alors get_personnes avec les rôles qu'il nomme, les trois rôles pour « tous les responsables », responsables_locaux pour « les responsables locaux ».";
+
 const TABLEAU_TRONQUE_INSTRUCTION =
   "Le tableau est coupé à ses premières lignes : dis-le, et propose de préciser un chantier ou un territoire.";
 
@@ -249,6 +325,16 @@ export function personnesVersModele({
 }: {
   output: GetPersonnesOutput;
 }): { type: "json"; value: JSONValue } {
+  if (output.clarification) {
+    return {
+      type: "json",
+      value: {
+        precision_demandee: true,
+        consigne: PRECISION_DEMANDEE_INSTRUCTION,
+      },
+    };
+  }
+
   const {
     lignes,
     tableau,
