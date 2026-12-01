@@ -35,6 +35,18 @@ describe('buildCarteClasses', () => {
     expect(classes.at(-1)?.color).toBe('#3730a3')
   })
 
+  it('arrondit plus finement quand les valeurs sont serrées', () => {
+    const classes = buildCarteClasses([52, 58, 61, 64, 66, 68, 71, 73, 76, 79, 84])
+
+    expect(classes.map((classe) => classe.label)).toEqual([
+      '< 61',
+      '61–66',
+      '66–71',
+      '71–76',
+      '≥ 76',
+    ])
+  })
+
   it('écarte les bornes qui laisseraient une classe vide', () => {
     const classes = buildCarteClasses([10, 10, 10, 10, 1000])
 

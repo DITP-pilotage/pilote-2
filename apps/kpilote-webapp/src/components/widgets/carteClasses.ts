@@ -1,5 +1,5 @@
 import { roundToSignificantDigits } from '@pilote/kpilote-shared/nombre'
-import { uniq } from 'es-toolkit'
+import { maxBy, uniq } from 'es-toolkit'
 
 import { formatNumberFr } from '@/lib/format'
 
@@ -37,19 +37,38 @@ const colorOf = ({ index, count }: { index: number; count: number }): string => 
   return PALETTE_CLASSES[paletteIndex] ?? COULEUR_LA_PLUS_FONCEE
 }
 
-// Bornes aux quantiles, arrondies à un chiffre significatif pour se lire d'un coup
-// d'œil (« 500–2 000 »). Une borne qui laisserait une classe vide est écartée : on
-// peut donc obtenir moins de cinq classes.
-const buildBornes = (sorted: ReadonlyArray<number>): ReadonlyArray<number> => {
+// Du plus lisible au plus précis : on garde le premier arrondi qui ne fusionne pas de bornes.
+const CHIFFRES_SIGNIFICATIFS = [1, 2, 3] as const
+
+// Bornes aux quantiles, arrondies pour se lire d'un coup d'œil (« 500–2 000 »). Une
+// borne qui laisserait une classe vide est écartée.
+const buildBornesArrondies = ({
+  sorted,
+  digits,
+}: {
+  sorted: ReadonlyArray<number>
+  digits: number
+}): ReadonlyArray<number> => {
   const min = sorted[0] ?? 0
   const max = sorted.at(-1) ?? 0
   const bornes = Array.from({ length: NOMBRE_CLASSES_CARTE - 1 }, (_, index) =>
     roundToSignificantDigits({
       value: quantileOf({ sorted, ratio: (index + 1) / NOMBRE_CLASSES_CARTE }),
-      digits: 1,
+      digits,
     }),
   )
   return uniq(bornes).filter((borne) => borne > min && borne <= max)
+}
+
+// Des valeurs serrées (50 à 84 %) fusionnent à un chiffre significatif : on monte en
+// précision jusqu'à retrouver toutes les bornes. Des valeurs presque toutes égales
+// donnent quand même moins de cinq classes.
+const buildBornes = (sorted: ReadonlyArray<number>): ReadonlyArray<number> => {
+  const candidates = CHIFFRES_SIGNIFICATIFS.map((digits) =>
+    buildBornesArrondies({ sorted, digits }),
+  )
+  const complete = candidates.find((bornes) => bornes.length === NOMBRE_CLASSES_CARTE - 1)
+  return complete ?? maxBy(candidates, (bornes) => bornes.length) ?? []
 }
 
 export const buildCarteClasses = (valeurs: ReadonlyArray<number>): ReadonlyArray<CarteClasse> => {
