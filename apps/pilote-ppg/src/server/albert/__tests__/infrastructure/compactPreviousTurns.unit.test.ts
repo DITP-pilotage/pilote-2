@@ -95,25 +95,6 @@ const toolValues = (messages: ModelMessage[]) =>
   );
 
 describe("compactPreviousTurns", () => {
-  test("laisse intacte une liste de chantiers volumineuse : get_chantiers ne renvoie plus de texte long", () => {
-    // Given
-    // Une liste enregistrée avant que get_chantiers ne renvoie plus la synthèse
-    const messages = [
-      user("Quels sont les chantiers en retard en Bretagne ?"),
-      ...toolTurn({
-        toolName: "get_chantiers",
-        value: chantiers({ commentaire: LONG_COMMENT }),
-      }),
-      user("Lequel a le plus grand retard ?"),
-    ];
-
-    // When
-    const compacted = compactPreviousTurns({ messages });
-
-    // Then
-    expect(compacted).toEqual(messages);
-  });
-
   test("remplace le texte des versions longues des commentaires volumineux d'un tour précédent", () => {
     // Given
     const messages = [

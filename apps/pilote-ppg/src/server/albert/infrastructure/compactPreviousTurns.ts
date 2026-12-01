@@ -58,10 +58,6 @@ function abridgeCommentaires(value: JSONObject): JSONObject {
 /**
  * Les outils dont un résultat volumineux s'abrège. Un outil absent d'ici est
  * laissé tel quel.
- *
- * get_chantiers n'en a plus : depuis qu'il ne renvoie plus la synthèse, il
- * ne porte aucun texte long. Une conversation enregistrée avant garde sa
- * synthèse en entier.
  */
 const ABRIDGERS: Record<string, (value: JSONObject) => JSONObject> = {
   get_chantier_commentaires: abridgeCommentaires,

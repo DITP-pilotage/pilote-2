@@ -248,8 +248,7 @@ const donneesPourLeSousAgent = (donnees: DonneesEncart) => ({
  * Les données d'un encart volumineux, sans le texte des commentaires de
  * synthèse longs, que l'encart résume déjà : ce que le modèle principal en
  * relit à chaque étape puis à chaque tour (PIL-2082). Les chiffres et les
- * personnes restent. La synthèse se relit dans get_chantier_commentaires :
- * get_chantiers ne la renvoie plus.
+ * personnes restent.
  */
 const abridgedEncartData = (donnees: DonneesEncart) => {
   const complete = donneesPourLeSousAgent(donnees);

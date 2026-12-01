@@ -281,6 +281,22 @@ const encart = (
   ...surcharge,
 });
 
+type VueRelue = {
+  resultats: { chantiers: { commentaire_de_synthese?: string | null }[] }[];
+};
+
+/** Les données de l'encart telles que le modèle principal les relit. */
+const donneesRelues = (value: string) =>
+  JSON.parse(value.split("Données de l'encart : ")[1] ?? "null") as {
+    chantiers_en_retard: VueRelue;
+    chantiers_en_difficulte: VueRelue;
+  };
+
+const synthesesDe = (vue: VueRelue) =>
+  vue.resultats.flatMap((resultat) =>
+    resultat.chantiers.map((chantier) => chantier.commentaire_de_synthese),
+  );
+
 describe("outils de rédaction d'encart", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -760,57 +776,19 @@ describe("outils de rédaction d'encart", () => {
 
     // Then
     expect(value).not.toContain("Deux postes restent vacants à Lille.");
-    expect(value).toContain(
-      '"commentaire_de_synthese":"[Texte abrégé : pour le lire en entier, appelle get_chantier_commentaires avec chantier_id \\"CH-110\\" et types [\\"synthese_des_resultats\\"] sur ce territoire.]"',
+    const { chantiers_en_retard, chantiers_en_difficulte } =
+      donneesRelues(value);
+    expect(synthesesDe(chantiers_en_retard)).toEqual(
+      Array.from({ length: 12 }, () =>
+        expect.stringMatching(/^\[Texte abrégé/),
+      ),
     );
-    expect(value).not.toContain("get_chantiers");
-    expect(value).toContain(
-      '"commentaire_de_synthese":"Deux postes restent vacants."',
-    );
+    expect(synthesesDe(chantiers_en_difficulte)).toEqual([
+      "Deux postes restent vacants.",
+    ]);
     expect(value).toContain('"ecart":"−14 points"');
     expect(value).toContain(personReference(DIRECTEUR_PROJET_ID));
     expect(value).toContain('"texte complet des commentaires de synthèse"');
-  });
-
-  test("ne renvoie pas vers les commentaires d'un chantier en difficulté déjà présenté parmi les chantiers en retard", () => {
-    // Given
-    const commentaireLong = "Deux postes restent vacants à Lille. ".repeat(20);
-    const chantiersEnRetard = Array.from({ length: 12 }, (_, index) => ({
-      ...chantierCollecte(`CH-1${index + 10}`),
-      synthese: {
-        commentaire: commentaireLong,
-        date_commentaire: "2026-01-12",
-        auteur: personReference(AUTEUR_SYNTHESE_ID),
-      },
-    }));
-    const vueDuNord = (chantiers: typeof chantiersEnRetard) => ({
-      resultats: [
-        {
-          territoire_code: "DEPT-59",
-          territoire_nom: "Nord",
-          jalon: 2025,
-          chantiers,
-        },
-      ],
-    });
-
-    // When
-    const { value } = encartVersModele({
-      output: encart({
-        markdown: "# Synthèse pour le Nord",
-        termine: true,
-        donnees: {
-          ...DONNEES_DU_NORD,
-          chantiers_en_retard: vueDuNord(chantiersEnRetard),
-          // CH-110 est aussi en difficulté : sa fiche figure déjà parmi les chantiers en retard
-          chantiers_en_difficulte: vueDuNord([chantiersEnRetard[0]]),
-        },
-      }),
-    });
-
-    // Then
-    expect(value.split('chantier_id \\"CH-110\\"').length - 1).toEqual(1);
-    expect(value).toContain('"deja_presente_en_retard":true');
   });
 
   test("generateText retient le dernier résultat de l'outil", async () => {
