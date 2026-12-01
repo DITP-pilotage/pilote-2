@@ -115,7 +115,7 @@ export type PiloteUITools = {
     input: z.input<typeof getIndicateursACompleterInputSchema>;
     output: GetIndicateursACompleterOutput;
   };
-  get_pva_en_cours: {
+  get_propositions_en_cours: {
     input: z.input<typeof getPvaEnCoursInputSchema>;
     output: GetPvaEnCoursOutput;
   };

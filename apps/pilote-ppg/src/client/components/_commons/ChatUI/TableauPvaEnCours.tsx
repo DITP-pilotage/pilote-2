@@ -44,7 +44,7 @@ export const TableauPvaEnCours = ({ detail }: { detail: DetailPvaEnCours }) => {
     <div className="border border-dsfr-grey-925 bg-white @5xl:-mx-16">
       <div className="flex items-center justify-between gap-4 px-4 py-3">
         <p className="mb-0 text-sm font-bold text-dsfr-grey-50">
-          PVA en cours · {detail.perimetre} ·{" "}
+          Propositions de valeur d'avancement en cours · {detail.perimetre} ·{" "}
           {pluriel(lignesFiltrees.length, "proposition", "propositions")} ·{" "}
           {pluriel(nombreChantiers, "chantier", "chantiers")}
         </p>

@@ -8,7 +8,7 @@ import type {
 } from "@/server/chantiers/infrastructure/queries/GetPvaEnCoursQuery";
 
 /**
- * La sortie de `get_pva_en_cours` et ce qu'en lit le modèle. Sans dépendance
+ * La sortie de `get_propositions_en_cours` et ce qu'en lit le modèle. Sans dépendance
  * serveur : l'interface l'importe pour afficher le tableau et la réponse brute.
  */
 
@@ -89,7 +89,7 @@ export function pvaEnCoursVersModele({
     type: "json",
     value: {
       ...resume,
-      ...(resume.nombre_pva > 0 && { consigne: CONSIGNE_TABLEAU_PVA }),
+      ...(resume.nombre_propositions > 0 && { consigne: CONSIGNE_TABLEAU_PVA }),
       ...champsAcces,
     },
   };

@@ -140,19 +140,19 @@ motif sans cliquer.
 
 ## Décisions
 
-1. Nouvel outil `get_pva_en_cours`. Le modèle reçoit un résumé ; le tableau
+1. Nouvel outil `get_propositions_en_cours`. Le modèle reçoit un résumé ; le tableau
    complet s'affiche sous la réponse.
 2. Auteurs jamais transmis au modèle.
 3. Aiguillage :
 
-   | Demande                                                                                                                                                                            | Outil                                                            |
-   | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-   | Chantiers signalés, en alerte, à surveiller                                                                                                                                        | `get_chantiers_signales`, avec une suite vers `get_pva_en_cours` |
-   | Lister ou compter les PVA en cours, « à traiter », « en attente de décision », par chantier, indicateur ou territoire ; « quels chantiers ont des PVA ? » (décision du 2026-11-30) | `get_pva_en_cours`                                               |
-   | Le sort des propositions d'un indicateur sur un territoire (acceptée, refusée, quand)                                                                                              | `get_historique_indicateur` (`PROPOSITIONS`)                     |
-   | Comment proposer ou traiter une PVA, qui peut l'accepter                                                                                                                           | `consulter_centre_aide`                                          |
-   | La carte des PVA d'un chantier                                                                                                                                                     | tableau de bord                                                  |
-   | VA non à jour, indicateurs à mettre à jour                                                                                                                                         | `get_indicateurs_a_completer`                                    |
+   | Demande                                                                                                                                                                            | Outil                                                                     |
+   | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+   | Chantiers signalés, en alerte, à surveiller                                                                                                                                        | `get_chantiers_signales`, avec une suite vers `get_propositions_en_cours` |
+   | Lister ou compter les PVA en cours, « à traiter », « en attente de décision », par chantier, indicateur ou territoire ; « quels chantiers ont des PVA ? » (décision du 2026-11-30) | `get_propositions_en_cours`                                               |
+   | Le sort des propositions d'un indicateur sur un territoire (acceptée, refusée, quand)                                                                                              | `get_historique_indicateur` (`PROPOSITIONS`)                              |
+   | Comment proposer ou traiter une PVA, qui peut l'accepter                                                                                                                           | `consulter_centre_aide`                                                   |
+   | La carte des PVA d'un chantier                                                                                                                                                     | tableau de bord                                                           |
+   | VA non à jour, indicateurs à mettre à jour                                                                                                                                         | `get_indicateurs_a_completer`                                             |
 
 4. `proposer_suites` garde son nom.
 5. Lien de chaque ligne : page du chantier sur le territoire de la PVA, sans
@@ -164,6 +164,14 @@ motif sans cliquer.
    2026-12-01).
 7. Deux prompts sur l'accueil, pour tout profil absent de `profilsTerritoriaux`.
 8. Tableau : mise en page A.
+9. Le sigle « PVA » n'est jamais écrit par l'assistant (décision du
+   2026-12-01). Comme la météo (PIL-1900, D1), il disparaît de tout ce que lit
+   le modèle, sans règle de rédaction ni critère d'eval : l'outil devient
+   `get_propositions_en_cours`, les champs `nombre_propositions` et
+   `sans_proposition_en_cours`, et les descriptions parlent de propositions. Une
+   seule ligne du prompt système garde le sigle, pour que « PVA » soit compris
+   dans une demande. L'interface suit (« Propositions de valeur d'avancement en
+   cours »).
 
 ## Conception
 
@@ -209,7 +217,7 @@ publiés) et les accès. Tri : chantier, indicateur, territoire, date de valeur.
 Une ligne par flux en cours : clé `indicateur × territoire × date de valeur`
 pour le tableau et le CSV.
 
-### 2. Outil `get_pva_en_cours`
+### 2. Outil `get_propositions_en_cours`
 
 `src/server/albert/tools/getPvaEnCours.ts`, sur le modèle de
 `getIndicateursACompleter.ts`, sans la demande de précision VA/VI/VC.
@@ -321,13 +329,14 @@ trop lourde, et le périmètre n'est pas nécessaire.
 Quand au moins un chantier signalé ressort avec la catégorie
 `estEnAlertePossedePropositionsValeurAvancement`, la sortie de
 `get_chantiers_signales` porte une `consigne` : « Pour cette réponse : des
-chantiers sont signalés pour une PVA ; avec proposer_suites, propose en premier
-le détail de leurs PVA en cours, s'il n'est pas déjà affiché. » « Pour cette
+chantiers sont signalés pour une proposition de valeur d'avancement ; avec
+proposer_suites, propose en premier le détail de leurs propositions de valeur
+d'avancement en cours, s'il n'est pas déjà affiché. » « Pour cette
 réponse » la borne : la sortie est rejouée aux tours suivants, comme la
 consigne des encarts (relecture du 2026-12-01).
 
 - Le modèle rédige la suite comme les autres : objet, territoire, chantiers
-  ciblés par la demande. `get_pva_en_cours` ajoute seul les départements d'une
+  ciblés par la demande. `get_propositions_en_cours` ajoute seul les départements d'une
   région.
 - La requête ne renvoie que les catégories interrogées : pas de consigne quand
   la demande excluait les PVA.
@@ -372,7 +381,7 @@ Dans `systemPrompt.ts` :
   territoire, en attente de décision de la direction de projet, qui peut
   accuser réception, accepter, accepter avec modification ou refuser).
 - « Comprendre la demande » : « PVA », « propositions de valeur
-  d'avancement », « à traiter », « en attente de décision » → `get_pva_en_cours`,
+  d'avancement », « à traiter », « en attente de décision » → `get_propositions_en_cours`,
   jamais `get_indicateurs_a_completer` : « PVA » n'est pas « VA » ; « quels
   chantiers ont des PVA ? » → `get_chantiers_signales`.
 - « Exemples » : une ligne pour chacun des deux cas ci-dessus.
@@ -380,18 +389,18 @@ Dans `systemPrompt.ts` :
 Dans les descriptions d'outils :
 
 - `get_chantiers_signales` : les chantiers qui ont des PVA, le détail des PVA
-  par indicateur ou territoire → `get_pva_en_cours`.
+  par indicateur ou territoire → `get_propositions_en_cours`.
 - `get_historique_indicateur` : `type_filtre: "PROPOSITIONS"` pour l'historique
   des propositions d'un indicateur sur un territoire, pas pour toute question
-  sur les PVA ; les PVA en cours → `get_pva_en_cours` ; retirer « qui a modifié
+  sur les PVA ; les PVA en cours → `get_propositions_en_cours` ; retirer « qui a modifié
   cette valeur ? », l'outil ne renvoie aucun auteur.
 - `get_indicateurs_a_completer` : les propositions de valeur d'avancement →
-  `get_pva_en_cours`.
+  `get_propositions_en_cours`.
 
 ### 7. Câblage
 
 `module.ts` (albert) et `AssistantIA.ts` : enregistrer l'outil.
-`PiloteUIMessage.ts` : typer la part `tool-get_pva_en_cours`.
+`PiloteUIMessage.ts` : typer la part `tool-get_propositions_en_cours`.
 `SourcesConsultees.tsx` : libellé « PVA en cours ».
 
 ## Tests
@@ -452,11 +461,11 @@ qu'aucun changement ne touche hors du prompt système commun.
   globale, par chantier, par territoire, « à traiter », aucune PVA, hors
   droits, auteur jamais cité.
 - Cas d'aiguillage ajoutés à `getChantiersSignales` (signalements dont les PVA ;
-  « quels chantiers ont une PVA en attente ? » vers `get_pva_en_cours`), `getHistoriqueIndicateur` (historique d'une proposition vs PVA en
+  « quels chantiers ont une PVA en attente ? » vers `get_propositions_en_cours`), `getHistoriqueIndicateur` (historique d'une proposition vs PVA en
   cours) et `getIndicateursACompleter` (« VA » vs « PVA »).
 - Un cas dans `3.4 suites` : chantiers signalés dont un pour une PVA → le
   détail de leurs PVA en cours proposé en suite, sans appeler
-  `get_pva_en_cours` d'office. Un critère mécanique « Suite vers les PVA »
+  `get_propositions_en_cours` d'office. Un critère mécanique « Suite vers les PVA »
   vérifie que la première suite parle des PVA dès que la sortie porte la
   consigne : sans lui, toute suite passait. Pas lancé pendant le développement
   : mesuré à la passe globale.
@@ -488,7 +497,7 @@ qu'aucun changement ne touche hors du prompt système commun.
    réception accusée).
 4. **Texte de la consigne de suite** (4.) : « en premier » pour que le détail
    des PVA passe avant une autre suite, « s'il n'est pas déjà affiché » pour le
-   cas où le modèle a déjà appelé `get_pva_en_cours` dans la même réponse. Le
+   cas où le modèle a déjà appelé `get_propositions_en_cours` dans la même réponse. Le
    principe (consigne dès qu'un chantier ressort avec la catégorie PVA) est la
    décision de Triko.
 5. **Liste positive des profils** pour les prompts.
@@ -496,7 +505,7 @@ qu'aucun changement ne touche hors du prompt système commun.
    finale) : `Albert.saveLlmCall` sérialise les résultats bruts des outils, détail
    compris ; le nom de l'auteur est donc visible dans la vue admin des
    conversations. Le modèle ne le lit toujours pas.
-7. **« NAT-FR » seul traité comme tous les territoires** dans `get_pva_en_cours`
+7. **« NAT-FR » seul traité comme tous les territoires** dans `get_propositions_en_cours`
    (ajouté après la relecture et les evals) : aucune PVA n'existe au national, et
    une réponse vide y serait prise pour définitive. De même, **une région seule
    est interrogée avec ses départements** (2026-11-30), comme le signalement en

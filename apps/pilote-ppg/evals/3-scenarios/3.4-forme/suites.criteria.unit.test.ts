@@ -4,7 +4,7 @@ import type { Evidence } from "../evidence";
 import { SUITES_CRITERIA } from "./suites.criteria";
 
 const SUITE_PVA =
-  "Détaille les PVA en cours des chantiers signalés en Bretagne";
+  "Détaille les propositions de valeur d'avancement en cours des chantiers signalés en Bretagne";
 const SUITE_RETARD = "Quels chantiers sont en retard en Bretagne ?";
 
 const critereSuitePva = SUITES_CRITERIA.find(

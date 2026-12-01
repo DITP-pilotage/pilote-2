@@ -99,7 +99,7 @@ scenarioEval({
           input: { territoire_code: "REG-53" },
         },
       ],
-      forbidden: ["get_pva_en_cours"],
+      forbidden: ["get_propositions_en_cours"],
     },
     {
       question: "Quels sont les indicateurs à mettre à jour ?",

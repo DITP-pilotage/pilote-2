@@ -55,17 +55,21 @@ describe("resumerPvaEnCours", () => {
     // Then
     expect(resume).toEqual({
       perimetre: "tous vos territoires",
-      nombre_pva: 3,
+      nombre_propositions: 3,
       chantiers: [
         {
           chantier: "CH-012 · Nom CH-012",
-          nombre_pva: 2,
-          indicateurs: [{ indicateur: "IND-245 · Nom IND-245", nombre_pva: 2 }],
+          nombre_propositions: 2,
+          indicateurs: [
+            { indicateur: "IND-245 · Nom IND-245", nombre_propositions: 2 },
+          ],
         },
         {
           chantier: "CH-047 · Nom CH-047",
-          nombre_pva: 1,
-          indicateurs: [{ indicateur: "IND-901 · Nom IND-901", nombre_pva: 1 }],
+          nombre_propositions: 1,
+          indicateurs: [
+            { indicateur: "IND-901 · Nom IND-901", nombre_propositions: 1 },
+          ],
         },
       ],
     });
@@ -80,10 +84,10 @@ describe("resumerPvaEnCours", () => {
     });
 
     // Then
-    expect(resume.sans_pva_en_cours).toEqual(["CH-018"]);
+    expect(resume.sans_proposition_en_cours).toEqual(["CH-018"]);
   });
 
-  test("n'a pas de clé sans_pva_en_cours quand toutes les demandes ont une PVA", () => {
+  test("n'a pas de clé sans_proposition_en_cours quand toutes les demandes ont une PVA", () => {
     // When
     const resume = resumerPvaEnCours({
       lignes: LIGNES,
@@ -92,6 +96,6 @@ describe("resumerPvaEnCours", () => {
     });
 
     // Then
-    expect(resume).not.toHaveProperty("sans_pva_en_cours");
+    expect(resume).not.toHaveProperty("sans_proposition_en_cours");
   });
 });

@@ -85,13 +85,13 @@ const CASES: ToolCase[] = [
     question:
       "Quels chantiers ont une proposition de valeur d'avancement en attente en Bretagne ?",
     reason:
-      "CAS NÉGATIF : les chantiers qui ont une PVA en attente → get_pva_en_cours",
+      "CAS NÉGATIF : les chantiers qui ont une PVA en attente → get_propositions_en_cours",
     forbidden: ["get_historique_indicateur"],
   },
   {
     question: "Quelles PVA sont en attente sur l'IND-894 ?",
     reason:
-      "CAS NÉGATIF : les PVA en cours, pas l'historique → get_pva_en_cours",
+      "CAS NÉGATIF : les PVA en cours, pas l'historique → get_propositions_en_cours",
     forbidden: ["get_historique_indicateur"],
   },
 ];

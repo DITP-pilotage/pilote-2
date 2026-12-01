@@ -31,17 +31,17 @@ const LIGNE: LignePvaEnCours = {
 const avecLignes = (lignes: LignePvaEnCours[]): GetPvaEnCoursOutput => ({
   resume: {
     perimetre: "tous vos territoires",
-    nombre_pva: lignes.length,
+    nombre_propositions: lignes.length,
     chantiers:
       lignes.length > 0
         ? [
             {
               chantier: "CH-012 · France Services",
-              nombre_pva: lignes.length,
+              nombre_propositions: lignes.length,
               indicateurs: [
                 {
                   indicateur: "IND-245 · Nombre de France Services labellisées",
-                  nombre_pva: lignes.length,
+                  nombre_propositions: lignes.length,
                 },
               ],
             },
@@ -62,15 +62,15 @@ describe("pvaEnCoursVersModele", () => {
     // Then
     expect(value).toEqual({
       perimetre: "tous vos territoires",
-      nombre_pva: 1,
+      nombre_propositions: 1,
       chantiers: [
         {
           chantier: "CH-012 · France Services",
-          nombre_pva: 1,
+          nombre_propositions: 1,
           indicateurs: [
             {
               indicateur: "IND-245 · Nombre de France Services labellisées",
-              nombre_pva: 1,
+              nombre_propositions: 1,
             },
           ],
         },

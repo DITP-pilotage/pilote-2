@@ -1,16 +1,19 @@
 import type { LignePvaEnCours } from "@/server/chantiers/infrastructure/queries/GetPvaEnCoursQuery";
 
-export type IndicateurPvaResume = { indicateur: string; nombre_pva: number };
+export type IndicateurPvaResume = {
+  indicateur: string;
+  nombre_propositions: number;
+};
 export type ChantierPvaResume = {
   chantier: string;
-  nombre_pva: number;
+  nombre_propositions: number;
   indicateurs: IndicateurPvaResume[];
 };
 export type ResumePvaEnCours = {
   perimetre: string;
-  nombre_pva: number;
+  nombre_propositions: number;
   chantiers: ChantierPvaResume[];
-  sans_pva_en_cours?: string[];
+  sans_proposition_en_cours?: string[];
 };
 
 /**
@@ -31,12 +34,12 @@ export function resumerPvaEnCours({
     ...Map.groupBy(lignes, (ligne) => ligne.chantierId).values(),
   ].map((lignesChantier): ChantierPvaResume => ({
     chantier: `${lignesChantier[0]!.chantierId} · ${lignesChantier[0]!.chantierNom}`,
-    nombre_pva: lignesChantier.length,
+    nombre_propositions: lignesChantier.length,
     indicateurs: [
       ...Map.groupBy(lignesChantier, (ligne) => ligne.indicateurId).values(),
     ].map((lignesIndicateur) => ({
       indicateur: `${lignesIndicateur[0]!.indicateurId} · ${lignesIndicateur[0]!.indicateurNom}`,
-      nombre_pva: lignesIndicateur.length,
+      nombre_propositions: lignesIndicateur.length,
     })),
   }));
 
@@ -51,8 +54,8 @@ export function resumerPvaEnCours({
 
   return {
     perimetre,
-    nombre_pva: lignes.length,
+    nombre_propositions: lignes.length,
     chantiers,
-    ...(sansPva.length > 0 && { sans_pva_en_cours: sansPva }),
+    ...(sansPva.length > 0 && { sans_proposition_en_cours: sansPva }),
   };
 }

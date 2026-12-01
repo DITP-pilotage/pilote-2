@@ -190,7 +190,7 @@ Les nombres sont calculés par l'outil.
 Ne l'utilise pas pour :
 - les chantiers en retard au sens de l'avancement (écart à la médiane) → get_chantiers (view "en_retard") ;
 - les chantiers au taux d'avancement non calculé → get_chantiers_signales ;
-- les propositions de valeur d'avancement (PVA) en cours ou à traiter → get_pva_en_cours.`,
+- les propositions de valeur d'avancement en cours ou à traiter → get_propositions_en_cours.`,
       inputSchema: getIndicateursACompleterInputSchema,
       execute: async (
         input: GetIndicateursACompleterInput,
