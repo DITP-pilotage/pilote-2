@@ -544,4 +544,138 @@ describe("GetChantierCommentairesQuery", () => {
       ]);
     }),
   );
+
+  describe("sur plusieurs territoires", () => {
+    const REGION = {
+      territoire_code: "REG-11",
+      maille: "REG",
+      code_insee: "11",
+    } as const;
+    const DEPARTEMENT = {
+      territoire_code: TERRITOIRE_CODE,
+      maille: MAILLE,
+      code_insee: CODE_INSEE,
+    } as const;
+
+    it(
+      "retourne un résultat par territoire, dans l'ordre demandé, chacun avec ses seuls commentaires",
+      createIntegrationTest(async () => {
+        // Given
+        const chantier = await fixtures.chantierIdentite();
+        await fixtures.chantierTerritoire({ id: chantier.id, ...REGION });
+        await fixtures.chantierTerritoire({ id: chantier.id, ...DEPARTEMENT });
+        const commentaireRegion = await fixtures.commentaire({
+          chantier_id: chantier.id,
+          ...REGION,
+          type: "commentaires_sur_les_donnees",
+        });
+        const syntheseDepartement = await fixtures.syntheseDesResultats({
+          chantier_id: chantier.id,
+          ...DEPARTEMENT,
+          commentaire: "Synthèse du département",
+        });
+
+        // When
+        const result = await query.executeForTerritoires({
+          chantierId: chantier.id,
+          territoireCodes: [REGION.territoire_code, TERRITOIRE_CODE],
+          types: ["commentaires_sur_les_donnees", "synthese_des_resultats"],
+          inclureCommentairesNationaux: false,
+        });
+
+        // Then
+        expect(
+          result.resultats.map((resultat) => ({
+            territoire_code: resultat.territoire_code,
+            ids: resultat.commentaires.map((item) => item.id),
+          })),
+        ).toEqual([
+          {
+            territoire_code: REGION.territoire_code,
+            ids: [commentaireRegion.id],
+          },
+          { territoire_code: TERRITOIRE_CODE, ids: [syntheseDepartement.id] },
+        ]);
+      }),
+    );
+
+    it(
+      "rattache les commentaires nationaux au premier territoire",
+      createIntegrationTest(async () => {
+        // Given
+        const chantier = await fixtures.chantierIdentite();
+        await fixtures.chantierTerritoire({ id: chantier.id, ...REGION });
+        await fixtures.chantierTerritoire({ id: chantier.id, ...DEPARTEMENT });
+        await fixtures.chantierTerritoire({
+          id: chantier.id,
+          territoire_code: "NAT-FR",
+          maille: "NAT",
+          code_insee: "FR",
+        });
+        const commentaireNational = await fixtures.commentaire({
+          chantier_id: chantier.id,
+          territoire_code: "NAT-FR",
+          maille: "NAT",
+          code_insee: "FR",
+          type: "freins_a_lever",
+        });
+        const commentaireDepartement = await fixtures.commentaire({
+          chantier_id: chantier.id,
+          ...DEPARTEMENT,
+          type: "commentaires_sur_les_donnees",
+        });
+
+        // When
+        const result = await query.executeForTerritoires({
+          chantierId: chantier.id,
+          territoireCodes: [REGION.territoire_code, TERRITOIRE_CODE],
+          types: ["freins_a_lever", "commentaires_sur_les_donnees"],
+          inclureCommentairesNationaux: true,
+        });
+
+        // Then
+        expect(result.types_non_accessibles).toEqual([]);
+        expect(result.types_consultes).toEqual([
+          "commentaires_sur_les_donnees",
+          "freins_a_lever",
+        ]);
+        expect(
+          result.resultats.map((resultat) => ({
+            territoire_code: resultat.territoire_code,
+            ids: resultat.commentaires.map((item) => item.id),
+          })),
+        ).toEqual([
+          { territoire_code: REGION.territoire_code, ids: [] },
+          { territoire_code: "NAT-FR", ids: [commentaireNational.id] },
+          {
+            territoire_code: TERRITOIRE_CODE,
+            ids: [commentaireDepartement.id],
+          },
+        ]);
+      }),
+    );
+
+    it(
+      "ne renvoie rien pour une liste de territoires vide",
+      createIntegrationTest(async () => {
+        // Given
+        const chantier = await fixtures.chantierIdentite();
+
+        // When
+        const result = await query.executeForTerritoires({
+          chantierId: chantier.id,
+          territoireCodes: [],
+          types: ["commentaires_sur_les_donnees"],
+          inclureCommentairesNationaux: false,
+        });
+
+        // Then
+        expect(result).toEqual({
+          resultats: [],
+          types_non_accessibles: [],
+          types_consultes: [],
+        });
+      }),
+    );
+  });
 });

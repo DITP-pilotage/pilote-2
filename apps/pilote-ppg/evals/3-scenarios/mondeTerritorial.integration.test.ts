@@ -2,7 +2,7 @@ import { createIntegrationTest } from "@/test/createIntegrationTest";
 import type { GetChantiersOutput } from "@/server/albert/tools/getChantiers";
 import type { GetTauxAvancementTerritoireOutput } from "@/server/albert/tools/getTauxAvancementTerritoire";
 import type { GetChantierIndicateursOutput } from "@/server/albert/tools/getChantierIndicateurs";
-import type { GetChantierCommentairesOutput } from "@/server/albert/tools/getChantierCommentaires";
+import type { GetChantierCommentairesDetail } from "@/server/albert/tools/getChantierCommentaires";
 import { PERSONNES, referenceDe } from "../personnes";
 import { seedEvalWorld } from "../world";
 import { createDataTools, executeTool } from "./dataTools";
@@ -111,7 +111,7 @@ describe("seedMondeTerritorial", () => {
       const tools = createDataTools({ user: world.users.ditp });
 
       // When
-      const commentaires = await executeTool<GetChantierCommentairesOutput>({
+      const commentaires = await executeTool<GetChantierCommentairesDetail>({
         tool: tools.getChantierCommentaires,
         input: {
           chantier_id: "CH-005",
@@ -142,7 +142,7 @@ describe("seedMondeTerritorial", () => {
       const tools = createDataTools({ user: world.users.ditp });
 
       // When
-      const commentaires = await executeTool<GetChantierCommentairesOutput>({
+      const commentaires = await executeTool<GetChantierCommentairesDetail>({
         tool: tools.getChantierCommentaires,
         input: {
           chantier_id: "CH-006",
@@ -255,7 +255,7 @@ describe("seedMondeTerritorial", () => {
       const tools = createDataTools({ user: world.users.ditp });
 
       // When
-      const commentaires = await executeTool<GetChantierCommentairesOutput>({
+      const commentaires = await executeTool<GetChantierCommentairesDetail>({
         tool: tools.getChantierCommentaires,
         input: {
           chantier_id: "CH-005",

@@ -69,6 +69,66 @@ export type GetChantierCommentairesQueryResult = {
   types_consultes: TypeContenuChantier[];
 };
 
+type TerritoireRead = {
+  territoireCode: string;
+  types: TypeContenuChantier[];
+};
+
+const estTypeDeCommentaire = (type: TypeContenuChantier) =>
+  type !== "synthese_des_resultats" && type !== "decision_strategique";
+
+/**
+ * Ce qu'il faut lire, territoire par territoire : ses propres types, puis les
+ * types nationaux sur NAT-FR, rattachés au premier territoire du périmètre.
+ *
+ * Les types nationaux ne sont « non accessibles » que si rien ne les lit :
+ * signalés territoire par territoire, ils l'étaient aussi quand NAT-FR était
+ * lu, et la réponse les disait hors du périmètre d'un profil national.
+ */
+function planReads({
+  territoireCodes,
+  types,
+  inclureCommentairesNationaux,
+}: {
+  territoireCodes: string[];
+  types: TypeContenuChantier[];
+  inclureCommentairesNationaux: boolean;
+}): { reads: TerritoireRead[]; typesNonAccessibles: TypeContenuChantier[] } {
+  const typesNationauxDemandes = getTypesNationauxDemandes(types);
+  const reads: TerritoireRead[] = [];
+  const nationalRead =
+    inclureCommentairesNationaux ||
+    territoireCodes.includes(TERRITOIRE_NATIONAL);
+
+  territoireCodes.forEach((territoireCode, index) => {
+    const typesDuTerritoire = getTypesContenuChantierPourTerritoire({
+      territoireCode,
+      types,
+    });
+    if (typesDuTerritoire.length > 0) {
+      reads.push({ territoireCode, types: typesDuTerritoire });
+    }
+
+    if (
+      inclureCommentairesNationaux &&
+      index === 0 &&
+      typesNationauxDemandes.length > 0 &&
+      territoireCode !== TERRITOIRE_NATIONAL
+    ) {
+      reads.push({
+        territoireCode: TERRITOIRE_NATIONAL,
+        types: typesNationauxDemandes,
+      });
+    }
+  });
+
+  return {
+    reads,
+    typesNonAccessibles:
+      territoireCodes.length > 0 && !nationalRead ? typesNationauxDemandes : [],
+  };
+}
+
 export class GetChantierCommentairesQuery {
   constructor(private readonly deps: { prisma: PrismaPilote }) {}
 
@@ -78,137 +138,157 @@ export class GetChantierCommentairesQuery {
     types: TypeContenuChantier[];
     inclureCommentairesNationaux: boolean;
   }): Promise<GetChantierCommentairesQueryResult> {
-    const appels = [
-      {
-        territoireCode: params.territoireCode,
-        types: getTypesContenuChantierPourTerritoire({
-          territoireCode: params.territoireCode,
-          types: params.types,
-        }),
-      },
-    ].filter((appel) => appel.types.length > 0);
-
-    const typesNationauxDemandes = getTypesNationauxDemandes(params.types);
-    const typesNonAccessibles: TypeContenuChantier[] = [];
-
-    if (
-      typesNationauxDemandes.length > 0 &&
-      params.territoireCode !== TERRITOIRE_NATIONAL
-    ) {
-      if (params.inclureCommentairesNationaux) {
-        appels.push({
-          territoireCode: TERRITOIRE_NATIONAL,
-          types: typesNationauxDemandes,
-        });
-      } else {
-        typesNonAccessibles.push(...typesNationauxDemandes);
-      }
-    }
-
-    const resultats = await Promise.all(
-      appels.map((appel) =>
-        this.executePourTerritoire({
-          chantierId: params.chantierId,
-          territoireCode: appel.territoireCode,
-          types: appel.types,
-        }),
-      ),
-    );
-
-    return {
-      resultats,
-      types_non_accessibles: typesNonAccessibles,
-      types_consultes: appels.flatMap((appel) => appel.types),
-    };
+    return this.executeForTerritoires({
+      chantierId: params.chantierId,
+      territoireCodes: [params.territoireCode],
+      types: params.types,
+      inclureCommentairesNationaux: params.inclureCommentairesNationaux,
+    });
   }
 
-  private async executePourTerritoire(params: {
+  /**
+   * Une lecture par table, quel que soit le nombre de territoires. Lus un par
+   * un, 19 territoires lançaient 57 requêtes d'un coup sur un pool de 8
+   * connexions : dès que la base tardait plus de 5 s, celles qui attendaient
+   * une connexion échouaient (« timeout exceeded when trying to connect »).
+   */
+  async executeForTerritoires(params: {
     chantierId: string;
-    territoireCode: string;
+    territoireCodes: string[];
     types: TypeContenuChantier[];
-  }): Promise<GetChantierCommentairesResult> {
+    inclureCommentairesNationaux: boolean;
+  }): Promise<GetChantierCommentairesQueryResult> {
+    const { reads, typesNonAccessibles } = planReads(params);
+    if (reads.length === 0) {
+      return {
+        resultats: [],
+        types_non_accessibles: typesNonAccessibles,
+        types_consultes: [],
+      };
+    }
+
     const prisma = this.deps.prisma.getInstance();
-
-    const territoire = await prisma.territoire.findUniqueOrThrow({
-      where: { code: params.territoireCode },
-    });
-
-    const typesCommentaire = params.types.filter(
-      (type) =>
-        type !== "synthese_des_resultats" && type !== "decision_strategique",
+    const codesOf = (wanted: (read: TerritoireRead) => boolean) =>
+      reads.filter(wanted).map((read) => read.territoireCode);
+    const codesAvecCommentaires = codesOf((read) =>
+      read.types.some(estTypeDeCommentaire),
     );
-    const inclutSynthese = params.types.includes("synthese_des_resultats");
-    const inclutDecisionsStrategiques = params.types.includes(
-      "decision_strategique",
+    const codesAvecSynthese = codesOf((read) =>
+      read.types.includes("synthese_des_resultats"),
+    );
+    const avecDecisionsStrategiques = reads.some((read) =>
+      read.types.includes("decision_strategique"),
     );
 
-    const [commentaires, syntheses, decisionsStrategiques] = await Promise.all([
-      typesCommentaire.length > 0
-        ? prisma.commentaire.findMany({
-            where: {
-              chantier_id: params.chantierId,
-              territoire_code: params.territoireCode,
-              statut: $Enums.statut_publication.PUBLIE,
-              type: { in: typesCommentaire },
-            },
-          })
-        : [],
-      inclutSynthese
-        ? prisma.synthese_des_resultats.findMany({
-            where: {
-              chantier_id: params.chantierId,
-              territoire_code: params.territoireCode,
-              statut: $Enums.statut_publication.PUBLIE,
-              commentaire: { not: null },
-            },
-          })
-        : [],
-      inclutDecisionsStrategiques
-        ? prisma.decision_strategique.findMany({
-            where: {
-              chantier_id: params.chantierId,
-              statut: $Enums.statut_publication.PUBLIE,
-            },
-          })
-        : [],
-    ]);
+    const [territoires, commentaires, syntheses, decisionsStrategiques] =
+      await Promise.all([
+        prisma.territoire.findMany({
+          where: { code: { in: codesOf(() => true) } },
+        }),
+        codesAvecCommentaires.length > 0
+          ? prisma.commentaire.findMany({
+              where: {
+                chantier_id: params.chantierId,
+                territoire_code: { in: codesAvecCommentaires },
+                statut: $Enums.statut_publication.PUBLIE,
+                type: {
+                  in: [
+                    ...new Set(
+                      reads.flatMap((read) =>
+                        read.types.filter(estTypeDeCommentaire),
+                      ),
+                    ),
+                  ],
+                },
+              },
+            })
+          : [],
+        codesAvecSynthese.length > 0
+          ? prisma.synthese_des_resultats.findMany({
+              where: {
+                chantier_id: params.chantierId,
+                territoire_code: { in: codesAvecSynthese },
+                statut: $Enums.statut_publication.PUBLIE,
+                commentaire: { not: null },
+              },
+            })
+          : [],
+        avecDecisionsStrategiques
+          ? prisma.decision_strategique.findMany({
+              where: {
+                chantier_id: params.chantierId,
+                statut: $Enums.statut_publication.PUBLIE,
+              },
+            })
+          : [],
+      ]);
 
-    const items: GetChantierCommentairesResult["commentaires"] = [
-      ...commentaires.map((commentaire) => ({
-        id: commentaire.id,
-        date_publication: commentaire.date_modification.toISOString(),
-        contenu: commentaire.contenu,
-        type: commentaire.type,
-        auteur_creation_id: commentaire.auteur_creation_id,
-        auteur_modification_id: commentaire.auteur_modification_id,
-      })),
-      ...syntheses.map((synthese) => ({
-        id: synthese.id,
-        date_publication: synthese.date_modification.toISOString(),
-        contenu: synthese.commentaire as string,
-        type: "synthese_des_resultats",
-        auteur_creation_id: synthese.auteur_creation_id,
-        auteur_modification_id: synthese.auteur_modification_id,
-      })),
-      ...decisionsStrategiques.map((decisionStrategique) => ({
-        id: decisionStrategique.id,
-        date_publication: decisionStrategique.date_modification.toISOString(),
-        contenu: decisionStrategique.contenu,
-        type: "decision_strategique",
-        auteur_creation_id: decisionStrategique.auteur_creation_id,
-        auteur_modification_id: decisionStrategique.auteur_modification_id,
-      })),
-    ];
-
-    items.sort((left, right) =>
-      right.date_publication.localeCompare(left.date_publication),
+    const nomParCode = new Map(
+      territoires.map((territoire) => [territoire.code, territoire.nom]),
     );
 
     return {
-      territoire_code: params.territoireCode,
-      territoire_nom: territoire.nom,
-      chantier_id: params.chantierId,
-      commentaires: items,
+      resultats: reads.map((read) => {
+        const territoireNom = nomParCode.get(read.territoireCode);
+        if (territoireNom === undefined) {
+          throw new Error(`Territoire introuvable : ${read.territoireCode}`);
+        }
+
+        const items: GetChantierCommentairesResult["commentaires"] = [
+          ...commentaires
+            .filter(
+              (commentaire) =>
+                commentaire.territoire_code === read.territoireCode &&
+                read.types.some((type) => type === commentaire.type),
+            )
+            .map((commentaire) => ({
+              id: commentaire.id,
+              date_publication: commentaire.date_modification.toISOString(),
+              contenu: commentaire.contenu,
+              type: commentaire.type,
+              auteur_creation_id: commentaire.auteur_creation_id,
+              auteur_modification_id: commentaire.auteur_modification_id,
+            })),
+          ...(read.types.includes("synthese_des_resultats")
+            ? syntheses.filter(
+                (synthese) => synthese.territoire_code === read.territoireCode,
+              )
+            : []
+          ).map((synthese) => ({
+            id: synthese.id,
+            date_publication: synthese.date_modification.toISOString(),
+            contenu: synthese.commentaire as string,
+            type: "synthese_des_resultats",
+            auteur_creation_id: synthese.auteur_creation_id,
+            auteur_modification_id: synthese.auteur_modification_id,
+          })),
+          ...(read.types.includes("decision_strategique")
+            ? decisionsStrategiques
+            : []
+          ).map((decisionStrategique) => ({
+            id: decisionStrategique.id,
+            date_publication:
+              decisionStrategique.date_modification.toISOString(),
+            contenu: decisionStrategique.contenu,
+            type: "decision_strategique",
+            auteur_creation_id: decisionStrategique.auteur_creation_id,
+            auteur_modification_id: decisionStrategique.auteur_modification_id,
+          })),
+        ];
+
+        items.sort((left, right) =>
+          right.date_publication.localeCompare(left.date_publication),
+        );
+
+        return {
+          territoire_code: read.territoireCode,
+          territoire_nom: territoireNom,
+          chantier_id: params.chantierId,
+          commentaires: items,
+        };
+      }),
+      types_non_accessibles: typesNonAccessibles,
+      types_consultes: [...new Set(reads.flatMap((read) => read.types))],
     };
   }
 }
