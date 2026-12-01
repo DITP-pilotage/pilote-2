@@ -124,6 +124,7 @@ const getChantierCommentairesQuery = () =>
         },
       ],
       types_non_accessibles: [],
+      types_consultes: ["commentaires_sur_les_donnees" as const],
     })),
   });
 
@@ -367,6 +368,7 @@ describe("rediger_synthese_chantier", () => {
           },
         ],
         types_non_accessibles: [],
+        types_consultes: ["commentaires_sur_les_donnees" as const],
       })),
     });
     const sorties = await collecter(
