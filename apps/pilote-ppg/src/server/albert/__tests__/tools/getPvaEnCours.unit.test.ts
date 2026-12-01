@@ -142,22 +142,6 @@ describe("get_propositions_en_cours", () => {
       resume: {
         perimetre: "tous vos territoires",
         nombre_propositions: 2,
-        chantiers: [
-          {
-            chantier: "CH-012 · Chantier CH-012",
-            nombre_propositions: 2,
-            indicateurs: [
-              {
-                indicateur: "IND-245 · Indicateur IND-245",
-                nombre_propositions: 1,
-              },
-              {
-                indicateur: "IND-246 · Indicateur IND-246",
-                nombre_propositions: 1,
-              },
-            ],
-          },
-        ],
       },
       detail: {
         perimetre: "tous vos territoires",

@@ -70,9 +70,9 @@ export function createGetPvaEnCoursTool({
       description: `Renvoie les propositions de valeur d'avancement en cours : celles en attente de décision de la direction de projet, y compris celles dont elle a accusé réception. Les propositions acceptées, refusées ou supprimées n'en font pas partie.
 Utilise-le pour les propositions à traiter ou en attente de décision, détaillées par indicateur et territoire, et pour les chantiers qui en ont : « quels chantiers ont une proposition en attente ? ».
 Une région seule (« en Bretagne ») est interrogée avec ses départements : presque toutes les propositions sont départementales.
-Les nombres de propositions sont calculés par l'outil : au total (\`nombre_propositions\`), par chantier et par indicateur.
+Le nombre de propositions est calculé par l'outil, au total (\`nombre_propositions\`). Le détail par chantier, indicateur et territoire est affiché à l'utilisateur dans un tableau ; tu ne le reçois pas.
 - \`sans_proposition_en_cours\` : ces chantiers ou indicateurs n'ont aucune proposition en attente de décision sur ce périmètre, jamais « aucune donnée ».
-- Liste vide : c'est la réponse définitive. Ne rappelle jamais l'outil avec les mêmes arguments et ne demande pas de précision.
+- Aucune proposition (\`nombre_propositions\` à 0) : c'est la réponse définitive. Ne rappelle jamais l'outil avec les mêmes arguments et ne demande pas de précision.
 - ${CONSIGNE_ACCES_REFUSE}
 - \`chantiers_non_accessibles\`, \`indicateurs_non_accessibles\` : demandés mais hors du périmètre de l'utilisateur ; dis-le une seule fois, n'en dis rien d'autre.
 - \`indicateurs_introuvables\` : l'identifiant n'existe pas ou n'est pas publié ; dis-le.

@@ -1,25 +1,15 @@
 import type { LignePvaEnCours } from "@/server/chantiers/infrastructure/queries/GetPvaEnCoursQuery";
 
-export type IndicateurPvaResume = {
-  indicateur: string;
-  nombre_propositions: number;
-};
-export type ChantierPvaResume = {
-  chantier: string;
-  nombre_propositions: number;
-  indicateurs: IndicateurPvaResume[];
-};
 export type ResumePvaEnCours = {
   perimetre: string;
   nombre_propositions: number;
-  chantiers: ChantierPvaResume[];
   sans_proposition_en_cours?: string[];
 };
 
 /**
- * Ce que le modèle lit des PVA en cours : les nombres, calculés ici pour qu'il
- * n'additionne rien, par chantier et par indicateur. Le reste est dans le
- * tableau. Les lignes arrivent triées par chantier puis par indicateur.
+ * Ce que le modèle lit des PVA en cours : le total, calculé ici pour qu'il
+ * n'additionne rien. Le détail par chantier, indicateur et territoire est
+ * dans le tableau affiché sous sa réponse.
  */
 export function resumerPvaEnCours({
   lignes,
@@ -30,19 +20,6 @@ export function resumerPvaEnCours({
   perimetre: string;
   demandesExplicites: string[];
 }): ResumePvaEnCours {
-  const chantiers = [
-    ...Map.groupBy(lignes, (ligne) => ligne.chantierId).values(),
-  ].map((lignesChantier): ChantierPvaResume => ({
-    chantier: `${lignesChantier[0]!.chantierId} · ${lignesChantier[0]!.chantierNom}`,
-    nombre_propositions: lignesChantier.length,
-    indicateurs: [
-      ...Map.groupBy(lignesChantier, (ligne) => ligne.indicateurId).values(),
-    ].map((lignesIndicateur) => ({
-      indicateur: `${lignesIndicateur[0]!.indicateurId} · ${lignesIndicateur[0]!.indicateurNom}`,
-      nombre_propositions: lignesIndicateur.length,
-    })),
-  }));
-
   const sansPva = demandesExplicites.filter(
     (identifiant) =>
       !lignes.some(
@@ -55,7 +32,6 @@ export function resumerPvaEnCours({
   return {
     perimetre,
     nombre_propositions: lignes.length,
-    chantiers,
     ...(sansPva.length > 0 && { sans_proposition_en_cours: sansPva }),
   };
 }

@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
-  CONSIGNE_TABLEAU_PVA,
+  CONSIGNE_REPONSE_PVA,
   pvaEnCoursVersModele,
   versLignePvaDetail,
+  type DetailPvaEnCours,
   type GetPvaEnCoursOutput,
 } from "@/server/albert/tools/sortiePvaEnCours";
 import type { LignePvaEnCours } from "@/server/chantiers/infrastructure/queries/GetPvaEnCoursQuery";
@@ -28,34 +29,21 @@ const LIGNE: LignePvaEnCours = {
   auteur: "Marie Dupont",
 };
 
+const detailDe = (lignes: LignePvaEnCours[]): DetailPvaEnCours => ({
+  perimetre: "tous vos territoires",
+  lignes: lignes.map(versLignePvaDetail),
+});
+
 const avecLignes = (lignes: LignePvaEnCours[]): GetPvaEnCoursOutput => ({
   resume: {
     perimetre: "tous vos territoires",
     nombre_propositions: lignes.length,
-    chantiers:
-      lignes.length > 0
-        ? [
-            {
-              chantier: "CH-012 · France Services",
-              nombre_propositions: lignes.length,
-              indicateurs: [
-                {
-                  indicateur: "IND-245 · Nombre de France Services labellisées",
-                  nombre_propositions: lignes.length,
-                },
-              ],
-            },
-          ]
-        : [],
   },
-  detail: {
-    perimetre: "tous vos territoires",
-    lignes: lignes.map(versLignePvaDetail),
-  },
+  detail: detailDe(lignes),
 });
 
 describe("pvaEnCoursVersModele", () => {
-  test("retire le détail et ajoute la consigne de tableau", () => {
+  test("retire le détail et ajoute la consigne de réponse", () => {
     // When
     const { value } = pvaEnCoursVersModele({ output: avecLignes([LIGNE]) });
 
@@ -63,19 +51,62 @@ describe("pvaEnCoursVersModele", () => {
     expect(value).toEqual({
       perimetre: "tous vos territoires",
       nombre_propositions: 1,
+      consigne: CONSIGNE_REPONSE_PVA,
+    });
+  });
+
+  test("ne rend pas au modèle les chantiers d'une sortie enregistrée avant", () => {
+    // Given
+    // Une conversation enregistrée avant gardait le nombre par chantier dans le résumé.
+    const resumeEnregistre = {
+      perimetre: "tous vos territoires",
+      nombre_propositions: 1,
       chantiers: [
         {
           chantier: "CH-012 · France Services",
           nombre_propositions: 1,
-          indicateurs: [
-            {
-              indicateur: "IND-245 · Nombre de France Services labellisées",
-              nombre_propositions: 1,
-            },
-          ],
+          indicateurs: [],
         },
       ],
-      consigne: CONSIGNE_TABLEAU_PVA,
+    };
+
+    // When
+    const { value } = pvaEnCoursVersModele({
+      output: {
+        resume: resumeEnregistre,
+        detail: detailDe([LIGNE]),
+      },
+    });
+
+    // Then
+    expect(value).toEqual({
+      perimetre: "tous vos territoires",
+      nombre_propositions: 1,
+      consigne: CONSIGNE_REPONSE_PVA,
+    });
+  });
+
+  test("transmet les demandes sans proposition et les champs d'accès avec la consigne", () => {
+    // When
+    const { value } = pvaEnCoursVersModele({
+      output: {
+        resume: {
+          perimetre: "CH-012, CH-018, tous vos territoires",
+          nombre_propositions: 1,
+          sans_proposition_en_cours: ["CH-018"],
+        },
+        detail: detailDe([LIGNE]),
+        chantiers_non_accessibles: ["CH-099"],
+      },
+    });
+
+    // Then
+    expect(value).toEqual({
+      perimetre: "CH-012, CH-018, tous vos territoires",
+      nombre_propositions: 1,
+      sans_proposition_en_cours: ["CH-018"],
+      chantiers_non_accessibles: ["CH-099"],
+      consigne: CONSIGNE_REPONSE_PVA,
     });
   });
 
@@ -99,7 +130,7 @@ describe("pvaEnCoursVersModele", () => {
     expect(value).toEqual({ acces_refuse: true });
   });
 
-  test("n'ajoute pas de consigne de tableau sans PVA", () => {
+  test("n'ajoute pas de consigne sans proposition", () => {
     // When
     const { value } = pvaEnCoursVersModele({ output: avecLignes([]) });
 

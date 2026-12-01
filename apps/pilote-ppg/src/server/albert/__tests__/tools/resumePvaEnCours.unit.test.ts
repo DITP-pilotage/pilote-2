@@ -44,7 +44,7 @@ const LIGNES: LignePvaEnCours[] = [
 ];
 
 describe("resumerPvaEnCours", () => {
-  test("compte les PVA au total, par chantier et par indicateur", () => {
+  test("compte les propositions au total", () => {
     // When
     const resume = resumerPvaEnCours({
       lignes: LIGNES,
@@ -56,22 +56,6 @@ describe("resumerPvaEnCours", () => {
     expect(resume).toEqual({
       perimetre: "tous vos territoires",
       nombre_propositions: 3,
-      chantiers: [
-        {
-          chantier: "CH-012 · Nom CH-012",
-          nombre_propositions: 2,
-          indicateurs: [
-            { indicateur: "IND-245 · Nom IND-245", nombre_propositions: 2 },
-          ],
-        },
-        {
-          chantier: "CH-047 · Nom CH-047",
-          nombre_propositions: 1,
-          indicateurs: [
-            { indicateur: "IND-901 · Nom IND-901", nombre_propositions: 1 },
-          ],
-        },
-      ],
     });
   });
 

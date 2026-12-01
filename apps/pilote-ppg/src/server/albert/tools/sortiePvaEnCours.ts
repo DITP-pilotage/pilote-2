@@ -12,8 +12,8 @@ import type {
  * serveur : l'interface l'importe pour afficher le tableau et la réponse brute.
  */
 
-export const CONSIGNE_TABLEAU_PVA =
-  "Le détail de chaque proposition (valeurs, dates, motif, source, auteur) est affiché dans un tableau sous ta réponse. Termine ta réponse par une phrase qui y renvoie.";
+export const CONSIGNE_REPONSE_PVA =
+  "Pour cette réponse, sur les propositions de valeur d'avancement en cours : écris deux phrases. La première donne `nombre_propositions` sur le `perimetre`, nommé avec sa tournure naturelle, comme « En Bretagne et ses départements, vous avez 10 propositions de valeur d'avancement en cours. ». La seconde renvoie au tableau affiché sous ta réponse : « Le tableau ci-dessous en donne le détail. ». N'énumère pas les chantiers ni les indicateurs concernés et ne fais pas de tableau : le tableau affiché les donne. Ajoute une phrase seulement pour `sans_proposition_en_cours` ou un champ d'accès.";
 
 export type LignePvaDetail = {
   chantier_id: string;
@@ -75,7 +75,11 @@ export function versLignePvaDetail(ligne: LignePvaEnCours): LignePvaDetail {
   };
 }
 
-/** Le modèle ne lit que le résumé : le détail, auteurs compris, reste à l'interface. */
+/**
+ * Le modèle ne lit que le total : le détail, auteurs compris, reste à
+ * l'interface. Le résumé est relu champ par champ, car celui d'une
+ * conversation enregistrée avant porte encore le nombre par chantier.
+ */
 export function pvaEnCoursVersModele({
   output,
 }: {
@@ -88,8 +92,12 @@ export function pvaEnCoursVersModele({
   return {
     type: "json",
     value: {
-      ...resume,
-      ...(resume.nombre_propositions > 0 && { consigne: CONSIGNE_TABLEAU_PVA }),
+      perimetre: resume.perimetre,
+      nombre_propositions: resume.nombre_propositions,
+      ...(resume.sans_proposition_en_cours && {
+        sans_proposition_en_cours: resume.sans_proposition_en_cours,
+      }),
+      ...(resume.nombre_propositions > 0 && { consigne: CONSIGNE_REPONSE_PVA }),
       ...champsAcces,
     },
   };
