@@ -140,14 +140,6 @@ export function IndicateurResultatsTab({
         legend={legend}
       />
 
-      <Section id={INDICATEUR_SECTION_IDS.confiance} tone="plain" title="Niveaux de confiance">
-        <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
-          <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-            <SectionCommentaire type="CONFIANCE" />
-          </Suspense>
-        </IndicateurCommentaireConfigProvider>
-      </Section>
-
       <Section id={INDICATEUR_SECTION_IDS.evolution} tone="plain" title="Évolution et répartition">
         <div className="space-y-10">
           <EvolutionChart
@@ -170,6 +162,14 @@ export function IndicateurResultatsTab({
             modalites={modalites}
           />
         </div>
+      </Section>
+
+      <Section id={INDICATEUR_SECTION_IDS.confiance} tone="plain" title="Niveaux de confiance">
+        <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
+          <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
+            <SectionCommentaire type="CONFIANCE" />
+          </Suspense>
+        </IndicateurCommentaireConfigProvider>
       </Section>
 
       <Section id={INDICATEUR_SECTION_IDS.commentaires} tone="plain" title="Commentaires">
