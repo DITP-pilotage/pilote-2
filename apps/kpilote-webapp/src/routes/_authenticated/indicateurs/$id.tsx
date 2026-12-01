@@ -14,6 +14,10 @@ import { RouteError } from '@/components/RouteError'
 import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurMetadonnees } from '@/components/indicateurs/IndicateurMetadonnees'
 import { IndicateurResultatsTab } from '@/components/indicateurs/IndicateurResultatsTab'
+import {
+  DEFAULT_INDICATEUR_SOUS_ONGLET,
+  INDICATEUR_SOUS_ONGLETS,
+} from '@/components/indicateurs/indicateurSections'
 import { FieldIndividuSelect } from '@/components/indicateurs/FieldIndividuSelect'
 import { useImportModal } from '@/components/import-valeurs/useImportModal'
 import { usePageFileDrop } from '@/lib/usePageFileDrop'
@@ -56,6 +60,11 @@ const searchSchema = z.object({
   // Axe du graphique « Décomposer par » ; un axe non déclaré est ignoré.
   decomposer: z.string().optional(),
   onglet: z.enum(['resultats', 'metadonnees']).default('resultats'),
+  // Un ancien lien (`confiance`, `commentaire`) retombe sur le sous-onglet par défaut.
+  sousOnglet: z
+    .enum(INDICATEUR_SOUS_ONGLETS)
+    .default(DEFAULT_INDICATEUR_SOUS_ONGLET)
+    .catch(DEFAULT_INDICATEUR_SOUS_ONGLET),
 })
 
 export const Route = createFileRoute('/_authenticated/indicateurs/$id')({
@@ -102,7 +111,7 @@ export const Route = createFileRoute('/_authenticated/indicateurs/$id')({
         throw redirect({
           to: '/indicateurs/$id',
           params,
-          // On préserve le reste du search (onglet…) et l'ancre : seul le
+          // On préserve le reste du search (onglet, sousOnglet…) et l'ancre : seul le
           // couple individu/referentiel est corrigé. Sinon un lien profond vers
           // une section (ex. depuis la palette ⌘K) la perdrait au redirect.
           search: { ...location.search, individu, referentiel },
@@ -295,6 +304,10 @@ function IndicateurDetailComponent() {
                 startTransition(() => {
                   void navigate({ search: (prev) => ({ ...prev, decomposer }), resetScroll: false })
                 })
+              }}
+              sousOnglet={search.sousOnglet}
+              onSousOngletChange={(sousOnglet) => {
+                void navigate({ search: (prev) => ({ ...prev, sousOnglet }), resetScroll: false })
               }}
             />
           </div>

@@ -4,6 +4,7 @@ import { BarChart2, FileText, Info, MessageSquare, ShieldCheck, Upload } from 'l
 import type { ImportTarget } from '@/components/import-valeurs/useImportModal'
 import {
   type IndicateurSection,
+  type IndicateurSousOnglet,
   INDICATEUR_SECTION_IDS,
 } from '@/components/indicateurs/indicateurSections'
 import type { CommandAction } from '@/lib/commands/types'
@@ -17,26 +18,33 @@ type BuildActionsContext = {
 
 /**
  * Actions de navigation proposées sur un indicateur dans la command palette.
- * Couvrent les deux onglets primaires (Résultats, Métadonnées) et les trois
- * sections de Résultats (Niveaux de confiance, Évolution et répartition, Commentaires).
+ * Couvrent les deux onglets primaires (Résultats, Métadonnées), les deux sous-onglets
+ * de Résultats (Évolution et répartition, Commentaires) et, dans Commentaires, les
+ * sections Niveaux de confiance et Commentaires.
  */
 export function buildIndicateurActions(
   indicateur: { id: string; nom: string },
   { navigate, close, openImport, canImport }: BuildActionsContext,
 ): CommandAction[] {
-  const goTo = (onglet: 'resultats' | 'metadonnees', section?: IndicateurSection) => () => {
-    void navigate({
-      to: '/indicateurs/$id',
-      params: { id: indicateur.id },
-      search: (prev) => ({
-        individu: prev.individu,
-        referentiel: prev.referentiel,
-        onglet,
-      }),
-      ...(section ? { hash: INDICATEUR_SECTION_IDS[section] } : {}),
-    })
-    close()
-  }
+  const goTo =
+    (
+      onglet: 'resultats' | 'metadonnees',
+      cible?: { sousOnglet: IndicateurSousOnglet; section?: IndicateurSection },
+    ) =>
+    () => {
+      void navigate({
+        to: '/indicateurs/$id',
+        params: { id: indicateur.id },
+        search: (prev) => ({
+          individu: prev.individu,
+          referentiel: prev.referentiel,
+          onglet,
+          ...(cible ? { sousOnglet: cible.sousOnglet } : {}),
+        }),
+        ...(cible?.section ? { hash: INDICATEUR_SECTION_IDS[cible.section] } : {}),
+      })
+      close()
+    }
 
   const actions: CommandAction[] = [
     {
@@ -50,19 +58,19 @@ export function buildIndicateurActions(
       id: `indicateur:${indicateur.id}:confiance`,
       label: 'Voir le niveau de confiance',
       icon: ShieldCheck,
-      run: goTo('resultats', 'confiance'),
+      run: goTo('resultats', { sousOnglet: 'commentaires', section: 'confiance' }),
     },
     {
       id: `indicateur:${indicateur.id}:evolution`,
       label: "Voir l'évolution et répartition",
       icon: BarChart2,
-      run: goTo('resultats', 'evolution'),
+      run: goTo('resultats', { sousOnglet: 'evolution' }),
     },
     {
       id: `indicateur:${indicateur.id}:commentaires`,
       label: 'Voir les commentaires',
       icon: MessageSquare,
-      run: goTo('resultats', 'commentaires'),
+      run: goTo('resultats', { sousOnglet: 'commentaires', section: 'commentaires' }),
     },
     {
       id: `indicateur:${indicateur.id}:metadonnees`,
