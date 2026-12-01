@@ -26,6 +26,7 @@ import { Ministère } from "@/shared/ministere/Ministere.interface";
 import { MailleInterne } from "@/shared/maille/Maille.interface";
 import { ProfilEnum } from "@/shared/profil/ProfilEnum";
 import { profilsRégionaux } from "@/server/gestion-utilisateur/domain/Utilisateur.interface";
+import { profilsTerritoriaux } from "@/shared/utilisateur/Utilisateur.interface";
 import { estAutoriséAConsulterLaFicheTerritoriale } from "@/client/utils/fiche-territoriale/fiche-territoriale";
 import { clsxm } from "@/utils/clsxm";
 import type { AlbertAccess } from "@/server/albert-access/domain/checkAlbertAccess";
@@ -89,16 +90,32 @@ export const BasePageAccueilLayout: FunctionComponent<
   const { data: session } = useSession();
   const profil = useProfilUtilisateurConnecte();
   const estDITPAdmin = session?.profil === ProfilEnum.DITP_ADMIN;
+  const estProfilNational =
+    !!session && !profilsTerritoriaux.includes(session.profil);
 
   const contexteAssistant = useMemo(
     () => ({
       agentContext: construireAgentContextTerritoire({ territoireCode, jalon }),
       scenarios:
         accesAlbert.scenarios === "coordinateur"
-          ? scenariosTerritoireCoordinateur({ territoireCode })
-          : scenariosTerritoireDITP({ territoireCode, jalon, estDITPAdmin }),
+          ? scenariosTerritoireCoordinateur({
+              territoireCode,
+              estProfilNational,
+            })
+          : scenariosTerritoireDITP({
+              territoireCode,
+              jalon,
+              estDITPAdmin,
+              estProfilNational,
+            }),
     }),
-    [territoireCode, jalon, accesAlbert.scenarios, estDITPAdmin],
+    [
+      territoireCode,
+      jalon,
+      accesAlbert.scenarios,
+      estDITPAdmin,
+      estProfilNational,
+    ],
   );
   useAssistantPageContext(contexteAssistant);
 

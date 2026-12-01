@@ -205,3 +205,52 @@ export async function resoudreAccesIndicateurs({
     indicateurIds,
   };
 }
+
+/** Le périmètre interrogé, tel que le modèle le cite : éléments demandés, puis territoires. */
+export function libellePerimetre({
+  input,
+  nomsDesTerritoires,
+  territoireCodes,
+  indicateurIds,
+  chantiersAccessibles,
+}: {
+  input: {
+    chantier_ids: string[];
+    perimetre: z.infer<typeof perimetreIndicateursSchema>;
+  };
+  nomsDesTerritoires: Map<string, string>;
+  territoireCodes: string[];
+  indicateurIds: string[] | undefined;
+  chantiersAccessibles: string[];
+}): string {
+  const nomDuTerritoire = (code: string) =>
+    nomsDesTerritoires.get(code) ?? code;
+  const { perimetre } = input;
+  const territoires =
+    territoireCodes.length === 1
+      ? nomDuTerritoire(territoireCodes[0])
+      : libelleDesTerritoires();
+  const indicateurs = [...new Set(indicateurIds)];
+  const chantiers = [...new Set(input.chantier_ids)].filter((chantierId) =>
+    chantiersAccessibles.includes(chantierId),
+  );
+  const elements = indicateurs.length > 0 ? indicateurs : chantiers;
+  return [...elements, territoires].join(", ");
+
+  function libelleDesTerritoires(): string {
+    return {
+      TOUS_TERRITOIRES: "tous vos territoires",
+      TOUTES_REGIONS: "toutes vos régions",
+      TOUS_DEPARTEMENTS: "tous vos départements",
+      FRANCE_ET_SES_REGIONS: "France et ses régions",
+      REGION_ET_SES_DEPARTEMENTS:
+        perimetre.type === "REGION_ET_SES_DEPARTEMENTS"
+          ? `${nomDuTerritoire(perimetre.region_code)} et ses départements`
+          : "",
+      SELECTION:
+        perimetre.type === "SELECTION"
+          ? perimetre.territoire_codes.map(nomDuTerritoire).join(", ")
+          : "",
+    }[perimetre.type];
+  }
+}

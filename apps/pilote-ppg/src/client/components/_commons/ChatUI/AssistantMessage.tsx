@@ -27,6 +27,7 @@ import { texteEncarts } from "@/components/_commons/ChatUI/texteEncarts";
 import type { EncartOutput } from "@/server/albert/tools/encart";
 import { BoutonCopier } from "@/components/_commons/BoutonCopier/BoutonCopier";
 import { TableauIndicateursACompleter } from "@/components/_commons/ChatUI/TableauIndicateursACompleter";
+import { TableauPvaEnCours } from "@/components/_commons/ChatUI/TableauPvaEnCours";
 import {
   choixPresentes,
   copyExportNames,
@@ -247,6 +248,14 @@ export const AssistantMessage = memo(function AssistantMessage({
           "detail" in part.output &&
           part.output.detail.lignes.length > 0 ? (
             <TableauIndicateursACompleter
+              detail={part.output.detail}
+              key={part.toolCallId}
+            />
+          ) : part.type === "tool-get_pva_en_cours" &&
+            part.state === "output-available" &&
+            "detail" in part.output &&
+            part.output.detail.lignes.length > 0 ? (
+            <TableauPvaEnCours
               detail={part.output.detail}
               key={part.toolCallId}
             />

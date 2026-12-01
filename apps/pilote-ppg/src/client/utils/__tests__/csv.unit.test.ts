@@ -64,6 +64,33 @@ describe("genererContenuCsv", () => {
     expect(result).toEqual('\uFEFF"valeur ""entre"" guillemets"');
   });
 
+  it.each([
+    ['=HYPERLINK("https://exemple.invalid";"Source")'],
+    ["+SOMME(A1:A2)"],
+    ["-2+3"],
+    ["@SOMME(A1:A2)"],
+  ])(
+    "préfixe d'une apostrophe la cellule %s, qu'un tableur prendrait pour une formule",
+    (cellule) => {
+      // When
+      const result = genererContenuCsv([[cellule]]);
+
+      // Then
+      expect(result).toEqual(`﻿"'${cellule.replace(/"/g, '""')}"`);
+    },
+  );
+
+  it("laisse les nombres négatifs tels quels", () => {
+    // Given
+    const lignes = [["-3,5", "-1 234 %", "-0.25", "+12"]];
+
+    // When
+    const result = genererContenuCsv(lignes);
+
+    // Then
+    expect(result).toEqual('﻿"-3,5";"-1 234 %";"-0.25";"+12"');
+  });
+
   it("génère un CSV avec uniquement la ligne d'en-têtes quand les lignes sont vides", () => {
     // Given
     const lignes = [["Territoire", "Taux d'avancement", "Date"]];

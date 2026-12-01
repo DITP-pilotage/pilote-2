@@ -1,5 +1,4 @@
-import { Icone } from "@/components/_commons/Icone";
-import { ArrowSLine2Icon } from "@/components/_commons/Icones/ArrowSLine2Icon";
+import { IconeDepliage } from "@/components/_commons/ChatUI/IconeDepliage";
 import { Table } from "@/components/shared/Table";
 import { clsxm } from "@/utils/clsxm";
 
@@ -44,12 +43,9 @@ export const LigneGroupeIndicateursACompleter = ({
         onClick={onBasculer}
         type="button"
       >
-        <Icone
-          className={clsxm(
-            "h-4 w-4 shrink-0 self-center text-dsfr-blue-france-sun-113 transition-transform motion-reduce:transition-none",
-            !deplie && "-rotate-90",
-          )}
-          icone={ArrowSLine2Icon}
+        <IconeDepliage
+          className="self-center text-dsfr-blue-france-sun-113"
+          deplie={deplie}
         />
         <span
           className={clsxm(

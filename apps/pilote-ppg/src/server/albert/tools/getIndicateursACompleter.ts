@@ -37,6 +37,7 @@ import {
   chantierIdsIndicateursSchema,
   CONSIGNE_ACCES_REFUSE,
   indicateurIdsSchema,
+  libellePerimetre,
   perimetreIndicateursSchema,
   resoudreAccesIndicateurs,
 } from "@/server/albert/tools/socleValeursIndicateurs";
@@ -143,51 +144,6 @@ function clarification(
   };
 }
 
-function libellePerimetre({
-  input,
-  nomsDesTerritoires,
-  territoireCodes,
-  indicateurIds,
-  chantiersAccessibles,
-}: {
-  input: GetIndicateursACompleterInput;
-  nomsDesTerritoires: Map<string, string>;
-  territoireCodes: string[];
-  indicateurIds: string[] | undefined;
-  chantiersAccessibles: string[];
-}): string {
-  const nomDuTerritoire = (code: string) =>
-    nomsDesTerritoires.get(code) ?? code;
-  const { perimetre } = input;
-  const territoires =
-    territoireCodes.length === 1
-      ? nomDuTerritoire(territoireCodes[0])
-      : libelleDesTerritoires();
-  const indicateurs = [...new Set(indicateurIds)];
-  const chantiers = [...new Set(input.chantier_ids)].filter((chantierId) =>
-    chantiersAccessibles.includes(chantierId),
-  );
-  const elements = indicateurs.length > 0 ? indicateurs : chantiers;
-  return [...elements, territoires].join(", ");
-
-  function libelleDesTerritoires(): string {
-    return {
-      TOUS_TERRITOIRES: "tous vos territoires",
-      TOUTES_REGIONS: "toutes vos régions",
-      TOUS_DEPARTEMENTS: "tous vos départements",
-      FRANCE_ET_SES_REGIONS: "France et ses régions",
-      REGION_ET_SES_DEPARTEMENTS:
-        perimetre.type === "REGION_ET_SES_DEPARTEMENTS"
-          ? `${nomDuTerritoire(perimetre.region_code)} et ses départements`
-          : "",
-      SELECTION:
-        perimetre.type === "SELECTION"
-          ? perimetre.territoire_codes.map(nomDuTerritoire).join(", ")
-          : "",
-    }[perimetre.type];
-  }
-}
-
 export function createGetIndicateursACompleterTool({
   getIndicateursNonAJourQuery,
   getIndicateursSansViVcQuery,
@@ -233,7 +189,8 @@ Les nombres sont calculés par l'outil.
 - Un ensemble de territoires (« la Bretagne et ses départements », « tous les départements ») : un seul appel avec le \`perimetre\` adapté.
 Ne l'utilise pas pour :
 - les chantiers en retard au sens de l'avancement (écart à la médiane) → get_chantiers (view "en_retard") ;
-- les chantiers au taux d'avancement non calculé → get_chantiers_signales.`,
+- les chantiers au taux d'avancement non calculé → get_chantiers_signales ;
+- les propositions de valeur d'avancement (PVA) en cours ou à traiter → get_pva_en_cours.`,
       inputSchema: getIndicateursACompleterInputSchema,
       execute: async (
         input: GetIndicateursACompleterInput,

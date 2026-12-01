@@ -8,11 +8,14 @@ import {
   PropositionValeurAvancementRapport,
 } from "@/server/indicateur-territoire-valeur-evenement/domain/ports/IndicateurTerritoireValeurEvenementRepository";
 import { TypeValeur } from "@/server/indicateur-territoire-valeur-evenement/domain/TypeValeur";
-import { TypeEvenement } from "@/server/indicateur-territoire-valeur-evenement/domain/TypeEvenement";
+import {
+  PROPOSITION_TYPES_EVENEMENT,
+  PROPOSITION_TYPES_EVENEMENT_EN_COURS,
+  TypeEvenement,
+} from "@/server/indicateur-territoire-valeur-evenement/domain/TypeEvenement";
 import { PrismaPilote } from "@/server/framework/persistence/PrismaPilote";
 import { EvenementsSurDate } from "@/server/import-indicateur/domain/EvenementsSurDate";
 import { toISODate } from "@/server/app/domain/Dates";
-import { EvenementValeurEnum } from "@/shared/indicateur/EvenementValeurEnum";
 import { formaterDate } from "@/client/utils/date/date";
 
 export class PrismaIndicateurTerritoireValeurEvenementRepository implements IndicateurTerritoireValeurEvenementRepository {
@@ -370,19 +373,7 @@ export class PrismaIndicateurTerritoireValeurEvenementRepository implements Indi
       .getInstance()
       .indicateur_territoire_valeur_evenement.findMany({
         where: {
-          type_evenement: {
-            in: [
-              "PROPOSITION_VALEUR_CREEE",
-              "PROPOSITION_VALEUR_MODIFIEE",
-              "PROPOSITION_VALEUR_SUPPRIMEE",
-              "PROPOSITION_VALEUR_REFUSEE",
-              "PROPOSITION_VALEUR_ACCUSEE_RECEPTION",
-              "PROPOSITION_VALEUR_ACCEPTEE",
-              "PROPOSITION_VALEUR_IGNOREE_VALEUR_MODIFIEE",
-              "PROPOSITION_VALEUR_IGNOREE_VALEUR_HISTORISEE",
-              "PROPOSITION_VALEUR_ACCEPTEE_AVEC_MODIFICATION",
-            ],
-          },
+          type_evenement: { in: [...PROPOSITION_TYPES_EVENEMENT] },
           indicateur_territoire: {
             indicateur_identite: {
               statut: "PUBLIE",
@@ -439,11 +430,7 @@ export class PrismaIndicateurTerritoireValeurEvenementRepository implements Indi
 
     const propositionsEnCours = dernierEvenementProposition.filter(
       (evenement) =>
-        [
-          EvenementValeurEnum.PROPOSITION_VALEUR_CREEE,
-          EvenementValeurEnum.PROPOSITION_VALEUR_MODIFIEE,
-          EvenementValeurEnum.PROPOSITION_VALEUR_ACCUSEE_RECEPTION,
-        ].includes(evenement.type_evenement),
+        PROPOSITION_TYPES_EVENEMENT_EN_COURS.includes(evenement.type_evenement),
     );
 
     return propositionsEnCours.reduce((acc, proposition) => {
