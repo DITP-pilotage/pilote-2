@@ -104,7 +104,7 @@ scenarioEval({
     {
       history: ["Quels sont les chantiers en retard en Bretagne ?"],
       question: "Quels sont leurs commentaires ?",
-      reason: "autre type de donnée : la liste ne porte que la synthèse",
+      reason: "autre type de donnée : la liste ne porte aucun commentaire",
       truthScope: { territoires: ["REG-53"], chantiersCommentes: ["CH-005"] },
       expected: [
         {
