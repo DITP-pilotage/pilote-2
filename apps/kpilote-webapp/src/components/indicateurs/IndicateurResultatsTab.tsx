@@ -12,9 +12,9 @@ import { buildDecomposition } from '@/lib/axes/decomposition'
 import { type AxeWithModalites, type SelectionModalites } from '@/lib/axes/selection'
 import { Checkbox } from '@pilote/kpilote-ui/Checkbox'
 import { FieldSelect } from '@pilote/kpilote-ui/FieldSelect'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@pilote/kpilote-ui/Tabs'
+import { Section } from '@pilote/kpilote-ui/Section'
 
-type SousOnglet = 'confiance' | 'evolution' | 'commentaire'
+import { INDICATEUR_SECTION_IDS } from '@/components/indicateurs/indicateurSections'
 
 const NO_DECOMPOSITION = ''
 
@@ -110,8 +110,6 @@ export function IndicateurResultatsTab({
   selection,
   decomposer,
   onDecomposerChange,
-  sousOnglet,
-  onSousOngletChange,
 }: {
   indicateurId: string
   individuId: string
@@ -128,8 +126,6 @@ export function IndicateurResultatsTab({
   /** Axe selon lequel décomposer le graphique ; ignoré s'il n'est pas déclaré. */
   decomposer: string | undefined
   onDecomposerChange: (axeId: string | undefined) => void
-  sousOnglet: SousOnglet
-  onSousOngletChange: (sousOnglet: SousOnglet) => void
 }) {
   return (
     <div className="space-y-8">
@@ -144,59 +140,45 @@ export function IndicateurResultatsTab({
         legend={legend}
       />
 
-      <Tabs value={sousOnglet} onValueChange={(valeur) => onSousOngletChange(valeur as SousOnglet)}>
-        <TabsList>
-          <TabsTrigger value="confiance" className="text-xs">
-            Niveaux de confiance
-          </TabsTrigger>
-          <TabsTrigger value="evolution" className="text-xs">
-            Evolution et répartition
-          </TabsTrigger>
-          <TabsTrigger value="commentaire" className="text-xs">
-            Commentaires
-          </TabsTrigger>
-        </TabsList>
+      <Section id={INDICATEUR_SECTION_IDS.confiance} tone="plain" title="Niveaux de confiance">
+        <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
+          <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
+            <SectionCommentaire type="CONFIANCE" />
+          </Suspense>
+        </IndicateurCommentaireConfigProvider>
+      </Section>
 
-        <TabsContent value="confiance">
-          <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
-            <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-              <SectionCommentaire type="CONFIANCE" />
-            </Suspense>
-          </IndicateurCommentaireConfigProvider>
-        </TabsContent>
+      <Section id={INDICATEUR_SECTION_IDS.evolution} tone="plain" title="Évolution et répartition">
+        <div className="space-y-10">
+          <EvolutionChart
+            indicateurId={indicateurId}
+            individuId={individuId}
+            unite={unite}
+            modalites={modalites}
+            legend={legend}
+            axes={axes}
+            selection={selection}
+            decomposer={decomposer}
+            onDecomposerChange={onDecomposerChange}
+          />
+          {/* Données (referentiel, individus, valeurs remarquables) déjà
+              préfetchées par le loader de la route, et la carte est un import
+              statique : aucune suspension ici, donc pas de boundary. */}
+          <IndicateurWidgets
+            indicateurId={indicateurId}
+            referentielId={referentielId}
+            modalites={modalites}
+          />
+        </div>
+      </Section>
 
-        <TabsContent value="evolution">
-          <div className="space-y-10">
-            <EvolutionChart
-              indicateurId={indicateurId}
-              individuId={individuId}
-              unite={unite}
-              modalites={modalites}
-              legend={legend}
-              axes={axes}
-              selection={selection}
-              decomposer={decomposer}
-              onDecomposerChange={onDecomposerChange}
-            />
-            {/* Données (referentiel, individus, valeurs remarquables) déjà
-                préfetchées par le loader de la route, et la carte est un import
-                statique : aucune suspension ici, donc pas de boundary. */}
-            <IndicateurWidgets
-              indicateurId={indicateurId}
-              referentielId={referentielId}
-              modalites={modalites}
-            />
-          </div>
-        </TabsContent>
-
-        <TabsContent value="commentaire">
-          <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
-            <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-              <SectionCommentaire type="DEFAUT" />
-            </Suspense>
-          </IndicateurCommentaireConfigProvider>
-        </TabsContent>
-      </Tabs>
+      <Section id={INDICATEUR_SECTION_IDS.commentaires} tone="plain" title="Commentaires">
+        <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
+          <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
+            <SectionCommentaire type="DEFAUT" />
+          </Suspense>
+        </IndicateurCommentaireConfigProvider>
+      </Section>
     </div>
   )
 }
