@@ -417,11 +417,13 @@ describe("suitesAffichees", () => {
     output: {
       resultats: [],
       categories_non_applicables: [],
-      suite_pva: { label: SUITE_PVA },
+      suites_imposees: [
+        { label: SUITE_PVA, sujet: "le détail des PVA en cours" },
+      ],
     },
   };
 
-  it("place la suite des chantiers signalés avant celles du modèle, deux au plus", () => {
+  it("place les suites imposées avant celles du modèle, deux au plus", () => {
     // When
     const suites = suitesAffichees([
       partSignales,
@@ -438,11 +440,11 @@ describe("suitesAffichees", () => {
     ]);
   });
 
-  it("ne duplique pas une suite que le modèle reprend", () => {
+  it("ne duplique pas une suite que le modèle reprend à la casse et à la ponctuation près", () => {
     // When
     const suites = suitesAffichees([
       partSignales,
-      partSuites([SUITE_PVA, "Synthèse de la Bretagne"]),
+      partSuites([`${SUITE_PVA.toLowerCase()} ?`, "Synthèse de la Bretagne"]),
     ]);
 
     // Then
@@ -452,12 +454,42 @@ describe("suitesAffichees", () => {
     ]);
   });
 
-  it("affiche la suite des chantiers signalés sans suite du modèle", () => {
+  it("affiche les suites imposées sans suite du modèle", () => {
     // When
     const suites = suitesAffichees([partSignales]);
 
     // Then
     expect(suites).toEqual([{ label: SUITE_PVA }]);
+  });
+
+  it("lit les suites imposées de n'importe quel outil", () => {
+    // Given
+    const partChantiers = {
+      type: "tool-get_chantiers" as const,
+      toolCallId: "call-chantiers",
+      state: "output-available" as const,
+      input: {
+        perimetre: { type: "SELECTION" as const, territoire_codes: ["REG-53"] },
+        jalon: 2026,
+      },
+      output: {
+        resultats: [],
+        suites_imposees: [
+          {
+            label: "Commentaires des chantiers en retard en Bretagne",
+            sujet: "les commentaires des chantiers en retard",
+          },
+        ],
+      },
+    };
+
+    // When
+    const suites = suitesAffichees([partChantiers]);
+
+    // Then
+    expect(suites).toEqual([
+      { label: "Commentaires des chantiers en retard en Bretagne" },
+    ]);
   });
 
   it("ne renvoie rien sans aucune suite", () => {

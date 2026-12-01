@@ -5,6 +5,7 @@ import type { Habilitations } from "@/shared/utilisateur/habilitation/Habilitati
 import { getContainer } from "@/server/dependances";
 import { clarifyWithChoicesTool } from "@/server/albert/tools/clarifyWithChoices";
 import { proposerSuitesTool } from "@/server/albert/tools/proposerSuites";
+import { appliquerSuitesImposees } from "@/server/albert/suitesImposees/avecSuitesImposees";
 
 /**
  * Câblage de l'agent : quels outils et quel prompt système, pour quelles
@@ -43,7 +44,7 @@ export class AssistantIA {
     const chantiersAccessibles = habilitations.lecture.chantiers;
     const territoiresAccessibles = habilitations.lecture.territoires;
 
-    return {
+    const tools: ToolSet = {
       get_taux_avancement_territoire: container.resolve(
         "createGetTauxAvancementTerritoireTool",
       )({ habilitations }),
@@ -109,6 +110,13 @@ export class AssistantIA {
         chantiersAccessibles,
       }),
     };
+
+    return appliquerSuitesImposees({
+      tools,
+      regles: container.resolve("createReglesSuitesImposees")({
+        chantiersAccessibles,
+      }),
+    });
   }
 
   private static construireSetup({

@@ -1,8 +1,5 @@
 import type { ComposeDashboardOutput } from "@/server/albert/tools/composeDashboard";
-import {
-  PROPOSER_SUITES,
-  type ProposerSuitesOutput,
-} from "@/server/albert/tools/proposerSuites";
+import { suitesDesSorties } from "@/server/albert/suitesImposees/suitesDesSorties";
 import type { GetPersonnesOutput } from "@/server/albert/tools/sortiePersonnes";
 import type { ObservedToolCall } from "../types";
 import type { EvalProfile } from "../world";
@@ -80,14 +77,11 @@ type SortieEncart = {
 
 type ToolResult = { toolName: string; input: unknown; output: unknown };
 
-/** Les suites que l'interface affiche : celles du dernier appel. */
+/** Les suites que l'interface affiche, imposées par les outils ou proposées par le modèle. */
 export function suitesAffichees(
   toolResults: { toolName: string; output: unknown }[],
 ): string[] {
-  const sortie = toolResults
-    .filter((toolResult) => toolResult.toolName === PROPOSER_SUITES)
-    .at(-1)?.output as ProposerSuitesOutput | undefined;
-  return (sortie?.suites ?? []).map((suite) => suite.label);
+  return suitesDesSorties({ sorties: toolResults }).map(({ label }) => label);
 }
 
 /** Un résultat du tour porte une question à choix, affichée en encart. */

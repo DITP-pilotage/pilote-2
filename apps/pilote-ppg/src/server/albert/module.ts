@@ -17,6 +17,7 @@ import { createGetChantierObjectifsTool } from "@/server/albert/tools/getChantie
 import { createGetPersonnesTool } from "@/server/albert/tools/getPersonnes";
 import { GetPersonnesQuery } from "@/server/albert/queries/GetPersonnesQuery";
 import { createGetChantiersSignalesTool } from "@/server/albert/tools/getChantiersSignales";
+import { createReglesSuitesImposees } from "@/server/albert/suitesImposees/reglesSuitesImposees";
 import { createGetIndicateursACompleterTool } from "@/server/albert/tools/getIndicateursACompleter";
 import { createGetPvaEnCoursTool } from "@/server/albert/tools/getPvaEnCours";
 import { createSearchChantiersTool } from "@/server/albert/tools/searchChantiers";
@@ -85,6 +86,7 @@ type AlbertOwnCradle = {
   createGetIndicateursACompleterTool: ReturnType<
     typeof createGetIndicateursACompleterTool
   >;
+  createReglesSuitesImposees: ReturnType<typeof createReglesSuitesImposees>;
   createGetPersonnesTool: ReturnType<typeof createGetPersonnesTool>;
   getPersonnesQuery: GetPersonnesQuery;
   createGetPvaEnCoursTool: ReturnType<typeof createGetPvaEnCoursTool>;
@@ -153,6 +155,7 @@ export const albertModule = defineModule<NoExports, AlbertCradle>()({
       createGetIndicateursACompleterTool: asModuleFunction(
         createGetIndicateursACompleterTool,
       ),
+      createReglesSuitesImposees: asModuleFunction(createReglesSuitesImposees),
       createGetPersonnesTool: asModuleFunction(createGetPersonnesTool),
       getPersonnesQuery: asModuleClass(GetPersonnesQuery),
       createGetPvaEnCoursTool: asModuleFunction(createGetPvaEnCoursTool),

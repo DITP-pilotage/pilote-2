@@ -33,7 +33,7 @@ export type ProposerSuitesOutput = {
   apres_encart?: true;
 };
 
-const normaliser = (texte: string) =>
+export const normaliser = (texte: string) =>
   texte
     .trim()
     .toLowerCase()
@@ -58,13 +58,13 @@ function questionsPosees(messages: ModelMessage[]): Set<string> {
  * Ce que l'application garde des suites du modèle : sans doublon, sans
  * reprendre une question déjà posée dans la conversation, deux au plus.
  */
-export function suitesEligibles({
+export function suitesEligibles<S extends Suite>({
   suites,
   messages,
 }: {
-  suites: Suite[];
+  suites: S[];
   messages: ModelMessage[];
-}): Suite[] {
+}): S[] {
   const dejaPosees = questionsPosees(messages);
   const retenues = new Set<string>();
 

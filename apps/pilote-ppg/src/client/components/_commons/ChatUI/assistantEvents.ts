@@ -6,10 +6,8 @@ import type { ChatScenarios } from "@/components/_commons/ChatUI/ChatEmptyState"
 import type { AssistantEvent } from "@/components/_commons/ChatUI/useAssistantTracking";
 import type { PiloteUIMessage } from "@/server/albert/PiloteUIMessage";
 import type { ClarifyWithChoicesOutput } from "@/server/albert/tools/clarifyWithChoices";
-import {
-  NOMBRE_MAX_SUITES,
-  type Suite,
-} from "@/server/albert/tools/proposerSuites";
+import type { Suite } from "@/server/albert/tools/proposerSuites";
+import { suitesDesSorties } from "@/server/albert/suitesImposees/suitesDesSorties";
 
 export type PropositionOrigin = {
   id: string;
@@ -122,47 +120,32 @@ export const choicesPresentedEvent = ({
   };
 };
 
-type PresentedSuitesPart = Extract<
+type SortieOutilPart = Extract<
   PiloteUIMessage["parts"][number],
-  { type: "tool-proposer_suites"; state: "output-available" }
+  { type: `tool-${string}`; state: "output-available" }
 >;
 
-const isPresentedSuites = (
+const estSortieOutil = (
   part: PiloteUIMessage["parts"][number],
-): part is PresentedSuitesPart =>
-  part.type === "tool-proposer_suites" && part.state === "output-available";
-
-/** Les suites qui ferment la réponse : celles du dernier appel, s'il y en a. */
-export const dernieresSuites = (parts: PiloteUIMessage["parts"]) =>
-  parts.filter(isPresentedSuites).at(-1)?.output.suites ?? null;
-
-type ChantiersSignalesPart = Extract<
-  PiloteUIMessage["parts"][number],
-  { type: "tool-get_chantiers_signales"; state: "output-available" }
->;
-
-const isChantiersSignales = (
-  part: PiloteUIMessage["parts"][number],
-): part is ChantiersSignalesPart =>
-  part.type === "tool-get_chantiers_signales" &&
+): part is SortieOutilPart =>
+  part.type.startsWith("tool-") &&
+  "state" in part &&
   part.state === "output-available";
 
 /**
- * Les boutons sous la réponse : la suite vers les PVA décidée par les
- * chantiers signalés, puis celles du modèle, sans doublon, deux au plus.
+ * Les boutons sous la réponse : les suites imposées par les outils, puis
+ * celles du modèle, sans doublon, deux au plus.
  */
 export const suitesAffichees = (
   parts: PiloteUIMessage["parts"],
 ): Suite[] | null => {
-  const suitePva = parts.filter(isChantiersSignales).at(-1)?.output.suite_pva;
-  const suites = [
-    ...(suitePva ? [suitePva] : []),
-    ...(dernieresSuites(parts) ?? []),
-  ].filter(
-    (suite, index, toutes) =>
-      toutes.findIndex((autre) => autre.label === suite.label) === index,
-  );
-  return suites.length > 0 ? suites.slice(0, NOMBRE_MAX_SUITES) : null;
+  const suites = suitesDesSorties({
+    sorties: parts.filter(estSortieOutil).map((part) => ({
+      toolName: part.type.slice("tool-".length),
+      output: part.output,
+    })),
+  });
+  return suites.length > 0 ? suites : null;
 };
 
 export const suitesPresentedEvent = ({

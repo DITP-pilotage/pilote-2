@@ -318,9 +318,13 @@ requête ne renvoie que les catégories interrogées : c'est donc le cas seuleme
 si la demande incluait les PVA, soit tous les signalements, soit une liste qui
 les contient :
 
-- la sortie porte `suite_pva: { label }`, libellé écrit par le code, par
-  exemple « Détaille les PVA en cours par indicateur en Bretagne et dans ses
-  départements » ;
+- c'est une suite imposée (mécanisme générique,
+  `2026-12-01-albert-suites-imposees-design.md`) : la règle
+  `regleSuitePvaDesSignales`, enregistrée pour `get_chantiers_signales`, ajoute
+  à la sortie `suites_imposees: [{ label, sujet }]`, sans toucher à l'outil ;
+  libellé écrit par le code, par exemple « Détaille les PVA en cours par
+  indicateur : Bretagne (REG-53) et ses départements », sujet « le détail des
+  PVA en cours » ;
 - périmètre du libellé = celui du signalement : depuis NAT-FR, toutes les
   régions et tous les départements ; depuis une région, la région et ses
   départements ; depuis un département, ce département ; les chantiers ne sont
@@ -328,8 +332,9 @@ les contient :
 - l'interface affiche cette suite en premier bouton, fusionnée avec celles de
   `proposer_suites` (deux au plus, sans doublon, sans reprendre une question
   déjà posée, comme `suitesEligibles`) ;
-- le modèle ne reçoit pas le libellé, seulement une consigne : la suite vers le
-  détail des PVA est affichée par l'interface, ne la propose pas toi-même.
+- le modèle ne reçoit pas le libellé, seulement une consigne écrite à partir
+  du sujet (`consigne_suite`) : la suite vers le détail des PVA en cours est
+  affichée par l'interface, ne la propose pas toi-même.
 
 Une demande dont la liste exclut les PVA n'a pas de suite imposée.
 
@@ -398,8 +403,8 @@ Dans les descriptions d'outils :
   accessibles, `sans_pva_en_cours`, nombres par chantier et par indicateur,
   `toModelOutput` sans `detail` et sans aucune donnée d'auteur. Pas de tests sur
   le texte des descriptions ou du prompt : les evals mesurent l'aiguillage.
-- Unitaires, `get_chantiers_signales` : `suite_pva` présente dès qu'un chantier
-  ressort avec la catégorie PVA, absente sinon ; libellé par maille.
+- Unitaires, règle `regleSuitePvaDesSignales` : suite dès qu'un chantier
+  ressort avec la catégorie PVA, aucune sinon ; libellé par maille.
 - Client : un test d'intégration du tableau, comme
   `TableauIndicateursACompleter.integration.test.tsx` (ligne dépliée, « Non
   renseigné », lien) ; le CSV en unitaire comme `csvIndicateursACompleter`.
