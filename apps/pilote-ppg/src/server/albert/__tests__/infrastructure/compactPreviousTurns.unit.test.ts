@@ -95,8 +95,9 @@ const toolValues = (messages: ModelMessage[]) =>
   );
 
 describe("compactPreviousTurns", () => {
-  test("remplace les commentaires de synthèse longs d'une liste de chantiers volumineuse d'un tour précédent, et garde les chiffres et les personnes", () => {
+  test("laisse intacte une liste de chantiers volumineuse : get_chantiers ne renvoie plus de texte long", () => {
     // Given
+    // Une liste enregistrée avant que get_chantiers ne renvoie plus la synthèse
     const messages = [
       user("Quels sont les chantiers en retard en Bretagne ?"),
       ...toolTurn({
@@ -110,30 +111,7 @@ describe("compactPreviousTurns", () => {
     const compacted = compactPreviousTurns({ messages });
 
     // Then
-    expect(toolValues(compacted)).toEqual([
-      {
-        resultats: [
-          {
-            territoire_code: "REG-53",
-            territoire_nom: "Bretagne",
-            chantiers: Array.from({ length: 12 }, (_, index) => ({
-              chantier: {
-                id: `CH-0${index + 10}`,
-                nom: `Chantier CH-0${index + 10}`,
-                directeurs_projet: [DIRECTEUR],
-              },
-              ecart: -14,
-              niveau_de_confiance: "Objectifs compromis",
-              synthese: {
-                commentaire: `[Texte abrégé : pour le lire en entier, rappelle get_chantiers avec chantier_ids ["CH-0${index + 10}"] sur ce territoire.]`,
-                date_commentaire: "2026-01-12",
-              },
-            })),
-          },
-        ],
-        total: 12,
-      },
-    ]);
+    expect(compacted).toEqual(messages);
   });
 
   test("remplace le texte des versions longues des commentaires volumineux d'un tour précédent", () => {
@@ -164,10 +142,10 @@ describe("compactPreviousTurns", () => {
   test("laisse intact le résultat du tour en cours", () => {
     // Given
     const messages = [
-      user("Quels sont les chantiers en retard en Bretagne ?"),
+      user("Que disent les commentaires du CH-010 en Bretagne ?"),
       ...toolTurn({
-        toolName: "get_chantiers",
-        value: chantiers({ commentaire: LONG_COMMENT }),
+        toolName: "get_chantier_commentaires",
+        value: commentaires({ contenu: LONG_COMMENT }),
       }).slice(0, 2),
     ];
 
@@ -181,12 +159,12 @@ describe("compactPreviousTurns", () => {
   test("laisse intact un résultat sous le seuil", () => {
     // Given
     const messages = [
-      user("Quels sont les chantiers en retard en Bretagne ?"),
+      user("Que disent les commentaires du CH-010 en Bretagne ?"),
       ...toolTurn({
-        toolName: "get_chantiers",
-        value: chantiers({ commentaire: "Deux postes restent vacants." }),
+        toolName: "get_chantier_commentaires",
+        value: commentaires({ contenu: "Deux postes restent vacants." }),
       }),
-      user("Lequel a le plus grand retard ?"),
+      user("Lequel est le plus récent ?"),
     ];
 
     // When
@@ -216,24 +194,31 @@ describe("compactPreviousTurns", () => {
 
   test("garde un commentaire court dans un résultat volumineux", () => {
     // Given
-    const liste = chantiers({ commentaire: LONG_COMMENT });
-    const [bretagne] = liste.resultats;
+    const historique = commentaires({ contenu: LONG_COMMENT });
+    const [bretagne] = historique.resultats;
+    const [surLesDonnees] = bretagne.commentaires;
+    const [enVigueur, ...anterieures] = surLesDonnees.versions;
     const value = {
-      ...liste,
+      ...historique,
       resultats: [
         {
           ...bretagne,
-          chantiers: [
-            chantier({ id: "CH-005", commentaire: "Deux postes vacants." }),
-            ...bretagne.chantiers,
+          commentaires: [
+            {
+              ...surLesDonnees,
+              versions: [
+                { ...enVigueur, contenu: "Deux postes vacants." },
+                ...anterieures,
+              ],
+            },
           ],
         },
       ],
     };
     const messages = [
-      user("Quels sont les chantiers en retard en Bretagne ?"),
-      ...toolTurn({ toolName: "get_chantiers", value }),
-      user("Lequel a le plus grand retard ?"),
+      user("Que disent les commentaires du CH-010 en Bretagne ?"),
+      ...toolTurn({ toolName: "get_chantier_commentaires", value }),
+      user("Lequel est le plus récent ?"),
     ];
 
     // When
@@ -241,7 +226,7 @@ describe("compactPreviousTurns", () => {
 
     // Then
     expect(JSON.stringify(toolValues(compacted))).toContain(
-      '"commentaire":"Deux postes vacants."',
+      '"contenu":"Deux postes vacants."',
     );
   });
 });
