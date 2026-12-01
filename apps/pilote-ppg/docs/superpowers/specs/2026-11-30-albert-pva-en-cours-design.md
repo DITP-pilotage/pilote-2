@@ -159,8 +159,9 @@ motif sans cliquer.
    ancre (abandonnée le 2026-11-30 : les sections de la page chantier arrivent
    après la navigation, Next ne trouve pas l'ancre sur une page non encore
    chargée).
-6. Suite depuis les chantiers signalés : décidée et rédigée par le code,
-   affichée par l'interface ; dans une PR stackée (voir 4.).
+6. Suite depuis les chantiers signalés : proposée par le modèle, sur une
+   consigne de la sortie quand une PVA ressort (voir 4., décision du
+   2026-12-01).
 7. Deux prompts sur l'accueil, pour tout profil absent de `profilsTerritoriaux`.
 8. Tableau : mise en page A.
 
@@ -312,9 +313,34 @@ débord `@5xl:-mx-16`).
 
 ### 4. Suite depuis les chantiers signalés
 
-Sortie de cette PR le 2026-11-30 (demande de Triko) : la suite des chantiers
-signalés vers le détail des PVA en cours fait l'objet d'une PR stackée sur
-celle-ci, qui en décrit la conception.
+Décision de Triko du 2026-12-01 : sans aide, le modèle ne propose que rarement
+le détail des PVA après les chantiers signalés ; la suite imposée par le code
+de la PR stackée #2820 (libellé et périmètre calculés, fusion côté client) est
+trop lourde, et le périmètre n'est pas nécessaire.
+
+Quand au moins un chantier signalé ressort avec la catégorie
+`estEnAlertePossedePropositionsValeurAvancement`, la sortie de
+`get_chantiers_signales` porte une `consigne` : « Pour cette réponse : des
+chantiers sont signalés pour une PVA ; avec proposer_suites, propose en premier
+le détail de leurs PVA en cours, s'il n'est pas déjà affiché. » « Pour cette
+réponse » la borne : la sortie est rejouée aux tours suivants, comme la
+consigne des encarts (relecture du 2026-12-01).
+
+- Le modèle rédige la suite comme les autres : objet, territoire, chantiers
+  ciblés par la demande. `get_pva_en_cours` ajoute seul les départements d'une
+  région.
+- La requête ne renvoie que les catégories interrogées : pas de consigne quand
+  la demande excluait les PVA.
+- Rien côté client, pas de `toModelOutput` : l'interface n'affiche pas la
+  consigne.
+
+Approches envisagées :
+
+| Approche                                | Pour                                                                 | Contre                                                                                                  |
+| --------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Consigne dans la sortie** (retenue)   | quelques lignes ; arrive quand le modèle choisit, seulement si utile | reste un choix du modèle                                                                                |
+| Exemple dans le prompt système          | aucun code                                                           | lu à chaque échange (contexte 18 763 / 20 000) ; le modèle doit repérer seul la catégorie               |
+| Bouton fixe côté client (#2820 allégée) | toujours affiché                                                     | garde la fusion avec les suites du modèle ; le modèle peut proposer la même suite sous un autre libellé |
 
 ### 5. Prompts de l'accueil
 
@@ -381,6 +407,8 @@ Dans les descriptions d'outils :
   accessibles, `sans_pva_en_cours`, nombres par chantier et par indicateur,
   `toModelOutput` sans `detail` et sans aucune donnée d'auteur. Pas de tests sur
   le texte des descriptions ou du prompt : les evals mesurent l'aiguillage.
+- Unitaires, `get_chantiers_signales` : `consigne` présente dès qu'un chantier
+  ressort avec la catégorie PVA, absente sinon (pas de test sur son texte).
 - Client : un test d'intégration du tableau, comme
   `TableauIndicateursACompleter.integration.test.tsx` (ligne dépliée, « Non
   renseigné », lien) ; le CSV en unitaire comme `csvIndicateursACompleter`.
@@ -403,7 +431,7 @@ Dans les descriptions d'outils :
 
 | Suite                          | Pourquoi                                                                    |
 | ------------------------------ | --------------------------------------------------------------------------- |
-| `2.2 getChantiersSignales`     | description modifiée, suite imposée, « quels chantiers ont des PVA ? »      |
+| `2.2 getChantiersSignales`     | description modifiée, consigne de suite, « quels chantiers ont des PVA ? »  |
 | `2.2 getHistoriqueIndicateur`  | description recadrée (PVA, « qui a modifié »)                               |
 | `2.2 getIndicateursACompleter` | « VA » / « PVA » dans le prompt système, description modifiée               |
 | `2.2 getChantiers`             | frontière chantiers signalés / en retard, description des signalés modifiée |
@@ -411,7 +439,7 @@ Dans les descriptions d'outils :
 | `2.3 clarifyWithChoices`       | clarifications de `get_indicateurs_a_completer`, nouvel outil dans le jeu   |
 | `2.4 consulterCentreAide`      | « À quoi sert une PVA ? » doit rester au centre d'aide                      |
 | `3.3 casFrontiere`             | frontière centre d'aide / données                                           |
-| `3.4 suites`                   | `proposer_suites` fusionné avec la suite imposée                            |
+| `3.4 suites`                   | consigne de suite vers les PVA après les chantiers signalés                 |
 | `3.4 valeursACompleter`        | scénarios des indicateurs à compléter                                       |
 | `3.5 questionsDeSuivi`         | suites de conversation sur les mêmes outils                                 |
 
@@ -426,6 +454,12 @@ qu'aucun changement ne touche hors du prompt système commun.
 - Cas d'aiguillage ajoutés à `getChantiersSignales` (signalements dont les PVA ;
   « quels chantiers ont une PVA en attente ? » vers `get_pva_en_cours`), `getHistoriqueIndicateur` (historique d'une proposition vs PVA en
   cours) et `getIndicateursACompleter` (« VA » vs « PVA »).
+- Un cas dans `3.4 suites` : chantiers signalés dont un pour une PVA → le
+  détail de leurs PVA en cours proposé en suite, sans appeler
+  `get_pva_en_cours` d'office. Un critère mécanique « Suite vers les PVA »
+  vérifie que la première suite parle des PVA dès que la sortie porte la
+  consigne : sans lui, toute suite passait. Pas lancé pendant le développement
+  : mesuré à la passe globale.
 
 ## Couverture du ticket
 
@@ -452,9 +486,11 @@ qu'aucun changement ne touche hors du prompt système commun.
    filtres du rapport des propositions, plutôt que la règle de la page chantier.
 3. **Totaux calculés par le code** dans le résumé (global, par chantier, dont
    réception accusée).
-4. **Suite imposée dès qu'un chantier ressort avec la catégorie PVA** (règle de
-   Triko du 2026-11-30, simplifiée : la requête ne renvoie que les catégories
-   interrogées) ; dans la PR stackée.
+4. **Texte de la consigne de suite** (4.) : « en premier » pour que le détail
+   des PVA passe avant une autre suite, « s'il n'est pas déjà affiché » pour le
+   cas où le modèle a déjà appelé `get_pva_en_cours` dans la même réponse. Le
+   principe (consigne dès qu'un chantier ressort avec la catégorie PVA) est la
+   décision de Triko.
 5. **Liste positive des profils** pour les prompts.
 6. **Auteurs aussi stockés dans `llm_calls.transcript`** (relevé à la relecture
    finale) : `Albert.saveLlmCall` sérialise les résultats bruts des outils, détail

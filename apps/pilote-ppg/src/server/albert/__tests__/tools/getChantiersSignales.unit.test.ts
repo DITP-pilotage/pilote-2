@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { mock } from "vitest-mock-extended";
 import {
+  CONSIGNE_SUITE_PVA,
   createGetChantiersSignalesTool,
   type GetChantiersSignalesOutput,
 } from "@/server/albert/tools/getChantiersSignales";
@@ -197,6 +198,75 @@ describe("createGetChantiersSignalesTool execute", () => {
     // Then — pas de categories_non_applicables, toutes les catégories nationales ont été interrogées
     expect(result).toEqual({
       resultats: [],
+      categories_non_applicables: [],
+    });
+  });
+
+  test("demande de proposer le détail des PVA quand un chantier ressort pour une PVA", async () => {
+    // Given
+    const tool = buildTool({
+      queryResult: [
+        {
+          id: "CH-001",
+          nom: "CH-001 — Chantier test",
+          meteo: null,
+          ecart: null,
+          typesAlerte: ["estEnAlertePossedePropositionsValeurAvancement"],
+        },
+      ],
+      territoiresAccessibles: ["REG-53"],
+      chantiersAccessibles: ["CH-001"],
+    });
+
+    // When
+    const result = await executeTool(tool, { territoire_code: "REG-53" });
+
+    // Then
+    expect(result).toEqual({
+      resultats: [
+        {
+          id: "CH-001",
+          nom: "CH-001 — Chantier test",
+          ecart: null,
+          niveau_de_confiance: null,
+          categories: ["Proposition de valeur d'avancement"],
+        },
+      ],
+      categories_non_applicables: [],
+      consigne: CONSIGNE_SUITE_PVA,
+    });
+  });
+
+  test("ne demande aucune suite quand aucun chantier ne ressort pour une PVA", async () => {
+    // Given
+    const tool = buildTool({
+      queryResult: [
+        {
+          id: "CH-001",
+          nom: "CH-001 — Chantier test",
+          meteo: null,
+          ecart: null,
+          typesAlerte: ["estEnAlerteÉcart"],
+        },
+      ],
+      territoiresAccessibles: ["REG-53"],
+      chantiersAccessibles: ["CH-001"],
+    });
+
+    // When
+    const result = await executeTool(tool, { territoire_code: "REG-53" });
+
+    // Then
+    expect(result).toEqual({
+      resultats: [
+        {
+          id: "CH-001",
+          nom: "CH-001 — Chantier test",
+          ecart: null,
+          niveau_de_confiance: null,
+          categories: ["Retard par rapport à la médiane"],
+        },
+      ],
       categories_non_applicables: [],
     });
   });

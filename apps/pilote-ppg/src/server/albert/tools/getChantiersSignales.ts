@@ -18,6 +18,13 @@ import {
   libelleNiveauDeConfiance,
 } from "@/server/albert/tools/libelles";
 
+/**
+ * Sans elle, le modèle ne propose que rarement le détail des PVA en suite.
+ * Bornée à la réponse : la sortie est rejouée aux tours suivants.
+ */
+export const CONSIGNE_SUITE_PVA =
+  "Pour cette réponse : des chantiers sont signalés pour une PVA ; avec proposer_suites, propose en premier le détail de leurs PVA en cours, s'il n'est pas déjà affiché.";
+
 const TYPES_ALERTE_PAR_MAILLE: Record<$Enums.Maille, TypeAlerteChantier[]> = {
   NAT: [
     "estEnAlerteTauxAvancementNonCalculé",
@@ -75,6 +82,7 @@ export type GetChantiersSignalesOutput = {
   resultats: ChantierSignaleRenvoye[];
   acces_refuse?: boolean;
   categories_non_applicables: string[];
+  consigne?: string;
 };
 
 function renvoyerChantierSignale({
@@ -188,6 +196,11 @@ Ne l'utilise pas pour :
           categories_non_applicables: typesAlerteNonApplicables.map(
             (categorie) => libelleCategorieSignalement({ categorie }),
           ),
+          ...(resultats.some(({ typesAlerte }) =>
+            typesAlerte.includes(
+              "estEnAlertePossedePropositionsValeurAvancement",
+            ),
+          ) && { consigne: CONSIGNE_SUITE_PVA }),
         };
       },
     });

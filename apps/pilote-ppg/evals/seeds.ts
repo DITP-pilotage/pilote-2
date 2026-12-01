@@ -98,3 +98,23 @@ export async function seedChantierEnDifficulte({
     taux: 58,
   });
 }
+
+/**
+ * Un chantier signalé pour une PVA : le signalement lit ce compteur. Sans
+ * ligne de jalon, le chantier ne ressort ni en retard ni en baisse.
+ */
+export async function seedChantierAvecPva({
+  chantierId,
+  territoire,
+}: {
+  chantierId: string;
+  territoire: TerritoireRef;
+}) {
+  await fixtures.chantierTerritoire({
+    id: chantierId,
+    ...territoire,
+    meteo: "SOLEIL",
+    est_applicable: true,
+    nombre_propositions_valeur_actuelle: 2,
+  });
+}
