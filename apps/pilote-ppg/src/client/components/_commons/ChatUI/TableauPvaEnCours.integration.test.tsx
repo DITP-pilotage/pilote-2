@@ -74,9 +74,8 @@ const DETAIL: DetailPvaEnCours = {
   ],
 };
 
-const afficherDetail = (detail: DetailPvaEnCours) => {
+const afficher = (detail: DetailPvaEnCours) => {
   render(<TableauPvaEnCours detail={detail} />);
-  fireEvent.click(screen.getByText("Afficher le détail"));
 };
 
 describe("TableauPvaEnCours", () => {
@@ -97,9 +96,17 @@ describe("TableauPvaEnCours", () => {
     ).toBeInTheDocument();
   });
 
+  test("affiche le tableau sans repli", () => {
+    // When
+    afficher(DETAIL);
+
+    // Then
+    expect(screen.getByRole("table").closest("details")).toBeNull();
+  });
+
   test("déplie une ligne avec motif, source, auteur et lien vers la page chantier", () => {
     // Given
-    afficherDetail(DETAIL);
+    afficher(DETAIL);
 
     // When
     fireEvent.click(
@@ -122,7 +129,7 @@ describe("TableauPvaEnCours", () => {
 
   test("met l'unité et les mois sous les valeurs, et ne les répète pas dans le détail", () => {
     // Given
-    afficherDetail(DETAIL);
+    afficher(DETAIL);
     const bouton = screen.getByRole("button", { name: /IND-245 Nom IND-245/ });
 
     // When
@@ -138,7 +145,7 @@ describe("TableauPvaEnCours", () => {
 
   test("donne la date de proposition sur la ligne, sans la répéter dans le détail", () => {
     // Given
-    afficherDetail(DETAIL);
+    afficher(DETAIL);
     const bouton = screen.getByRole("button", { name: /IND-245 Nom IND-245/ });
 
     // When
@@ -155,7 +162,7 @@ describe("TableauPvaEnCours", () => {
 
   test("ajoute l'accusé de réception au pied du détail", () => {
     // Given
-    afficherDetail(DETAIL);
+    afficher(DETAIL);
 
     // When
     fireEvent.click(
@@ -172,7 +179,7 @@ describe("TableauPvaEnCours", () => {
 
   test("signale un auteur non renseigné", () => {
     // Given
-    afficherDetail({
+    afficher({
       perimetre: "Finistère",
       lignes: [
         ligne({
@@ -194,7 +201,7 @@ describe("TableauPvaEnCours", () => {
 
   test("n'écrit le code du chantier sur les lignes que hors regroupement par chantier", () => {
     // Given
-    afficherDetail(DETAIL);
+    afficher(DETAIL);
     const ligneRegroupeeParChantier = screen
       .getByRole("button", { name: /IND-245 Nom IND-245/ })
       .closest("tr") as HTMLElement;
@@ -218,7 +225,7 @@ describe("TableauPvaEnCours", () => {
 
   test("affiche Non renseignée sans valeur d'avancement et Non renseigné sans motif", () => {
     // Given
-    afficherDetail(DETAIL);
+    afficher(DETAIL);
 
     // When
     fireEvent.click(
@@ -237,7 +244,7 @@ describe("TableauPvaEnCours", () => {
 
   test("distingue les états par leur badge", () => {
     // When
-    afficherDetail(DETAIL);
+    afficher(DETAIL);
 
     // Then
     expect(screen.getByText("En attente")).toBeInTheDocument();
@@ -246,7 +253,7 @@ describe("TableauPvaEnCours", () => {
 
   test("regroupe par territoire", () => {
     // Given
-    afficherDetail(DETAIL);
+    afficher(DETAIL);
 
     // When
     fireEvent.change(screen.getByLabelText("Regrouper par"), {
@@ -266,7 +273,7 @@ describe("TableauPvaEnCours", () => {
 
   test("déplie une ligne regroupée par indicateur", () => {
     // Given
-    afficherDetail(DETAIL);
+    afficher(DETAIL);
     fireEvent.change(screen.getByLabelText("Regrouper par"), {
       target: { value: "indicateur" },
     });
@@ -289,7 +296,7 @@ describe("TableauPvaEnCours", () => {
 
   test("place le lien vers la page chantier hors de la liste des informations", () => {
     // Given
-    afficherDetail(DETAIL);
+    afficher(DETAIL);
 
     // When
     fireEvent.click(
@@ -308,7 +315,7 @@ describe("TableauPvaEnCours", () => {
 
   test("passe l'assistant du plein écran à la fenêtre flottante et ouvre la page chantier", () => {
     // Given
-    afficherDetail(DETAIL);
+    afficher(DETAIL);
     fireEvent.click(
       screen.getByRole("button", { name: /IND-245 Nom IND-245/ }),
     );

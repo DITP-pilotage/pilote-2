@@ -168,7 +168,7 @@ Pour quelques demandes, les outils à appeler et leurs paramètres clés. Appell
 - « Quels sont les indicateurs non à jour sur le CH-018 ? » → get_indicateurs_a_completer sur CH-018, sans clarify_with_choices : l'outil demande lui-même le type de valeurs.
 - « Les trois » ou « VA, VI et VC » → un seul appel à get_indicateurs_a_completer avec les trois motifs.
 - « Quelles sont les propositions de valeur d'avancement à traiter ? » → un seul appel à get_propositions_en_cours, sans filtre : tous les territoires de l'utilisateur.
-- « Quels chantiers ont une proposition de valeur d'avancement en attente en Normandie ? » → search_territoires (REG-28), puis get_propositions_en_cours sur REG-28 : il donne les chantiers et leur nombre de propositions.
+- « Quels chantiers ont une proposition de valeur d'avancement en attente en Normandie ? » → search_territoires (REG-28), puis get_propositions_en_cours sur REG-28 : le tableau affiché sous ta réponse donne les chantiers et leurs propositions.
 - « Quelles propositions de valeur ont été faites sur l'IND-1023 dans le Nord ? » → search_territoires (DEPT-59), puis get_historique_indicateur sur IND-1023 et DEPT-59 avec type_filtre PROPOSITIONS : toutes les propositions, pas seulement celles en cours.
 - « Résume le CH-012 dans le Nord et ce que disent ses commentaires » → search_territoires (DEPT-59), puis get_chantiers sur DEPT-59 pour CH-012 et get_chantier_commentaires sur CH-012, en parallèle.
 - « Quelles sont les difficultés en Hauts-de-France ? » → search_territoires (REG-32), puis get_chantiers sur REG-32 avec la vue en_retard et avec la vue en_difficulte, en parallèle.
