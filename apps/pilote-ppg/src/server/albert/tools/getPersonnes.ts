@@ -104,7 +104,7 @@ export function createGetPersonnesTool({
 - \`acces_refuse\` : l'utilisateur n'a accès à aucun des chantiers demandés.
 Utilise-le pour : « qui est… », « qui sont… », la liste, l'annuaire ou le contact des directeurs de projet, des responsables locaux ou des coordinateurs territoriaux, d'un chantier, d'un territoire ou de toute la France (« tous les responsables locaux du CH-012 » : périmètre TOUS_TERRITOIRES), en un seul appel.
 Ne l'utilise pas pour :
-- l'auteur d'une synthèse ou d'un commentaire → get_chantiers, get_chantier_commentaires ;
+- l'auteur d'une synthèse des résultats ou d'un commentaire → get_chantier_commentaires ;
 - le responsable des données d'un indicateur → get_indicateurs.`,
       inputSchema: getPersonnesInputSchema,
       execute: async (input): Promise<GetPersonnesOutput> => {

@@ -93,6 +93,7 @@ PIL-2078 à PIL-2088 sont arrivés sur `dev` après cette conception. PIL-2082 a
 - **Tours précédents** (`compactPreviousTurns`) : `get_chantiers` n'a plus de règle d'abrègement, puisqu'il ne porte plus de texte long. Une conversation enregistrée avant ce changement relit sa synthèse en entier aux tours suivants. C'est accepté, parce que c'est transitoire.
 - **Scénario 3.5 « résultats volumineux »** : sans la synthèse, la liste des treize chantiers en retard de la Bretagne pèse 5 424 caractères, sous le seuil de 8 000. Ses cas restent ; la synthèse du CH-012 demandée après la liste se lit dans `get_chantier_commentaires`.
 - **Description de `get_chantiers`** : elle garde le renvoi vers `get_personnes` ajouté par PIL-2088, à côté de celui vers `get_chantier_commentaires`.
+- **Description de `get_personnes`** (PIL-2088) : l'auteur d'une synthèse des résultats ou d'un commentaire se lit dans `get_chantier_commentaires` seul ; le renvoi vers `get_chantiers` est retiré. Le cas négatif de 2.2 `get_personnes` sur l'auteur de la synthèse attend désormais `get_chantier_commentaires`, comme le cas 3.6.
 - **Volume de `get_chantier_commentaires`** : PIL-2082 ne rend plus que la version en vigueur de chaque commentaire, avec `versions_anterieures`, et l'historique sur demande (`avec_historique`).
 
 ## Evals
