@@ -7,12 +7,13 @@ import { IndicateurCommentaireConfigProvider } from '@/components/indicateurs/co
 import { IndicateurSynthesePanel } from '@/components/indicateurs/IndicateurSynthesePanel'
 import { IndicateurValeursChart } from '@/components/indicateurs/IndicateurValeursChart'
 import { IndicateurValeursDecomposeesChart } from '@/components/indicateurs/IndicateurValeursDecomposeesChart'
-import { IndicateurWidgets } from '@/components/indicateurs/IndicateurWidgets'
+import { IndicateurRepartition } from '@/components/indicateurs/IndicateurRepartition'
 import { buildDecomposition } from '@/lib/axes/decomposition'
 import { type AxeWithModalites, type SelectionModalites } from '@/lib/axes/selection'
 import { Checkbox } from '@pilote/kpilote-ui/Checkbox'
 import { FieldSelect } from '@pilote/kpilote-ui/FieldSelect'
 import { Section } from '@pilote/kpilote-ui/Section'
+import { Heading } from '@pilote/kpilote-ui/Typography'
 
 import { INDICATEUR_SECTION_IDS } from '@/components/indicateurs/indicateurSections'
 
@@ -142,25 +143,30 @@ export function IndicateurResultatsTab({
 
       <Section id={INDICATEUR_SECTION_IDS.evolution} tone="plain" title="Évolution et répartition">
         <div className="space-y-10">
-          <EvolutionChart
-            indicateurId={indicateurId}
-            individuId={individuId}
-            unite={unite}
-            modalites={modalites}
-            legend={legend}
-            axes={axes}
-            selection={selection}
-            decomposer={decomposer}
-            onDecomposerChange={onDecomposerChange}
-          />
           {/* Données (referentiel, individus, valeurs remarquables) déjà
               préfetchées par le loader de la route, et la carte est un import
               statique : aucune suspension ici, donc pas de boundary. */}
-          <IndicateurWidgets
+          <IndicateurRepartition
             indicateurId={indicateurId}
             referentielId={referentielId}
             modalites={modalites}
           />
+          <div className="space-y-4">
+            <Heading as="h3" size="md">
+              Évolution de la valeur
+            </Heading>
+            <EvolutionChart
+              indicateurId={indicateurId}
+              individuId={individuId}
+              unite={unite}
+              modalites={modalites}
+              legend={legend}
+              axes={axes}
+              selection={selection}
+              decomposer={decomposer}
+              onDecomposerChange={onDecomposerChange}
+            />
+          </div>
         </div>
       </Section>
 
