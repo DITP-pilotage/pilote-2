@@ -19,7 +19,7 @@ const RETRAIT_DETAIL_PAR_NIVEAUX = ["", "[&>td:first-child]:pl-8"];
 const RETRAIT_EN_TETE_PAR_NIVEAUX = ["", "[&_th:first-child]:pl-8"];
 
 /**
- * Les PVA en cours ligne à ligne, au-delà de ce que le modèle relit : replié
+ * Les PVA en cours ligne à ligne, au-delà de ce que le modèle relit : affiché
  * sous la réponse, filtrable, regroupable, chaque ligne dépliable sur son
  * motif, sa source et son auteur, exportable en CSV.
  */
@@ -64,58 +64,53 @@ export const TableauPvaEnCours = ({ detail }: { detail: DetailPvaEnCours }) => {
           Exporter
         </Button>
       </div>
-      <details>
-        <summary className="cursor-pointer border-t border-dsfr-grey-925 px-4 py-2 text-sm text-dsfr-grey-50">
-          Afficher le détail
-        </summary>
-        <table.Filters
-          className="border-t border-dsfr-grey-925"
-          layout="compact"
-          searchPlaceholder="Rechercher un territoire, un indicateur…"
-        >
-          <SelecteurRegroupement
-            onChange={setRegroupement}
-            regroupement={regroupement}
-            regroupements={regroupements}
-          />
-        </table.Filters>
-        <table.Root
-          caption="Détail des propositions de valeur d'avancement en cours"
-          captionHidden
-          className="table-fixed"
-          containerClassName="max-h-[28rem] overflow-y-auto"
-          empty={{ title: "Aucune ligne ne correspond à ces filtres." }}
-        >
-          <table.Header
-            cellClassName="px-2 py-1.5 pb-1.5 md:px-2 md:py-1.5 md:pb-1.5 text-xs/4 align-bottom"
-            className={clsxm(
-              "sticky top-0 z-10",
-              RETRAIT_EN_TETE_PAR_NIVEAUX[niveauxRegroupement],
-            )}
-          />
-          <table.Body
-            cellClassName={clsxm(CELLULE, "border-t border-dsfr-grey-950")}
-            className="[&>tr:nth-child(even)]:[--table-row-bg:theme(colors.white)]"
-            renderGroupRow={(row) => (
-              <LigneGroupeIndicateursACompleter
-                className={CELLULE}
-                deplie={row.getIsExpanded()}
-                nombreColonnes={table.getVisibleLeafColumns().length}
-                onBasculer={row.getToggleExpandedHandler()}
-                premierNiveau={false}
-                profondeur={row.depth}
-                {...libelleGroupePva({
-                  colonne: row.groupingColumnId ?? "",
-                  lignes: row.getLeafRows().map((feuille) => feuille.original),
-                  avecChantier: avecChantierDansGroupe,
-                })}
-              />
-            )}
-            renderRowDetail={(row) => <DetailLignePva ligne={row.original} />}
-            rowClassName={RETRAIT_DETAIL_PAR_NIVEAUX[niveauxRegroupement]}
-          />
-        </table.Root>
-      </details>
+      <table.Filters
+        className="border-t border-dsfr-grey-925"
+        layout="compact"
+        searchPlaceholder="Rechercher un territoire, un indicateur…"
+      >
+        <SelecteurRegroupement
+          onChange={setRegroupement}
+          regroupement={regroupement}
+          regroupements={regroupements}
+        />
+      </table.Filters>
+      <table.Root
+        caption="Détail des propositions de valeur d'avancement en cours"
+        captionHidden
+        className="table-fixed"
+        containerClassName="max-h-[28rem] overflow-y-auto"
+        empty={{ title: "Aucune ligne ne correspond à ces filtres." }}
+      >
+        <table.Header
+          cellClassName="px-2 py-1.5 pb-1.5 md:px-2 md:py-1.5 md:pb-1.5 text-xs/4 align-bottom"
+          className={clsxm(
+            "sticky top-0 z-10",
+            RETRAIT_EN_TETE_PAR_NIVEAUX[niveauxRegroupement],
+          )}
+        />
+        <table.Body
+          cellClassName={clsxm(CELLULE, "border-t border-dsfr-grey-950")}
+          className="[&>tr:nth-child(even)]:[--table-row-bg:theme(colors.white)]"
+          renderGroupRow={(row) => (
+            <LigneGroupeIndicateursACompleter
+              className={CELLULE}
+              deplie={row.getIsExpanded()}
+              nombreColonnes={table.getVisibleLeafColumns().length}
+              onBasculer={row.getToggleExpandedHandler()}
+              premierNiveau={false}
+              profondeur={row.depth}
+              {...libelleGroupePva({
+                colonne: row.groupingColumnId ?? "",
+                lignes: row.getLeafRows().map((feuille) => feuille.original),
+                avecChantier: avecChantierDansGroupe,
+              })}
+            />
+          )}
+          renderRowDetail={(row) => <DetailLignePva ligne={row.original} />}
+          rowClassName={RETRAIT_DETAIL_PAR_NIVEAUX[niveauxRegroupement]}
+        />
+      </table.Root>
     </div>
   );
 };
