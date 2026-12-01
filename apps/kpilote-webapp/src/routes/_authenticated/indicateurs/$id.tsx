@@ -232,12 +232,19 @@ function IndicateurDetailComponent() {
         <TabsContent value="resultats">
           <div className="flex flex-col gap-8">
             {/* Sélecteurs propres à l'onglet Résultats : positionnés sous la
-                navigation primaire et masqués sur l'onglet Informations. */}
-            <div className="flex flex-wrap items-end gap-4">
-              <div className="w-full max-w-md">
+                navigation primaire et masqués sur l'onglet Informations.
+                Collants à partir de la tablette, sous l'en-tête de l'application,
+                pour changer de périmètre sans remonter (comme la stickybar de Page).
+                Sur une ligne pour que la barre reste basse : les sélecteurs se
+                partagent la largeur plutôt que de passer à la ligne. Le débord
+                horizontal couvre le padding de l'onglet pour que le fond masque le
+                contenu qui défile dessous. */}
+            <div className="z-20 -mx-6 -my-3 flex flex-wrap items-end gap-4 bg-surface/90 px-6 py-3 backdrop-blur md:sticky md:top-[var(--app-header-height,5rem)] md:flex-nowrap">
+              <div className="w-full max-w-md md:w-auto md:min-w-0 md:flex-[2]">
                 <FieldIndividuSelect
                   referentielIds={referentielIds}
                   value={individuId}
+                  className="md:min-w-0"
                   onChange={({ individu, referentiel }) => {
                     analytics.trackEvent(
                       analyticsEvents.indicateur.individuChange({ referentiel_id: referentiel }),
@@ -245,13 +252,16 @@ function IndicateurDetailComponent() {
                     startTransition(() => {
                       void navigate({
                         search: (prev) => ({ ...prev, individu, referentiel }),
+                        // Le sélecteur peut être utilisé depuis la barre collante, en
+                        // bas de page : on garde la position de lecture.
+                        resetScroll: false,
                       })
                     })
                   }}
                 />
               </div>
               {axes.map((axe) => (
-                <div key={axe.id} className="min-w-[14rem]">
+                <div key={axe.id} className="min-w-[14rem] md:min-w-0 md:max-w-xs md:flex-1">
                   <ModaliteSelect
                     axe={axe}
                     value={selection.get(axe.id) ?? null}
