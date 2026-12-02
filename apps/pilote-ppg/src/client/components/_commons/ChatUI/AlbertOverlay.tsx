@@ -8,6 +8,7 @@ import { AlbertPastille } from "@/components/_commons/ChatUI/AlbertPastille";
 import { ModaleAccueilAssistant } from "@/components/_commons/ChatUI/ModaleAccueilAssistant";
 import { useAlbertConversation } from "@/components/_commons/ChatUI/AlbertConversationProvider";
 import { NOM_ASSISTANT } from "@/components/_commons/ChatUI/libellesAssistant";
+import { estLargeurDÉcranActuelleMoinsLargeQue } from "@/client/stores/useLargeurDÉcranStore/useLargeurDÉcranStore";
 import { api } from "@/server/framework/trpc/api";
 
 const useRaccourciOuverture = ({ actif }: { actif: boolean }) => {
@@ -61,6 +62,7 @@ export const AlbertOverlay = () => {
 
 const AlbertVue = () => {
   const { conversation, display, open, minimize } = useAlbertConversation();
+  const estVueMobile = estLargeurDÉcranActuelleMoinsLargeQue("md");
 
   if (!conversation || display === "minimized") {
     return <AlbertPastille conversation={conversation} onOuvrir={open} />;
@@ -94,7 +96,7 @@ const AlbertVue = () => {
           onEscapeKeyDown={masquer}
         >
           <Dialog.Title className="sr-only">{NOM_ASSISTANT}</Dialog.Title>
-          <AlbertContenu compact={false} conversation={conversation} />
+          <AlbertContenu compact={estVueMobile} conversation={conversation} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
