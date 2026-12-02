@@ -11,14 +11,15 @@ import { isPrecisionRequest } from "@/server/albert/tools/sortieIndicateursAComp
 export const CHOICE_CLOSING_SENTENCE = "Choisissez une option pour continuer.";
 
 const CLARIFY_WITH_CHOICES = "clarify_with_choices";
-const GET_INDICATEURS_A_COMPLETER = "get_indicateurs_a_completer";
+/** Les outils de données qui affichent eux-mêmes un choix, quand il leur manque une précision. */
+const PRECISION_TOOLS = ["get_indicateurs_a_completer", "get_personnes"];
 
 /**
  * Clôt le tour sans appeler le modèle quand l'étape précédente n'a fait
  * qu'afficher des choix (PIL-2079).
  *
  * Après `clarify_with_choices`, ou une demande de précision de
- * `get_indicateurs_a_completer`, il n'y a rien à lire : l'utilisateur doit
+ * `get_indicateurs_a_completer` ou de `get_personnes`, il n'y a rien à lire : l'utilisateur doit
  * choisir. Le modèle repartait pourtant pour une étape, 160 tokens écrits en
  * médiane. Sur 66 tours d'eval (2026-11-28), elle rendait la phrase de
  * clôture 54 fois, un autre texte 8 fois, et rappelait un outil de choix 4
@@ -58,7 +59,7 @@ function awaitsChoice({
       ({ toolName, output }) =>
         output.type === "json" &&
         (toolName === CLARIFY_WITH_CHOICES ||
-          (toolName === GET_INDICATEURS_A_COMPLETER &&
+          (PRECISION_TOOLS.includes(toolName) &&
             isPrecisionRequest({ value: output.value }))),
     )
   );

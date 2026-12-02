@@ -239,6 +239,23 @@ describe("scoreExpectedTools", () => {
     }).toEqual({ identique: 1, enTrop: 0, ordreInverse: 1 });
   });
 
+  it("lit un rôle écrit sans tableau comme une liste d'un seul rôle", () => {
+    const expected = [
+      { toolName: "get_personnes", input: { roles: ["responsables"] } },
+    ];
+    const appel = (roles: string | string[]) =>
+      scoreExpectedTools({
+        output: turn([{ toolName: "get_personnes", input: { roles } }]),
+        expected,
+      }).score;
+
+    expect({
+      sansTableau: appel("responsables"),
+      enTableau: appel(["responsables"]),
+      autreRole: appel("responsables_locaux"),
+    }).toEqual({ sansTableau: 1, enTableau: 1, autreRole: 0 });
+  });
+
   it("décrit les appels attendus avec leurs arguments", () => {
     const result = scoreExpectedTools({
       output: turn([

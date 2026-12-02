@@ -43,7 +43,7 @@ const LIBELLES: Record<SourceToolPart["type"], string> = {
   "tool-get_indicateurs": "Indicateurs",
   "tool-get_chantier_commentaires": "Commentaires",
   "tool-get_chantier_objectifs": "Objectifs",
-  "tool-get_personnes": "Personnes",
+  "tool-get_personnes": "Responsables",
   "tool-search_chantiers": "Recherche de chantiers",
   "tool-search_indicateurs": "Recherche d'indicateurs",
   "tool-search_territoires": "Recherche de territoires",

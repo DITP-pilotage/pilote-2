@@ -165,11 +165,24 @@ const estUnObjet = (value: unknown): value is Record<string, unknown> =>
 
 const CLES_ENSEMBLE_EXACT = ["motifs"];
 
+// Pour un seul élément, le modèle écrit la valeur sans tableau, et l'outil
+// accepte les deux écritures : `roles: "responsables"` vaut `["responsables"]`.
+const CLES_VALEUR_OU_LISTE = ["roles"];
+
 function matchesValue(
   actual: unknown,
   expected: unknown,
   key?: string,
 ): boolean {
+  if (
+    Array.isArray(expected) &&
+    typeof actual === "string" &&
+    key !== undefined &&
+    CLES_VALEUR_OU_LISTE.includes(key)
+  ) {
+    return matchesValue([actual], expected, key);
+  }
+
   if (Array.isArray(expected) && Array.isArray(actual)) {
     if (key !== undefined && CLES_ENSEMBLE_EXACT.includes(key)) {
       return (

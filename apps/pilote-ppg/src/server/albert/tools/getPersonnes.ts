@@ -3,15 +3,18 @@ import { z } from "zod";
 import { chantierIdsSchema } from "@/server/albert/tools/chantierId";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { GetPersonnesQuery } from "@/server/albert/queries/GetPersonnesQuery";
+import type { GetTerritoiresIdentiteQuery } from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
 import {
   descriptionPerimetre,
   variantesPerimetre,
 } from "@/server/albert/tools/perimetre";
 import {
+  clarificationResponsables,
   composerLignes,
   type GetPersonnesOutput,
   MAX_PERSONNES_ECRITES,
   personnesVersModele,
+  type RolePersonne,
   ROLES_PERSONNES,
   sortiePersonnes,
 } from "@/server/albert/tools/sortiePersonnes";
@@ -20,14 +23,25 @@ import {
 // appels sur 24) : la refuser lui coûtait une étape de plus pour la réécrire.
 const MAILLES_PERSONNES = ["region", "departement"] as const;
 
+// « Les responsables », sans dire lesquels : l'outil fait choisir entre tous
+// les rôles et les seuls responsables locaux. Laissé au modèle, le choix
+// comptait deux à quatre options, et un clic sur l'une reposait la question
+// une fois sur deux.
+const ROLE_A_PRECISER = "responsables";
+const ROLES_DEMANDABLES = [...ROLES_PERSONNES, ROLE_A_PRECISER] as const;
+
 const rolesSchema = z.union([
-  z.array(z.enum(ROLES_PERSONNES)).min(1),
-  z.enum(ROLES_PERSONNES).transform((role) => [role]),
+  z.array(z.enum(ROLES_DEMANDABLES)).min(1),
+  z.enum(ROLES_DEMANDABLES).transform((role) => [role]),
 ]);
+
+const estRolePrecis = (
+  role: (typeof ROLES_DEMANDABLES)[number],
+): role is RolePersonne => role !== ROLE_A_PRECISER;
 
 export const getPersonnesInputSchema = z.object({
   roles: rolesSchema.describe(
-    "Rôles demandés (ex: ['responsables_locaux'], ['directeurs_projet', 'coordinateurs_territoriaux']). Un seul appel pour plusieurs rôles.",
+    "Rôles demandés (ex: ['responsables_locaux'], ['directeurs_projet', 'coordinateurs_territoriaux']). Un seul appel pour plusieurs rôles. `responsables` : la demande dit « les responsables » sans préciser lesquels (ni « locaux », ni « des données »), avec ou sans territoire ; l'outil affiche alors lui-même le choix à l'utilisateur.",
   ),
   // Facultatif : pour les directeurs de projet, que le chantier porte, le
   // modèle l'omettait, et l'appel refusé lui coûtait une étape de plus.
@@ -81,9 +95,11 @@ const MAILLE_DU_FILTRE = { region: "REG", departement: "DEPT" } as const;
 export function createGetPersonnesTool({
   getPersonnesQuery,
   territoireResolver,
+  getTerritoiresIdentiteQuery,
 }: {
   getPersonnesQuery: GetPersonnesQuery;
   territoireResolver: TerritoireResolver;
+  getTerritoiresIdentiteQuery: GetTerritoiresIdentiteQuery;
 }) {
   return ({
     territoiresAccessibles,
@@ -95,19 +111,29 @@ export function createGetPersonnesTool({
     return tool<GetPersonnesInput, GetPersonnesOutput, Record<string, never>>({
       description: `Renvoie les personnes qui suivent des chantiers, par rôle :
 - \`directeurs_projet\` : portés par le chantier, les mêmes sur tous les territoires ;
-- \`responsables_locaux\` : portés par chaque territoire du chantier, région ou département ;
+- \`responsables_locaux\` : portés par chaque territoire du chantier, région ou département ; seulement quand la demande dit « locaux » : « les responsables du CH-007 en Bretagne » reste le rôle \`responsables\` ;
 - \`coordinateurs_territoriaux\` : portés par chaque territoire, région ou département, les mêmes pour tous ses chantiers.
 - \`lignes\` : une ligne par chantier (directeurs de projet), par territoire et chantier (responsables locaux) ou par territoire (coordinateurs territoriaux) ; \`personnes\` porte les références des personnes, à recopier telles quelles pour les citer ; \`maille\` dit si le territoire est une région ou un département.
 - \`tableau_affiche\` : au-delà de ${MAX_PERSONNES_ECRITES} personnes, le tableau est affiché à l'utilisateur à ta place, avec leur nom, et tu n'en reçois que les \`totaux\` ; suis la \`consigne\`.
 - \`sans_personne\` : ce qui n'a personne de renseigné pour ce rôle ; dis-le, ce n'est pas une erreur.
 - \`territoires_hors_acces\`, \`chantiers_hors_acces\` : hors du périmètre de l'utilisateur ; ce n'est pas une absence de personnes.
 - \`acces_refuse\` : l'utilisateur n'a accès à aucun des chantiers demandés.
+- \`precision_demandee\` : le rôle \`responsables\` a fait afficher le choix à l'utilisateur ; suis la \`consigne\`.
 Utilise-le pour : « qui est… », « qui sont… », la liste, l'annuaire ou le contact des directeurs de projet, des responsables locaux ou des coordinateurs territoriaux, d'un chantier, d'un territoire ou de toute la France (« tous les responsables locaux du CH-012 » : périmètre HABILITATION_TERRITOIRE), en un seul appel.
 Ne l'utilise pas pour :
 - l'auteur d'une synthèse des résultats ou d'un commentaire → get_chantier_commentaires ;
 - le responsable des données d'un indicateur → get_indicateurs.`,
       inputSchema: getPersonnesInputSchema,
       execute: async (input): Promise<GetPersonnesOutput> => {
+        const roles = input.roles.filter(estRolePrecis);
+        if (roles.length < input.roles.length) {
+          return clarificationResponsables({
+            chantierIds: input.chantier_ids ?? [],
+            perimetre: input.perimetre,
+            territoires: await getTerritoiresIdentiteQuery.execute(),
+          });
+        }
+
         const chantiersDemandes =
           input.chantier_ids && input.chantier_ids.length > 0
             ? input.chantier_ids
@@ -150,7 +176,7 @@ Ne l'utilise pas pour :
         return {
           ...sortiePersonnes(
             composerLignes({
-              roles: input.roles,
+              roles,
               result: mailles
                 ? {
                     ...result,

@@ -14,6 +14,7 @@ import type {
   GetPersonnesQuery,
   GetPersonnesResult,
 } from "@/server/albert/queries/GetPersonnesQuery";
+import type { GetTerritoiresIdentiteQuery } from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { Perimetre } from "@/server/albert/domain/Perimetre";
 import { personReference } from "@/shared/personne/personReference";
@@ -88,6 +89,17 @@ const buildTool = ({
         perimetre.type === "SELECTION"
           ? perimetre.territoire_codes
           : codesDuPerimetre,
+    }),
+    getTerritoiresIdentiteQuery: mock<GetTerritoiresIdentiteQuery>({
+      execute: async () => [
+        { code: "REG-53", nom: "Bretagne", maille: "REG", code_parent: null },
+        {
+          code: "DEPT-29",
+          nom: "Finistère",
+          maille: "DEPT",
+          code_parent: "REG-53",
+        },
+      ],
     }),
   })({ territoiresAccessibles, chantiersAccessibles });
 
@@ -402,6 +414,111 @@ describe("get_personnes", () => {
       chantierIds: ["CH-005", "CH-019"],
       territoireCodes: ["REG-53"],
     });
+  });
+});
+
+describe("« les responsables », sans dire lesquels", () => {
+  test("fait choisir entre tous les rôles et les responsables locaux, sans lire les personnes", async () => {
+    // Given
+    const { execute, getPersonnesQuery } = buildTool();
+
+    // When
+    const output = await execute({
+      roles: ["responsables"],
+      chantier_ids: ["CH-005"],
+      perimetre: { type: "SELECTION", territoire_codes: ["REG-53"] },
+    });
+
+    // Then
+    expect(output.clarification).toEqual({
+      question: "De quels responsables du CH-005 (Bretagne) parlez-vous ?",
+      choices: [
+        {
+          label:
+            "Tous les responsables du CH-005 (Bretagne) : directeurs de projet, responsables locaux et coordinateurs territoriaux",
+          value:
+            "Tous les responsables du CH-005 (Bretagne) : directeurs de projet, responsables locaux et coordinateurs territoriaux",
+        },
+        {
+          label: "Les responsables locaux du CH-005 (Bretagne)",
+          value: "Les responsables locaux du CH-005 (Bretagne)",
+        },
+      ],
+    });
+    expect(getPersonnesQuery.execute).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    {
+      cas: "sans chantier ni territoire",
+      input: { roles: ["responsables" as const] },
+      question: "De quels responsables parlez-vous ?",
+    },
+    {
+      cas: "une région et ses départements",
+      input: {
+        roles: ["responsables" as const],
+        chantier_ids: ["CH-005"],
+        perimetre: BRETAGNE_ET_SES_DEPARTEMENTS,
+      },
+      question:
+        "De quels responsables du CH-005 (Bretagne et ses départements) parlez-vous ?",
+    },
+    {
+      cas: "plusieurs chantiers sur tous les départements",
+      input: {
+        roles: ["responsables" as const],
+        chantier_ids: ["CH-005", "CH-019"],
+        perimetre: { type: "HABILITATION_DEPARTEMENT" as const },
+      },
+      question:
+        "De quels responsables des CH-005, CH-019 (tous les départements) parlez-vous ?",
+    },
+  ])("reprend l'objet de la demande : $cas", async ({ input, question }) => {
+    // Given
+    const { execute } = buildTool();
+
+    // When
+    const output = await execute(input);
+
+    // Then
+    expect(output.clarification?.question).toBe(question);
+  });
+
+  test("ne rend au modèle que la demande de précision et sa consigne", async () => {
+    // Given
+    const { execute } = buildTool();
+    const output = await execute({
+      roles: ["responsables"],
+      chantier_ids: ["CH-005"],
+    });
+
+    // When
+    const lu = personnesVersModele({ output });
+
+    // Then
+    expect(lu).toEqual({
+      type: "json",
+      value: {
+        precision_demandee: true,
+        consigne: expect.stringContaining("Les choix sont affichés"),
+      },
+    });
+  });
+
+  test("un rôle nommé avec lui ne dispense pas du choix", async () => {
+    // Given
+    const { execute, getPersonnesQuery } = buildTool();
+
+    // When
+    const output = await execute({
+      roles: ["responsables", "directeurs_projet"],
+      chantier_ids: ["CH-005"],
+    });
+
+    // Then
+    expect(output.clarification?.choices).toHaveLength(2);
+    expect(getPersonnesQuery.execute).not.toHaveBeenCalled();
   });
 });
 

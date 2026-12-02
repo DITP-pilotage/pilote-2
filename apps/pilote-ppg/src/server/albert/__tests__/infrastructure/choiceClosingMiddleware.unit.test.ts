@@ -1,3 +1,7 @@
+import {
+  clarificationResponsables,
+  personnesVersModele,
+} from "@/server/albert/tools/sortiePersonnes";
 import { describe, expect, test } from "vitest";
 import {
   generateText,
@@ -180,6 +184,34 @@ describe("choiceClosingMiddleware", () => {
     // When
     const result = await generate({
       toolCalls: [toolCall({ toolName: "get_indicateurs_a_completer" })],
+    });
+
+    // Then
+    expect(result).toEqual({
+      text: "Choisissez une option pour continuer.",
+      steps: 2,
+      modelCalls: 1,
+    });
+  });
+
+  test("après une demande de précision de get_personnes, ne rappelle pas le modèle", async () => {
+    // When
+    const result = await generate({
+      toolCalls: [toolCall({ toolName: "get_personnes" })],
+      tools: {
+        ...AGENT_TOOLS,
+        get_personnes: tool({
+          description: "Les responsables",
+          inputSchema: z.object({}),
+          execute: async () =>
+            clarificationResponsables({
+              chantierIds: ["CH-005"],
+              perimetre: undefined,
+              territoires: [],
+            }),
+          toModelOutput: personnesVersModele,
+        }),
+      },
     });
 
     // Then
