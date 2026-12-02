@@ -618,6 +618,10 @@ components:
           $ref: '#/components/schemas/ChantierId'
           x-stoplight:
             id: pmkg85ce8vz3a
+        jalon:
+          type: integer
+          example: 2026
+          description: "Année du jalon dont viennent la valeur d'avancement, la valeur cible et le taux d'avancement : l'année en cours, ou l'année précédente avant la date de bascule."
         donnees_territoires:
           type: array
           x-stoplight:
@@ -679,77 +683,64 @@ components:
           example: D01
           pattern: '^((R|D)\d{2,3}|FRANCE)$'
         valeur_initiale:
-          type: string
+          type:
+            - number
+            - 'null'
           x-stoplight:
             id: kxnslwkx8c58f
+          example: 12.5
+          description: Valeur initiale (VI). `null` si elle n'est pas renseignée.
+        date_valeur_initiale:
+          type:
+            - string
+            - 'null'
           format: date
           example: '2022-12-01'
-          description: Date de la VI
-        valeur_actuelle:
-          type: number
-          deprecated: true
-          x-stoplight:
-            id: monbziy7nf30t
-          example: 15.45
-          description: "Ce champ est déprécié. Utilisez plutôt le champ 'valeur_avancement'"
-        date_valeur_actuelle:
-          type: string
-          deprecated: true
-          x-stoplight:
-            id: sijpmsct93j94
-          format: date
-          example: '2024-07-01'
-          description: "Ce champ est déprécié. Utilisez plutôt le champ 'date_valeur_avancement'"
+          description: Date de la VI. `null` si elle n'est pas renseignée.
         valeur_avancement:
-          type: number
+          type:
+            - number
+            - 'null'
           x-stoplight:
             id: monbziy7nf30t
           example: 15.45
+          description: Valeur d'avancement (VA) du jalon. `null` si le territoire n'a pas de VA pour ce jalon.
         date_valeur_avancement:
-          type: string
+          type:
+            - string
+            - 'null'
           x-stoplight:
             id: sijpmsct93j94
           format: date
-          example: '2024-07-01'
+          example: '2026-07-01'
+          description: Date de la VA du jalon. `null` si le territoire n'a pas de VA pour ce jalon.
         valeur_cible:
-          type: number
+          type:
+            - number
+            - 'null'
           x-stoplight:
             id: gie4ecljjw3pe
           example: 45
+          description: Valeur cible (VC) du jalon. `null` si le territoire n'a pas de VC pour ce jalon.
         date_valeur_cible:
-          type: string
+          type:
+            - string
+            - 'null'
           x-stoplight:
             id: ss8wsjx5sfgha
           format: date
-          example: '2026-12-01'
+          example: '2026-12-31'
+          description: Date de la VC du jalon. `null` si le territoire n'a pas de VC pour ce jalon.
         taux_avancement:
-          type: number
+          type:
+            - number
+            - 'null'
           x-stoplight:
             id: 1f1f2omwwe1e1
           maximum: 100
           minimum: 0
           example: 95.4
-          description: Taux d'avancement global de l'indicateur. Entre 0 et 100.
-        valeur_cible_annuelle:
-          type: number
-          x-stoplight:
-            id: mfbtf6soss579
-          example: 46.4
-          description: Valeur cible en fin d'année.
-        date_valeur_cible_annuelle:
-          type: string
-          x-stoplight:
-            id: p2wgw7lzh6uxt
-          description: Date de la VC annuelle.
-          format: date
-          example: '2024-12-01'
-        taux_avancement_annuel:
-          type: number
-          x-stoplight:
-            id: n9q3xioxavyqc
-          description: Taux d'avancement annuel de l'indicateur. Entre 0 et 100.
-          minimum: 0
-          maximum: 100
+          description: Taux d'avancement de l'indicateur sur le jalon, entre 0 et 100. `null` s'il n'est pas calculé pour ce jalon.
     DataImportDonneeIndicateurAPIContrat:
       title: DataImportDonneeIndicateurAPIContrat
       x-stoplight:
