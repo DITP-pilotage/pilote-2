@@ -1,6 +1,5 @@
 import { ProgressBar } from "@/components/shared/ProgressBar";
 import { formaterDate } from "@/client/utils/date/date";
-import { useNow } from "@/client/hooks/useNow";
 import { DétailsIndicateur } from "@/shared/indicateur/DetailsIndicateur.interface";
 import { Table } from "@/components/shared/Table";
 import { clsxm } from "@/utils/clsxm";
@@ -10,13 +9,14 @@ const CELLULE = "pt-2 pb-0 pr-0 md:pt-2 md:pb-0 md:pr-0";
 export const TableauValeursIndicateur = ({
   données,
   territoireNom,
+  jalon,
   modeImpression = false,
 }: {
   données: DétailsIndicateur;
   territoireNom: string;
+  jalon: number;
   modeImpression?: boolean;
 }) => {
-  const now = useNow();
   const alignementImpression = modeImpression && "min-h-8 align-top";
   const classeEnTeteLigne = clsxm(
     CELLULE,
@@ -31,8 +31,6 @@ export const TableauValeursIndicateur = ({
     dateValeurInitiale,
     valeurInitiale,
     valeurAvancement,
-    valeurCible,
-    dateValeurCible,
     dateValeurAvancement,
     avancement,
     dateValeurCibleAnnuelle,
@@ -106,7 +104,7 @@ export const TableauValeursIndicateur = ({
           </Table.Row>
           <Table.Row>
             <Table.RowHeaderCell className={classeEnTeteLigne}>
-              {"Cible " + now.getFullYear().toString()}
+              {`Cible ${jalon}`}
             </Table.RowHeaderCell>
             <Table.Cell className={classeCelluleValeur}>
               <span>
@@ -115,7 +113,7 @@ export const TableauValeursIndicateur = ({
                   ? valeurCibleAnnuelle?.toLocaleString() + unitéAffichée
                   : ""}
               </span>
-              {dateValeurCible !== null ? (
+              {dateValeurCibleAnnuelle !== null ? (
                 <span className={classeDate}>
                   ({formaterDate(dateValeurCibleAnnuelle, "MM/YYYY")})
                 </span>
@@ -124,7 +122,7 @@ export const TableauValeursIndicateur = ({
           </Table.Row>
           <Table.Row>
             <Table.RowHeaderCell className={classeEnTeteLigne}>
-              {"Avancement " + now.getFullYear().toString()}
+              {`Avancement ${jalon}`}
             </Table.RowHeaderCell>
             <Table.Cell className={classeCellule}>
               <ProgressBar
@@ -134,38 +132,6 @@ export const TableauValeursIndicateur = ({
                 size="md"
                 value={avancement.annuel}
                 variant="secondary"
-              />
-            </Table.Cell>
-          </Table.Row>
-          <Table.Row>
-            <Table.RowHeaderCell className={classeEnTeteLigne}>
-              Cible 2026
-            </Table.RowHeaderCell>
-            <Table.Cell className={classeCelluleValeur}>
-              <span>
-                {Boolean(valeurCible)
-                  ? valeurCible?.toLocaleString() + unitéAffichée
-                  : ""}
-              </span>
-              {dateValeurCible !== null ? (
-                <span className={classeDate}>
-                  ({formaterDate(dateValeurCible, "MM/YYYY")})
-                </span>
-              ) : null}
-            </Table.Cell>
-          </Table.Row>
-          <Table.Row>
-            <Table.RowHeaderCell className={classeEnTeteLigne}>
-              Avancement 2026
-            </Table.RowHeaderCell>
-            <Table.Cell className={classeCellule}>
-              <ProgressBar
-                showLabel
-                background="light-grey"
-                labelPosition="side"
-                size="md"
-                value={avancement.global}
-                variant="primary"
               />
             </Table.Cell>
           </Table.Row>

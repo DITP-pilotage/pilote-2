@@ -80,6 +80,7 @@ const IndicateurBloc: FunctionComponent<IndicateurBlocProps> = ({
           {estVueTuile ? (
             <TableauValeursIndicateur
               données={ligne.données}
+              jalon={jalon}
               modeImpression
               territoireNom={ligne.territoireNom}
             />
