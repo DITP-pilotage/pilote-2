@@ -129,6 +129,81 @@ function planReads({
   };
 }
 
+type CommentaireItem = GetChantierCommentairesResult["commentaires"][number];
+
+type TerritoireItem = { territoireCode: string; item: CommentaireItem };
+
+/** Ce qui est publié sur le chantier, pour tous les territoires lus. */
+type PublishedContents = {
+  nomParCode: Map<string, string>;
+  commentaires: TerritoireItem[];
+  syntheses: TerritoireItem[];
+  /** Sans territoire : rattachées à toute lecture qui les demande. */
+  decisionsStrategiques: CommentaireItem[];
+};
+
+const toItem = ({
+  row,
+  contenu,
+  type,
+}: {
+  row: {
+    id: string;
+    date_modification: Date;
+    auteur_creation_id: string;
+    auteur_modification_id: string;
+  };
+  contenu: string;
+  type: string;
+}): CommentaireItem => ({
+  id: row.id,
+  date_publication: row.date_modification.toISOString(),
+  contenu,
+  type,
+  auteur_creation_id: row.auteur_creation_id,
+  auteur_modification_id: row.auteur_modification_id,
+});
+
+/** Les contenus d'une lecture, du plus récent au plus ancien. */
+function itemsOfRead({
+  read,
+  published,
+}: {
+  read: TerritoireRead;
+  published: PublishedContents;
+}): CommentaireItem[] {
+  const ofTerritoire = (rows: TerritoireItem[]) =>
+    rows
+      .filter((row) => row.territoireCode === read.territoireCode)
+      .map((row) => row.item);
+
+  return [
+    ...ofTerritoire(published.commentaires).filter((item) =>
+      read.types.some((type) => type === item.type),
+    ),
+    ...(read.types.includes("synthese_des_resultats")
+      ? ofTerritoire(published.syntheses)
+      : []),
+    ...(read.types.includes("decision_strategique")
+      ? published.decisionsStrategiques
+      : []),
+  ].sort((left, right) =>
+    right.date_publication.localeCompare(left.date_publication),
+  );
+}
+
+function territoireName({
+  code,
+  published,
+}: {
+  code: string;
+  published: PublishedContents;
+}): string {
+  const nom = published.nomParCode.get(code);
+  if (nom === undefined) throw new Error(`Territoire introuvable : ${code}`);
+  return nom;
+}
+
 export class GetChantierCommentairesQuery {
   constructor(private readonly deps: { prisma: PrismaPilote }) {}
 
@@ -146,12 +221,6 @@ export class GetChantierCommentairesQuery {
     });
   }
 
-  /**
-   * Une lecture par table, quel que soit le nombre de territoires. Lus un par
-   * un, 19 territoires lançaient 57 requêtes d'un coup sur un pool de 8
-   * connexions : dès que la base tardait plus de 5 s, celles qui attendaient
-   * une connexion échouaient (« timeout exceeded when trying to connect »).
-   */
   async executeForTerritoires(params: {
     chantierId: string;
     territoireCodes: string[];
@@ -167,6 +236,39 @@ export class GetChantierCommentairesQuery {
       };
     }
 
+    const published = await this.readPublished({
+      chantierId: params.chantierId,
+      reads,
+    });
+
+    return {
+      resultats: reads.map((read) => ({
+        territoire_code: read.territoireCode,
+        territoire_nom: territoireName({
+          code: read.territoireCode,
+          published,
+        }),
+        chantier_id: params.chantierId,
+        commentaires: itemsOfRead({ read, published }),
+      })),
+      types_non_accessibles: typesNonAccessibles,
+      types_consultes: [...new Set(reads.flatMap((read) => read.types))],
+    };
+  }
+
+  /**
+   * Une lecture par table, quel que soit le nombre de territoires. Lus un par
+   * un, 19 territoires lançaient 57 requêtes d'un coup sur un pool de 8
+   * connexions : dès que la base tardait plus de 5 s, celles qui attendaient
+   * une connexion échouaient (« timeout exceeded when trying to connect »).
+   */
+  private async readPublished({
+    chantierId,
+    reads,
+  }: {
+    chantierId: string;
+    reads: TerritoireRead[];
+  }): Promise<PublishedContents> {
     const prisma = this.deps.prisma.getInstance();
     const codesOf = (wanted: (read: TerritoireRead) => boolean) =>
       reads.filter(wanted).map((read) => read.territoireCode);
@@ -188,7 +290,7 @@ export class GetChantierCommentairesQuery {
         codesAvecCommentaires.length > 0
           ? prisma.commentaire.findMany({
               where: {
-                chantier_id: params.chantierId,
+                chantier_id: chantierId,
                 territoire_code: { in: codesAvecCommentaires },
                 statut: $Enums.statut_publication.PUBLIE,
                 type: {
@@ -206,7 +308,7 @@ export class GetChantierCommentairesQuery {
         codesAvecSynthese.length > 0
           ? prisma.synthese_des_resultats.findMany({
               where: {
-                chantier_id: params.chantierId,
+                chantier_id: chantierId,
                 territoire_code: { in: codesAvecSynthese },
                 statut: $Enums.statut_publication.PUBLIE,
                 commentaire: { not: null },
@@ -216,79 +318,40 @@ export class GetChantierCommentairesQuery {
         avecDecisionsStrategiques
           ? prisma.decision_strategique.findMany({
               where: {
-                chantier_id: params.chantierId,
+                chantier_id: chantierId,
                 statut: $Enums.statut_publication.PUBLIE,
               },
             })
           : [],
       ]);
 
-    const nomParCode = new Map(
-      territoires.map((territoire) => [territoire.code, territoire.nom]),
-    );
-
     return {
-      resultats: reads.map((read) => {
-        const territoireNom = nomParCode.get(read.territoireCode);
-        if (territoireNom === undefined) {
-          throw new Error(`Territoire introuvable : ${read.territoireCode}`);
-        }
-
-        const items: GetChantierCommentairesResult["commentaires"] = [
-          ...commentaires
-            .filter(
-              (commentaire) =>
-                commentaire.territoire_code === read.territoireCode &&
-                read.types.some((type) => type === commentaire.type),
-            )
-            .map((commentaire) => ({
-              id: commentaire.id,
-              date_publication: commentaire.date_modification.toISOString(),
-              contenu: commentaire.contenu,
-              type: commentaire.type,
-              auteur_creation_id: commentaire.auteur_creation_id,
-              auteur_modification_id: commentaire.auteur_modification_id,
-            })),
-          ...(read.types.includes("synthese_des_resultats")
-            ? syntheses.filter(
-                (synthese) => synthese.territoire_code === read.territoireCode,
-              )
-            : []
-          ).map((synthese) => ({
-            id: synthese.id,
-            date_publication: synthese.date_modification.toISOString(),
-            contenu: synthese.commentaire as string,
-            type: "synthese_des_resultats",
-            auteur_creation_id: synthese.auteur_creation_id,
-            auteur_modification_id: synthese.auteur_modification_id,
-          })),
-          ...(read.types.includes("decision_strategique")
-            ? decisionsStrategiques
-            : []
-          ).map((decisionStrategique) => ({
-            id: decisionStrategique.id,
-            date_publication:
-              decisionStrategique.date_modification.toISOString(),
-            contenu: decisionStrategique.contenu,
-            type: "decision_strategique",
-            auteur_creation_id: decisionStrategique.auteur_creation_id,
-            auteur_modification_id: decisionStrategique.auteur_modification_id,
-          })),
-        ];
-
-        items.sort((left, right) =>
-          right.date_publication.localeCompare(left.date_publication),
-        );
-
-        return {
-          territoire_code: read.territoireCode,
-          territoire_nom: territoireNom,
-          chantier_id: params.chantierId,
-          commentaires: items,
-        };
-      }),
-      types_non_accessibles: typesNonAccessibles,
-      types_consultes: [...new Set(reads.flatMap((read) => read.types))],
+      nomParCode: new Map(
+        territoires.map((territoire) => [territoire.code, territoire.nom]),
+      ),
+      commentaires: commentaires.map((commentaire) => ({
+        territoireCode: commentaire.territoire_code,
+        item: toItem({
+          row: commentaire,
+          contenu: commentaire.contenu,
+          type: commentaire.type,
+        }),
+      })),
+      syntheses: syntheses.map((synthese) => ({
+        territoireCode: synthese.territoire_code,
+        item: toItem({
+          row: synthese,
+          contenu: synthese.commentaire as string,
+          type: "synthese_des_resultats",
+        }),
+      })),
+      decisionsStrategiques: decisionsStrategiques.map((decision) =>
+        toItem({
+          row: decision,
+          contenu: decision.contenu,
+          type: "decision_strategique",
+        }),
+      ),
     };
   }
 }
