@@ -8,7 +8,7 @@ export class AssistantIAComponent {
   constructor(private readonly page: Page) {}
 
   get launcher() {
-    return this.page.getByRole("button", { name: /Demander à l'assistant/ });
+    return this.page.getByRole("button", { name: /^Assistant IA/ });
   }
 
   private get modal() {

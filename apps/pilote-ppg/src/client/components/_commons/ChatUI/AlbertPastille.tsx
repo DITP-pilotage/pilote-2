@@ -46,8 +46,8 @@ const Pastille = ({
         className={clsxm(
           "flex items-center gap-2 overflow-hidden whitespace-nowrap transition-all duration-200",
           etiree
-            ? "ml-2 max-w-[280px] opacity-100"
-            : "max-w-0 opacity-0 group-hover:ml-2 group-hover:max-w-[280px] group-hover:opacity-100 group-focus-visible:ml-2 group-focus-visible:max-w-[280px] group-focus-visible:opacity-100",
+            ? "ml-2 max-w-[320px] opacity-100"
+            : "max-w-0 opacity-0 group-hover:ml-2 group-hover:max-w-[320px] group-hover:opacity-100 group-focus-visible:ml-2 group-focus-visible:max-w-[320px] group-focus-visible:opacity-100 pointer-coarse:ml-2 pointer-coarse:max-w-[320px] pointer-coarse:opacity-100",
         )}
       >
         {children}
@@ -58,7 +58,10 @@ const Pastille = ({
 
 const PastilleDemander = ({ onClick }: { onClick: () => void }) => (
   <Pastille avecPoint={false} etiree={false} onClick={onClick}>
-    <span className="text-sm font-medium">Demander à l&apos;assistant</span>
+    <span className="text-sm font-medium">Assistant IA</span>
+    <span className="bg-white px-1.5 py-px text-[11px] font-bold uppercase leading-4 tracking-wide text-primary">
+      Expérimentation
+    </span>
     <kbd
       aria-hidden="true"
       className="rounded border border-white/50 px-1.5 py-px font-[inherit] text-[11px] leading-4"

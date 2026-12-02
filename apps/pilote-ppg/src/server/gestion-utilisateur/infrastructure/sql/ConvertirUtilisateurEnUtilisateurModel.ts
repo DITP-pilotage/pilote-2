@@ -23,6 +23,7 @@ export const convertirEnModel = (utilisateurAConvertir: {
   | "date_visualisation_video_accueil"
   | "date_visualisation_popup_infolettre"
   | "date_inscription_infolettre"
+  | "date_participation_assistant"
   | "date_premiere_relance_desactivation"
   | "date_deuxieme_relance_desactivation"
   | "date_desactivation_programee"

@@ -5,6 +5,7 @@ import { useCurrentApplication } from "@/client/hooks/useCurrentApplication";
 import { AlbertContenu } from "@/components/_commons/ChatUI/AlbertContenu";
 import { AlbertFenetre } from "@/components/_commons/ChatUI/AlbertFenetre";
 import { AlbertPastille } from "@/components/_commons/ChatUI/AlbertPastille";
+import { ModaleAccueilAssistant } from "@/components/_commons/ChatUI/ModaleAccueilAssistant";
 import { useAlbertConversation } from "@/components/_commons/ChatUI/AlbertConversationProvider";
 import { NOM_ASSISTANT } from "@/components/_commons/ChatUI/libellesAssistant";
 import { api } from "@/server/framework/trpc/api";
@@ -34,7 +35,7 @@ const useRaccourciOuverture = ({ actif }: { actif: boolean }) => {
 };
 
 export const AlbertOverlay = () => {
-  const { conversation, display, open, minimize } = useAlbertConversation();
+  const { conversation, display } = useAlbertConversation();
   const estPiloteEval =
     useCurrentApplication() === $Enums.application_accessible.PILOTE_EVAL;
   const { data: acces } = api.albertAccess.monAcces.useQuery(undefined, {
@@ -45,6 +46,21 @@ export const AlbertOverlay = () => {
   useRaccourciOuverture({ actif: peutOuvrir });
 
   if (!peutOuvrir) return null;
+
+  const estOuvert = conversation !== null && display !== "minimized";
+
+  return (
+    <>
+      <AlbertVue />
+      {/* Le panneau latéral est rendu par la mise en page : la modale
+          d'accueil couvre aussi cette vue. */}
+      {estOuvert ? <ModaleAccueilAssistant /> : null}
+    </>
+  );
+};
+
+const AlbertVue = () => {
+  const { conversation, display, open, minimize } = useAlbertConversation();
 
   if (!conversation || display === "minimized") {
     return <AlbertPastille conversation={conversation} onOuvrir={open} />;

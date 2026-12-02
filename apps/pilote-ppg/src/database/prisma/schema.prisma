@@ -819,6 +819,7 @@ model utilisateur {
   date_visualisation_video_accueil       DateTime?
   date_visualisation_popup_infolettre    DateTime?
   date_inscription_infolettre            DateTime?
+  date_participation_assistant           DateTime?
   historisations_modification            historisation_modification[]
   indicateur_territoire_valeur_evenement indicateur_territoire_valeur_evenement[]
   applications_accessibles               application_accessible[]

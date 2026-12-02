@@ -299,4 +299,32 @@ describe("PrismaAlbertAccessRepository", () => {
       }),
     );
   });
+
+  describe("participation", () => {
+    it(
+      "Doit renvoyer null tant que l'utilisateur n'a pas participé",
+      createIntegrationTest(async () => {
+        await creerUtilisateurs();
+
+        expect(
+          await repository.getDateParticipation(COORDINATEUR_ID),
+        ).toBeNull();
+      }),
+    );
+
+    it(
+      "Doit enregistrer la date de participation",
+      createIntegrationTest(async () => {
+        await creerUtilisateurs();
+        const date = new Date("2026-12-02T10:00:00.000Z");
+
+        await repository.setDateParticipation(COORDINATEUR_ID, date);
+
+        expect(await repository.getDateParticipation(COORDINATEUR_ID)).toEqual(
+          date,
+        );
+        expect(await repository.getDateParticipation(PREFET_ID)).toBeNull();
+      }),
+    );
+  });
 });

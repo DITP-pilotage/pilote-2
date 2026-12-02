@@ -10,6 +10,7 @@ import {
 } from "@/components/_commons/ChatUI/AlbertConversationProvider";
 import { MenuHistorique } from "@/components/_commons/ChatUI/MenuHistorique";
 import { MenuVue } from "@/components/_commons/ChatUI/MenuVue";
+import { VERSION_ASSISTANT } from "@/components/_commons/ChatUI/libellesAssistant";
 import type { PiloteUIMessage } from "@/server/albert/PiloteUIMessage";
 import { deriverTitre } from "@/server/albert/domain/ChatConversation";
 
@@ -31,6 +32,9 @@ export const AlbertEnTete = ({
         chatIdCourant={conversation.chat.id}
         titre={deriverTitre(messages)}
       />
+      <span className="ml-1 shrink-0 whitespace-nowrap bg-dsfr-info-950 px-1.5 py-0.5 text-[11px] font-bold leading-4 text-dsfr-flat-info">
+        Expérimentation · {VERSION_ASSISTANT}
+      </span>
       <span className="min-w-2 flex-1" />
       <button
         aria-label="Nouvelle conversation"

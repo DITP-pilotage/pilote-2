@@ -142,6 +142,30 @@ export const ChatEmptyState = ({
             ))}
         </div>
       )}
+      <LimitesActuelles />
     </div>
   );
 };
+
+// Une limite corrigée sort de la liste : elle décrit l'assistant tel qu'il est
+// aujourd'hui, pas un défaut définitif.
+const LIMITES_ACTUELLES = [
+  "Je ne peux pas analyser tous les départements en une seule demande : pour une vue nationale, préférez toutes les régions ; pour une analyse à la maille départementale, limitez-vous aux départements d'une seule région.",
+  "De même, je travaille de manière plus fiable sur un nombre limité de chantiers à la fois.",
+  "Les notions métier de PILOTE sont nombreuses, certaines peuvent m'échapper : si je semble en ignorer une, n'hésitez pas à l'indiquer en commentaire ou à contacter l'équipe support.",
+];
+
+const LimitesActuelles = () => (
+  <section className="flex flex-col gap-2 border-l-2 border-dsfr-grey-900 pl-4">
+    <h3 className="text-[11px] font-bold uppercase tracking-wide text-dsfr-mention-grey mb-0">
+      Mes limites actuelles
+    </h3>
+    <ul className="flex list-disc flex-col gap-1.5 pl-4 text-[13px] leading-5 text-dsfr-grey-200 mb-0">
+      {LIMITES_ACTUELLES.map((limite) => (
+        <li className="pb-0" key={limite}>
+          {limite}
+        </li>
+      ))}
+    </ul>
+  </section>
+);
