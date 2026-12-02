@@ -20,8 +20,8 @@ export const getTauxAvancementTerritoireInputSchema = z.object({
       variantesPerimetre.SELECTION,
       variantesPerimetre.REGION_ET_SES_DEPARTEMENTS,
       variantesPerimetre.FRANCE_ET_SES_REGIONS,
-      variantesPerimetre.TOUTES_REGIONS,
-      variantesPerimetre.TOUS_DEPARTEMENTS,
+      variantesPerimetre.HABILITATION_REGION,
+      variantesPerimetre.HABILITATION_DEPARTEMENT,
     ])
     .describe(
       descriptionPerimetre({
@@ -29,8 +29,8 @@ export const getTauxAvancementTerritoireInputSchema = z.object({
           "SELECTION",
           "REGION_ET_SES_DEPARTEMENTS",
           "FRANCE_ET_SES_REGIONS",
-          "TOUTES_REGIONS",
-          "TOUS_DEPARTEMENTS",
+          "HABILITATION_REGION",
+          "HABILITATION_DEPARTEMENT",
         ],
       }),
     ),

@@ -40,7 +40,7 @@ describe("deriverEtatAssistant", () => {
         type: "tool-get_chantiers",
         toolCallId: "appel-1",
         state: "input-available",
-        input: { perimetre: { type: "TOUTES_REGIONS" } },
+        input: { perimetre: { type: "HABILITATION_REGION" } },
       },
     ] as PiloteUIMessage["parts"]);
 

@@ -85,7 +85,7 @@ const CASES: ToolCase[] = [
     expected: [
       {
         toolName: "get_propositions_en_cours",
-        input: { perimetre: { type: "TOUS_DEPARTEMENTS" } },
+        input: { perimetre: { type: "HABILITATION_DEPARTEMENT" } },
       },
     ],
   },

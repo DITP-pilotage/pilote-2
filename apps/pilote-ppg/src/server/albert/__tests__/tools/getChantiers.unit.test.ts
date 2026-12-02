@@ -325,16 +325,16 @@ describe("classerChantiers", () => {
     ]);
   });
 
-  test("accepte TOUS_DEPARTEMENTS et limite à 20 chantiers par défaut", () => {
+  test("accepte HABILITATION_DEPARTEMENT et limite à 20 chantiers par défaut", () => {
     // When
     const input = getChantiersInputSchema.parse({
-      perimetre: { type: "TOUS_DEPARTEMENTS" },
+      perimetre: { type: "HABILITATION_DEPARTEMENT" },
       jalon: 2025,
     });
 
     // Then
     expect({ perimetre: input.perimetre, limite: input.limite }).toEqual({
-      perimetre: { type: "TOUS_DEPARTEMENTS" },
+      perimetre: { type: "HABILITATION_DEPARTEMENT" },
       limite: 20,
     });
   });

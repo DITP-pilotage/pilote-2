@@ -8,12 +8,12 @@ import {
 describe("perimetre", () => {
   test("expose le type en enum dans le JSON Schema, que le modèle lit, et non en const", () => {
     // When
-    const schema = z.toJSONSchema(variantesPerimetre.TOUTES_REGIONS);
+    const schema = z.toJSONSchema(variantesPerimetre.HABILITATION_REGION);
 
     // Then
     expect(schema.properties?.type).toEqual({
       type: "string",
-      enum: ["TOUTES_REGIONS"],
+      enum: ["HABILITATION_REGION"],
     });
   });
 
@@ -28,6 +28,6 @@ describe("perimetre", () => {
     expect(description).toContain(
       "REGION_ET_SES_DEPARTEMENTS, avec region_code",
     );
-    expect(description).not.toContain("TOUTES_REGIONS");
+    expect(description).not.toContain("HABILITATION_REGION");
   });
 });

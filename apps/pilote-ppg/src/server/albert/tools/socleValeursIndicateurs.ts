@@ -31,8 +31,8 @@ export const perimetreIndicateursSchema = z
     variantesPerimetre.SELECTION,
     variantesPerimetre.REGION_ET_SES_DEPARTEMENTS,
     variantesPerimetre.FRANCE_ET_SES_REGIONS,
-    variantesPerimetre.TOUTES_REGIONS,
-    variantesPerimetre.TOUS_DEPARTEMENTS,
+    variantesPerimetre.HABILITATION_REGION,
+    variantesPerimetre.HABILITATION_DEPARTEMENT,
     variantesPerimetre.TOUS_TERRITOIRES,
   ])
   .optional()
@@ -43,8 +43,8 @@ export const perimetreIndicateursSchema = z
         "SELECTION",
         "REGION_ET_SES_DEPARTEMENTS",
         "FRANCE_ET_SES_REGIONS",
-        "TOUTES_REGIONS",
-        "TOUS_DEPARTEMENTS",
+        "HABILITATION_REGION",
+        "HABILITATION_DEPARTEMENT",
         "TOUS_TERRITOIRES",
       ],
     })}
@@ -240,8 +240,8 @@ export function libellePerimetre({
   function libelleDesTerritoires(): string {
     return {
       TOUS_TERRITOIRES: "tous vos territoires",
-      TOUTES_REGIONS: "toutes vos régions",
-      TOUS_DEPARTEMENTS: "tous vos départements",
+      HABILITATION_REGION: "toutes vos régions",
+      HABILITATION_DEPARTEMENT: "tous vos départements",
       FRANCE_ET_SES_REGIONS: "France et ses régions",
       REGION_ET_SES_DEPARTEMENTS:
         perimetre.type === "REGION_ET_SES_DEPARTEMENTS"

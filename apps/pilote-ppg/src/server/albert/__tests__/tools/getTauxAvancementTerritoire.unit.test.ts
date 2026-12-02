@@ -115,7 +115,7 @@ describe("createGetTauxAvancementTerritoireTool execute", () => {
 
       // When
       const result = (await tool.execute!(
-        { perimetre: { type: "TOUS_DEPARTEMENTS" }, jalon: 2025, tri },
+        { perimetre: { type: "HABILITATION_DEPARTEMENT" }, jalon: 2025, tri },
         {
           toolCallId: "test",
           messages: [],
@@ -138,7 +138,7 @@ describe("createGetTauxAvancementTerritoireTool execute", () => {
     // When
     const result = (await tool.execute!(
       {
-        perimetre: { type: "TOUS_DEPARTEMENTS" },
+        perimetre: { type: "HABILITATION_DEPARTEMENT" },
         jalon: 2025,
         tri: "taux_decroissant",
         limite: 2,

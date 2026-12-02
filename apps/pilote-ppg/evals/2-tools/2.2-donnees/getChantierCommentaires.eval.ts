@@ -45,13 +45,13 @@ const CASES: ToolCase[] = [
   {
     question: "Synthétise les commentaires du CH-005 dans toutes les régions",
     reason: "toutes les régions : un seul appel, par le type de périmètre",
-    expected: [commentairesSur({ type: "TOUTES_REGIONS" })],
+    expected: [commentairesSur({ type: "HABILITATION_REGION" })],
   },
   {
     question:
       "Quels sont les commentaires du CH-005 dans tous les départements ?",
     reason: "tous les départements : un seul appel, par le type de périmètre",
-    expected: [commentairesSur({ type: "TOUS_DEPARTEMENTS" })],
+    expected: [commentairesSur({ type: "HABILITATION_DEPARTEMENT" })],
   },
   {
     question:

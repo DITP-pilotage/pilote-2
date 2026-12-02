@@ -116,8 +116,8 @@ function libellePerimetreClarification({
       perimetre.type === "REGION_ET_SES_DEPARTEMENTS"
         ? ` en ${perimetre.region_code} et ses départements`
         : "",
-    TOUTES_REGIONS: " dans toutes les régions",
-    TOUS_DEPARTEMENTS: " dans tous les départements",
+    HABILITATION_REGION: " dans toutes les régions",
+    HABILITATION_DEPARTEMENT: " dans tous les départements",
     FRANCE_ET_SES_REGIONS: " en France et dans ses régions",
     TOUS_TERRITOIRES: "",
   }[perimetre.type];

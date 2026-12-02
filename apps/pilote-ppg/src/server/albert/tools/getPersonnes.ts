@@ -35,8 +35,8 @@ export const getPersonnesInputSchema = z.object({
     .discriminatedUnion("type", [
       variantesPerimetre.SELECTION,
       variantesPerimetre.REGION_ET_SES_DEPARTEMENTS,
-      variantesPerimetre.TOUTES_REGIONS,
-      variantesPerimetre.TOUS_DEPARTEMENTS,
+      variantesPerimetre.HABILITATION_REGION,
+      variantesPerimetre.HABILITATION_DEPARTEMENT,
       variantesPerimetre.TOUS_TERRITOIRES,
     ])
     .optional()
@@ -46,8 +46,8 @@ export const getPersonnesInputSchema = z.object({
           types: [
             "SELECTION",
             "REGION_ET_SES_DEPARTEMENTS",
-            "TOUTES_REGIONS",
-            "TOUS_DEPARTEMENTS",
+            "HABILITATION_REGION",
+            "HABILITATION_DEPARTEMENT",
             "TOUS_TERRITOIRES",
           ],
         },

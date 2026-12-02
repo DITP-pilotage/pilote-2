@@ -20,8 +20,8 @@ export const getChantiersInputSchema = z.object({
       variantesPerimetre.SELECTION,
       variantesPerimetre.REGION_ET_SES_DEPARTEMENTS,
       variantesPerimetre.FRANCE_ET_SES_REGIONS,
-      variantesPerimetre.TOUTES_REGIONS,
-      variantesPerimetre.TOUS_DEPARTEMENTS,
+      variantesPerimetre.HABILITATION_REGION,
+      variantesPerimetre.HABILITATION_DEPARTEMENT,
     ])
     .describe(
       descriptionPerimetre({
@@ -29,8 +29,8 @@ export const getChantiersInputSchema = z.object({
           "SELECTION",
           "REGION_ET_SES_DEPARTEMENTS",
           "FRANCE_ET_SES_REGIONS",
-          "TOUTES_REGIONS",
-          "TOUS_DEPARTEMENTS",
+          "HABILITATION_REGION",
+          "HABILITATION_DEPARTEMENT",
         ],
       }),
     ),
@@ -132,7 +132,7 @@ const CRITERES_DE_TRI: Record<
  * en retard de tous les départements » est un classement global.
  *
  * En mémoire parce que les encarts partagent la collecte et ne doivent être
- * ni triés ni tronqués. Le coût : TOUS_DEPARTEMENTS en vue `all` charge les
+ * ni triés ni tronqués. Le coût : HABILITATION_DEPARTEMENT en vue `all` charge les
  * chantiers des 101 départements avant d'en garder `limite`. Si c'est trop
  * lent, trier et limiter en SQL : une première requête sur
  * `chantier_territoire_jalon` (qui porte l'écart et le taux), triée et

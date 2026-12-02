@@ -301,7 +301,7 @@ describe("get_personnes", () => {
     // When
     const output = await execute({
       roles: ["responsables_locaux"],
-      perimetre: { type: "TOUS_DEPARTEMENTS" },
+      perimetre: { type: "HABILITATION_DEPARTEMENT" },
       chantier_ids: ["CH-005"],
     });
 
@@ -495,7 +495,7 @@ describe("ce que le modèle lit de get_personnes", () => {
     const { execute } = buildTool({ result: chantierSurDepartements(6) });
     const output = await execute({
       roles: ["responsables_locaux"],
-      perimetre: { type: "TOUS_DEPARTEMENTS" },
+      perimetre: { type: "HABILITATION_DEPARTEMENT" },
       chantier_ids: ["CH-005"],
     });
 
@@ -526,7 +526,7 @@ describe("ce que le modèle lit de get_personnes", () => {
     const { execute } = buildTool({ result: chantierSurDepartements(801) });
     const output = await execute({
       roles: ["responsables_locaux"],
-      perimetre: { type: "TOUS_DEPARTEMENTS" },
+      perimetre: { type: "HABILITATION_DEPARTEMENT" },
       chantier_ids: ["CH-005"],
     });
 

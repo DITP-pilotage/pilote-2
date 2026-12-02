@@ -34,8 +34,10 @@ export const variantesPerimetre = {
   FRANCE_ET_SES_REGIONS: z.object({
     type: z.enum(["FRANCE_ET_SES_REGIONS"]),
   }),
-  TOUTES_REGIONS: z.object({ type: z.enum(["TOUTES_REGIONS"]) }),
-  TOUS_DEPARTEMENTS: z.object({ type: z.enum(["TOUS_DEPARTEMENTS"]) }),
+  HABILITATION_REGION: z.object({ type: z.enum(["HABILITATION_REGION"]) }),
+  HABILITATION_DEPARTEMENT: z.object({
+    type: z.enum(["HABILITATION_DEPARTEMENT"]),
+  }),
   TOUS_TERRITOIRES: z.object({ type: z.enum(["TOUS_TERRITOIRES"]) }),
 } satisfies {
   [Type in Perimetre["type"]]: z.ZodType<Extract<Perimetre, { type: Type }>>;
@@ -48,10 +50,10 @@ const SENS_DES_TYPES: Record<Perimetre["type"], string> = {
     "REGION_ET_SES_DEPARTEMENTS, avec region_code : une région et tous ses départements, seulement quand la demande cite les départements (« la Bretagne et ses départements », « les départements bretons », « détaille par département ») ; jamais pour une région seule",
   FRANCE_ET_SES_REGIONS:
     "FRANCE_ET_SES_REGIONS, sans autre champ : la France (NAT-FR) et toutes ses régions",
-  TOUTES_REGIONS:
-    "TOUTES_REGIONS, sans autre champ : toutes les régions, sans la France",
-  TOUS_DEPARTEMENTS:
-    "TOUS_DEPARTEMENTS, sans autre champ : tous les départements",
+  HABILITATION_REGION:
+    "HABILITATION_REGION, sans autre champ : toutes les régions auxquelles l'utilisateur est habilité, sans la France",
+  HABILITATION_DEPARTEMENT:
+    "HABILITATION_DEPARTEMENT, sans autre champ : tous les départements auxquels l'utilisateur est habilité",
   TOUS_TERRITOIRES:
     "TOUS_TERRITOIRES, sans autre champ : tous les territoires accessibles à l'utilisateur, France, régions et départements",
 };
@@ -81,8 +83,8 @@ function territoiresDesignes({
       return [perimetre.region_code];
     case "FRANCE_ET_SES_REGIONS":
       return [TERRITOIRE_NATIONAL];
-    case "TOUTES_REGIONS":
-    case "TOUS_DEPARTEMENTS":
+    case "HABILITATION_REGION":
+    case "HABILITATION_DEPARTEMENT":
     case "TOUS_TERRITOIRES":
       return [];
   }
