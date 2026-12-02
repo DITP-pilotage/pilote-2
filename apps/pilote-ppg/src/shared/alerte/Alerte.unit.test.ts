@@ -15,6 +15,17 @@ describe("Alerte", () => {
       expect(estEnAlerteÉcart).toBeTruthy();
     });
 
+    test("le chantier est en alerte si son écart à la médiane vaut exactement −10 points", () => {
+      // Given
+      const écart = -10;
+
+      // When
+      const estEnAlerteÉcart = Alerte.estEnAlerteÉcart(écart);
+
+      // Then
+      expect(estEnAlerteÉcart).toBeTruthy();
+    });
+
     test("le chantier n'est pas en alerte si le taux d'avancement du territoire et du territoire national sont égaux", () => {
       // Given
       const tauxAvancementDuTerritoire = 55;
@@ -28,7 +39,7 @@ describe("Alerte", () => {
       expect(estEnAlerteÉcart).toBeFalsy();
     });
 
-    test("le chantier n'est pas en alerte si le taux d'avancement du territoire n'est pas en retard de plus de 10 points par rapport au taux d'avancement du territoire national", () => {
+    test("le chantier n'est pas en alerte si le taux d'avancement du territoire n'est pas en retard d'au moins 10 points par rapport au taux d'avancement du territoire national", () => {
       // Given
       const tauxAvancementDuTerritoire = 71;
       const tauxAvancementNational = 80;

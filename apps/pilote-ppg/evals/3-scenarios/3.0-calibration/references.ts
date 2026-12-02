@@ -289,7 +289,7 @@ Dans Pilote, le TA 2025 de la région s'établit à 51%, pour une médiane des r
 
 ## Chantiers en retard
 
-1 chantier est en retard de plus de 10 points par rapport à la médiane nationale :
+1 chantier est en retard d'au moins 10 points par rapport à la médiane nationale :
 
 **CH-005 — Réduire les délais de passage aux urgences**\\
 **Écart** : -15 points\\
@@ -834,7 +834,7 @@ Dans Pilote, le TA 2025 de la région s'établit à 70%, pour une médiane des r
 
 ## Chantiers en retard
 
-1 chantier est en retard de plus de 10 points par rapport à la médiane nationale :
+1 chantier est en retard d'au moins 10 points par rapport à la médiane nationale :
 
 **CH-007 — Rénover énergétiquement les logements privés**\\
 **Écart** : -20 points\\
@@ -1089,7 +1089,7 @@ La Bretagne devance l'Ille-et-Vilaine de 5 points de taux d'avancement. Les deux
 
 ## Chantiers en retard
 
-1 chantier est en retard de plus de 10 points par rapport à la médiane nationale.
+1 chantier est en retard d'au moins 10 points par rapport à la médiane nationale.
 
 ### Communs à plusieurs territoires
 
