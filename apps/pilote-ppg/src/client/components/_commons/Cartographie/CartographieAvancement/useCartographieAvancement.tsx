@@ -64,7 +64,9 @@ export default function useCartographieAvancement(
 
   const légende = useMemo(() => {
     const tousApplicables: Boolean = données.every((d) => d.estApplicable);
-    const tousNonNull: Boolean = données.every((d) => d.valeur !== null);
+    const tousNonNull: Boolean = données.every(
+      (donnée) => donnée.valeurAnnuelle !== null,
+    );
 
     let légendeAffichée = Object.values(élémentsDeLégende);
     if (tousApplicables) {

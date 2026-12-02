@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { auth } from "@/server/authentification/infrastructure/nextauth/[...nextauth]";
 import { Axe } from "@/shared/axe/Axe.interface";
 import { Ministère } from "@/shared/ministere/Ministere.interface";
-import { Alerte } from "@/shared/alerte/Alerte";
 import { presenterEnAvancementsStatistiquesAccueilContrat } from "@/server/chantiers/app/contrats/AvancementsStatistiquesAccueilContrat";
 import { territoireCodeVersMailleCodeInsee } from "@/server/utils/territoires";
 import { Chantier } from "@/server/chantiers/domain/Chantier";
@@ -156,44 +155,12 @@ export const getServerSideProps = async (
     (chantier) => chantier.id,
   );
 
-  const chantiersAvecAlertes =
-    filtresAlertes.estEnAlerteÉcart ||
-    filtresAlertes.estEnAlerteBaisse ||
-    filtresAlertes.estEnAlerteTauxAvancementNonCalculé ||
-    filtresAlertes.estEnAlerteMétéoNonRenseignée ||
-    filtresAlertes.estEnAlerteAbscenceTauxAvancementDepartemental ||
-    filtresAlertes.estEnAlertePossedePropositionsValeurAvancement
-      ? chantiers.filter((chantier) => {
-          const chantierDonnéesTerritoires =
-            chantier.mailles[mailleChantier][territoireCode];
-          return (
-            (filtresAlertes.estEnAlerteÉcart &&
-              Alerte.estEnAlerteÉcart(
-                chantierDonnéesTerritoires.ecart.jalonParDefaut,
-              )) ||
-            (filtresAlertes.estEnAlerteBaisse &&
-              Alerte.estEnAlerteBaisse(chantierDonnéesTerritoires.tendance)) ||
-            (filtresAlertes.estEnAlerteTauxAvancementNonCalculé &&
-              Alerte.estEnAlerteTauxAvancementNonCalculé(
-                chantierDonnéesTerritoires.avancement.jalonParDefaut,
-                chantier.cibleAttendu,
-              )) ||
-            (filtresAlertes.estEnAlerteAbscenceTauxAvancementDepartemental &&
-              Alerte.estEnAlerteAbscenceTauxAvancementDepartemental(
-                chantier.aUnTauxAvancementDepartemental,
-                chantier.cibleAttendu,
-              )) ||
-            (filtresAlertes.estEnAlerteMétéoNonRenseignée &&
-              Alerte.estEnAlerteMétéoNonRenseignée(
-                chantierDonnéesTerritoires.météo,
-              )) ||
-            (filtresAlertes.estEnAlertePossedePropositionsValeurAvancement &&
-              Alerte.estEnAlertePossedePropositionsValeurAvancement(
-                chantierDonnéesTerritoires.aUnePropositionsValeurAvancement,
-              ))
-          );
-        })
-      : chantiers;
+  const chantiersAvecAlertes = Chantier.filterByAlertes(
+    chantiers,
+    filtresAlertes,
+    mailleChantier,
+    territoireCode,
+  );
 
   const chantierIdsAvecAlertes = chantiersAvecAlertes.map(
     (chantier) => chantier.id,

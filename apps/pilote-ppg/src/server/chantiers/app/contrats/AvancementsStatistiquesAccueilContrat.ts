@@ -7,7 +7,6 @@ export interface AvancementsStatistiquesAccueilContrat {
 }
 
 export type AvancementsGlobauxTerritoriauxMoyensContrat = {
-  valeur: number | null;
   valeurAnnuelle: number | null;
   territoireCode: string;
   estApplicable: boolean | null;
