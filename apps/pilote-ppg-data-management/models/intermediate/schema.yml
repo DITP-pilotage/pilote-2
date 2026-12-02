@@ -76,6 +76,7 @@ models:
 
       - pour une date de valeur actuelle plusieurs propositions peuvent avoir été faites. On prend uniquement la dernière, c'est à dire celle avec la date de proposition la plus récente.
       - on ne garde que les propositions au statut **EN_COURS**
+      - on ne garde que les propositions sur un territoire où l'indicateur est applicable (zone et maille), comme `indicateur_territoire.est_applicable`
     columns:
       - name: indic_id
         description: "ID de l'indicateur"
