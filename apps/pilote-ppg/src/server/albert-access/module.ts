@@ -16,8 +16,8 @@ import { AddUtilisateurUseCase } from "./usecases/AddUtilisateurUseCase";
 import { RemoveUtilisateurUseCase } from "./usecases/RemoveUtilisateurUseCase";
 import { CheckAlbertAccessUseCase } from "./usecases/CheckAlbertAccessUseCase";
 import { AssertAlbertAccessUseCase } from "./usecases/AssertAlbertAccessUseCase";
-import { GetParticipationUseCase } from "./usecases/GetParticipationUseCase";
-import { RecordParticipationUseCase } from "./usecases/RecordParticipationUseCase";
+import { GetAcceptationUseCase } from "./usecases/GetAcceptationUseCase";
+import { RecordAcceptationUseCase } from "./usecases/RecordAcceptationUseCase";
 
 type AlbertAccessImports = FrameworkDependencies & GestionContenuExports;
 
@@ -31,8 +31,8 @@ type AlbertAccessOwnCradle = {
   removeUtilisateurUseCase: RemoveUtilisateurUseCase;
   checkAlbertAccessUseCase: CheckAlbertAccessUseCase;
   assertAlbertAccessUseCase: AssertAlbertAccessUseCase;
-  getParticipationUseCase: GetParticipationUseCase;
-  recordParticipationUseCase: RecordParticipationUseCase;
+  getAcceptationUseCase: GetAcceptationUseCase;
+  recordAcceptationUseCase: RecordAcceptationUseCase;
 };
 
 type AlbertAccessCradle = AlbertAccessOwnCradle & AlbertAccessImports;
@@ -53,8 +53,8 @@ export const albertAccessModule = defineModule<NoExports, AlbertAccessCradle>()(
         removeUtilisateurUseCase: asModuleClass(RemoveUtilisateurUseCase),
         checkAlbertAccessUseCase: asModuleClass(CheckAlbertAccessUseCase),
         assertAlbertAccessUseCase: asModuleClass(AssertAlbertAccessUseCase),
-        getParticipationUseCase: asModuleClass(GetParticipationUseCase),
-        recordParticipationUseCase: asModuleClass(RecordParticipationUseCase),
+        getAcceptationUseCase: asModuleClass(GetAcceptationUseCase),
+        recordAcceptationUseCase: asModuleClass(RecordAcceptationUseCase),
       } satisfies VerifyCradle<AlbertAccessOwnCradle>);
     },
   },

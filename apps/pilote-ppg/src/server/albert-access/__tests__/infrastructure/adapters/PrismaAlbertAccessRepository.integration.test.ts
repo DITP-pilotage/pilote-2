@@ -300,30 +300,28 @@ describe("PrismaAlbertAccessRepository", () => {
     );
   });
 
-  describe("participation", () => {
+  describe("acceptation", () => {
     it(
-      "Doit renvoyer null tant que l'utilisateur n'a pas participé",
+      "Doit renvoyer null tant que l'utilisateur n'a pas accepté",
       createIntegrationTest(async () => {
         await creerUtilisateurs();
 
-        expect(
-          await repository.getDateParticipation(COORDINATEUR_ID),
-        ).toBeNull();
+        expect(await repository.getDateAcceptation(COORDINATEUR_ID)).toBeNull();
       }),
     );
 
     it(
-      "Doit enregistrer la date de participation",
+      "Doit enregistrer la date d'acceptation",
       createIntegrationTest(async () => {
         await creerUtilisateurs();
         const date = new Date("2026-12-02T10:00:00.000Z");
 
-        await repository.setDateParticipation(COORDINATEUR_ID, date);
+        await repository.setDateAcceptation(COORDINATEUR_ID, date);
 
-        expect(await repository.getDateParticipation(COORDINATEUR_ID)).toEqual(
+        expect(await repository.getDateAcceptation(COORDINATEUR_ID)).toEqual(
           date,
         );
-        expect(await repository.getDateParticipation(PREFET_ID)).toBeNull();
+        expect(await repository.getDateAcceptation(PREFET_ID)).toBeNull();
       }),
     );
   });

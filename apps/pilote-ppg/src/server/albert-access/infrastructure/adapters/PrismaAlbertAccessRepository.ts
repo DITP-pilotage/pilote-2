@@ -164,17 +164,17 @@ export class PrismaAlbertAccessRepository implements AlbertAccessRepository {
     };
   }
 
-  async getDateParticipation(utilisateurId: string): Promise<Date | null> {
+  async getDateAcceptation(utilisateurId: string): Promise<Date | null> {
     const utilisateur = await this.prisma.utilisateur.findUnique({
       where: { id: utilisateurId },
     });
-    return utilisateur?.date_participation_assistant ?? null;
+    return utilisateur?.date_acceptation_assistant ?? null;
   }
 
-  async setDateParticipation(utilisateurId: string, date: Date): Promise<void> {
+  async setDateAcceptation(utilisateurId: string, date: Date): Promise<void> {
     await this.prisma.utilisateur.update({
       where: { id: utilisateurId },
-      data: { date_participation_assistant: date },
+      data: { date_acceptation_assistant: date },
     });
   }
 }

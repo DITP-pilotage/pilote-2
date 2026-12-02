@@ -12,23 +12,23 @@ const ENGAGEMENTS = [
   "L'équipe analyse vos retours et publie les corrections",
 ];
 
-// Le contrat de participation, présenté une seule fois par compte : la date
-// d'acceptation est enregistrée en base. Fermée sans participer, la modale
+// Les conditions de l'expérimentation, présentées une seule fois par compte :
+// la date d'acceptation est enregistrée en base. Fermée sans accepter, la modale
 // revient au prochain chargement de page.
 export const ModaleAccueilAssistant = () => {
   const [fermee, setFermee] = useState(false);
   const utils = api.useUtils();
-  const { data: participation } = api.albertAccess.maParticipation.useQuery(
+  const { data: acceptation } = api.albertAccess.monAcceptation.useQuery(
     undefined,
     { staleTime: Infinity },
   );
-  const participer = api.albertAccess.participer.useMutation({
+  const accepter = api.albertAccess.accepter.useMutation({
     onSuccess: (resultat) => {
-      utils.albertAccess.maParticipation.setData(undefined, resultat);
+      utils.albertAccess.monAcceptation.setData(undefined, resultat);
     },
   });
 
-  if (!participation || participation.dateParticipation !== null || fermee) {
+  if (!acceptation || acceptation.dateAcceptation !== null || fermee) {
     return null;
   }
 
@@ -75,8 +75,8 @@ export const ModaleAccueilAssistant = () => {
           Vos interactions sont pseudonymisées.
         </p>
         <Button
-          disabled={participer.isPending}
-          onClick={() => participer.mutate()}
+          disabled={accepter.isPending}
+          onClick={() => accepter.mutate()}
           variant="primary"
         >
           Je participe

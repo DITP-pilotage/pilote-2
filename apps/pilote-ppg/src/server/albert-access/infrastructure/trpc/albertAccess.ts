@@ -27,15 +27,15 @@ export const albertAccessRouter = createTRPCRouter({
       }),
   ),
 
-  maParticipation: protectedProcedure.query(({ ctx }) =>
+  monAcceptation: protectedProcedure.query(({ ctx }) =>
     getContainer("albertAccess")
-      .resolve("getParticipationUseCase")
+      .resolve("getAcceptationUseCase")
       .execute({ utilisateurId: ctx.session.user.id }),
   ),
 
-  participer: protectedProcedure.mutation(({ ctx }) =>
+  accepter: protectedProcedure.mutation(({ ctx }) =>
     getContainer("albertAccess")
-      .resolve("recordParticipationUseCase")
+      .resolve("recordAcceptationUseCase")
       .execute({ utilisateurId: ctx.session.user.id, date: new Date() }),
   ),
 

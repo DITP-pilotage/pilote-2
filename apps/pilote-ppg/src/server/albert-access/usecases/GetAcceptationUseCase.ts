@@ -1,7 +1,7 @@
 import { AlbertAccessRepository } from "@/server/albert-access/domain/ports/AlbertAccessRepository";
 import type { Inject } from "@/server/albert-access/module";
 
-export class RecordParticipationUseCase {
+export class GetAcceptationUseCase {
   private albertAccessRepository: AlbertAccessRepository;
 
   constructor({ albertAccessRepository }: Inject<"albertAccessRepository">) {
@@ -10,12 +10,11 @@ export class RecordParticipationUseCase {
 
   async execute({
     utilisateurId,
-    date,
   }: {
     utilisateurId: string;
-    date: Date;
-  }): Promise<{ dateParticipation: Date }> {
-    await this.albertAccessRepository.setDateParticipation(utilisateurId, date);
-    return { dateParticipation: date };
+  }): Promise<{ dateAcceptation: Date | null }> {
+    const dateAcceptation =
+      await this.albertAccessRepository.getDateAcceptation(utilisateurId);
+    return { dateAcceptation };
   }
 }

@@ -251,5 +251,5 @@ BEGIN
 END $$;
 
 -- La modale d'accueil de l'assistant IA bloquerait les tests qui l'ouvrent :
--- tous les utilisateurs de test ont déjà accepté le contrat de participation.
-UPDATE public.utilisateur SET date_participation_assistant = NOW();
+-- tous les utilisateurs de test ont déjà accepté les conditions de l'expérimentation.
+UPDATE public.utilisateur SET date_acceptation_assistant = NOW();
