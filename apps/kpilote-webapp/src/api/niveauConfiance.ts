@@ -1,5 +1,7 @@
 import {
   type CreerNiveauConfianceBody,
+  type DerniersNiveauxConfianceIndividusListApiModel,
+  derniersNiveauxConfianceIndividusListApiModelSchema,
   type DerniersNiveauxConfianceListApiModel,
   derniersNiveauxConfianceListApiModelSchema,
   type ModifierNiveauConfianceBody,
@@ -66,4 +68,19 @@ export const fetchDerniersNiveauxConfiance = async ({
     })
     .json()
   return derniersNiveauxConfianceListApiModelSchema.parse(json)
+}
+
+export const fetchDerniersNiveauxConfianceForIndicateur = async ({
+  indicateurId,
+  referentielId,
+}: {
+  indicateurId: string
+  referentielId: string
+}): Promise<DerniersNiveauxConfianceIndividusListApiModel> => {
+  const json = await apiClient
+    .get(`indicateurs/${indicateurId}/derniers-niveaux-confiance`, {
+      searchParams: { referentiel: referentielId },
+    })
+    .json()
+  return derniersNiveauxConfianceIndividusListApiModelSchema.parse(json)
 }
