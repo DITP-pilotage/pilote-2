@@ -8,13 +8,7 @@ export class RecupererDerniereVersionAlbertUseCase {
     this.nouveauteRepository = nouveauteRepository;
   }
 
-  // Les nouveautés arrivent de la plus récente à la plus ancienne : la première
-  // version Albert renseignée est la version courante de l'assistant.
   async execute(): Promise<string | null> {
-    const nouveautes = await this.nouveauteRepository.listerNouveautes();
-    return (
-      nouveautes.find((nouveaute) => nouveaute.versionAlbert !== null)
-        ?.versionAlbert ?? null
-    );
+    return this.nouveauteRepository.recupererDerniereVersionAlbert();
   }
 }

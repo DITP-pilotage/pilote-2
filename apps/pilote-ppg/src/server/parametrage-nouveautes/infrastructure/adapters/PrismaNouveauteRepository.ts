@@ -68,4 +68,18 @@ export class PrismaNouveauteRepository implements NouveauteRepository {
       data: nouveauteModel,
     });
   }
+
+  // La version Albert de la nouveauté la plus récente qui en a une. Même ordre
+  // que listerNouveautes : numéro de version décroissant, comparé segment par
+  // segment (1.0.10 passe avant 1.0.9).
+  async recupererDerniereVersionAlbert(): Promise<string | null> {
+    const lignes = await this.prisma.$queryRaw<{ version_albert: string }[]>`
+      SELECT version_albert
+      FROM public.nouveaute
+      WHERE version_albert IS NOT NULL
+      ORDER BY string_to_array(version, '.')::int[] DESC
+      LIMIT 1
+    `;
+    return lignes[0]?.version_albert ?? null;
+  }
 }

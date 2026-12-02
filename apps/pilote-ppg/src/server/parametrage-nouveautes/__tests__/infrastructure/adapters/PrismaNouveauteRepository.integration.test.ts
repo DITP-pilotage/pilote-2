@@ -124,4 +124,49 @@ describe("PrismaNouveauteRepository", () => {
       expect(nouveautes.map((item) => item.versionAlbert)).toEqual(["0.5.0"]);
     }),
   );
+
+  describe("recupererDerniereVersionAlbert", () => {
+    const creer = (version: string, versionAlbert: string | null) =>
+      prismaNouveauteRepository.creerNouveaute(
+        Nouveaute.creerNouveaute({
+          contenu: "Contenu",
+          version,
+          date: "2026-12-02",
+          versionAlbert,
+        }),
+      );
+
+    it(
+      "Doit renvoyer la version Albert de la nouveauté la plus récente qui en a une",
+      createIntegrationTest(async () => {
+        // Given
+        // 1.0.10 est plus récente que 1.0.9 : l'ordre est numérique, pas alphabétique.
+        await creer("1.0.9", "0.4.0");
+        await creer("1.0.10", "0.5.0");
+        await creer("1.0.11", null);
+
+        // When
+        const version =
+          await prismaNouveauteRepository.recupererDerniereVersionAlbert();
+
+        // Then
+        expect(version).toBe("0.5.0");
+      }),
+    );
+
+    it(
+      "Doit renvoyer null si aucune nouveauté n'a de version Albert",
+      createIntegrationTest(async () => {
+        // Given
+        await creer("1.0.0", null);
+
+        // When
+        const version =
+          await prismaNouveauteRepository.recupererDerniereVersionAlbert();
+
+        // Then
+        expect(version).toBeNull();
+      }),
+    );
+  });
 });
