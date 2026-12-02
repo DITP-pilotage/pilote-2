@@ -26,14 +26,12 @@ export function ListeCommentaires({
   avecNiveauConfiance,
   brouillon,
   publies,
-  showAddButton = true,
 }: {
   type: string
   avecNiveauConfiance: boolean
   // Brouillon de l'utilisateur courant (l'API ne renvoie que le sien). Au plus un.
   brouillon?: CommentaireApiModel | undefined
   publies: CommentaireApiModel[]
-  showAddButton?: boolean
 }) {
   const ctx = useCommentaireConfig()
   const [editionId, setEditionId] = useState<string | null>(null)
@@ -44,7 +42,7 @@ export function ListeCommentaires({
   const etatEnCours = publies[0]
   const historique = publies.slice(1)
 
-  const ajouter = canWrite && showAddButton && (
+  const ajouter = canWrite && (
     <Button
       variant="secondary"
       type="button"
