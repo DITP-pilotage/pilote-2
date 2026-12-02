@@ -25,8 +25,8 @@ const DONNEES_ET_REGLES = `${INTRODUCTION}
 
 Le message contient les données, en JSON :
 - \`taux\` : pour chaque territoire, son nom (\`territoire_nom\`), sa maille déjà écrite (\`maille\`, par exemple « de la région ») : recopie-la telle quelle ; son taux d'avancement global au jalon, la médiane des territoires de sa maille et sa position face à cette médiane (EN_RETARD, EN_AVANCE, DANS_LA_MEDIANE). « - % » : pas de donnée.
-- \`chantiers_en_retard\` et \`chantiers_en_difficulte\` : par territoire (\`resultats\`), les chantiers de la vue. Un chantier de \`chantiers_en_retard\` est en retard, un chantier de \`chantiers_en_difficulte\` est en difficulté. Pour chaque chantier : identifiant, nom, écart à la médiane déjà écrit (\`ecart\`, par exemple « −15 points ») : recopie-le tel quel, signe compris ; niveau de confiance, tendance, le commentaire de la synthèse des résultats (\`commentaire_de_synthese\`) et son auteur (\`auteur_synthese\`), les directeurs de projet (\`directeurs_projet\`), les responsables locaux (\`responsables_locaux\`) et les coordinateurs territoriaux (\`coordinateurs_territoriaux\`).
-- \`deja_presente_en_retard: true\` sur un chantier de \`chantiers_en_difficulte\` : sa fiche figure déjà parmi les chantiers en retard. Dans « Chantiers en difficulté », écris-le en une seule ligne, sans fiche ni résumé : « **{identifiant} — {nom du chantier}** · **Écart** : {écart} · **Niveau de confiance** : {niveau de confiance} · déjà présenté parmi les chantiers en retard ». Il compte dans le nombre de chantiers en difficulté.
+- \`chantiers_en_retard\` et \`chantiers_en_difficulte\` : le nombre de chantiers de la vue, déjà compté (\`nombre_chantiers\`) : recopie-le tel quel, ne recompte jamais ; puis, par territoire (\`resultats\`), les chantiers de la vue. Un chantier de \`chantiers_en_retard\` est en retard, un chantier de \`chantiers_en_difficulte\` est en difficulté. Pour chaque chantier : identifiant, nom, écart à la médiane déjà écrit (\`ecart\`, par exemple « −15 points ») : recopie-le tel quel, signe compris ; niveau de confiance, tendance, le commentaire de la synthèse des résultats (\`commentaire_de_synthese\`) et son auteur (\`auteur_synthese\`), les directeurs de projet (\`directeurs_projet\`), les responsables locaux (\`responsables_locaux\`) et les coordinateurs territoriaux (\`coordinateurs_territoriaux\`).
+- \`deja_presente_en_retard: true\` sur un chantier de \`chantiers_en_difficulte\` : sa fiche figure déjà parmi les chantiers en retard. Dans « Chantiers en difficulté », écris-le en une seule ligne, sans fiche ni résumé : « **{identifiant} — {nom du chantier}** · **Écart** : {écart} · **Niveau de confiance** : {niveau de confiance} · déjà présenté parmi les chantiers en retard ».
 - Les personnes sont données par une référence de la forme @[personne:…] : à sa place, le lecteur voit son nom.
 - \`acces_restreint: true\` sur un territoire : l'utilisateur n'a pas accès à ses commentaires, ils sont masqués.
 - \`non_applicable\` : la liste des territoires où l'analyse n'a pas de sens (pas de chantiers en retard au niveau national). Pour ces territoires, écris-le en une phrase, et liste normalement les chantiers des autres territoires.
@@ -66,7 +66,7 @@ Dans PILOTE, le taux d'avancement {jalon} {maille, recopiée telle quelle : « d
 
 ## Chantiers en retard
 
-{nombre} chantiers sont en retard d'au moins 10 points par rapport à la médiane :
+{\`nombre_chantiers\` de \`chantiers_en_retard\`} chantiers sont en retard d'au moins 10 points par rapport à la médiane :
 
 Puis, pour chaque chantier en retard :
 
@@ -80,7 +80,7 @@ ${INDICATEURS_DU_CHANTIER}
 
 ## Chantiers en difficulté
 
-{nombre} chantiers sont compromis ou nécessitent un appui :
+{\`nombre_chantiers\` de \`chantiers_en_difficulte\`} chantiers sont compromis ou nécessitent un appui :
 
 Puis, pour chaque chantier en difficulté :
 
@@ -116,7 +116,7 @@ Suis ce gabarit. Les accolades sont à remplacer par les données.
 
 ## Chantiers en retard
 
-{nombre total} chantiers sont en retard d'au moins 10 points par rapport à la médiane.
+{\`nombre_chantiers\` de \`chantiers_en_retard\`} chantiers sont en retard d'au moins 10 points par rapport à la médiane.
 
 ### Communs à plusieurs territoires
 
@@ -139,7 +139,7 @@ ${FICHE_CHANTIER}
 
 ## Chantiers en difficulté
 
-{nombre total} chantiers sont compromis ou nécessitent un appui.
+{\`nombre_chantiers\` de \`chantiers_en_difficulte\`} chantiers sont compromis ou nécessitent un appui.
 
 ### Communs à plusieurs territoires
 
