@@ -1,8 +1,5 @@
 import { DonneeChantier } from "@/server/chantiers/domain/DonneeChantier";
-import {
-  formaterNumériqueOuValeurNonApplicable,
-  NON_APPLICABLE,
-} from "@/server/framework/csv/valeurs";
+import { NON_APPLICABLE } from "@/server/framework/csv/valeurs";
 import { UtilisateurEnrichi } from "@/server/chantiers/domain/ports/UtilisateurRepository";
 import {
   resolveMails,
@@ -29,14 +26,14 @@ type DonneeTerritoireChantierContrat = {
   meteo: string;
   responsables_locaux: string;
   responsable_locaux_mails: string;
-  taux_avancement_dept: string;
-  taux_avancement_region: string;
-  taux_avancement_nat: string;
-  taux_avancement_annuel: string;
+  taux_avancement_dept: number | null;
+  taux_avancement_region: number | null;
+  taux_avancement_nat: number | null;
   publication: DonneeChantierPublication;
 };
 
 export type DonneeChantierContrat = {
+  jalon: number;
   chantier_id: string;
   nom: string;
   axe: string;
@@ -65,18 +62,9 @@ export const presenterEnDonneeTerritoireChantierContrat = (
       resolveMails(donneeChantier.responsablesLocauxIds, utilisateurParId).join(
         ",",
       ) || NON_APPLICABLE,
-    taux_avancement_dept: formaterNumériqueOuValeurNonApplicable(
-      donneeChantier.tauxDAvancementDépartemental,
-    ),
-    taux_avancement_region: formaterNumériqueOuValeurNonApplicable(
-      donneeChantier.tauxDAvancementRégional,
-    ),
-    taux_avancement_nat: formaterNumériqueOuValeurNonApplicable(
-      donneeChantier.tauxDAvancementNational,
-    ),
-    taux_avancement_annuel: formaterNumériqueOuValeurNonApplicable(
-      donneeChantier.tauxDAvancementAnnuel,
-    ),
+    taux_avancement_dept: donneeChantier.tauxDAvancementDépartemental,
+    taux_avancement_region: donneeChantier.tauxDAvancementRégional,
+    taux_avancement_nat: donneeChantier.tauxDAvancementNational,
     publication: {
       synthese_des_resultats: donneeChantier.synthèseDesRésultats,
       notre_ambition: donneeChantier.objNotreAmbition,
@@ -98,9 +86,11 @@ export const presenterEnDonneeTerritoireChantierContrat = (
 export const presenterEnDonneeChantierContrat = (
   listeDonneesChantier: DonneeChantier[],
   utilisateurParId: Map<string, UtilisateurEnrichi>,
+  jalon: number,
 ): DonneeChantierContrat => {
   const chantier = listeDonneesChantier[0];
   return {
+    jalon,
     chantier_id: chantier.id,
     nom: chantier.nom,
     axe: chantier.axe,
