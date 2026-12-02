@@ -33,4 +33,6 @@ export interface AlbertAccessRepository {
     utilisateurId: string,
     profil: string | null,
   ): Promise<{ profilActive: boolean; utilisateurAutorise: boolean }>;
+  getDateAcceptation(utilisateurId: string): Promise<Date | null>;
+  setDateAcceptation(utilisateurId: string, date: Date): Promise<void>;
 }

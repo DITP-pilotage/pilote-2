@@ -13,18 +13,22 @@ export class Nouveaute {
 
   private _date: string;
 
+  private _versionAlbert: string | null;
+
   private constructor(
     id: string,
     contenu: string,
     dateCreation: Date,
     version: string,
     date: string,
+    versionAlbert: string | null,
   ) {
     this._id = id;
     this._contenu = contenu;
     this._dateCreation = dateCreation;
     this._version = version;
     this._date = date;
+    this._versionAlbert = versionAlbert;
   }
 
   get id(): string {
@@ -47,18 +51,24 @@ export class Nouveaute {
     return this._date;
   }
 
+  get versionAlbert(): string | null {
+    return this._versionAlbert;
+  }
+
   static creerNouveaute({
     id,
     contenu,
     dateCreation,
     version,
     date,
+    versionAlbert,
   }: {
     id?: string;
     contenu: string;
     dateCreation?: Date;
     version: string;
     date: string;
+    versionAlbert?: string | null;
   }): Nouveaute {
     return new Nouveaute(
       id ?? randomUUID(),
@@ -66,6 +76,7 @@ export class Nouveaute {
       dateCreation ?? new Date(),
       version,
       date,
+      versionAlbert ?? null,
     );
   }
 
@@ -74,6 +85,16 @@ export class Nouveaute {
       throw new BadRequestError("La version doit être un nombre entier");
     }
     return version;
+  }
+
+  static verifyVersionAlbert(versionAlbert: string | null): string | null {
+    if (versionAlbert === null) return null;
+    if (!/^\d+\.\d+\.\d+$/.test(versionAlbert)) {
+      throw new BadRequestError(
+        "La version Albert doit être au format X.Y.Z (par exemple 0.4.0)",
+      );
+    }
+    return versionAlbert;
   }
 
   static sanitizeHtml(html: string): string {

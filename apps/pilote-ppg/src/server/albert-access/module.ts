@@ -6,6 +6,7 @@ import {
 } from "@/server/module-system";
 import type { FrameworkDependencies } from "@/server/framework/module";
 import type { GestionContenuExports } from "@/server/gestion-contenu/module";
+import type { ParametrageNouveautesExports } from "@/server/parametrage-nouveautes/module";
 import { AlbertAccessRepository } from "./domain/ports/AlbertAccessRepository";
 import { PrismaAlbertAccessRepository } from "./infrastructure/adapters/PrismaAlbertAccessRepository";
 import { ListProfilsUseCase } from "./usecases/ListProfilsUseCase";
@@ -16,8 +17,12 @@ import { AddUtilisateurUseCase } from "./usecases/AddUtilisateurUseCase";
 import { RemoveUtilisateurUseCase } from "./usecases/RemoveUtilisateurUseCase";
 import { CheckAlbertAccessUseCase } from "./usecases/CheckAlbertAccessUseCase";
 import { AssertAlbertAccessUseCase } from "./usecases/AssertAlbertAccessUseCase";
+import { GetExperimentationUseCase } from "./usecases/GetExperimentationUseCase";
+import { RecordAcceptationUseCase } from "./usecases/RecordAcceptationUseCase";
 
-type AlbertAccessImports = FrameworkDependencies & GestionContenuExports;
+type AlbertAccessImports = FrameworkDependencies &
+  GestionContenuExports &
+  ParametrageNouveautesExports;
 
 type AlbertAccessOwnCradle = {
   albertAccessRepository: AlbertAccessRepository;
@@ -29,6 +34,8 @@ type AlbertAccessOwnCradle = {
   removeUtilisateurUseCase: RemoveUtilisateurUseCase;
   checkAlbertAccessUseCase: CheckAlbertAccessUseCase;
   assertAlbertAccessUseCase: AssertAlbertAccessUseCase;
+  getExperimentationUseCase: GetExperimentationUseCase;
+  recordAcceptationUseCase: RecordAcceptationUseCase;
 };
 
 type AlbertAccessCradle = AlbertAccessOwnCradle & AlbertAccessImports;
@@ -36,7 +43,7 @@ type AlbertAccessCradle = AlbertAccessOwnCradle & AlbertAccessImports;
 export const albertAccessModule = defineModule<NoExports, AlbertAccessCradle>()(
   {
     name: "albertAccess",
-    imports: ["framework", "gestionContenu"],
+    imports: ["framework", "gestionContenu", "parametrageNouveautes"],
     exports: [],
     register: (container, { asModuleClass }) => {
       container.register({
@@ -49,6 +56,8 @@ export const albertAccessModule = defineModule<NoExports, AlbertAccessCradle>()(
         removeUtilisateurUseCase: asModuleClass(RemoveUtilisateurUseCase),
         checkAlbertAccessUseCase: asModuleClass(CheckAlbertAccessUseCase),
         assertAlbertAccessUseCase: asModuleClass(AssertAlbertAccessUseCase),
+        getExperimentationUseCase: asModuleClass(GetExperimentationUseCase),
+        recordAcceptationUseCase: asModuleClass(RecordAcceptationUseCase),
       } satisfies VerifyCradle<AlbertAccessOwnCradle>);
     },
   },

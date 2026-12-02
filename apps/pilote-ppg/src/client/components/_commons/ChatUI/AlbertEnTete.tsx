@@ -12,6 +12,7 @@ import { MenuHistorique } from "@/components/_commons/ChatUI/MenuHistorique";
 import { MenuVue } from "@/components/_commons/ChatUI/MenuVue";
 import type { PiloteUIMessage } from "@/server/albert/PiloteUIMessage";
 import { deriverTitre } from "@/server/albert/domain/ChatConversation";
+import { api } from "@/server/framework/trpc/api";
 
 const BOUTON_ICONE =
   "flex h-8 w-8 shrink-0 items-center justify-center text-primary transition-colors hover:bg-dsfr-alt-blue-france";
@@ -23,6 +24,10 @@ export const AlbertEnTete = ({
 }) => {
   const { display, minimize, startNewConversation } = useAlbertConversation();
   const { messages } = useChat<PiloteUIMessage>({ chat: conversation.chat });
+  const { data: experimentation } = api.albertAccess.experimentation.useQuery(
+    undefined,
+    { staleTime: Infinity },
+  );
 
   return (
     <div className="flex h-12 shrink-0 items-center gap-1 border-b border-dsfr-grey-900 pl-3 pr-2">
@@ -31,6 +36,10 @@ export const AlbertEnTete = ({
         chatIdCourant={conversation.chat.id}
         titre={deriverTitre(messages)}
       />
+      <span className="ml-1 shrink-0 whitespace-nowrap bg-dsfr-info-950 px-1.5 py-0.5 text-[11px] font-bold leading-4 text-dsfr-flat-info">
+        Expérimentation
+        {experimentation?.version ? ` · v${experimentation.version}` : null}
+      </span>
       <span className="min-w-2 flex-1" />
       <button
         aria-label="Nouvelle conversation"

@@ -13,6 +13,7 @@ const convertirNouveauteEnNouveauteModel = (
     contenu: nouveaute.contenu,
     date_creation: nouveaute.dateCreation,
     version: nouveaute.version,
+    version_albert: nouveaute.versionAlbert,
     date: nouveaute.date,
   };
 };
@@ -25,6 +26,7 @@ const convertirNouveauteEnNouveaute = (
     contenu: nouveauteModel.contenu,
     dateCreation: nouveauteModel.date_creation,
     version: nouveauteModel.version,
+    versionAlbert: nouveauteModel.version_albert,
     date: nouveauteModel.date,
   });
 };
@@ -65,5 +67,16 @@ export class PrismaNouveauteRepository implements NouveauteRepository {
       where: { id: nouveaute.id },
       data: nouveauteModel,
     });
+  }
+
+  // La version Albert de la dernière nouveauté créée qui en a une. L'admin
+  // préremplit chaque nouvelle fiche avec la version suivante : l'ordre de
+  // création suit celui des numéros de version.
+  async recupererDerniereVersionAlbert(): Promise<string | null> {
+    const nouveaute = await this.prisma.nouveaute.findFirst({
+      where: { version_albert: { not: null } },
+      orderBy: { date_creation: "desc" },
+    });
+    return nouveaute?.version_albert ?? null;
   }
 }

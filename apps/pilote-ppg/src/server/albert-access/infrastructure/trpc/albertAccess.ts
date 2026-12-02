@@ -27,6 +27,18 @@ export const albertAccessRouter = createTRPCRouter({
       }),
   ),
 
+  experimentation: protectedProcedure.query(({ ctx }) =>
+    getContainer("albertAccess")
+      .resolve("getExperimentationUseCase")
+      .execute({ utilisateurId: ctx.session.user.id }),
+  ),
+
+  accepter: protectedProcedure.mutation(({ ctx }) =>
+    getContainer("albertAccess")
+      .resolve("recordAcceptationUseCase")
+      .execute({ utilisateurId: ctx.session.user.id, date: new Date() }),
+  ),
+
   listProfils: protectedProcedure.query(({ ctx }) => {
     assertDitpAdmin(ctx.session.profil);
     return getContainer("albertAccess").resolve("listProfilsUseCase").execute();

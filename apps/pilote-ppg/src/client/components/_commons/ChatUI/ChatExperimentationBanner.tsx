@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CloseLineIcon } from "@/components/_commons/Icones/CloseLineIcon";
 
-const CHARTE_IA_URL =
+export const CHARTE_IA_URL =
   "https://docs.numerique.gouv.fr/docs/fa8a98a7-bb77-4c07-9a16-bd80006ee5ec/";
 
 const LIEN = "whitespace-nowrap font-medium text-primary hover:underline";

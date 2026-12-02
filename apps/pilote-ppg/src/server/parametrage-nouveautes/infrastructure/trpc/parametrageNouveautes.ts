@@ -15,6 +15,7 @@ export const parametrageNouveautesRouter = createTRPCRouter({
         contenu: z.string(),
         version: z.string(),
         date: z.string(),
+        versionAlbert: z.string().nullable(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -34,6 +35,7 @@ export const parametrageNouveautesRouter = createTRPCRouter({
           contenu: input.contenu,
           version: input.version,
           date: input.date,
+          versionAlbert: input.versionAlbert,
         });
     }),
 
@@ -52,6 +54,7 @@ export const parametrageNouveautesRouter = createTRPCRouter({
         contenu: z.string(),
         version: z.string(),
         date: z.string(),
+        versionAlbert: z.string().nullable(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -71,6 +74,7 @@ export const parametrageNouveautesRouter = createTRPCRouter({
           contenu: input.contenu,
           version: input.version,
           date: input.date,
+          versionAlbert: input.versionAlbert,
         });
     }),
 });

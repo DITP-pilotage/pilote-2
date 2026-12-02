@@ -819,6 +819,7 @@ model utilisateur {
   date_visualisation_video_accueil       DateTime?
   date_visualisation_popup_infolettre    DateTime?
   date_inscription_infolettre            DateTime?
+  date_acceptation_assistant           DateTime?
   historisations_modification            historisation_modification[]
   indicateur_territoire_valeur_evenement indicateur_territoire_valeur_evenement[]
   applications_accessibles               application_accessible[]
@@ -915,6 +916,7 @@ model nouveaute {
   contenu       String
   date_creation DateTime @default(now())
   version       String
+  version_albert String?
   date          String
 
   @@schema("public")

@@ -163,4 +163,18 @@ export class PrismaAlbertAccessRepository implements AlbertAccessRepository {
       utilisateurAutorise: accesUtilisateur !== null,
     };
   }
+
+  async getDateAcceptation(utilisateurId: string): Promise<Date | null> {
+    const utilisateur = await this.prisma.utilisateur.findUnique({
+      where: { id: utilisateurId },
+    });
+    return utilisateur?.date_acceptation_assistant ?? null;
+  }
+
+  async setDateAcceptation(utilisateurId: string, date: Date): Promise<void> {
+    await this.prisma.utilisateur.update({
+      where: { id: utilisateurId },
+      data: { date_acceptation_assistant: date },
+    });
+  }
 }

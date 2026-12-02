@@ -79,10 +79,12 @@ export const EditeurContenu3Colonnes: FunctionComponent<
         className="flex-1 flex flex-col overflow-hidden min-w-0"
         key={itemSelectionneId}
       >
-        <div className="p-4 border-b border-gray-200 flex items-end gap-4">
+        <div className="p-4 border-b border-gray-200 flex items-start gap-4">
           <div className="flex-1">{champsSupplementaires}</div>
+          {/* Aligné sur la ligne des champs, sous leurs libellés : ce qui suit un
+              champ (lien, aide) ne le décale pas. Même hauteur que les champs. */}
           <button
-            className="px-4 py-2 text-sm font-medium text-white bg-primary rounded hover:opacity-90 shrink-0"
+            className="mt-7 px-4 py-2 text-sm font-medium text-white bg-primary border border-primary rounded hover:opacity-90 shrink-0"
             onClick={onSauvegarder}
             type="button"
           >

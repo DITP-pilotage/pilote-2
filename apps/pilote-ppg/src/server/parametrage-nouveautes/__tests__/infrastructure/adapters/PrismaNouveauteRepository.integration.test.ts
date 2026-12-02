@@ -104,4 +104,75 @@ describe("PrismaNouveauteRepository", () => {
       expect(nouveautes[0].date).toBe(date);
     }),
   );
+
+  it(
+    "Doit enregistrer et relire la version Albert",
+    createIntegrationTest(async () => {
+      // Given
+      const nouveaute = Nouveaute.creerNouveaute({
+        contenu: "Nouvelle nouveauté",
+        version: "1.0.0",
+        date: "2026-12-02",
+        versionAlbert: "0.5.0",
+      });
+
+      // When
+      await prismaNouveauteRepository.creerNouveaute(nouveaute);
+
+      // Then
+      const nouveautes = await prismaNouveauteRepository.listerNouveautes();
+      expect(nouveautes.map((item) => item.versionAlbert)).toEqual(["0.5.0"]);
+    }),
+  );
+
+  describe("recupererDerniereVersionAlbert", () => {
+    const creer = ({
+      dateCreation,
+      versionAlbert,
+    }: {
+      dateCreation: string;
+      versionAlbert: string | null;
+    }) =>
+      prismaNouveauteRepository.creerNouveaute(
+        Nouveaute.creerNouveaute({
+          contenu: "Contenu",
+          version: "1.0.0",
+          date: "2026-12-02",
+          dateCreation: new Date(dateCreation),
+          versionAlbert,
+        }),
+      );
+
+    it(
+      "Doit renvoyer la version Albert de la dernière nouveauté créée qui en a une",
+      createIntegrationTest(async () => {
+        // Given
+        await creer({ dateCreation: "2026-11-01", versionAlbert: "0.4.0" });
+        await creer({ dateCreation: "2026-11-15", versionAlbert: "0.5.0" });
+        await creer({ dateCreation: "2026-12-01", versionAlbert: null });
+
+        // When
+        const version =
+          await prismaNouveauteRepository.recupererDerniereVersionAlbert();
+
+        // Then
+        expect(version).toBe("0.5.0");
+      }),
+    );
+
+    it(
+      "Doit renvoyer null si aucune nouveauté n'a de version Albert",
+      createIntegrationTest(async () => {
+        // Given
+        await creer({ dateCreation: "2026-11-01", versionAlbert: null });
+
+        // When
+        const version =
+          await prismaNouveauteRepository.recupererDerniereVersionAlbert();
+
+        // Then
+        expect(version).toBeNull();
+      }),
+    );
+  });
 });
