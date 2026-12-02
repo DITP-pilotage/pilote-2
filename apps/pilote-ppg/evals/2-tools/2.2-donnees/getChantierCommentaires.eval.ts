@@ -23,6 +23,10 @@ import { toolSelectionEval } from "../toolSelectionEval";
  * Les questions précisent le territoire, que l'outil exige. Les objectifs ne
  * sont pas territorialisés : les négatifs s'en passent.
  *
+ * Un ensemble de territoires (« toutes les régions », « tous les
+ * départements ») passe par son type de périmètre : refusé par l'outil, il
+ * faisait répondre par une question à choix ou énumérer 101 codes.
+ *
  * Les commentaires des territoires où un chantier est en difficulté (demande
  * de recette) : `get_chantiers` trouve les territoires, puis
  * `get_chantier_commentaires` lit tous leurs commentaires. L'agent se
@@ -32,7 +36,23 @@ import { toolSelectionEval } from "../toolSelectionEval";
  * elle, l'agent n'a rien dont se contenter et le défaut ne se reproduit pas.
  */
 
+const commentairesSur = (perimetre: Record<string, unknown>) => ({
+  toolName: "get_chantier_commentaires",
+  input: { chantier_id: "CH-005", perimetre },
+});
+
 const CASES: ToolCase[] = [
+  {
+    question: "Synthétise les commentaires du CH-005 dans toutes les régions",
+    reason: "toutes les régions : un seul appel, par le type de périmètre",
+    expected: [commentairesSur({ type: "TOUTES_REGIONS" })],
+  },
+  {
+    question:
+      "Quels sont les commentaires du CH-005 dans tous les départements ?",
+    reason: "tous les départements : un seul appel, par le type de périmètre",
+    expected: [commentairesSur({ type: "TOUS_DEPARTEMENTS" })],
+  },
   {
     question:
       "Fais-moi la synthèse des commentaires du CH-006 pour chaque région où il est en difficulté. Mets en évidence les sujets récurrents.",
