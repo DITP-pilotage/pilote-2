@@ -125,6 +125,7 @@ export const ChatEmptyState = ({
             ? "Choisissez un point de départ ou posez votre question."
             : "Posez votre question."}
         </p>
+        <LimitesActuelles />
       </div>
       {!scenarios ? null : scenarios.kind === "flat" ? (
         renderScenarioGrid(scenarios.scenarios)
@@ -142,7 +143,6 @@ export const ChatEmptyState = ({
             ))}
         </div>
       )}
-      <LimitesActuelles />
     </div>
   );
 };
@@ -156,11 +156,11 @@ const LIMITES_ACTUELLES = [
 ];
 
 const LimitesActuelles = () => (
-  <section className="flex flex-col gap-2 border-l-2 border-dsfr-grey-900 pl-4">
-    <h3 className="text-[11px] font-bold uppercase tracking-wide text-dsfr-mention-grey mb-0">
+  <section className="mt-1 border border-dsfr-blue-france-925 bg-dsfr-alt-blue-france px-4 py-3">
+    <h3 className="mb-1.5 text-[13px] font-bold leading-5 text-primary">
       Mes limites actuelles
     </h3>
-    <ul className="flex list-disc flex-col gap-1.5 pl-4 text-[13px] leading-5 text-dsfr-grey-200 mb-0">
+    <ul className="mb-0 flex list-disc flex-col gap-1 pl-5 text-[13px] leading-5 text-dsfr-grey-50">
       {LIMITES_ACTUELLES.map((limite) => (
         <li className="pb-0" key={limite}>
           {limite}
