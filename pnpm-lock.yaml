@@ -761,6 +761,9 @@ importers:
       nuqs:
         specifier: ^2.10.3
         version: 2.10.3(@tanstack/react-router@1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(next@16.4.6(@opentelemetry/api@1.10.0)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(react@19.3.1)
+      p-limit:
+        specifier: ^7.3.3
+        version: 7.3.3
       pdfmake:
         specifier: ^0.3.14
         version: 0.3.14

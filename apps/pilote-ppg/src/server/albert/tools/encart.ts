@@ -25,7 +25,7 @@ import type { DonneesEncartChantier } from "@/server/albert/tools/encartChantier
 import { ENCART_SHOWN_INSTRUCTION } from "@/server/albert/tools/encartInstructions";
 import { abridgedText, isLargeResult } from "@/server/albert/tools/largeResult";
 import { personIdsIn } from "@/shared/personne/personReference";
-import { mapWithConcurrency } from "@/utils/mapWithConcurrency";
+import { withConcurrency } from "@/utils/withConcurrency";
 
 /** Ce que l'outil a collecté et passé au sous-agent de rédaction. */
 export type DonneesEncart = {
@@ -557,15 +557,17 @@ export async function collecterDonneesEncart({
       ]),
     ),
   );
-  const indicateurs = await mapWithConcurrency({
-    items: [...chantiersDesVues.values()],
-    limit: MAX_PARALLEL_INDICATEUR_READS,
-    run: ({ territoireCode, chantierId }) =>
-      getChantierIndicateursQuery.execute({
-        territoireCode,
-        chantierId,
-        jalon,
-      }),
-  });
+  const indicateurs = await withConcurrency(
+    [...chantiersDesVues.values()].map(
+      ({ territoireCode, chantierId }) =>
+        () =>
+          getChantierIndicateursQuery.execute({
+            territoireCode,
+            chantierId,
+            jalon,
+          }),
+    ),
+    MAX_PARALLEL_INDICATEUR_READS,
+  );
   return { ...donnees, indicateurs };
 }
