@@ -1,0 +1,59 @@
+import { useSuspenseQueries } from '@tanstack/react-query'
+import { useMemo } from 'react'
+
+import { type FranceGeoJson } from '@/assets/maps/geoJson'
+import { CarteFrance } from '@/components/widgets/CarteFrance'
+import {
+  buildIndividusCategories,
+  CARTE_CONFIANCE_CLASSES,
+  formatValeurConfiance,
+  valeurOfCategorie,
+} from '@/components/widgets/carteConfiance'
+import { buildCarteFranceBindings } from '@/components/widgets/carteFranceData'
+import { useSelectIndividuOnCarte } from '@/components/widgets/useSelectIndividuOnCarte'
+import { derniersNiveauxConfianceIndividusQueryOptions } from '@/queries/derniersNiveauxConfiance'
+import { referentielIndividusQueryOptions } from '@/queries/referentiels'
+
+export function CarteConfianceWidget({
+  indicateurId,
+  referentielId,
+  mapName,
+  geoJson,
+  frontieres,
+}: {
+  indicateurId: string
+  referentielId: string
+  mapName: string
+  geoJson: FranceGeoJson
+  frontieres: FranceGeoJson
+}) {
+  const [{ data: individus }, { data: niveaux }] = useSuspenseQueries({
+    queries: [
+      referentielIndividusQueryOptions(referentielId),
+      derniersNiveauxConfianceIndividusQueryOptions({ indicateurId, referentielId }),
+    ],
+  })
+
+  const { points, individuIdByJoinValue } = useMemo(() => {
+    const valeurs = buildIndividusCategories({ individus, niveaux }).map(
+      ({ individu, categorie }) => ({
+        individu: individu.id,
+        valeur: valeurOfCategorie(categorie),
+      }),
+    )
+    return buildCarteFranceBindings({ individus, valeurs })
+  }, [individus, niveaux])
+  const handleSelect = useSelectIndividuOnCarte({ referentielId, individuIdByJoinValue })
+
+  return (
+    <CarteFrance
+      mapName={mapName}
+      geoJson={geoJson}
+      frontieres={frontieres}
+      points={points}
+      classes={CARTE_CONFIANCE_CLASSES}
+      formatValeur={formatValeurConfiance}
+      onSelect={handleSelect}
+    />
+  )
+}
