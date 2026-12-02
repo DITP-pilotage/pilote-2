@@ -3,10 +3,14 @@ import { maxBy, uniq } from 'es-toolkit'
 
 import { formatNumberFr } from '@/lib/format'
 
-/** Une classe de la légende : valeurs dans [gte, lt[, une borne absente est ouverte. */
+/**
+ * Une classe de la légende : valeurs dans [gte, lt[, une borne absente est ouverte.
+ * Avec `value`, la classe ne retient que cette valeur exacte (une catégorie).
+ */
 export type CarteClasse = {
   gte?: number
   lt?: number
+  value?: number
   label: string
   color: string
 }
