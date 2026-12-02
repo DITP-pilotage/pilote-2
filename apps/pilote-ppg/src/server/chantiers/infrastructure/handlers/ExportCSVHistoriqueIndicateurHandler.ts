@@ -6,6 +6,7 @@ import { auth } from "@/server/authentification/infrastructure/nextauth/[...next
 import { Habilitation } from "@/shared/utilisateur/habilitation/Habilitation";
 import { configuration } from "@/config";
 import { recupererJalon } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/recupererJalon";
+import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
 import { getContainer } from "@/server/dependances";
 import { Maille } from "@/shared/maille/Maille.interface";
 import { ExportCsvDesHistoriquesIndicateursUseCase } from "@/server/chantiers/usecases/ExportCsvDesHistoriquesIndicateursUseCase";
@@ -21,6 +22,10 @@ export const handleExportDesHistoriquesIndicateurs = async (
   response.setHeader("Content-Type", "text/csv");
 
   const jalon = recupererJalon(request.query?.jalon as string | undefined);
+  const jalonParDefaut = getAnneeDateDeBascule(
+    new Date(),
+    configuration().dateBasculeAffichageValeursAnneePrecedente,
+  );
 
   const optionsExport = {
     perimetreIds: request.query.perimetreIds
@@ -118,6 +123,7 @@ export const handleExportDesHistoriquesIndicateurs = async (
       profil,
       indicateurChunkSize: chunkSize,
       jalon,
+      jalonParDefaut,
       optionsExport,
     })) {
       yield* partialResult;
