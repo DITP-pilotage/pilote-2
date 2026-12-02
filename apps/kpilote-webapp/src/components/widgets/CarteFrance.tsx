@@ -3,8 +3,7 @@ import ReactECharts from 'echarts-for-react'
 import { useEffect, useMemo, useRef } from 'react'
 
 import { type FranceGeoJson } from '@/assets/maps/geoJson'
-import { buildCarteClasses } from '@/components/widgets/carteClasses'
-import { formatNumberFr } from '@/lib/format'
+import { type CarteClasse } from '@/components/widgets/carteClasses'
 
 export type CartePoint = {
   joinValue: string
@@ -25,12 +24,18 @@ export function CarteFrance({
   geoJson,
   frontieres,
   points,
+  classes,
+  formatValeur,
   onSelect,
 }: {
   mapName: string
   geoJson: FranceGeoJson
   frontieres: FranceGeoJson
   points: ReadonlyArray<CartePoint>
+  /** Légende : chaque point prend la couleur de la classe où tombe sa valeur. */
+  classes: ReadonlyArray<CarteClasse>
+  /** Texte de l'infobulle sous le nom de l'individu. */
+  formatValeur: (valeur: number) => string
   onSelect?: (joinValue: string) => void
 }) {
   const registeredRef = useRef<string | null>(null)
@@ -48,7 +53,6 @@ export function CarteFrance({
 
   const option = useMemo(() => {
     const data = points.map((p) => ({ name: p.joinValue, value: p.valeur, nomLisible: p.nom }))
-    const classes = buildCarteClasses(points.map((point) => point.valeur))
 
     const frontieresSeries = {
       type: 'map' as const,
@@ -75,7 +79,7 @@ export function CarteFrance({
           if (typeof params.value !== 'number' || Number.isNaN(params.value)) {
             return `${label} : aucune valeur`
           }
-          return `${label}<br/>${formatNumberFr(params.value)}`
+          return `${label}<br/>${formatValeur(params.value)}`
         },
       },
       visualMap: {
@@ -115,7 +119,7 @@ export function CarteFrance({
         frontieresSeries,
       ],
     }
-  }, [mapName, frontieresMapName, points])
+  }, [mapName, frontieresMapName, points, classes, formatValeur])
 
   const onEvents = useMemo(
     () => ({
