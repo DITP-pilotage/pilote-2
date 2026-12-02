@@ -1,32 +1,28 @@
 import { pluralize } from '@pilote/kpilote-shared/texte'
 import { useSuspenseQueries } from '@tanstack/react-query'
 
-import { couleurIndice } from '@/components/commentaires/niveauConfianceAffichage'
+import { CategorieConfiancePill } from '@/components/indicateurs/CategorieConfiancePill'
+import { ConfianceIndividusTable } from '@/components/indicateurs/ConfianceIndividusTable'
 import {
   buildCompteursConfiance,
   buildIndividusCategories,
-  type CategorieConfiance,
-  labelOfCategorie,
-  NON_RENSEIGNE,
+  sortIndividusCategories,
 } from '@/components/widgets/carteConfiance'
 import { hasWidgetRenderer, WidgetRenderer } from '@/components/widgets/WidgetRenderer'
 import { derniersNiveauxConfianceIndividusQueryOptions } from '@/queries/derniersNiveauxConfiance'
 import { referentielIndividusQueryOptions, referentielQueryOptions } from '@/queries/referentiels'
 import { Card } from '@pilote/kpilote-ui/Card'
-import { Pill } from '@pilote/kpilote-ui/Pill'
 import { Section } from '@pilote/kpilote-ui/Section'
-
-const pillClassOf = (categorie: CategorieConfiance): string => {
-  if (categorie === NON_RENSEIGNE) return 'bg-surface-muted text-text-muted'
-  return couleurIndice(categorie).badge
-}
+import { clsxm } from '@pilote/kpilote-ui/clsxm'
 
 export function IndicateurConfianceRepartition({
   indicateurId,
   referentielId,
+  individuId,
 }: {
   indicateurId: string
   referentielId: string
+  individuId: string
 }) {
   const [{ data: referentiel }, { data: individus }, { data: niveaux }] = useSuspenseQueries({
     queries: [
@@ -35,8 +31,9 @@ export function IndicateurConfianceRepartition({
       derniersNiveauxConfianceIndividusQueryOptions({ indicateurId, referentielId }),
     ],
   })
-  const compteurs = buildCompteursConfiance(buildIndividusCategories({ individus, niveaux }))
-  // Un référentiel sans carte garde les compteurs, sans bloc vide à la place de la carte.
+  const individusCategories = buildIndividusCategories({ individus, niveaux })
+  const compteurs = buildCompteursConfiance(individusCategories)
+  // Sans carte, les compteurs et le tableau restent, sans bloc vide à la place de la carte.
   const carte = referentiel.widgets.find((widget) => hasWidgetRenderer(widget.type))
 
   const description = `Dernier niveau de confiance publié des ${individus.length} ${pluralize({
@@ -47,24 +44,36 @@ export function IndicateurConfianceRepartition({
 
   return (
     <Section tone="plain" title="Niveaux de confiance par individu" description={description}>
-      <ul className="flex flex-wrap gap-x-6 gap-y-2">
-        {compteurs.map(({ categorie, count }) => (
-          <li key={categorie} className="flex items-center gap-2">
-            <Pill className={pillClassOf(categorie)}>{labelOfCategorie(categorie)}</Pill>
-            <span className="text-sm font-bold tabular-nums">{count}</span>
-          </li>
-        ))}
-      </ul>
-      {carte ? (
-        <Card>
-          <WidgetRenderer
-            widget={carte}
-            indicateurId={indicateurId}
+      {/* Section enveloppe ses enfants dans un seul bloc : l'espacement se pose ici. */}
+      <div className="space-y-6">
+        <ul className="flex flex-wrap gap-x-8 gap-y-3">
+          {compteurs.map(({ categorie, count }) => (
+            <li key={categorie} className="flex items-center gap-2">
+              <CategorieConfiancePill categorie={categorie} />
+              <span className="text-sm font-bold tabular-nums">{count}</span>
+            </li>
+          ))}
+        </ul>
+        {/* Côte à côte quand la largeur le permet, le tableau sous la carte sinon. */}
+        <div className={clsxm('grid items-start gap-6', carte && 'lg:grid-cols-2')}>
+          {carte ? (
+            // min-w-0 : le canvas de la carte ne doit pas élargir la colonne au redimensionnement.
+            <Card className="min-w-0">
+              <WidgetRenderer
+                widget={carte}
+                indicateurId={indicateurId}
+                referentielId={referentielId}
+                colorBy="confiance"
+              />
+            </Card>
+          ) : null}
+          <ConfianceIndividusTable
             referentielId={referentielId}
-            colorBy="confiance"
+            individuId={individuId}
+            individusCategories={sortIndividusCategories(individusCategories)}
           />
-        </Card>
-      ) : null}
+        </div>
+      </div>
     </Section>
   )
 }

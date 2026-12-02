@@ -5,6 +5,7 @@ import {
   buildIndividusCategories,
   CARTE_CONFIANCE_CLASSES,
   formatValeurConfiance,
+  sortIndividusCategories,
   valeurOfCategorie,
 } from '@/components/widgets/carteConfiance'
 import { buildIndividu } from '@/tests/factories/api'
@@ -65,6 +66,29 @@ describe('buildCompteursConfiance', () => {
       { categorie: 'OBJECTIF_ATTEIGNABLE', count: 0 },
       { categorie: 'OBJECTIF_SECURISE', count: 0 },
       { categorie: 'NON_RENSEIGNE', count: 1 },
+    ])
+  })
+})
+
+describe('sortIndividusCategories', () => {
+  it('range du plus dégradé au non renseigné, puis par nom', () => {
+    const occitanie = buildIndividu({ id: 'REG-76', nom: 'Occitanie' })
+    const bretagne = buildIndividu({ id: 'REG-53', nom: 'Bretagne' })
+    const normandie = buildIndividu({ id: 'REG-28', nom: 'Normandie' })
+    const ile = buildIndividu({ id: 'REG-11', nom: 'Île-de-France' })
+
+    const tries = sortIndividusCategories([
+      { individu: occitanie, categorie: 'NON_RENSEIGNE' },
+      { individu: normandie, categorie: 'OBJECTIF_SECURISE' },
+      { individu: ile, categorie: 'OBJECTIF_COMPROMIS' },
+      { individu: bretagne, categorie: 'OBJECTIF_SECURISE' },
+    ])
+
+    expect(tries.map(({ individu }) => individu.nom)).toEqual([
+      'Île-de-France',
+      'Bretagne',
+      'Normandie',
+      'Occitanie',
     ])
   })
 })

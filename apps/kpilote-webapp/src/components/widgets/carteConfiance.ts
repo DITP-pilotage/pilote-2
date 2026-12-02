@@ -85,3 +85,13 @@ export const buildCompteursConfiance = (
     count: countByCategorie[categorie] ?? 0,
   }))
 }
+
+// Ordre du tableau : du plus dégradé au non renseigné, puis par nom.
+export const sortIndividusCategories = (
+  individusCategories: ReadonlyArray<IndividuCategorie>,
+): ReadonlyArray<IndividuCategorie> =>
+  individusCategories.toSorted(
+    (a, b) =>
+      valeurOfCategorie(a.categorie) - valeurOfCategorie(b.categorie) ||
+      a.individu.nom.localeCompare(b.individu.nom, 'fr'),
+  )

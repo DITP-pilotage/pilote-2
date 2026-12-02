@@ -195,7 +195,11 @@ export function IndicateurResultatsTab({
       </Section>
 
       <Suspense fallback={<RouteLoading message="Chargement des niveaux de confiance…" />}>
-        <IndicateurConfianceRepartition indicateurId={indicateurId} referentielId={referentielId} />
+        <IndicateurConfianceRepartition
+          indicateurId={indicateurId}
+          referentielId={referentielId}
+          individuId={individuId}
+        />
       </Suspense>
 
       <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
