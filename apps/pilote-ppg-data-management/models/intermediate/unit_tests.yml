@@ -55,4 +55,70 @@ unit_tests:
         rows:
           - { chantier_id: 'CH-090', territoire_code: 'DEPT-01', meteo: 'ORAGE', date_meteo: '2021-01-15' }
 
+    - name: int_propositions_valeurs_exclut_zones_non_applicables
+      description: "Une proposition en cours sur une zone où l'indicateur n'est pas applicable n'est pas retenue. Un indicateur sans groupe de zones applicables reste applicable partout."
+      model: int_propositions_valeurs
+      given:
+        - input: source('db_schema_public', 'valeur_evenement')
+          format: sql
+          rows: |
+            SELECT 'IND-001' AS indic_id, 'DEPT-01' AS territoire_code, '2026-10-01'::date AS date_valeur, 'PROPOSITION_VALEUR_CREEE' AS type_evenement, 12.0::float AS valeur, 1 AS ordre
+            UNION ALL
+            SELECT 'IND-001' AS indic_id, 'DEPT-48' AS territoire_code, '2026-10-01'::date AS date_valeur, 'PROPOSITION_VALEUR_CREEE' AS type_evenement, 100.0::float AS valeur, 1 AS ordre
+            UNION ALL
+            SELECT 'IND-002' AS indic_id, 'DEPT-48' AS territoire_code, '2026-10-01'::date AS date_valeur, 'PROPOSITION_VALEUR_CREEE' AS type_evenement, 7.0::float AS valeur, 1 AS ordre
+        - input: source('db_schema_public', 'territoire')
+          format: sql
+          rows: |
+            SELECT 'DEPT-01' AS code, 'D01' AS zone_id, 'dept'::maille AS maille
+            UNION ALL
+            SELECT 'DEPT-48' AS code, 'D48' AS zone_id, 'dept'::maille AS maille
+        - input: ref('int_indicateurs_zones_applicables')
+          format: sql
+          rows: |
+            -- Seul IND-001 a un groupe de zones applicables, qui exclut la Lozère
+            SELECT 'IND-001' AS indic_id, 'D01' AS zone_id, TRUE AS est_applicable
+            UNION ALL
+            SELECT 'IND-001' AS indic_id, 'D48' AS zone_id, FALSE AS est_applicable
+        - input: ref('int_indicateurs_mailles_applicables')
+          format: sql
+          rows: |
+            SELECT 'IND-001' AS id, 'DEPT' AS maille, TRUE AS maille_est_applicable
+            UNION ALL
+            SELECT 'IND-002' AS id, 'DEPT' AS maille, TRUE AS maille_est_applicable
+      expect:
+        rows:
+          - { indic_id: 'IND-001', territoire_code: 'DEPT-01', zone_id: 'D01', date_valeur_avancement: '2026-10-01', valeur_avancement_proposee: 12.0 }
+          - { indic_id: 'IND-002', territoire_code: 'DEPT-48', zone_id: 'D48', date_valeur_avancement: '2026-10-01', valeur_avancement_proposee: 7.0 }
 
+    - name: int_propositions_valeurs_exclut_mailles_non_applicables
+      description: "Une proposition en cours sur une maille où l'indicateur n'est pas applicable n'est pas retenue."
+      model: int_propositions_valeurs
+      given:
+        - input: source('db_schema_public', 'valeur_evenement')
+          format: sql
+          rows: |
+            SELECT 'IND-001' AS indic_id, 'REG-84' AS territoire_code, '2026-10-01'::date AS date_valeur, 'PROPOSITION_VALEUR_CREEE' AS type_evenement, 12.0::float AS valeur, 1 AS ordre
+            UNION ALL
+            SELECT 'IND-001' AS indic_id, 'DEPT-01' AS territoire_code, '2026-10-01'::date AS date_valeur, 'PROPOSITION_VALEUR_CREEE' AS type_evenement, 100.0::float AS valeur, 1 AS ordre
+        - input: source('db_schema_public', 'territoire')
+          format: sql
+          rows: |
+            SELECT 'REG-84' AS code, 'R84' AS zone_id, 'reg'::maille AS maille
+            UNION ALL
+            SELECT 'DEPT-01' AS code, 'D01' AS zone_id, 'dept'::maille AS maille
+        - input: ref('int_indicateurs_zones_applicables')
+          format: sql
+          rows: |
+            SELECT NULL::text AS indic_id, NULL::text AS zone_id, NULL::boolean AS est_applicable
+            WHERE FALSE
+        - input: ref('int_indicateurs_mailles_applicables')
+          format: sql
+          rows: |
+            -- IND-001 descend jusqu'à la région, pas au département
+            SELECT 'IND-001' AS id, 'REG' AS maille, TRUE AS maille_est_applicable
+            UNION ALL
+            SELECT 'IND-001' AS id, 'DEPT' AS maille, FALSE AS maille_est_applicable
+      expect:
+        rows:
+          - { indic_id: 'IND-001', territoire_code: 'REG-84', zone_id: 'R84', date_valeur_avancement: '2026-10-01', valeur_avancement_proposee: 12.0 }
