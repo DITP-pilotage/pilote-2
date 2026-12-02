@@ -5,6 +5,7 @@ import { Suspense, useState } from 'react'
 import { SectionCommentaire } from '@/components/commentaires/SectionCommentaire'
 import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurConfianceRepartition } from '@/components/indicateurs/IndicateurConfianceRepartition'
+import { IndicateurHistoriqueEntete } from '@/components/indicateurs/commentaires/IndicateurHistoriqueEntete'
 import { IndicateurCommentaireConfigProvider } from '@/components/indicateurs/commentaires/IndicateurCommentaireConfigProvider'
 import { IndicateurSynthesePanel } from '@/components/indicateurs/IndicateurSynthesePanel'
 import { IndicateurValeursChart } from '@/components/indicateurs/IndicateurValeursChart'
@@ -197,21 +198,23 @@ export function IndicateurResultatsTab({
         <IndicateurConfianceRepartition indicateurId={indicateurId} referentielId={referentielId} />
       </Suspense>
 
-      <Section id={INDICATEUR_SECTION_IDS.confiance} tone="plain" title="Niveaux de confiance">
-        <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
-          <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-            <SectionCommentaire type="CONFIANCE" />
-          </Suspense>
-        </IndicateurCommentaireConfigProvider>
-      </Section>
-
-      <Section id={INDICATEUR_SECTION_IDS.commentaires} tone="plain" title="Commentaires">
-        <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
-          <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-            <SectionCommentaire type="DEFAUT" />
-          </Suspense>
-        </IndicateurCommentaireConfigProvider>
-      </Section>
+      <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
+        <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
+          <div className="space-y-10">
+            <IndicateurHistoriqueEntete referentielId={referentielId} individuId={individuId} />
+            <Section
+              id={INDICATEUR_SECTION_IDS.confiance}
+              tone="plain"
+              title="Niveaux de confiance"
+            >
+              <SectionCommentaire type="CONFIANCE" showAddButton={false} />
+            </Section>
+            <Section id={INDICATEUR_SECTION_IDS.commentaires} tone="plain" title="Commentaires">
+              <SectionCommentaire type="DEFAUT" showAddButton={false} />
+            </Section>
+          </div>
+        </Suspense>
+      </IndicateurCommentaireConfigProvider>
     </div>
   )
 }
