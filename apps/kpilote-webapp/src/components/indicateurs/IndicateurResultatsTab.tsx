@@ -2,9 +2,9 @@ import { type SensSouhaite, type UniteIndicateurApiModel } from '@pilote/kpilote
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Suspense, useState } from 'react'
 
-import { SectionCommentaire } from '@/components/commentaires/SectionCommentaire'
 import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurConfianceRepartition } from '@/components/indicateurs/IndicateurConfianceRepartition'
+import { IndicateurFilCommentaires } from '@/components/indicateurs/commentaires/IndicateurFilCommentaires'
 import { IndicateurHistoriqueEntete } from '@/components/indicateurs/commentaires/IndicateurHistoriqueEntete'
 import { IndicateurCommentaireConfigProvider } from '@/components/indicateurs/commentaires/IndicateurCommentaireConfigProvider'
 import { IndicateurSynthesePanel } from '@/components/indicateurs/IndicateurSynthesePanel'
@@ -196,6 +196,7 @@ export function IndicateurResultatsTab({
 
       <Suspense fallback={<RouteLoading message="Chargement des niveaux de confiance…" />}>
         <IndicateurConfianceRepartition
+          id={INDICATEUR_SECTION_IDS.confiance}
           indicateurId={indicateurId}
           referentielId={referentielId}
           individuId={individuId}
@@ -204,19 +205,11 @@ export function IndicateurResultatsTab({
 
       <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
         <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-          <div className="space-y-10">
+          {/* Marge de défilement : l'ancre ne glisse pas sous l'en-tête collant. */}
+          <section id={INDICATEUR_SECTION_IDS.commentaires} className="scroll-mt-32 space-y-6">
             <IndicateurHistoriqueEntete referentielId={referentielId} individuId={individuId} />
-            <Section
-              id={INDICATEUR_SECTION_IDS.confiance}
-              tone="plain"
-              title="Niveaux de confiance"
-            >
-              <SectionCommentaire type="CONFIANCE" showAddButton={false} />
-            </Section>
-            <Section id={INDICATEUR_SECTION_IDS.commentaires} tone="plain" title="Commentaires">
-              <SectionCommentaire type="DEFAUT" showAddButton={false} />
-            </Section>
-          </div>
+            <IndicateurFilCommentaires />
+          </section>
         </Suspense>
       </IndicateurCommentaireConfigProvider>
     </div>

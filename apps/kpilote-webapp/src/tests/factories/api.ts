@@ -2,6 +2,10 @@ import {
   type IndicateurApiModel,
   indicateurApiModelSchema,
 } from '@pilote/kpilote-shared/indicateur'
+import {
+  type CommentaireApiModel,
+  commentaireApiModelSchema,
+} from '@pilote/kpilote-shared/commentaire'
 import { type IndividuApiModel, individuApiModelSchema } from '@pilote/kpilote-shared/individu'
 import { type MeApiModel, meApiModelSchema } from '@pilote/kpilote-shared/me'
 import {
@@ -82,3 +86,25 @@ export const buildIndividu = (override: Partial<IndividuApiModel> = {}): Individ
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...override,
   })
+
+export const buildCommentaire = (
+  override: Partial<CommentaireApiModel> = {},
+): CommentaireApiModel => {
+  const auteur = {
+    type: 'utilisateur',
+    id: '0192d4a0-0000-7000-8000-000000000001',
+    email: 'referent@example.com',
+  } as const
+  return commentaireApiModelSchema.parse({
+    id: '0192d4a0-0000-7000-8000-000000000101',
+    type: 'DEFAUT',
+    individuId: 'REG-53',
+    contenu: '<p>Commentaire</p>',
+    statut: 'PUBLIE',
+    auteurCreation: auteur,
+    auteurModification: auteur,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...override,
+  })
+}
