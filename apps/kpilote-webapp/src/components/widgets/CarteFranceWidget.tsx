@@ -1,15 +1,12 @@
 import { type WidgetApiModel } from '@pilote/kpilote-shared/widget'
 import { useSuspenseQueries } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { startTransition, useMemo } from 'react'
+import { useMemo } from 'react'
 
-import { analyticsEvents } from '@pilote/kpilote-shared/analytics/events'
-
-import { analytics } from '@/analytics/tracker'
 import { type FranceGeoJson } from '@/assets/maps/geoJson'
 import { CarteFrance } from '@/components/widgets/CarteFrance'
 import { buildCarteClasses } from '@/components/widgets/carteClasses'
 import { buildCarteFranceBindings } from '@/components/widgets/carteFranceData'
+import { useSelectIndividuOnCarte } from '@/components/widgets/useSelectIndividuOnCarte'
 import { formatNumberFr } from '@/lib/format'
 import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
 import { referentielIndividusQueryOptions } from '@/queries/referentiels'
@@ -34,7 +31,6 @@ export function CarteFranceWidget({
   /** Hors de la page de l'indicateur (un dashboard de l'assistant), un clic ne navigue pas. */
   interactive?: boolean
 }) {
-  const navigate = useNavigate()
   const [{ data: individus }, { data: remarquables }] = useSuspenseQueries({
     queries: [
       referentielIndividusQueryOptions(referentielId),
@@ -48,25 +44,11 @@ export function CarteFranceWidget({
   )
 
   const { points, individuIdByJoinValue } = useMemo(
-    () => buildCarteFranceBindings({ individus, contributions }),
+    () => buildCarteFranceBindings({ individus, valeurs: contributions }),
     [individus, contributions],
   )
   const classes = useMemo(() => buildCarteClasses(points.map((point) => point.valeur)), [points])
-
-  const handleSelect = (joinValue: string): void => {
-    const individuId = individuIdByJoinValue.get(joinValue)
-    if (!individuId) return
-    analytics.trackEvent(
-      analyticsEvents.indicateur.individuChange({ referentiel_id: referentielId, source: 'map' }),
-    )
-    startTransition(() => {
-      void navigate({
-        to: '.',
-        search: (prev) => ({ ...prev, individu: individuId, referentiel: referentielId }),
-        resetScroll: false,
-      })
-    })
-  }
+  const handleSelect = useSelectIndividuOnCarte({ referentielId, individuIdByJoinValue })
 
   return (
     <CarteFrance

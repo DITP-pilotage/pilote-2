@@ -5,6 +5,8 @@ import {
   franceDepartementsGeoJson,
   franceRegionsGeoJson,
 } from '@/assets/maps'
+import { type FranceGeoJson } from '@/assets/maps/geoJson'
+import { CarteConfianceWidget } from '@/components/widgets/CarteConfianceWidget'
 import { CarteFranceWidget } from '@/components/widgets/CarteFranceWidget'
 
 type WidgetRendererProps = {
@@ -13,32 +15,43 @@ type WidgetRendererProps = {
   referentielId: string
   modalites?: ReadonlyArray<string>
   interactive?: boolean
+  /** Ce qui colore la carte : la dernière valeur, ou le dernier niveau de confiance. */
+  colorBy?: 'valeur' | 'confiance'
 }
 
-const RENDERERS: Record<string, (props: WidgetRendererProps) => React.ReactNode> = {
-  'carte-france-departements': (props) => (
-    <CarteFranceWidget
-      {...props}
-      mapName="france-departements"
-      geoJson={franceDepartementsGeoJson}
-      frontieres={franceDepartementsFrontieresGeoJson}
-    />
-  ),
-  'carte-france-regions': (props) => (
-    <CarteFranceWidget
-      {...props}
-      mapName="france-regions"
-      geoJson={franceRegionsGeoJson}
-      frontieres={franceRegionsGeoJson}
-    />
-  ),
+type CarteGeometrie = {
+  mapName: string
+  geoJson: FranceGeoJson
+  frontieres: FranceGeoJson
+}
+
+const GEOMETRIES: Record<string, CarteGeometrie> = {
+  'carte-france-departements': {
+    mapName: 'france-departements',
+    geoJson: franceDepartementsGeoJson,
+    frontieres: franceDepartementsFrontieresGeoJson,
+  },
+  'carte-france-regions': {
+    mapName: 'france-regions',
+    geoJson: franceRegionsGeoJson,
+    frontieres: franceRegionsGeoJson,
+  },
 }
 
 // Un type de widget sans rendu connu afficherait un bloc vide : on l'écarte en amont.
-export const hasWidgetRenderer = (type: string): boolean => type in RENDERERS
+export const hasWidgetRenderer = (type: string): boolean => type in GEOMETRIES
 
-export function WidgetRenderer(props: WidgetRendererProps) {
-  const renderer = RENDERERS[props.widget.type]
-  if (!renderer) return null
-  return <>{renderer(props)}</>
+export function WidgetRenderer({ colorBy = 'valeur', ...props }: WidgetRendererProps) {
+  const geometrie = GEOMETRIES[props.widget.type]
+  if (!geometrie) return null
+  if (colorBy === 'confiance') {
+    return (
+      <CarteConfianceWidget
+        indicateurId={props.indicateurId}
+        referentielId={props.referentielId}
+        {...geometrie}
+      />
+    )
+  }
+  return <CarteFranceWidget {...props} {...geometrie} />
 }
