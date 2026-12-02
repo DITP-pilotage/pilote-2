@@ -72,10 +72,10 @@ describe("PrismaTerritoireResolver", () => {
   );
 
   it(
-    "TOUTES_REGIONS renvoie toutes les régions, sans NAT-FR",
+    "HABILITATION_REGION renvoie toutes les régions, sans NAT-FR",
     createIntegrationTest(async () => {
       // When
-      const codes = await resolver.resoudre({ type: "TOUTES_REGIONS" });
+      const codes = await resolver.resoudre({ type: "HABILITATION_REGION" });
 
       // Then
       expect(codes).toEqual(REGIONS);
@@ -83,10 +83,12 @@ describe("PrismaTerritoireResolver", () => {
   );
 
   it(
-    "TOUS_DEPARTEMENTS renvoie tous les départements",
+    "HABILITATION_DEPARTEMENT renvoie tous les départements",
     createIntegrationTest(async () => {
       // When
-      const codes = await resolver.resoudre({ type: "TOUS_DEPARTEMENTS" });
+      const codes = await resolver.resoudre({
+        type: "HABILITATION_DEPARTEMENT",
+      });
 
       // Then
       expect(codes).toEqual(
@@ -97,10 +99,12 @@ describe("PrismaTerritoireResolver", () => {
   );
 
   it(
-    "TOUS_TERRITOIRES renvoie la France, les régions et les départements",
+    "HABILITATION_TERRITOIRE renvoie la France, les régions et les départements",
     createIntegrationTest(async () => {
       // When
-      const codes = await resolver.resoudre({ type: "TOUS_TERRITOIRES" });
+      const codes = await resolver.resoudre({
+        type: "HABILITATION_TERRITOIRE",
+      });
 
       // Then
       expect(codes).toEqual(

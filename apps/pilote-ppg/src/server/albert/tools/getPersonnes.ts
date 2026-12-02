@@ -35,9 +35,9 @@ export const getPersonnesInputSchema = z.object({
     .discriminatedUnion("type", [
       variantesPerimetre.SELECTION,
       variantesPerimetre.REGION_ET_SES_DEPARTEMENTS,
-      variantesPerimetre.TOUTES_REGIONS,
-      variantesPerimetre.TOUS_DEPARTEMENTS,
-      variantesPerimetre.TOUS_TERRITOIRES,
+      variantesPerimetre.HABILITATION_REGION,
+      variantesPerimetre.HABILITATION_DEPARTEMENT,
+      variantesPerimetre.HABILITATION_TERRITOIRE,
     ])
     .optional()
     .describe(
@@ -46,9 +46,9 @@ export const getPersonnesInputSchema = z.object({
           types: [
             "SELECTION",
             "REGION_ET_SES_DEPARTEMENTS",
-            "TOUTES_REGIONS",
-            "TOUS_DEPARTEMENTS",
-            "TOUS_TERRITOIRES",
+            "HABILITATION_REGION",
+            "HABILITATION_DEPARTEMENT",
+            "HABILITATION_TERRITOIRE",
           ],
         },
       )}`,
@@ -74,7 +74,7 @@ export const getPersonnesInputSchema = z.object({
 
 export type GetPersonnesInput = z.infer<typeof getPersonnesInputSchema>;
 
-const TOUS_TERRITOIRES = { type: "TOUS_TERRITOIRES" } as const;
+const HABILITATION_TERRITOIRE = { type: "HABILITATION_TERRITOIRE" } as const;
 
 const MAILLE_DU_FILTRE = { region: "REG", departement: "DEPT" } as const;
 
@@ -102,7 +102,7 @@ export function createGetPersonnesTool({
 - \`sans_personne\` : ce qui n'a personne de renseigné pour ce rôle ; dis-le, ce n'est pas une erreur.
 - \`territoires_hors_acces\`, \`chantiers_hors_acces\` : hors du périmètre de l'utilisateur ; ce n'est pas une absence de personnes.
 - \`acces_refuse\` : l'utilisateur n'a accès à aucun des chantiers demandés.
-Utilise-le pour : « qui est… », « qui sont… », la liste, l'annuaire ou le contact des directeurs de projet, des responsables locaux ou des coordinateurs territoriaux, d'un chantier, d'un territoire ou de toute la France (« tous les responsables locaux du CH-012 » : périmètre TOUS_TERRITOIRES), en un seul appel.
+Utilise-le pour : « qui est… », « qui sont… », la liste, l'annuaire ou le contact des directeurs de projet, des responsables locaux ou des coordinateurs territoriaux, d'un chantier, d'un territoire ou de toute la France (« tous les responsables locaux du CH-012 » : périmètre HABILITATION_TERRITOIRE), en un seul appel.
 Ne l'utilise pas pour :
 - l'auteur d'une synthèse des résultats ou d'un commentaire → get_chantier_commentaires ;
 - le responsable des données d'un indicateur → get_indicateurs.`,
@@ -122,7 +122,7 @@ Ne l'utilise pas pour :
           };
         }
 
-        const perimetre = input.perimetre ?? TOUS_TERRITOIRES;
+        const perimetre = input.perimetre ?? HABILITATION_TERRITOIRE;
         const codes = await territoireResolver.resoudre(perimetre);
         const horsAcces = codes.filter(
           (code) => !territoiresAccessibles.includes(code),

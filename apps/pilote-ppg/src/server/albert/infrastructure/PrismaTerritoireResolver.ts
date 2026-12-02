@@ -31,11 +31,11 @@ export class PrismaTerritoireResolver implements TerritoireResolver {
           TERRITOIRE_NATIONAL,
           ...(await this.codesDeMaille({ maille: "REG" })),
         ];
-      case "TOUTES_REGIONS":
+      case "HABILITATION_REGION":
         return this.codesDeMaille({ maille: "REG" });
-      case "TOUS_DEPARTEMENTS":
+      case "HABILITATION_DEPARTEMENT":
         return this.codesDeMaille({ maille: "DEPT" });
-      case "TOUS_TERRITOIRES":
+      case "HABILITATION_TERRITOIRE":
         return this.codesDeMaille({});
     }
   }

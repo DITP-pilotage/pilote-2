@@ -21,6 +21,7 @@ import { choiceClosingMiddleware } from "@/server/albert/infrastructure/choiceCl
 import { commentsTooLargeMiddleware } from "@/server/albert/infrastructure/commentsTooLargeMiddleware";
 import { helpAnswerMiddleware } from "@/server/albert/infrastructure/helpAnswerMiddleware";
 import { compactPreviousTurns } from "@/server/albert/infrastructure/compactPreviousTurns";
+import { renameLegacyPerimetres } from "@/server/albert/infrastructure/legacyPerimetres";
 import {
   collectSubagentCalls,
   recordSubagentCall,
@@ -319,7 +320,9 @@ export class Albert {
           model: createModel(model),
           system: systemPrompt,
           messages: compactPreviousTurns({
-            messages: [...history, { role: "user", content: prompt }],
+            messages: renameLegacyPerimetres({
+              messages: [...history, { role: "user", content: prompt }],
+            }),
           }),
           tools,
           stopWhen: stepCountIs(50),
@@ -365,7 +368,9 @@ export class Albert {
       aiStreamText({
         model: createModel(model),
         system: systemPrompt,
-        messages: compactPreviousTurns({ messages: modelMessages }),
+        messages: compactPreviousTurns({
+          messages: renameLegacyPerimetres({ messages: modelMessages }),
+        }),
         tools,
         stopWhen: stepCountIs(50),
         temperature: TEMPERATURE_STREAM_TEXT,

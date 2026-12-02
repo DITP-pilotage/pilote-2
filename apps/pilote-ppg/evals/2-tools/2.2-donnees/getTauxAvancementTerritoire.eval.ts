@@ -91,7 +91,7 @@ const CASES: ToolCase[] = [
     expected: [
       {
         toolName: "get_taux_avancement_territoire",
-        input: { perimetre: { type: "TOUS_DEPARTEMENTS" } },
+        input: { perimetre: { type: "HABILITATION_DEPARTEMENT" } },
       },
     ],
   },
@@ -101,7 +101,7 @@ const CASES: ToolCase[] = [
     expected: [
       {
         toolName: "get_taux_avancement_territoire",
-        input: { perimetre: { type: "TOUTES_REGIONS" } },
+        input: { perimetre: { type: "HABILITATION_REGION" } },
       },
     ],
   },
@@ -112,7 +112,7 @@ const CASES: ToolCase[] = [
       {
         toolName: "get_taux_avancement_territoire",
         input: {
-          perimetre: { type: "TOUTES_REGIONS" },
+          perimetre: { type: "HABILITATION_REGION" },
           tri: "taux_croissant",
           limite: 3,
         },
@@ -126,7 +126,7 @@ const CASES: ToolCase[] = [
     expected: [
       {
         toolName: "get_taux_avancement_territoire",
-        input: { perimetre: { type: "TOUS_DEPARTEMENTS" }, limite: 5 },
+        input: { perimetre: { type: "HABILITATION_DEPARTEMENT" }, limite: 5 },
       },
     ],
   },

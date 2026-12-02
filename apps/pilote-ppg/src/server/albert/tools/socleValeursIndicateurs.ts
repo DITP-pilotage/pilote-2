@@ -31,24 +31,24 @@ export const perimetreIndicateursSchema = z
     variantesPerimetre.SELECTION,
     variantesPerimetre.REGION_ET_SES_DEPARTEMENTS,
     variantesPerimetre.FRANCE_ET_SES_REGIONS,
-    variantesPerimetre.TOUTES_REGIONS,
-    variantesPerimetre.TOUS_DEPARTEMENTS,
-    variantesPerimetre.TOUS_TERRITOIRES,
+    variantesPerimetre.HABILITATION_REGION,
+    variantesPerimetre.HABILITATION_DEPARTEMENT,
+    variantesPerimetre.HABILITATION_TERRITOIRE,
   ])
   .optional()
-  .default({ type: "TOUS_TERRITOIRES" })
+  .default({ type: "HABILITATION_TERRITOIRE" })
   .describe(
     `${descriptionPerimetre({
       types: [
         "SELECTION",
         "REGION_ET_SES_DEPARTEMENTS",
         "FRANCE_ET_SES_REGIONS",
-        "TOUTES_REGIONS",
-        "TOUS_DEPARTEMENTS",
-        "TOUS_TERRITOIRES",
+        "HABILITATION_REGION",
+        "HABILITATION_DEPARTEMENT",
+        "HABILITATION_TERRITOIRE",
       ],
     })}
-Par défaut, TOUS_TERRITOIRES. N'y mets pas le territoire courant de la session, sauf si la demande le nomme.`,
+Par défaut, HABILITATION_TERRITOIRE. N'y mets pas le territoire courant de la session, sauf si la demande le nomme.`,
   );
 
 type ListesSignalees = {
@@ -239,9 +239,9 @@ export function libellePerimetre({
 
   function libelleDesTerritoires(): string {
     return {
-      TOUS_TERRITOIRES: "tous vos territoires",
-      TOUTES_REGIONS: "toutes vos régions",
-      TOUS_DEPARTEMENTS: "tous vos départements",
+      HABILITATION_TERRITOIRE: "tous vos territoires",
+      HABILITATION_REGION: "toutes vos régions",
+      HABILITATION_DEPARTEMENT: "tous vos départements",
       FRANCE_ET_SES_REGIONS: "France et ses régions",
       REGION_ET_SES_DEPARTEMENTS:
         perimetre.type === "REGION_ET_SES_DEPARTEMENTS"

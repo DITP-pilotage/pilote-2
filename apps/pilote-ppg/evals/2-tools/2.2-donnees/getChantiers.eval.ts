@@ -76,7 +76,7 @@ const CASES: ToolCase[] = [
         toolName: "get_chantiers",
         input: {
           view: "en_difficulte",
-          perimetre: { type: "TOUTES_REGIONS" },
+          perimetre: { type: "HABILITATION_REGION" },
         },
       },
     ],
@@ -89,7 +89,7 @@ const CASES: ToolCase[] = [
       {
         toolName: "get_chantiers",
         input: {
-          perimetre: { type: "TOUS_DEPARTEMENTS" },
+          perimetre: { type: "HABILITATION_DEPARTEMENT" },
           view: "en_retard",
           tri: "ecart_croissant",
         },
@@ -103,7 +103,7 @@ const CASES: ToolCase[] = [
       {
         toolName: "get_chantiers",
         input: {
-          perimetre: { type: "TOUS_DEPARTEMENTS" },
+          perimetre: { type: "HABILITATION_DEPARTEMENT" },
           view: "en_difficulte",
         },
       },

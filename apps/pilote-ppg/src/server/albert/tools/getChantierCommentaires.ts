@@ -32,15 +32,16 @@ export type { TypeContenuChantier };
 
 export const getChantierCommentairesInputSchema = z.object({
   chantier_id: chantierIdSchema,
-  // Sans TOUS_TERRITOIRES : proposé, il était choisi 5 fois sur 9 pour une
-  // demande qui ne nomme aucun territoire, à la place du territoire courant.
+  // Avec HABILITATION_TERRITOIRE : sans lui, « tous les territoires » se lisait
+  // tantôt sur la France et ses régions, tantôt sur les seuls départements.
   perimetre: z
     .discriminatedUnion("type", [
       variantesPerimetre.SELECTION,
       variantesPerimetre.REGION_ET_SES_DEPARTEMENTS,
       variantesPerimetre.FRANCE_ET_SES_REGIONS,
-      variantesPerimetre.TOUTES_REGIONS,
-      variantesPerimetre.TOUS_DEPARTEMENTS,
+      variantesPerimetre.HABILITATION_REGION,
+      variantesPerimetre.HABILITATION_DEPARTEMENT,
+      variantesPerimetre.HABILITATION_TERRITOIRE,
     ])
     .describe(
       descriptionPerimetre({
@@ -48,8 +49,9 @@ export const getChantierCommentairesInputSchema = z.object({
           "SELECTION",
           "REGION_ET_SES_DEPARTEMENTS",
           "FRANCE_ET_SES_REGIONS",
-          "TOUTES_REGIONS",
-          "TOUS_DEPARTEMENTS",
+          "HABILITATION_REGION",
+          "HABILITATION_DEPARTEMENT",
+          "HABILITATION_TERRITOIRE",
         ],
       }),
     ),

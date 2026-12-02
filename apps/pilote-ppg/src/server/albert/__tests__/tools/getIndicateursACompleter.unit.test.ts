@@ -416,12 +416,12 @@ describe("get_indicateurs_a_completer", () => {
   test.each([
     {
       cas: "toutes les régions",
-      input: { perimetre: { type: "TOUTES_REGIONS" as const } },
+      input: { perimetre: { type: "HABILITATION_REGION" as const } },
       attendu: "toutes vos régions",
     },
     {
       cas: "tous les départements",
-      input: { perimetre: { type: "TOUS_DEPARTEMENTS" as const } },
+      input: { perimetre: { type: "HABILITATION_DEPARTEMENT" as const } },
       attendu: "tous vos départements",
     },
     {

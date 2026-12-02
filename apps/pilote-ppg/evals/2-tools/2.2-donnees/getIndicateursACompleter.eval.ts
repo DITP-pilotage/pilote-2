@@ -80,7 +80,7 @@ const CASES: ToolCase[] = [
         input: {
           motifs: ["va"],
           indicateur_ids: ["IND-894"],
-          perimetre: { type: "TOUS_DEPARTEMENTS" },
+          perimetre: { type: "HABILITATION_DEPARTEMENT" },
         },
       },
     ],
