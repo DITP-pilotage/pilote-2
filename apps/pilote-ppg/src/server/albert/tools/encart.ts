@@ -162,6 +162,14 @@ const vuePourLeSousAgent = ({
   /** Les chantiers dont la fiche figure déjà dans la vue précédente. */
   dejaPresentes?: Set<string>;
 }) => ({
+  // Compté ici et recopié par le sous-agent, qui écrivait parfois 6 pour sept
+  // fiches listées (PIL-2106). Un chantier présent sur plusieurs territoires
+  // compte une fois.
+  nombre_chantiers: new Set(
+    vue.resultats.flatMap((resultat) =>
+      resultat.chantiers.map((chantier) => chantier.chantier.id),
+    ),
+  ).size,
   resultats: vue.resultats.map((resultat) => ({
     territoire_code: resultat.territoire_code,
     territoire_nom: resultat.territoire_nom,

@@ -395,6 +395,7 @@ describe("outils de rédaction d'encart", () => {
     ).toEqual({
       taux: [{ ...DONNEES_DU_NORD.taux[0], maille: "du département" }],
       chantiers_en_retard: {
+        nombre_chantiers: 1,
         resultats: [
           {
             territoire_code: "DEPT-59",
@@ -404,6 +405,7 @@ describe("outils de rédaction d'encart", () => {
         ],
       },
       chantiers_en_difficulte: {
+        nombre_chantiers: 1,
         resultats: [
           {
             territoire_code: "DEPT-59",
@@ -444,6 +446,7 @@ describe("outils de rédaction d'encart", () => {
     ).toEqual(
       expect.objectContaining({
         chantiers_en_difficulte: {
+          nombre_chantiers: 1,
           resultats: [
             {
               territoire_code: "DEPT-59",
@@ -462,6 +465,87 @@ describe("outils de rédaction d'encart", () => {
         },
       }),
     );
+  });
+
+  test("passe au sous-agent le nombre de chantiers de chaque vue, le chantier déjà présenté en retard compris", async () => {
+    // Given
+    subagentRedige(["# Synthèse"]);
+    // CH-071 est en retard et en difficulté
+    const query = mock<GetChantiersQuery>({
+      execute: vi.fn(async (params: GetChantiersParams) =>
+        params.territoireCodes.map((territoireCode) => ({
+          territoire_code: territoireCode,
+          territoire_nom: NOMS[territoireCode] ?? null,
+          jalon: params.jalon,
+          chantiers: (params.view === "en_retard"
+            ? ["CH-071", "CH-012", "CH-033"]
+            : ["CH-071", "CH-045"]
+          ).map(chantier),
+        })),
+      ),
+    });
+
+    // When
+    await collecter(
+      syntheseDuNord({
+        query,
+        chantiers: ["CH-071", "CH-012", "CH-033", "CH-045"],
+      }).execute!({ territoire_code: "DEPT-59", jalon: 2025 }, OPTIONS),
+    );
+
+    // Then
+    const prompt = JSON.parse(
+      vi.mocked(Albert.streamSubagentText).mock.calls[0][0].prompt,
+    ) as Record<
+      "chantiers_en_retard" | "chantiers_en_difficulte",
+      { nombre_chantiers: number }
+    >;
+    expect({
+      en_retard: prompt.chantiers_en_retard.nombre_chantiers,
+      en_difficulte: prompt.chantiers_en_difficulte.nombre_chantiers,
+    }).toEqual({ en_retard: 3, en_difficulte: 2 });
+  });
+
+  test("en comparaison, compte une seule fois un chantier présent sur plusieurs territoires", async () => {
+    // Given
+    subagentRedige(["# Comparaison"]);
+    // CH-071 est en retard et CH-045 en difficulté dans le Nord et en Gironde
+    const outil = createRedigerComparaisonTerritoiresTool({
+      getChantiersQuery: getChantiersQuery(),
+      territoireResolver: territoireResolver(),
+      getTerritoiresIdentiteQuery,
+    })({
+      habilitations: habilitations({
+        chantiers: ["CH-071", "CH-045"],
+        territoires: ["DEPT-59", "DEPT-33"],
+      }),
+    });
+
+    // When
+    await collecter(
+      outil.execute!(
+        {
+          perimetre: {
+            type: "SELECTION",
+            territoire_codes: ["DEPT-59", "DEPT-33"],
+          },
+          jalon: 2025,
+        },
+        OPTIONS,
+      ),
+    );
+
+    // Then
+    const prompt = JSON.parse(
+      vi.mocked(Albert.streamSubagentText).mock.calls[0][0].prompt,
+    ) as Record<
+      "chantiers_en_retard" | "chantiers_en_difficulte",
+      { nombre_chantiers: number }
+    >;
+    expect({
+      en_retard: prompt.chantiers_en_retard.nombre_chantiers,
+      en_difficulte: prompt.chantiers_en_difficulte.nombre_chantiers,
+    }).toEqual({ en_retard: 1, en_difficulte: 1 });
   });
 
   test("à la demande, ajoute les indicateurs de chaque chantier, prêts à recopier, le pourcentage en %", async () => {
