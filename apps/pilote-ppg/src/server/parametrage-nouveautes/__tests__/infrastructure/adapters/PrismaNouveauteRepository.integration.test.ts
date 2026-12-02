@@ -104,4 +104,24 @@ describe("PrismaNouveauteRepository", () => {
       expect(nouveautes[0].date).toBe(date);
     }),
   );
+
+  it(
+    "Doit enregistrer et relire la version Albert",
+    createIntegrationTest(async () => {
+      // Given
+      const nouveaute = Nouveaute.creerNouveaute({
+        contenu: "Nouvelle nouveauté",
+        version: "1.0.0",
+        date: "2026-12-02",
+        versionAlbert: "0.5.0",
+      });
+
+      // When
+      await prismaNouveauteRepository.creerNouveaute(nouveaute);
+
+      // Then
+      const nouveautes = await prismaNouveauteRepository.listerNouveautes();
+      expect(nouveautes.map((item) => item.versionAlbert)).toEqual(["0.5.0"]);
+    }),
+  );
 });

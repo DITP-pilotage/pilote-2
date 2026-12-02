@@ -916,6 +916,7 @@ model nouveaute {
   contenu       String
   date_creation DateTime @default(now())
   version       String
+  version_albert String?
   date          String
 
   @@schema("public")

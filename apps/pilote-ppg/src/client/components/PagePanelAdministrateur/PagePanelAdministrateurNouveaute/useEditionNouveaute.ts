@@ -38,6 +38,30 @@ export const calculerProchaineVersion = (versionActuelle: string): string => {
   return [major, minor, String(patch + 1)].join(".");
 };
 
+// La version Albert de référence : la dernière renseignée parmi les nouveautés
+// plus anciennes que celle en cours d'édition (toutes, pour une création). La
+// liste arrive de la plus récente à la plus ancienne.
+export const trouverVersionAlbertPrecedente = ({
+  nouveautes,
+  nouveauteId,
+}: {
+  nouveautes: { id: string; versionAlbert: string | null }[];
+  nouveauteId: string | null;
+}): string | null => {
+  const index =
+    nouveauteId === null
+      ? -1
+      : nouveautes.findIndex((nouveaute) => nouveaute.id === nouveauteId);
+  return (
+    nouveautes
+      .slice(index + 1)
+      .find((nouveaute) => nouveaute.versionAlbert !== null)?.versionAlbert ??
+    null
+  );
+};
+
+const PREMIERE_VERSION_ALBERT = "0.1.0";
+
 const normaliserDateEnYYYYMMDD = (date: string): string => {
   return date.split("T")[0];
 };
@@ -56,6 +80,7 @@ export const useEditionNouveaute = () => {
   );
   const [contenu, setContenu] = useState(templateInitial);
   const [version, setVersion] = useState("");
+  const [versionAlbert, setVersionAlbert] = useState("");
   const [date, setDate] = useState(
     () => new Date().toISOString().split("T")[0],
   );
@@ -64,6 +89,19 @@ export const useEditionNouveaute = () => {
   const prochaineVersion = calculerProchaineVersion(
     listeNouveautes?.[0]?.version || "1.0.0",
   );
+
+  const versionAlbertPrecedente = trouverVersionAlbertPrecedente({
+    nouveautes: listeNouveautes ?? [],
+    nouveauteId: estCreation ? null : itemSelectionneId,
+  });
+
+  const passerALaVersionAlbertSuivante = useCallback(() => {
+    setVersionAlbert(
+      versionAlbertPrecedente
+        ? calculerProchaineVersion(versionAlbertPrecedente)
+        : PREMIERE_VERSION_ALBERT,
+    );
+  }, [versionAlbertPrecedente]);
 
   useEffect(() => {
     if (estCreation && version === "") {
@@ -85,6 +123,7 @@ export const useEditionNouveaute = () => {
       setItemSelectionneId(id);
       setContenu(nouveaute.contenu);
       setVersion(nouveaute.version);
+      setVersionAlbert(nouveaute.versionAlbert ?? "");
       setDate(normaliserDateEnYYYYMMDD(nouveaute.date));
       setEstCreation(false);
     },
@@ -95,6 +134,7 @@ export const useEditionNouveaute = () => {
     setItemSelectionneId(null);
     setContenu(templateInitial);
     setVersion(prochaineVersion);
+    setVersionAlbert("");
     setDate(new Date().toISOString().split("T")[0]);
     setEstCreation(true);
   }, [prochaineVersion]);
@@ -124,15 +164,23 @@ export const useEditionNouveaute = () => {
   });
 
   const sauvegarder = useCallback(() => {
+    const versionAlbertSaisie = versionAlbert.trim() || null;
     if (estCreation) {
       const id = crypto.randomUUID();
-      mutationCreer.mutate({ id, contenu, version, date });
+      mutationCreer.mutate({
+        id,
+        contenu,
+        version,
+        date,
+        versionAlbert: versionAlbertSaisie,
+      });
     } else if (itemSelectionneId) {
       mutationModifier.mutate({
         id: itemSelectionneId,
         contenu,
         version,
         date,
+        versionAlbert: versionAlbertSaisie,
       });
     }
   }, [
@@ -140,6 +188,7 @@ export const useEditionNouveaute = () => {
     itemSelectionneId,
     contenu,
     version,
+    versionAlbert,
     date,
     mutationCreer,
     mutationModifier,
@@ -155,6 +204,10 @@ export const useEditionNouveaute = () => {
     setContenu,
     version,
     setVersion,
+    versionAlbert,
+    setVersionAlbert,
+    versionAlbertPrecedente,
+    passerALaVersionAlbertSuivante,
     date,
     setDate,
     sauvegarder,

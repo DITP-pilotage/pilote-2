@@ -22,7 +22,13 @@ describe("ModifierNouveauteUseCase", () => {
     const contenu = "Nouvelle nouveauté";
 
     // When
-    await modifierNouveauteUseCase.execute({ id, version, date, contenu });
+    await modifierNouveauteUseCase.execute({
+      id,
+      version,
+      date,
+      contenu,
+      versionAlbert: null,
+    });
 
     // Then
     expect(nouveauteRepository.modifier).toHaveBeenCalledWith(
@@ -44,7 +50,13 @@ describe("ModifierNouveauteUseCase", () => {
 
     // When
     await expect(
-      modifierNouveauteUseCase.execute({ id, version, date, contenu }),
+      modifierNouveauteUseCase.execute({
+        id,
+        version,
+        date,
+        contenu,
+        versionAlbert: null,
+      }),
     ).rejects.toThrow(BadRequestError);
   });
 
@@ -56,7 +68,13 @@ describe("ModifierNouveauteUseCase", () => {
     const contenu = '<script>alert("XSS")</script>';
 
     // When
-    await modifierNouveauteUseCase.execute({ id, version, date, contenu });
+    await modifierNouveauteUseCase.execute({
+      id,
+      version,
+      date,
+      contenu,
+      versionAlbert: null,
+    });
 
     // Then
     expect(nouveauteRepository.modifier).toHaveBeenCalledWith(

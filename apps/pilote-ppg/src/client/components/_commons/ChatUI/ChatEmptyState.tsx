@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { AlbertMonogramme } from "@/components/_commons/ChatUI/AlbertMonogramme";
+import { IconeDepliage } from "@/components/_commons/ChatUI/IconeDepliage";
 import { NOM_ASSISTANT } from "@/components/_commons/ChatUI/libellesAssistant";
 import { useChatContext } from "@/components/_commons/ChatUI/ChatContext";
 import { Icone } from "@/components/_commons/Icone";
@@ -155,17 +156,26 @@ const LIMITES_ACTUELLES = [
   "Les notions métier de PILOTE sont nombreuses, certaines peuvent m'échapper : si je semble en ignorer une, n'hésitez pas à l'indiquer en commentaire ou à contacter l'équipe support.",
 ];
 
-const LimitesActuelles = () => (
-  <section className="mt-1 border border-dsfr-blue-france-925 bg-dsfr-alt-blue-france px-4 py-3">
-    <h3 className="mb-1.5 text-[13px] font-bold leading-5 text-primary">
-      Mes limites actuelles
-    </h3>
-    <ul className="mb-0 flex list-disc flex-col gap-1 pl-5 text-[13px] leading-5 text-dsfr-grey-50">
-      {LIMITES_ACTUELLES.map((limite) => (
-        <li className="pb-0" key={limite}>
-          {limite}
-        </li>
-      ))}
-    </ul>
-  </section>
-);
+const LimitesActuelles = () => {
+  const [ouvert, setOuvert] = useState(true);
+
+  return (
+    <details
+      className="mt-1 border border-dsfr-blue-france-925 bg-dsfr-alt-blue-france"
+      onToggle={(event) => setOuvert(event.currentTarget.open)}
+      open={ouvert}
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-3 text-[13px] font-bold leading-5 text-primary [&::-webkit-details-marker]:hidden">
+        <IconeDepliage deplie={ouvert} />
+        Mes limites actuelles
+      </summary>
+      <ul className="-mt-1.5 mb-0 flex list-disc flex-col gap-1 pb-3 pl-[42px] pr-4 text-[13px] leading-5 text-dsfr-grey-50">
+        {LIMITES_ACTUELLES.map((limite) => (
+          <li className="pb-0" key={limite}>
+            {limite}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+};

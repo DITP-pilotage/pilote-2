@@ -13,6 +13,7 @@ const convertirNouveauteEnNouveauteModel = (
     contenu: nouveaute.contenu,
     date_creation: nouveaute.dateCreation,
     version: nouveaute.version,
+    version_albert: nouveaute.versionAlbert,
     date: nouveaute.date,
   };
 };
@@ -25,6 +26,7 @@ const convertirNouveauteEnNouveaute = (
     contenu: nouveauteModel.contenu,
     dateCreation: nouveauteModel.date_creation,
     version: nouveauteModel.version,
+    versionAlbert: nouveauteModel.version_albert,
     date: nouveauteModel.date,
   });
 };

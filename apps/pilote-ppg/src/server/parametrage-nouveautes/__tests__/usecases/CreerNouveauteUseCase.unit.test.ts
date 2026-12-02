@@ -20,7 +20,13 @@ describe("CreerNouveauteUseCase", () => {
     const contenu = "Nouvelle nouveauté";
 
     // When
-    await creerNouveauteUseCase.execute({ id, version, date, contenu });
+    await creerNouveauteUseCase.execute({
+      id,
+      version,
+      date,
+      contenu,
+      versionAlbert: null,
+    });
 
     // Then
     expect(nouveauteRepository.creerNouveaute).toHaveBeenCalledWith(
@@ -42,7 +48,13 @@ describe("CreerNouveauteUseCase", () => {
 
     // When
     await expect(
-      creerNouveauteUseCase.execute({ id, version, date, contenu }),
+      creerNouveauteUseCase.execute({
+        id,
+        version,
+        date,
+        contenu,
+        versionAlbert: null,
+      }),
     ).rejects.toThrow(BadRequestError);
   });
 
@@ -54,7 +66,13 @@ describe("CreerNouveauteUseCase", () => {
     const contenu = '<script>alert("XSS")</script>';
 
     // When
-    await creerNouveauteUseCase.execute({ id, version, date, contenu });
+    await creerNouveauteUseCase.execute({
+      id,
+      version,
+      date,
+      contenu,
+      versionAlbert: null,
+    });
 
     // Then
     expect(nouveauteRepository.creerNouveaute).toHaveBeenCalledWith(
@@ -62,5 +80,37 @@ describe("CreerNouveauteUseCase", () => {
         contenu: "",
       }),
     );
+  });
+
+  it("Doit enregistrer la version Albert quand elle est renseignée", async () => {
+    // Given
+    const id = "550e8400-e29b-41d4-a716-446655440000";
+
+    // When
+    await creerNouveauteUseCase.execute({
+      id,
+      version: "1.0.0",
+      date: "2026-12-02",
+      contenu: "Nouvelle nouveauté",
+      versionAlbert: "0.5.0",
+    });
+
+    // Then
+    expect(nouveauteRepository.creerNouveaute).toHaveBeenCalledWith(
+      expect.objectContaining({ id, versionAlbert: "0.5.0" }),
+    );
+  });
+
+  it("Doit lancer une erreur si la version Albert n'est pas valide", async () => {
+    // When
+    await expect(
+      creerNouveauteUseCase.execute({
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        version: "1.0.0",
+        date: "2026-12-02",
+        contenu: "Nouvelle nouveauté",
+        versionAlbert: "v0.5",
+      }),
+    ).rejects.toThrow(BadRequestError);
   });
 });

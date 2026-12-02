@@ -27,9 +27,9 @@ export const albertAccessRouter = createTRPCRouter({
       }),
   ),
 
-  monAcceptation: protectedProcedure.query(({ ctx }) =>
+  experimentation: protectedProcedure.query(({ ctx }) =>
     getContainer("albertAccess")
-      .resolve("getAcceptationUseCase")
+      .resolve("getExperimentationUseCase")
       .execute({ utilisateurId: ctx.session.user.id }),
   ),
 
