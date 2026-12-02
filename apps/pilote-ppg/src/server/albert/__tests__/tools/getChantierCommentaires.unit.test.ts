@@ -12,6 +12,7 @@ import {
   type GetChantierCommentairesQueryResult,
   type TypeContenuChantier,
 } from "@/server/chantiers/query/GetChantierCommentairesQuery";
+import { COMMENTAIRES_TOO_LARGE_MESSAGE } from "@/server/albert/tools/commentairesTooLarge";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { Perimetre } from "@/server/albert/domain/Perimetre";
 import type { GetChantiersIdentiteQuery } from "@/server/chantiers/query/GetChantiersIdentiteQuery";
@@ -737,9 +738,8 @@ describe("createGetChantierCommentairesTool execute", () => {
     ]);
   });
 
-  test("au-delà du seuil de taille, rend les totaux et une consigne à la place des textes", async () => {
-    // Given — trois territoires dont deux portent un texte de 60 000
-    // caractères, et NAT-FR lu d'office pour ses commentaires nationaux
+  test("au-delà du seuil de taille, rend le message qui fait préciser le périmètre à la place des textes", async () => {
+    // Given — deux territoires qui portent chacun un texte de 60 000 caractères
     const longText = "Texte. ".repeat(8_600);
     const query = mock<GetChantierCommentairesQuery>({
       executeForTerritoires: vi.fn(async () => ({
@@ -766,67 +766,28 @@ describe("createGetChantierCommentairesTool execute", () => {
               }),
             ],
           },
-          {
-            territoire_code: "DEPT-77",
-            territoire_nom: "Seine-et-Marne",
-            chantier_id: "CH-084",
-            commentaires: [],
-          },
-          {
-            territoire_code: "NAT-FR",
-            territoire_nom: "France",
-            chantier_id: "CH-084",
-            commentaires: [],
-          },
         ],
-        types_non_accessibles: ["freins_a_lever" as const],
+        types_non_accessibles: [],
         types_consultes: ["synthese_des_resultats" as const],
       })),
     });
     const tool = buildTool({
       query,
-      territoiresAccessibles: ["REG-75", "DEPT-75", "DEPT-77", "NAT-FR"],
+      territoiresAccessibles: ["REG-75", "DEPT-75"],
       chantiersAccessibles: ["CH-084"],
     });
 
     // When
     const result = await executeTool(tool, "CH-084", {
       type: "SELECTION",
-      territoire_codes: ["REG-75", "DEPT-75", "DEPT-77"],
+      territoire_codes: ["REG-75", "DEPT-75"],
     });
 
     // Then
     expect(result).toEqual({
-      message: expect.stringContaining(
-        "Ce chantier comporte des commentaires sur 2 des 3 territoires.",
-      ),
+      trop_volumineux: true,
+      message: COMMENTAIRES_TOO_LARGE_MESSAGE,
       consigne: expect.stringContaining("trop volumineux"),
-      chantier_nom: "Accélérer la rénovation énergétique",
-      vue_d_ensemble: {
-        totaux: {
-          territoires: 3,
-          territoires_avec_commentaire: 2,
-          territoires_sans_commentaire: 1,
-        },
-        par_maille: [
-          { maille: "région", territoires: 1, territoires_avec_commentaire: 1 },
-          {
-            maille: "département",
-            territoires: 2,
-            territoires_avec_commentaire: 1,
-          },
-        ],
-        par_type: [
-          {
-            type: "Synthèse des résultats",
-            territoires: 2,
-            derniere_publication: "2026-03-04",
-          },
-        ],
-        territoires_sans_commentaire: ["Seine-et-Marne"],
-      },
-      types_non_accessibles: ["freins_a_lever"],
-      types_consultes: ["Synthèse des résultats"],
     });
   });
 });

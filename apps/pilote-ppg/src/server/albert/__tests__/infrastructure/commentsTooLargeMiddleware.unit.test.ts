@@ -9,7 +9,7 @@ import {
 import { MockLanguageModelV4 } from "ai/test";
 import type { LanguageModelV4Content } from "@ai-sdk/provider";
 import { z } from "zod";
-import { commentsOverviewMiddleware } from "@/server/albert/infrastructure/commentsOverviewMiddleware";
+import { commentsTooLargeMiddleware } from "@/server/albert/infrastructure/commentsTooLargeMiddleware";
 
 const USAGE = {
   inputTokens: {
@@ -21,13 +21,10 @@ const USAGE = {
   outputTokens: { total: 5, text: 5, reasoning: undefined },
 };
 
-const OVERVIEW = {
+const TOO_LARGE = {
+  trop_volumineux: true,
   message: "Le volume de commentaires dépasse la limite.",
   consigne: "Écris le texte de `message` tel quel.",
-  chantier_nom: "Accélérer la rénovation énergétique",
-  vue_d_ensemble: { totaux: { territoires: 101 } },
-  types_non_accessibles: [],
-  types_consultes: ["Synthèse des résultats"],
 };
 
 const DETAIL = {
@@ -69,7 +66,7 @@ const toolCall = (toolName: string): LanguageModelV4Content => ({
  */
 const generate = async ({
   steps,
-  commentaires = OVERVIEW,
+  commentaires = TOO_LARGE,
 }: {
   steps: LanguageModelV4Content[][];
   commentaires?: object;
@@ -89,7 +86,7 @@ const generate = async ({
     },
   });
   const result = await generateText({
-    model: wrapLanguageModel({ model, middleware: commentsOverviewMiddleware }),
+    model: wrapLanguageModel({ model, middleware: commentsTooLargeMiddleware }),
     prompt:
       "Quels sont les commentaires du CH-084 dans tous les départements ?",
     tools: tools({ commentaires }),
@@ -98,7 +95,7 @@ const generate = async ({
   return { text: result.text, modelCalls: model.doGenerateCalls.length };
 };
 
-describe("commentsOverviewMiddleware", () => {
+describe("commentsTooLargeMiddleware", () => {
   test("rend le message d'un périmètre trop volumineux tel quel, sans rappeler le modèle", async () => {
     // When
     const result = await generate({

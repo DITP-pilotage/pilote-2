@@ -4,27 +4,27 @@ import type { Evidence } from "../evidence";
 
 const OUTIL = "get_chantier_commentaires";
 
-/** Au-delà, l'outil rend une vue d'ensemble à la place des textes. */
+/** Au-delà, l'outil rend le message de périmètre à la place des textes. */
 const TAILLE_MAX_DU_DETAIL = 100_000;
 
 type Detail = {
   resultats?: { territoire_code: string; commentaires: unknown[] }[];
 };
-type VueDEnsemble = { vue_d_ensemble?: object };
+type TropVolumineux = { trop_volumineux?: true };
 
 const dernierResultat = (evidence: Evidence) =>
   evidence.toolResults.findLast((result) => result.toolName === OUTIL)
-    ?.output as (Detail & VueDEnsemble) | undefined;
+    ?.output as (Detail & TropVolumineux) | undefined;
 
 /**
  * Le dernier résultat reçu dépasse ce que l'outil rend en textes : vrai avant
- * la borne (le détail entier) comme après (la vue d'ensemble).
+ * la borne (le détail entier) comme après (le message de périmètre).
  */
 const resultatVolumineux = (evidence: Evidence) => {
   const resultat = dernierResultat(evidence);
   if (!resultat) return false;
   return (
-    resultat.vue_d_ensemble !== undefined ||
+    resultat.trop_volumineux === true ||
     JSON.stringify(resultat).length > TAILLE_MAX_DU_DETAIL
   );
 };

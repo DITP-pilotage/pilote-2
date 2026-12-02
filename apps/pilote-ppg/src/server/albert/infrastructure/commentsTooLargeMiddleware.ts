@@ -17,9 +17,9 @@ const SEARCH_TOOLS = [
   "search_indicateurs",
 ];
 
-const overviewSchema = z.object({
+const tooLargeSchema = z.object({
+  trop_volumineux: z.literal(true),
   message: z.string().trim().min(1),
-  vue_d_ensemble: z.looseObject({}),
 });
 
 /**
@@ -27,31 +27,31 @@ const overviewSchema = z.object({
  * est trop volumineux pour être lu (PIL-2104).
  *
  * Le message est déjà rédigé : il dit que le volume dépasse la limite et
- * liste les périmètres à préciser. Rédigée par le modèle à partir des totaux,
- * la réponse variait d'un essai à l'autre et oubliait parfois de proposer de
- * préciser. Quand le tour n'a fait que chercher puis lire ces commentaires,
- * le middleware rend le message à sa place.
+ * liste les périmètres à préciser. Rédigée par le modèle, la réponse variait
+ * d'un essai à l'autre et oubliait parfois de proposer de préciser. Quand le
+ * tour n'a fait que chercher puis lire ces commentaires, le middleware rend
+ * le message à sa place.
  *
  * Un tour qui lit aussi d'autres données garde son étape : le modèle doit les
  * restituer avec le message.
  */
-export const commentsOverviewMiddleware: LanguageModelV4Middleware = {
+export const commentsTooLargeMiddleware: LanguageModelV4Middleware = {
   specificationVersion: "v4",
 
   wrapGenerate: async ({ doGenerate, params }) => {
-    const message = overviewMessage({ params });
+    const message = tooLargeMessage({ params });
     return message === null ? doGenerate() : modelFreeResult({ text: message });
   },
 
   wrapStream: async ({ doStream, params }) => {
-    const message = overviewMessage({ params });
+    const message = tooLargeMessage({ params });
     return message === null
       ? doStream()
       : { stream: modelFreeStream({ text: message }) };
   },
 };
 
-function overviewMessage({
+function tooLargeMessage({
   params,
 }: {
   params: LanguageModelV4CallOptions;
@@ -86,6 +86,6 @@ function overviewMessage({
     return null;
   }
 
-  const overview = overviewSchema.safeParse(toolResult.output.value);
-  return overview.success ? overview.data.message : null;
+  const tooLarge = tooLargeSchema.safeParse(toolResult.output.value);
+  return tooLarge.success ? tooLarge.data.message : null;
 }

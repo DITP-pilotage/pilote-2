@@ -18,7 +18,7 @@ import { configuration } from "@/config";
 import { getPrisma } from "@/server/framework/persistence/PrismaTransaction";
 import { clarificationEnTexteMiddleware } from "@/server/albert/infrastructure/clarificationEnTexteMiddleware";
 import { choiceClosingMiddleware } from "@/server/albert/infrastructure/choiceClosingMiddleware";
-import { commentsOverviewMiddleware } from "@/server/albert/infrastructure/commentsOverviewMiddleware";
+import { commentsTooLargeMiddleware } from "@/server/albert/infrastructure/commentsTooLargeMiddleware";
 import { helpAnswerMiddleware } from "@/server/albert/infrastructure/helpAnswerMiddleware";
 import { compactPreviousTurns } from "@/server/albert/infrastructure/compactPreviousTurns";
 import {
@@ -64,7 +64,7 @@ function createModel(modelId: string) {
       middleware: [
         choiceClosingMiddleware,
         helpAnswerMiddleware,
-        commentsOverviewMiddleware,
+        commentsTooLargeMiddleware,
         clarificationEnTexteMiddleware,
       ],
     }),
