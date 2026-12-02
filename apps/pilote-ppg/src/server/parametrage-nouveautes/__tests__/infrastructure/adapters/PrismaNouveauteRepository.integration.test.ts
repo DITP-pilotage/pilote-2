@@ -126,24 +126,30 @@ describe("PrismaNouveauteRepository", () => {
   );
 
   describe("recupererDerniereVersionAlbert", () => {
-    const creer = (version: string, versionAlbert: string | null) =>
+    const creer = ({
+      dateCreation,
+      versionAlbert,
+    }: {
+      dateCreation: string;
+      versionAlbert: string | null;
+    }) =>
       prismaNouveauteRepository.creerNouveaute(
         Nouveaute.creerNouveaute({
           contenu: "Contenu",
-          version,
+          version: "1.0.0",
           date: "2026-12-02",
+          dateCreation: new Date(dateCreation),
           versionAlbert,
         }),
       );
 
     it(
-      "Doit renvoyer la version Albert de la nouveauté la plus récente qui en a une",
+      "Doit renvoyer la version Albert de la dernière nouveauté créée qui en a une",
       createIntegrationTest(async () => {
         // Given
-        // 1.0.10 est plus récente que 1.0.9 : l'ordre est numérique, pas alphabétique.
-        await creer("1.0.9", "0.4.0");
-        await creer("1.0.10", "0.5.0");
-        await creer("1.0.11", null);
+        await creer({ dateCreation: "2026-11-01", versionAlbert: "0.4.0" });
+        await creer({ dateCreation: "2026-11-15", versionAlbert: "0.5.0" });
+        await creer({ dateCreation: "2026-12-01", versionAlbert: null });
 
         // When
         const version =
@@ -158,7 +164,7 @@ describe("PrismaNouveauteRepository", () => {
       "Doit renvoyer null si aucune nouveauté n'a de version Albert",
       createIntegrationTest(async () => {
         // Given
-        await creer("1.0.0", null);
+        await creer({ dateCreation: "2026-11-01", versionAlbert: null });
 
         // When
         const version =
