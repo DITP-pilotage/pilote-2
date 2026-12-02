@@ -42,7 +42,7 @@ function perimetreDesPva(
   if (perimetre.type !== "SELECTION") return perimetre;
   const codes = [...new Set(perimetre.territoire_codes)];
   if (codes.every((code) => code === TERRITOIRE_NATIONAL))
-    return { type: "TOUS_TERRITOIRES" };
+    return { type: "HABILITATION_TERRITOIRE" };
   if (codes.length === 1 && codes[0]!.startsWith("REG-"))
     return { type: "REGION_ET_SES_DEPARTEMENTS", region_code: codes[0]! };
   return perimetre;

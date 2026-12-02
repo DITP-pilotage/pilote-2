@@ -99,10 +99,12 @@ describe("PrismaTerritoireResolver", () => {
   );
 
   it(
-    "TOUS_TERRITOIRES renvoie la France, les régions et les départements",
+    "HABILITATION_TERRITOIRE renvoie la France, les régions et les départements",
     createIntegrationTest(async () => {
       // When
-      const codes = await resolver.resoudre({ type: "TOUS_TERRITOIRES" });
+      const codes = await resolver.resoudre({
+        type: "HABILITATION_TERRITOIRE",
+      });
 
       // Then
       expect(codes).toEqual(

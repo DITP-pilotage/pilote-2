@@ -38,7 +38,9 @@ export const variantesPerimetre = {
   HABILITATION_DEPARTEMENT: z.object({
     type: z.enum(["HABILITATION_DEPARTEMENT"]),
   }),
-  TOUS_TERRITOIRES: z.object({ type: z.enum(["TOUS_TERRITOIRES"]) }),
+  HABILITATION_TERRITOIRE: z.object({
+    type: z.enum(["HABILITATION_TERRITOIRE"]),
+  }),
 } satisfies {
   [Type in Perimetre["type"]]: z.ZodType<Extract<Perimetre, { type: Type }>>;
 };
@@ -54,8 +56,8 @@ const SENS_DES_TYPES: Record<Perimetre["type"], string> = {
     "HABILITATION_REGION, sans autre champ : toutes les régions auxquelles l'utilisateur est habilité, sans la France",
   HABILITATION_DEPARTEMENT:
     "HABILITATION_DEPARTEMENT, sans autre champ : tous les départements auxquels l'utilisateur est habilité",
-  TOUS_TERRITOIRES:
-    "TOUS_TERRITOIRES, sans autre champ : tous les territoires accessibles à l'utilisateur, France, régions et départements",
+  HABILITATION_TERRITOIRE:
+    "HABILITATION_TERRITOIRE, sans autre champ : tous les territoires auxquels l'utilisateur est habilité, France, régions et départements",
 };
 
 /** La description du `perimetre` d'un outil, qui liste les seuls types qu'il accepte. */
@@ -85,7 +87,7 @@ function territoiresDesignes({
       return [TERRITOIRE_NATIONAL];
     case "HABILITATION_REGION":
     case "HABILITATION_DEPARTEMENT":
-    case "TOUS_TERRITOIRES":
+    case "HABILITATION_TERRITOIRE":
       return [];
   }
 }

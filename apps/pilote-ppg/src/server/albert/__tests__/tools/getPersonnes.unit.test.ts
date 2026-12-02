@@ -408,7 +408,7 @@ describe("get_personnes", () => {
 describe("ce que le modèle écrit pour appeler get_personnes", () => {
   test("accepte un rôle seul écrit sans tableau, comme une liste de rôles", () => {
     // Given
-    const perimetre = { type: "TOUS_TERRITOIRES" };
+    const perimetre = { type: "HABILITATION_TERRITOIRE" };
 
     // When
     const seul = getPersonnesInputSchema.parse({
@@ -432,13 +432,13 @@ describe("ce que le modèle écrit pour appeler get_personnes", () => {
     expect(
       getPersonnesInputSchema.safeParse({
         roles: "prefets",
-        perimetre: { type: "TOUS_TERRITOIRES" },
+        perimetre: { type: "HABILITATION_TERRITOIRE" },
       }).success,
     ).toEqual(false);
     expect(
       getPersonnesInputSchema.safeParse({
         roles: [],
-        perimetre: { type: "TOUS_TERRITOIRES" },
+        perimetre: { type: "HABILITATION_TERRITOIRE" },
       }).success,
     ).toEqual(false);
   });

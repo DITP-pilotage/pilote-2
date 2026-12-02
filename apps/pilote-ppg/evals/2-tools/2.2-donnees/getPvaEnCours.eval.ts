@@ -24,7 +24,7 @@ const CASES: ToolCase[] = [
     expected: [
       {
         toolName: "get_propositions_en_cours",
-        input: { perimetre: { type: "TOUS_TERRITOIRES" } },
+        input: { perimetre: { type: "HABILITATION_TERRITOIRE" } },
       },
     ],
   },
@@ -37,7 +37,7 @@ const CASES: ToolCase[] = [
     expected: [
       {
         toolName: "get_propositions_en_cours",
-        input: { perimetre: { type: "TOUS_TERRITOIRES" } },
+        input: { perimetre: { type: "HABILITATION_TERRITOIRE" } },
       },
     ],
   },

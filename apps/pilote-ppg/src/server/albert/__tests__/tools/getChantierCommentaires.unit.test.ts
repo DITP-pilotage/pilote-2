@@ -796,6 +796,7 @@ describe("getChantierCommentairesInputSchema", () => {
   test.each([
     { type: "HABILITATION_REGION" },
     { type: "HABILITATION_DEPARTEMENT" },
+    { type: "HABILITATION_TERRITOIRE" },
     { type: "FRANCE_ET_SES_REGIONS" },
     { type: "REGION_ET_SES_DEPARTEMENTS", region_code: "REG-53" },
     { type: "SELECTION", territoire_codes: ["REG-53"] },

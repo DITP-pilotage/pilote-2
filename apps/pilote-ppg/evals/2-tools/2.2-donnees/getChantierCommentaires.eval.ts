@@ -24,7 +24,7 @@ import { toolSelectionEval } from "../toolSelectionEval";
  * sont pas territorialisés : les négatifs s'en passent.
  *
  * Un ensemble de territoires (« toutes les régions », « tous les
- * départements ») passe par son type de périmètre : refusé par l'outil, il
+ * départements », « tous les territoires ») passe par son type de périmètre : refusé par l'outil, il
  * faisait répondre par une question à choix ou énumérer 101 codes.
  *
  * Les commentaires des territoires où un chantier est en difficulté (demande
@@ -52,6 +52,22 @@ const CASES: ToolCase[] = [
       "Quels sont les commentaires du CH-005 dans tous les départements ?",
     reason: "tous les départements : un seul appel, par le type de périmètre",
     expected: [commentairesSur({ type: "HABILITATION_DEPARTEMENT" })],
+  },
+  {
+    question:
+      "Quels sont les commentaires du CH-005 sur tous les territoires ?",
+    reason:
+      "tous les territoires : un seul appel sur l'ensemble, ni la France et ses régions ni les seuls départements",
+    expected: [commentairesSur({ type: "HABILITATION_TERRITOIRE" })],
+  },
+  {
+    question: "Quels sont les commentaires du CH-005 ?",
+    reason:
+      "CAS NÉGATIF : aucun territoire nommé, le territoire courant et pas tous les territoires",
+    contexteAccueil: { territoireCode: "REG-53", jalon: 2026 },
+    expected: [
+      commentairesSur({ type: "SELECTION", territoire_codes: ["REG-53"] }),
+    ],
   },
   {
     question:

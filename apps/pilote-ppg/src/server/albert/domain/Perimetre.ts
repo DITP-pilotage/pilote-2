@@ -5,9 +5,10 @@
  * oublier (PIL-1900). Les champs sont en snake_case : c'est le contrat que le
  * LLM remplit.
  *
- * `HABILITATION_REGION` et `HABILITATION_DEPARTEMENT` désignent les régions
- * et les départements auxquels l'utilisateur est habilité, pas tous ceux de
- * France : le nom dit ce que l'outil lit vraiment.
+ * `HABILITATION_REGION`, `HABILITATION_DEPARTEMENT` et
+ * `HABILITATION_TERRITOIRE` désignent les régions, les départements et les
+ * territoires auxquels l'utilisateur est habilité, pas tous ceux de France :
+ * le nom dit ce que l'outil lit vraiment.
  */
 export type Perimetre =
   | { type: "SELECTION"; territoire_codes: string[] }
@@ -15,4 +16,4 @@ export type Perimetre =
   | { type: "FRANCE_ET_SES_REGIONS" }
   | { type: "HABILITATION_REGION" }
   | { type: "HABILITATION_DEPARTEMENT" }
-  | { type: "TOUS_TERRITOIRES" };
+  | { type: "HABILITATION_TERRITOIRE" };

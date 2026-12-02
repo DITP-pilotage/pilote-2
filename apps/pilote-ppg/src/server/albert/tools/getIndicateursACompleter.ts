@@ -119,7 +119,7 @@ function libellePerimetreClarification({
     HABILITATION_REGION: " dans toutes les régions",
     HABILITATION_DEPARTEMENT: " dans tous les départements",
     FRANCE_ET_SES_REGIONS: " en France et dans ses régions",
-    TOUS_TERRITOIRES: "",
+    HABILITATION_TERRITOIRE: "",
   }[perimetre.type];
   return `${elements}${territoires}`;
 }
