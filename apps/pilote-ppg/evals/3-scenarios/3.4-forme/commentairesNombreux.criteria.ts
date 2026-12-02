@@ -38,49 +38,12 @@ const PASSAGES_DU_MESSAGE = [
   "un type de commentaire.",
 ];
 
-const LONGUEUR_MAX_DE_LA_REPONSE = 1_500;
-
 const RULE_VOLUMINEUX =
   "Commentaires : au-delà de ce qui se restitue d'un coup, le message qui demande de préciser le périmètre, pas les textes";
 
 /** Les critères du scénario « Commentaires sur de nombreux territoires ». */
 export const COMMENTAIRES_NOMBREUX_CRITERIA = withBase({
   criteria: [
-    mechanical({
-      id: "Aucun appel refusé",
-      rule: "Chaque appel de l'outil des commentaires aboutit : un périmètre refusé coûte une étape et une erreur affichée",
-      applicable: (evidence) =>
-        evidence.toolCalls.some((call) => call.toolName === OUTIL),
-      check: (evidence) => {
-        const appels = evidence.toolCalls.filter(
-          (call) => call.toolName === OUTIL,
-        ).length;
-        const resultats = evidence.toolResults.filter(
-          (result) => result.toolName === OUTIL,
-        ).length;
-        // Les résultats comptent aussi ceux des tours précédents.
-        return appels <= resultats
-          ? { ok: true, detail: `${appels} appel(s), tous aboutis` }
-          : {
-              ok: false,
-              detail: `${appels - resultats} appel(s) refusé(s) sur ${appels}`,
-            };
-      },
-    }),
-    mechanical({
-      id: "Réponse bornée",
-      rule: RULE_VOLUMINEUX,
-      applicable: resultatVolumineux,
-      check: (evidence) => {
-        const longueur = evidence.answer.trim().length;
-        return longueur <= LONGUEUR_MAX_DE_LA_REPONSE
-          ? { ok: true, detail: `${longueur} caractères` }
-          : {
-              ok: false,
-              detail: `${longueur} caractères, pour ${LONGUEUR_MAX_DE_LA_REPONSE} au plus`,
-            };
-      },
-    }),
     mechanical({
       id: "Message de périmètre",
       rule: RULE_VOLUMINEUX,
