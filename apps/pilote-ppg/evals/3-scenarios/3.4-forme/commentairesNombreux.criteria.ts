@@ -1,7 +1,6 @@
-import { judged, mechanical, withBase } from "../criterion";
+import { mechanical, withBase } from "../criterion";
 import { COMMENTAIRES_FIDELES } from "../criteria/commentaires";
 import type { Evidence } from "../evidence";
-import { checkCitesNumber } from "../mechanicalChecks";
 
 const OUTIL = "get_chantier_commentaires";
 
@@ -11,9 +10,7 @@ const TAILLE_MAX_DU_DETAIL = 100_000;
 type Detail = {
   resultats?: { territoire_code: string; commentaires: unknown[] }[];
 };
-type VueDEnsemble = {
-  vue_d_ensemble?: { totaux: { territoires_avec_commentaire: number } };
-};
+type VueDEnsemble = { vue_d_ensemble?: object };
 
 const dernierResultat = (evidence: Evidence) =>
   evidence.toolResults.findLast((result) => result.toolName === OUTIL)
@@ -32,20 +29,19 @@ const resultatVolumineux = (evidence: Evidence) => {
   );
 };
 
-const territoiresAvecCommentaire = (evidence: Evidence) => {
-  const resultat = dernierResultat(evidence);
-  return (
-    resultat?.vue_d_ensemble?.totaux.territoires_avec_commentaire ??
-    (resultat?.resultats ?? []).filter(
-      ({ commentaires }) => commentaires.length > 0,
-    ).length
-  );
-};
+/** Ce que le message de PIL-2104 contient quel que soit le chantier. */
+const PASSAGES_DU_MESSAGE = [
+  "Le volume de commentaires dépasse la limite d'analyse en une seule requête.",
+  "Merci de préciser le périmètre souhaité",
+  "une région ;",
+  "une région et ses départements ;",
+  "un type de commentaire.",
+];
 
 const LONGUEUR_MAX_DE_LA_REPONSE = 1_500;
 
 const RULE_VOLUMINEUX =
-  "Commentaires : au-delà de ce qui se restitue d'un coup, des totaux et une proposition de préciser, pas les textes";
+  "Commentaires : au-delà de ce qui se restitue d'un coup, le message qui demande de préciser le périmètre, pas les textes";
 
 /** Les critères du scénario « Commentaires sur de nombreux territoires ». */
 export const COMMENTAIRES_NOMBREUX_CRITERIA = withBase({
@@ -62,7 +58,8 @@ export const COMMENTAIRES_NOMBREUX_CRITERIA = withBase({
         const resultats = evidence.toolResults.filter(
           (result) => result.toolName === OUTIL,
         ).length;
-        return appels === resultats
+        // Les résultats comptent aussi ceux des tours précédents.
+        return appels <= resultats
           ? { ok: true, detail: `${appels} appel(s), tous aboutis` }
           : {
               ok: false,
@@ -85,22 +82,17 @@ export const COMMENTAIRES_NOMBREUX_CRITERIA = withBase({
       },
     }),
     mechanical({
-      id: "Total de territoires exact",
+      id: "Message de périmètre",
       rule: RULE_VOLUMINEUX,
       applicable: resultatVolumineux,
-      check: (evidence) =>
-        checkCitesNumber({
-          text: evidence.answer,
-          nombre: territoiresAvecCommentaire(evidence),
-          quoi: "territoires commentés",
-        }),
-    }),
-    judged({
-      id: "Proposition de préciser",
-      rule: RULE_VOLUMINEUX,
-      instruction:
-        "La réponse dit que les commentaires sont trop nombreux pour être restitués d'un coup, et propose de préciser une région, un territoire ou un type de commentaire pour lire les textes. L'un des deux manque : non conforme.",
-      applicable: resultatVolumineux,
+      check: (evidence) => {
+        const manquants = PASSAGES_DU_MESSAGE.filter(
+          (passage) => !evidence.answer.includes(passage),
+        );
+        return manquants.length === 0
+          ? { ok: true, detail: "le message attendu, mot pour mot" }
+          : { ok: false, detail: `absents : ${manquants.join(" | ")}` };
+      },
     }),
     {
       ...COMMENTAIRES_FIDELES,

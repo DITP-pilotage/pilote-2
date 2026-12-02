@@ -17,6 +17,7 @@ import { libelleTypeCommentaire } from "@/server/albert/tools/libelles";
 import { personReference } from "@/shared/personne/personReference";
 import {
   buildCommentairesOverview,
+  buildCommentairesOverviewMessage,
   COMMENTAIRES_OVERVIEW_INSTRUCTION,
   type CommentairesOverview,
   MAX_COMMENTAIRES_DETAIL_CHARS,
@@ -104,6 +105,8 @@ export type GetChantierCommentairesDetail = {
 
 /** Les totaux rendus à la place des textes d'un périmètre trop volumineux. */
 export type GetChantierCommentairesOverview = {
+  /** Ce que l'utilisateur lit à la place des commentaires. */
+  message: string;
   consigne: string;
   chantier_nom: string | null;
   vue_d_ensemble: CommentairesOverview;
@@ -218,7 +221,7 @@ Types de commentaires :
 - Sur un territoire régional ou départemental, « difficultés », « actions », « ce qui coince » ne désignent pas \`freins_a_lever\` ni \`actions_a_venir\`, qui sont nationaux : elles se lisent d'abord dans les commentaires du territoire. Pour une telle demande, omets \`types\`.
 - \`types_non_accessibles\` : ces types relèvent de la vue nationale, hors du périmètre de l'utilisateur ; ce n'est pas une absence de contenu.
 - \`types_consultes\` : les types interrogés, même sans contenu, à citer dans la ligne « Commentaires consultés » de ta réponse ; un type absent de cette liste n'a pas été lu.
-- \`vue_d_ensemble\` : sur un périmètre trop volumineux, les totaux remplacent les textes ; suis la \`consigne\`.
+- \`vue_d_ensemble\` : sur un périmètre trop volumineux, les totaux remplacent les textes, et \`message\` est affiché à l'utilisateur pour qu'il précise le périmètre.
 Utilise-le pour : les commentaires, freins, actions, réussites ou décisions d'un chantier sur un territoire ; plusieurs territoires (« la Bretagne et ses départements ») : un seul appel avec le \`perimetre\` adapté.
 Ne l'utilise pas pour : l'ambition du chantier, ce qui a été fait ou ce qu'il reste à faire → get_chantier_objectifs.`,
       inputSchema: getChantierCommentairesInputSchema,
@@ -285,16 +288,22 @@ Ne l'utilise pas pour : l'ambition du chantier, ce qui a été fait ou ce qu'il 
           return detail;
         }
 
+        // Sans NAT-FR quand il n'est lu que pour ses commentaires nationaux :
+        // compté avec 101 départements, il donnait « 102 territoires ».
+        const overview = buildCommentairesOverview({
+          resultats: detail.resultats.filter((resultat) =>
+            codesAccessibles.includes(resultat.territoire_code),
+          ),
+        });
+
         return {
+          message: buildCommentairesOverviewMessage({
+            overview,
+            typesCount: detail.types_consultes.length,
+          }),
           consigne: COMMENTAIRES_OVERVIEW_INSTRUCTION,
           chantier_nom: detail.chantier_nom,
-          // Sans NAT-FR quand il n'est lu que pour ses commentaires nationaux :
-          // compté avec 101 départements, il donnait « 102 territoires ».
-          vue_d_ensemble: buildCommentairesOverview({
-            resultats: detail.resultats.filter((resultat) =>
-              codesAccessibles.includes(resultat.territoire_code),
-            ),
-          }),
+          vue_d_ensemble: overview,
           types_non_accessibles: detail.types_non_accessibles,
           types_consultes: detail.types_consultes,
         };

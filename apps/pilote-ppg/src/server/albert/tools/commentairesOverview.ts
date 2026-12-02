@@ -20,7 +20,7 @@ import {
 export const MAX_COMMENTAIRES_DETAIL_CHARS = 100_000;
 
 export const COMMENTAIRES_OVERVIEW_INSTRUCTION =
-  "Les commentaires de ce périmètre sont trop volumineux pour être lus d'un coup : tu n'en reçois que les totaux de `vue_d_ensemble`, aucun texte. Commence ta réponse par dire que les commentaires sont trop nombreux pour être affichés d'un coup. Donne ensuite le nombre de territoires qui ont un commentaire sur le nombre de territoires du périmètre, puis le nombre de territoires par type de commentaire. Ne résume et n'invente aucun contenu de commentaire. Termine toujours par une phrase qui propose de préciser une région, avec ou sans ses départements, un territoire ou un type de commentaire pour lire les textes, même quand des suites sont proposées.";
+  "Les commentaires de ce périmètre sont trop volumineux pour être lus d'un coup : tu n'en reçois aucun texte. Pour ces commentaires, écris le texte de `message` tel quel, sans rien y ajouter ni en retirer. Ne résume et n'invente aucun contenu de commentaire.";
 
 type CommentedTerritoire = {
   territoire_code: string;
@@ -106,4 +106,68 @@ export function buildCommentairesOverview({
       .filter((resultat) => resultat.commentaires.length === 0)
       .map((resultat) => resultat.territoire_nom),
   };
+}
+
+const MESSAGE_TITLE =
+  "**Le volume de commentaires dépasse la limite d'analyse en une seule requête.**";
+
+const ALMOST_ALL_RATIO = 0.9;
+
+const PLURALS_MAILLE: Record<string, string> = {
+  région: "régions",
+  département: "départements",
+};
+
+function coverageSentence({ overview }: { overview: CommentairesOverview }) {
+  const { territoires, territoires_avec_commentaire: commented } =
+    overview.totaux;
+  const [maille, ...otherMailles] = overview.par_maille;
+  const nom =
+    (otherMailles.length === 0 && PLURALS_MAILLE[maille?.maille ?? ""]) ||
+    "territoires";
+
+  if (commented === territoires) {
+    return `Ce chantier comporte des commentaires sur tous les ${nom}.`;
+  }
+  if (commented / territoires >= ALMOST_ALL_RATIO) {
+    return `Ce chantier comporte des commentaires sur la quasi-totalité des ${nom}.`;
+  }
+  return `Ce chantier comporte des commentaires sur ${commented} des ${territoires} ${nom}.`;
+}
+
+/**
+ * Le message affiché à la place des commentaires d'un périmètre trop
+ * volumineux (PIL-2104) : il ne propose que des périmètres plus petits que
+ * celui qui vient de déborder.
+ */
+export function buildCommentairesOverviewMessage({
+  overview,
+  typesCount,
+}: {
+  overview: CommentairesOverview;
+  typesCount: number;
+}): string {
+  const beyondRegions = overview.par_maille.some(
+    ({ maille }) => maille !== "région",
+  );
+  const options = [
+    "une région",
+    "une région et ses départements",
+    ...(beyondRegions ? ["l'ensemble des régions"] : []),
+    "un ensemble de départements",
+    ...(typesCount > 1 ? ["un type de commentaire"] : []),
+  ];
+
+  return [
+    MESSAGE_TITLE,
+    coverageSentence({ overview }),
+    [
+      "Merci de préciser le périmètre souhaité :",
+      "",
+      ...options.map(
+        (option, index) =>
+          `- ${option}${index === options.length - 1 ? "." : " ;"}`,
+      ),
+    ].join("\n"),
+  ].join("\n\n");
 }

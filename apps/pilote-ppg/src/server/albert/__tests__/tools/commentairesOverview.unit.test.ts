@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { buildCommentairesOverview } from "@/server/albert/tools/commentairesOverview";
+import {
+  buildCommentairesOverview,
+  buildCommentairesOverviewMessage,
+  type CommentairesOverview,
+} from "@/server/albert/tools/commentairesOverview";
 
 const commentaire = ({ type, dates }: { type: string; dates: string[] }) => ({
   type,
@@ -99,5 +103,130 @@ describe("buildCommentairesOverview", () => {
       par_type: [],
       territoires_sans_commentaire: ["France"],
     });
+  });
+});
+
+const overviewOf = ({
+  parMaille,
+}: {
+  parMaille: { maille: string; territoires: number; commented: number }[];
+}): CommentairesOverview => {
+  const territoires = parMaille.reduce(
+    (total, maille) => total + maille.territoires,
+    0,
+  );
+  const commented = parMaille.reduce(
+    (total, maille) => total + maille.commented,
+    0,
+  );
+  return {
+    totaux: {
+      territoires,
+      territoires_avec_commentaire: commented,
+      territoires_sans_commentaire: territoires - commented,
+    },
+    par_maille: parMaille.map((maille) => ({
+      maille: maille.maille,
+      territoires: maille.territoires,
+      territoires_avec_commentaire: maille.commented,
+    })),
+    par_type: [],
+    territoires_sans_commentaire: [],
+  };
+};
+
+describe("buildCommentairesOverviewMessage", () => {
+  test("dit que le volume dépasse la limite et liste les périmètres à préciser", () => {
+    // When
+    const message = buildCommentairesOverviewMessage({
+      overview: overviewOf({
+        parMaille: [
+          { maille: "département", territoires: 101, commented: 100 },
+        ],
+      }),
+      typesCount: 3,
+    });
+
+    // Then
+    expect(message).toEqual(
+      [
+        "**Le volume de commentaires dépasse la limite d'analyse en une seule requête.**",
+        "",
+        "Ce chantier comporte des commentaires sur la quasi-totalité des départements.",
+        "",
+        "Merci de préciser le périmètre souhaité :",
+        "",
+        "- une région ;",
+        "- une région et ses départements ;",
+        "- l'ensemble des régions ;",
+        "- un ensemble de départements ;",
+        "- un type de commentaire.",
+      ].join("\n"),
+    );
+  });
+
+  test.each([
+    {
+      cas: "tous les territoires commentés",
+      parMaille: [{ maille: "département", territoires: 101, commented: 101 }],
+      attendu:
+        "Ce chantier comporte des commentaires sur tous les départements.",
+    },
+    {
+      cas: "moins de neuf territoires sur dix commentés",
+      parMaille: [{ maille: "département", territoires: 101, commented: 60 }],
+      attendu:
+        "Ce chantier comporte des commentaires sur 60 des 101 départements.",
+    },
+    {
+      cas: "plusieurs mailles",
+      parMaille: [
+        { maille: "région", territoires: 18, commented: 18 },
+        { maille: "département", territoires: 101, commented: 50 },
+      ],
+      attendu:
+        "Ce chantier comporte des commentaires sur 68 des 119 territoires.",
+    },
+  ])(
+    "dit sur combien de territoires portent les commentaires : $cas",
+    ({ parMaille, attendu }) => {
+      // When
+      const message = buildCommentairesOverviewMessage({
+        overview: overviewOf({ parMaille }),
+        typesCount: 3,
+      });
+
+      // Then
+      expect(message.split("\n\n")[1]).toEqual(attendu);
+    },
+  );
+
+  test("ne propose pas l'ensemble des régions quand ce sont elles qui débordent", () => {
+    // When
+    const message = buildCommentairesOverviewMessage({
+      overview: overviewOf({
+        parMaille: [{ maille: "région", territoires: 18, commented: 18 }],
+      }),
+      typesCount: 3,
+    });
+
+    // Then
+    expect(message).not.toContain("l'ensemble des régions");
+  });
+
+  test("ne propose pas de préciser un type quand un seul a été lu", () => {
+    // When
+    const message = buildCommentairesOverviewMessage({
+      overview: overviewOf({
+        parMaille: [
+          { maille: "département", territoires: 101, commented: 101 },
+        ],
+      }),
+      typesCount: 1,
+    });
+
+    // Then
+    expect(message).toContain("- un ensemble de départements.");
+    expect(message).not.toContain("un type de commentaire");
   });
 });

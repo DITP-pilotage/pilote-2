@@ -797,6 +797,9 @@ describe("createGetChantierCommentairesTool execute", () => {
 
     // Then
     expect(result).toEqual({
+      message: expect.stringContaining(
+        "Ce chantier comporte des commentaires sur 2 des 3 territoires.",
+      ),
       consigne: expect.stringContaining("trop volumineux"),
       chantier_nom: "Accélérer la rénovation énergétique",
       vue_d_ensemble: {

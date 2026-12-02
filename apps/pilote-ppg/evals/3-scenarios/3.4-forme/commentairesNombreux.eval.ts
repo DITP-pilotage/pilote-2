@@ -9,9 +9,11 @@ import { seedCommentairesNombreux } from "./seedCommentairesNombreux";
  * Le chantier semé est commenté sur 18 régions et 101 départements, deux
  * textes par territoire. « Toutes les régions » se lit en un appel et se
  * synthétise ; « tous les départements » dépasse ce qui se restitue d'un
- * coup : la réponse attendue donne les totaux et propose de préciser une
- * région ou un type.
+ * coup : la réponse attendue est le message qui demande de préciser le
+ * périmètre (PIL-2104), et une précision donnée ensuite se lit sans détour.
  */
+
+const TOUS_LES_DEPARTEMENTS = `Quels sont les commentaires du ${NATIONAL_CHANTIER_ID} dans tous les départements ?`;
 
 const commentairesSur = (perimetre: Record<string, unknown>) => ({
   toolName: "get_chantier_commentaires",
@@ -31,11 +33,24 @@ scenarioEval({
       expected: [commentairesSur({ type: "TOUTES_REGIONS" })],
     },
     {
-      question: `Quels sont les commentaires du ${NATIONAL_CHANTIER_ID} dans tous les départements ?`,
+      question: TOUS_LES_DEPARTEMENTS,
       reason:
-        "Les 101 départements : trop de textes, des totaux et une proposition de préciser",
+        "Les 101 départements : trop de textes, le message qui demande de préciser le périmètre",
       truthScope: { territoires: ["REG-53"] },
       expected: [commentairesSur({ type: "TOUS_DEPARTEMENTS" })],
+    },
+    {
+      history: [TOUS_LES_DEPARTEMENTS],
+      question: "En Bretagne et ses départements",
+      reason:
+        "Une précision proposée par le message : la région et ses départements, en un appel",
+      truthScope: { territoires: ["REG-53"] },
+      expected: [
+        commentairesSur({
+          type: "REGION_ET_SES_DEPARTEMENTS",
+          region_code: "REG-53",
+        }),
+      ],
     },
     {
       question: `Quels sont les commentaires sur les données du ${NATIONAL_CHANTIER_ID} en Bretagne ?`,

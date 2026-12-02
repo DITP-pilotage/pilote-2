@@ -18,6 +18,7 @@ import { configuration } from "@/config";
 import { getPrisma } from "@/server/framework/persistence/PrismaTransaction";
 import { clarificationEnTexteMiddleware } from "@/server/albert/infrastructure/clarificationEnTexteMiddleware";
 import { choiceClosingMiddleware } from "@/server/albert/infrastructure/choiceClosingMiddleware";
+import { commentsOverviewMiddleware } from "@/server/albert/infrastructure/commentsOverviewMiddleware";
 import { helpAnswerMiddleware } from "@/server/albert/infrastructure/helpAnswerMiddleware";
 import { compactPreviousTurns } from "@/server/albert/infrastructure/compactPreviousTurns";
 import {
@@ -50,7 +51,8 @@ let modelWrapper: ModelWrapper = (model) => model;
 /**
  * Le rattrapage des clarifications écrites en texte et les étapes rendues
  * sans le modèle (la clôture d'un tour qui attend un choix, la réponse du
- * centre d'aide) passent sous l'enveloppe externe : les evals tracent la
+ * centre d'aide, le message d'un périmètre de commentaires trop volumineux)
+ * passent sous l'enveloppe externe : les evals tracent la
  * sortie corrigée, celle que voit l'utilisateur. Le rattrapage ne s'applique
  * qu'aux appels qui exposent `clarify_with_choices`, les étapes sans modèle
  * qu'après un résultat d'outil qui porte déjà toute la réponse.
@@ -62,6 +64,7 @@ function createModel(modelId: string) {
       middleware: [
         choiceClosingMiddleware,
         helpAnswerMiddleware,
+        commentsOverviewMiddleware,
         clarificationEnTexteMiddleware,
       ],
     }),
