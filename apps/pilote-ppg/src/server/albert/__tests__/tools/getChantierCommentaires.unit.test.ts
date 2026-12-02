@@ -2,14 +2,17 @@ import { describe, expect, test, vi } from "vitest";
 import { mock } from "vitest-mock-extended";
 import {
   createGetChantierCommentairesTool,
+  getChantierCommentairesInputSchema,
   type GetChantierCommentairesInput,
-  type GetChantierCommentairesOutput,
+  type GetChantierCommentairesDetail,
 } from "@/server/albert/tools/getChantierCommentaires";
-import type {
-  GetChantierCommentairesQuery,
-  GetChantierCommentairesQueryResult,
-  TypeContenuChantier,
+import {
+  typesContenuChantier,
+  type GetChantierCommentairesQuery,
+  type GetChantierCommentairesQueryResult,
+  type TypeContenuChantier,
 } from "@/server/chantiers/query/GetChantierCommentairesQuery";
+import { COMMENTAIRES_TOO_LARGE_MESSAGE } from "@/server/albert/tools/commentairesTooLarge";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { Perimetre } from "@/server/albert/domain/Perimetre";
 import type { GetChantiersIdentiteQuery } from "@/server/chantiers/query/GetChantiersIdentiteQuery";
@@ -115,7 +118,7 @@ const executeTool = async (
     territoire_codes: ["REG-75"],
   },
   { avecHistorique = false }: { avecHistorique?: boolean } = {},
-): Promise<GetChantierCommentairesOutput> =>
+): Promise<GetChantierCommentairesDetail> =>
   tool.execute!(
     {
       chantier_id,
@@ -128,13 +131,13 @@ const executeTool = async (
       abortSignal: undefined,
       context: {},
     },
-  ) as Promise<GetChantierCommentairesOutput>;
+  ) as Promise<GetChantierCommentairesDetail>;
 
 describe("createGetChantierCommentairesTool execute", () => {
   test("retourne les commentaires d'un chantier accessible en texte, avec le nom du chantier", async () => {
     // Given
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () => queryResult),
+      executeForTerritoires: vi.fn(async () => queryResult),
     });
     const tool = buildTool({
       query,
@@ -172,73 +175,43 @@ describe("createGetChantierCommentairesTool execute", () => {
     });
   });
 
-  describe("sur une région et ses départements, avec l'accès national", () => {
-    // Comme la query : seul l'appel qui inclut le national lit les types
-    // nationaux, les autres les signalent non accessibles
-    const queryParTerritoire = () =>
-      mock<GetChantierCommentairesQuery>({
-        execute: vi.fn(
-          async ({ territoireCode, inclureCommentairesNationaux }) => ({
-            resultats: [
-              {
-                ...queryResult.resultats[0],
-                territoire_code: territoireCode,
-                commentaires: [],
-              },
-            ],
-            types_non_accessibles: inclureCommentairesNationaux
-              ? []
-              : ["freins_a_lever" as const],
-            types_consultes: inclureCommentairesNationaux
-              ? [
-                  "synthese_des_resultats" as const,
-                  "commentaires_sur_les_donnees" as const,
-                  "freins_a_lever" as const,
-                ]
-              : [
-                  "synthese_des_resultats" as const,
-                  "commentaires_sur_les_donnees" as const,
-                ],
-          }),
-        ),
-      });
-
-    const lireLaRegionEtSesDepartements = () =>
-      executeTool(
-        buildTool({
-          query: queryParTerritoire(),
-          territoiresAccessibles: ["NAT-FR", "REG-75", "DEPT-75"],
-          chantiersAccessibles: ["CH-084"],
-        }),
-        "CH-084",
-        { type: "REGION_ET_SES_DEPARTEMENTS", region_code: "REG-75" },
-      );
-
-    test("renvoie les libellés des types consultés sur tous les territoires, sans doublon, dans l'ordre du référentiel", async () => {
-      // When
-      const result = await lireLaRegionEtSesDepartements();
-
-      // Then
-      expect(result.types_consultes).toEqual([
-        "Freins à lever",
-        "Commentaires sur les données",
-        "Synthèse des résultats",
-      ]);
+  test("renvoie les libellés des types consultés dans l'ordre du référentiel", async () => {
+    // Given
+    const query = mock<GetChantierCommentairesQuery>({
+      executeForTerritoires: vi.fn(async () => ({
+        resultats: [{ ...queryResult.resultats[0], commentaires: [] }],
+        types_non_accessibles: [],
+        types_consultes: [
+          "synthese_des_resultats" as const,
+          "commentaires_sur_les_donnees" as const,
+          "freins_a_lever" as const,
+        ],
+      })),
+    });
+    const tool = buildTool({
+      query,
+      territoiresAccessibles: ["NAT-FR", "REG-75", "DEPT-75"],
+      chantiersAccessibles: ["CH-084"],
     });
 
-    test("ne signale pas non accessible un type lu au national", async () => {
-      // When
-      const result = await lireLaRegionEtSesDepartements();
-
-      // Then
-      expect(result.types_non_accessibles).toEqual([]);
+    // When
+    const result = await executeTool(tool, "CH-084", {
+      type: "REGION_ET_SES_DEPARTEMENTS",
+      region_code: "REG-75",
     });
+
+    // Then
+    expect(result.types_consultes).toEqual([
+      "Freins à lever",
+      "Commentaires sur les données",
+      "Synthèse des résultats",
+    ]);
   });
 
   test("regroupe les versions par type, du type mis à jour le plus récemment au plus ancien", async () => {
     // Given — la query renvoie les commentaires du plus récent au plus ancien
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () =>
+      executeForTerritoires: vi.fn(async () =>
         resultatAvecCommentaires([
           commentaire({
             date_publication: "2026-02-26",
@@ -312,7 +285,7 @@ describe("createGetChantierCommentairesTool execute", () => {
   test("ne renvoie par défaut que la version en vigueur de chaque commentaire, avec le nombre de versions antérieures", async () => {
     // Given
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () =>
+      executeForTerritoires: vi.fn(async () =>
         resultatAvecCommentaires([
           commentaire({
             date_publication: "2026-02-26",
@@ -376,7 +349,7 @@ describe("createGetChantierCommentairesTool execute", () => {
     // Given — la synthèse est réenregistrée à l'identique (au HTML et aux
     // espaces près), puis réécrite, puis revient à son texte d'origine
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () =>
+      executeForTerritoires: vi.fn(async () =>
         resultatAvecCommentaires([
           commentaire({
             date_publication: "2026-02-26",
@@ -440,7 +413,7 @@ describe("createGetChantierCommentairesTool execute", () => {
   test("garde un même texte publié sous deux types différents", async () => {
     // Given
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () =>
+      executeForTerritoires: vi.fn(async () =>
         resultatAvecCommentaires([
           commentaire({
             date_publication: "2026-02-26",
@@ -493,7 +466,7 @@ describe("createGetChantierCommentairesTool execute", () => {
     // Given — la query renvoie les commentaires dans le désordre, et les deux
     // versions identiques ne se suivent pas
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () =>
+      executeForTerritoires: vi.fn(async () =>
         resultatAvecCommentaires([
           commentaire({
             date_publication: "2024-11-12",
@@ -562,7 +535,7 @@ describe("createGetChantierCommentairesTool execute", () => {
   test("refuse un chantier non accessible sans appeler la query", async () => {
     // Given — le territoire est accessible, mais pas le chantier
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () => queryResult),
+      executeForTerritoires: vi.fn(async () => queryResult),
     });
     const tool = buildTool({
       query,
@@ -574,13 +547,13 @@ describe("createGetChantierCommentairesTool execute", () => {
     await expect(executeTool(tool, "CH-062")).rejects.toThrow(
       "Accès non autorisé au chantier CH-062",
     );
-    expect(query.execute).not.toHaveBeenCalled();
+    expect(query.executeForTerritoires).not.toHaveBeenCalled();
   });
 
   test("refuse une sélection dont un territoire n'est pas accessible, sans appeler la query", async () => {
     // Given
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () => queryResult),
+      executeForTerritoires: vi.fn(async () => queryResult),
     });
     const tool = buildTool({
       query,
@@ -595,13 +568,13 @@ describe("createGetChantierCommentairesTool execute", () => {
         territoire_codes: ["REG-75", "REG-53"],
       }),
     ).rejects.toThrow("Accès non autorisé au territoire REG-53");
-    expect(query.execute).not.toHaveBeenCalled();
+    expect(query.executeForTerritoires).not.toHaveBeenCalled();
   });
 
   test("une région et ses départements : interroge la région et ses seuls départements accessibles", async () => {
     // Given — DEPT-75 est résolu mais pas accessible
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () => queryResult),
+      executeForTerritoires: vi.fn(async () => queryResult),
     });
     const tool = buildTool({
       query,
@@ -618,14 +591,47 @@ describe("createGetChantierCommentairesTool execute", () => {
     // Then
     expect(
       vi
-        .mocked(query.execute)
-        .mock.calls.map(([params]) => params.territoireCode),
-    ).toEqual(["REG-75"]);
+        .mocked(query.executeForTerritoires)
+        .mock.calls.map(([params]) => params.territoireCodes),
+    ).toEqual([["REG-75"]]);
   });
+
+  test("lit tous les territoires du périmètre en un seul appel", async () => {
+    // Given
+    const query = mock<GetChantierCommentairesQuery>({
+      executeForTerritoires: vi.fn(async () => queryResult),
+    });
+    const tool = buildTool({
+      query,
+      territoiresAccessibles: ["REG-75", "DEPT-75", "NAT-FR"],
+      chantiersAccessibles: ["CH-084"],
+    });
+
+    // When
+    await executeTool(tool, "CH-084", {
+      type: "REGION_ET_SES_DEPARTEMENTS",
+      region_code: "REG-75",
+    });
+
+    // Then
+    expect(
+      vi
+        .mocked(query.executeForTerritoires)
+        .mock.calls.map(([params]) => params),
+    ).toEqual([
+      {
+        chantierId: "CH-084",
+        territoireCodes: ["REG-75", "DEPT-75"],
+        types: [...typesContenuChantier],
+        inclureCommentairesNationaux: true,
+      },
+    ]);
+  });
+
   test("cite l'auteur d'une version par sa référence, sans modifie_par quand il l'a aussi modifiée", async () => {
     // Given
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () =>
+      executeForTerritoires: vi.fn(async () =>
         resultatAvecCommentaires([
           commentaire({
             date_publication: "2026-02-26",
@@ -662,7 +668,7 @@ describe("createGetChantierCommentairesTool execute", () => {
   test("cite aussi la personne qui a modifié la version quand ce n'est pas l'auteur", async () => {
     // Given
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () =>
+      executeForTerritoires: vi.fn(async () =>
         resultatAvecCommentaires([
           commentaire({
             date_publication: "2026-02-26",
@@ -696,7 +702,7 @@ describe("createGetChantierCommentairesTool execute", () => {
   test("garde l'auteur de la version la plus récente quand des versions identiques sont fusionnées", async () => {
     // Given
     const query = mock<GetChantierCommentairesQuery>({
-      execute: vi.fn(async () =>
+      executeForTerritoires: vi.fn(async () =>
         resultatAvecCommentaires([
           commentaire({
             date_publication: "2026-02-26",
@@ -730,5 +736,77 @@ describe("createGetChantierCommentairesTool execute", () => {
         auteur: personReference(MODIFICATEUR_ID),
       },
     ]);
+  });
+
+  test("au-delà du seuil de taille, rend le message qui fait préciser le périmètre à la place des textes", async () => {
+    // Given — deux territoires qui portent chacun un texte de 60 000 caractères
+    const longText = "Texte. ".repeat(8_600);
+    const query = mock<GetChantierCommentairesQuery>({
+      executeForTerritoires: vi.fn(async () => ({
+        resultats: [
+          {
+            ...queryResult.resultats[0],
+            commentaires: [
+              commentaire({
+                date_publication: "2026-02-26T10:00:00.000Z",
+                type: "synthese_des_resultats",
+                contenu: longText,
+              }),
+            ],
+          },
+          {
+            territoire_code: "DEPT-75",
+            territoire_nom: "Paris",
+            chantier_id: "CH-084",
+            commentaires: [
+              commentaire({
+                date_publication: "2026-03-04T10:00:00.000Z",
+                type: "synthese_des_resultats",
+                contenu: longText,
+              }),
+            ],
+          },
+        ],
+        types_non_accessibles: [],
+        types_consultes: ["synthese_des_resultats" as const],
+      })),
+    });
+    const tool = buildTool({
+      query,
+      territoiresAccessibles: ["REG-75", "DEPT-75"],
+      chantiersAccessibles: ["CH-084"],
+    });
+
+    // When
+    const result = await executeTool(tool, "CH-084", {
+      type: "SELECTION",
+      territoire_codes: ["REG-75", "DEPT-75"],
+    });
+
+    // Then
+    expect(result).toEqual({
+      trop_volumineux: true,
+      message: COMMENTAIRES_TOO_LARGE_MESSAGE,
+      consigne: expect.stringContaining("trop volumineux"),
+    });
+  });
+});
+
+describe("getChantierCommentairesInputSchema", () => {
+  test.each([
+    { type: "TOUTES_REGIONS" },
+    { type: "TOUS_DEPARTEMENTS" },
+    { type: "FRANCE_ET_SES_REGIONS" },
+    { type: "REGION_ET_SES_DEPARTEMENTS", region_code: "REG-53" },
+    { type: "SELECTION", territoire_codes: ["REG-53"] },
+  ])("accepte le périmètre $type", (perimetre) => {
+    // When
+    const parsed = getChantierCommentairesInputSchema.safeParse({
+      chantier_id: "CH-084",
+      perimetre,
+    });
+
+    // Then
+    expect(parsed.success).toBe(true);
   });
 });

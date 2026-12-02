@@ -15,6 +15,11 @@ import type { GetChantiersIdentiteQuery } from "@/server/chantiers/query/GetChan
 import { texteDepuisHtml } from "@/server/albert/tools/texteDepuisHtml";
 import { libelleTypeCommentaire } from "@/server/albert/tools/libelles";
 import { personReference } from "@/shared/personne/personReference";
+import {
+  COMMENTAIRES_TOO_LARGE_INSTRUCTION,
+  COMMENTAIRES_TOO_LARGE_MESSAGE,
+  MAX_COMMENTAIRES_DETAIL_CHARS,
+} from "@/server/albert/tools/commentairesTooLarge";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import {
   descriptionPerimetre,
@@ -27,11 +32,15 @@ export type { TypeContenuChantier };
 
 export const getChantierCommentairesInputSchema = z.object({
   chantier_id: chantierIdSchema,
+  // Sans TOUS_TERRITOIRES : proposé, il était choisi 5 fois sur 9 pour une
+  // demande qui ne nomme aucun territoire, à la place du territoire courant.
   perimetre: z
     .discriminatedUnion("type", [
       variantesPerimetre.SELECTION,
       variantesPerimetre.REGION_ET_SES_DEPARTEMENTS,
       variantesPerimetre.FRANCE_ET_SES_REGIONS,
+      variantesPerimetre.TOUTES_REGIONS,
+      variantesPerimetre.TOUS_DEPARTEMENTS,
     ])
     .describe(
       descriptionPerimetre({
@@ -39,6 +48,8 @@ export const getChantierCommentairesInputSchema = z.object({
           "SELECTION",
           "REGION_ET_SES_DEPARTEMENTS",
           "FRANCE_ET_SES_REGIONS",
+          "TOUTES_REGIONS",
+          "TOUS_DEPARTEMENTS",
         ],
       }),
     ),
@@ -81,7 +92,7 @@ export type GetChantierCommentairesInput = z.infer<
   typeof getChantierCommentairesInputSchema
 >;
 
-export type GetChantierCommentairesOutput = {
+export type GetChantierCommentairesDetail = {
   /** Le nom à écrire avec l'identifiant (« CH-XXX — Nom ») : sans lui, la réponse citait le chantier par son seul code. */
   chantier_nom: string | null;
   resultats: ResultatCommentaires[];
@@ -89,6 +100,17 @@ export type GetChantierCommentairesOutput = {
   /** Les libellés des types interrogés sur l'ensemble du périmètre, même sans contenu : ce que la réponse dit avoir consulté. */
   types_consultes: string[];
 };
+
+/** Rendu à la place des textes d'un périmètre trop volumineux. */
+export type GetChantierCommentairesTooLarge = {
+  trop_volumineux: true;
+  /** Ce que l'utilisateur lit à la place des commentaires. */
+  message: string;
+  consigne: string;
+};
+
+export type GetChantierCommentairesOutput =
+  GetChantierCommentairesDetail | GetChantierCommentairesTooLarge;
 
 const normaliserEspaces = (texte: string) => texte.replace(/\s+/g, " ");
 
@@ -194,6 +216,7 @@ Types de commentaires :
 - Sur un territoire régional ou départemental, « difficultés », « actions », « ce qui coince » ne désignent pas \`freins_a_lever\` ni \`actions_a_venir\`, qui sont nationaux : elles se lisent d'abord dans les commentaires du territoire. Pour une telle demande, omets \`types\`.
 - \`types_non_accessibles\` : ces types relèvent de la vue nationale, hors du périmètre de l'utilisateur ; ce n'est pas une absence de contenu.
 - \`types_consultes\` : les types interrogés, même sans contenu, à citer dans la ligne « Commentaires consultés » de ta réponse ; un type absent de cette liste n'a pas été lu.
+- \`trop_volumineux\` : le périmètre dépasse ce qui se lit d'un coup ; aucun texte n'est rendu, et \`message\` est affiché à l'utilisateur pour qu'il précise le périmètre.
 Utilise-le pour : les commentaires, freins, actions, réussites ou décisions d'un chantier sur un territoire ; plusieurs territoires (« la Bretagne et ses départements ») : un seul appel avec le \`perimetre\` adapté.
 Ne l'utilise pas pour : l'ambition du chantier, ce qui a été fait ou ce qu'il reste à faire → get_chantier_objectifs.`,
       inputSchema: getChantierCommentairesInputSchema,
@@ -229,47 +252,41 @@ Ne l'utilise pas pour : l'ambition du chantier, ce qui a été fait ou ce qu'il 
           chantierIds: [input.chantier_id],
         });
 
-        const results = await Promise.all(
-          codesAccessibles.map((code, index) =>
-            getChantierCommentairesQuery.execute({
-              chantierId: input.chantier_id,
-              territoireCode: code,
-              types: typesDemandes,
-              inclureCommentairesNationaux:
-                doitInclureCommentairesNationaux && index === 0,
-            }),
-          ),
+        const result = await getChantierCommentairesQuery.executeForTerritoires(
+          {
+            chantierId: input.chantier_id,
+            territoireCodes: codesAccessibles,
+            types: typesDemandes,
+            inclureCommentairesNationaux: doitInclureCommentairesNationaux,
+          },
         );
 
-        // Seul le premier territoire interroge le national : un type qu'il a
-        // lu n'est pas non accessible pour les suivants.
-        const typesConsultes = new Set(
-          results.flatMap((result) => result.types_consultes),
-        );
+        const detail: GetChantierCommentairesDetail = {
+          chantier_nom: chantier?.nom ?? null,
+          resultats: result.resultats.map((resultat) => {
+            const commentaires = regrouperParType({
+              commentaires: resultat.commentaires,
+            });
+            return {
+              ...resultat,
+              commentaires: input.avec_historique
+                ? commentaires
+                : currentVersionsOnly({ commentaires }),
+            };
+          }),
+          types_non_accessibles: result.types_non_accessibles,
+          types_consultes: typesContenuChantier
+            .filter((type) => result.types_consultes.includes(type))
+            .map((type) => libelleTypeCommentaire({ type })),
+        };
+        if (JSON.stringify(detail).length <= MAX_COMMENTAIRES_DETAIL_CHARS) {
+          return detail;
+        }
 
         return {
-          chantier_nom: chantier?.nom ?? null,
-          resultats: results
-            .flatMap((result) => result.resultats)
-            .map((resultat) => {
-              const commentaires = regrouperParType({
-                commentaires: resultat.commentaires,
-              });
-              return {
-                ...resultat,
-                commentaires: input.avec_historique
-                  ? commentaires
-                  : currentVersionsOnly({ commentaires }),
-              };
-            }),
-          types_non_accessibles: [
-            ...new Set(
-              results.flatMap((result) => result.types_non_accessibles),
-            ),
-          ].filter((type) => !typesConsultes.has(type)),
-          types_consultes: typesContenuChantier
-            .filter((type) => typesConsultes.has(type))
-            .map((type) => libelleTypeCommentaire({ type })),
+          trop_volumineux: true,
+          message: COMMENTAIRES_TOO_LARGE_MESSAGE,
+          consigne: COMMENTAIRES_TOO_LARGE_INSTRUCTION,
         };
       },
     });

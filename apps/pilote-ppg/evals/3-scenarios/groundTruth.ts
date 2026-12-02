@@ -4,7 +4,7 @@ import type {
   GetTauxAvancementTerritoireResult,
 } from "@/server/albert/tools/getTauxAvancementTerritoire";
 import type { GetChantierIndicateursOutput } from "@/server/albert/tools/getChantierIndicateurs";
-import type { GetChantierCommentairesOutput } from "@/server/albert/tools/getChantierCommentaires";
+import type { GetChantierCommentairesDetail } from "@/server/albert/tools/getChantierCommentaires";
 import type { ResultatChantiers } from "@/server/albert/tools/collecteChantiers";
 import type { EvalUser } from "../world";
 import { createDataTools, executeTool } from "./dataTools";
@@ -70,10 +70,10 @@ export async function readGroundTruth({
     }
   }
 
-  const commentaires: GetChantierCommentairesOutput[] = [];
+  const commentaires: GetChantierCommentairesDetail[] = [];
   for (const chantierId of scope.chantiersCommentes ?? []) {
     commentaires.push(
-      await executeTool<GetChantierCommentairesOutput>({
+      await executeTool<GetChantierCommentairesDetail>({
         tool: tools.getChantierCommentaires,
         input: {
           chantier_id: chantierId,

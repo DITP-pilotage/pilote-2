@@ -25,6 +25,7 @@ import type { DonneesEncartChantier } from "@/server/albert/tools/encartChantier
 import { ENCART_SHOWN_INSTRUCTION } from "@/server/albert/tools/encartInstructions";
 import { abridgedText, isLargeResult } from "@/server/albert/tools/largeResult";
 import { personIdsIn } from "@/shared/personne/personReference";
+import { withConcurrency } from "@/utils/withConcurrency";
 
 /** Ce que l'outil a collecté et passé au sous-agent de rédaction. */
 export type DonneesEncart = {
@@ -497,6 +498,11 @@ export type DependancesEncart = {
   getChantierIndicateursQuery?: GetChantierIndicateursQuery;
 };
 
+// La moitié du pool de connexions d'un conteneur : une lecture par chantier
+// signalé, lancées toutes ensemble, faisait attendre les suivantes derrière
+// les 8 connexions, où une attente de plus de 5 s est une erreur.
+const MAX_PARALLEL_INDICATEUR_READS = 4;
+
 /**
  * Les données d'un encart, collectées comme le feraient
  * `get_taux_avancement_territoire` et `get_chantiers` (vues en retard et en
@@ -559,14 +565,17 @@ export async function collecterDonneesEncart({
       ]),
     ),
   );
-  const indicateurs = await Promise.all(
-    [...chantiersDesVues.values()].map(({ territoireCode, chantierId }) =>
-      getChantierIndicateursQuery.execute({
-        territoireCode,
-        chantierId,
-        jalon,
-      }),
+  const indicateurs = await withConcurrency(
+    [...chantiersDesVues.values()].map(
+      ({ territoireCode, chantierId }) =>
+        () =>
+          getChantierIndicateursQuery.execute({
+            territoireCode,
+            chantierId,
+            jalon,
+          }),
     ),
+    MAX_PARALLEL_INDICATEUR_READS,
   );
   return { ...donnees, indicateurs };
 }

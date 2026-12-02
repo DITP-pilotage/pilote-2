@@ -1,7 +1,7 @@
 import type { GetChantierIndicateursOutput } from "@/server/albert/tools/getChantierIndicateurs";
 import type { Perimetre } from "@/server/albert/domain/Perimetre";
 import type { GetTauxAvancementTerritoireResult } from "@/server/albert/tools/getTauxAvancementTerritoire";
-import type { GetChantierCommentairesOutput } from "@/server/albert/tools/getChantierCommentaires";
+import type { GetChantierCommentairesDetail } from "@/server/albert/tools/getChantierCommentaires";
 import type { ResultatChantiers } from "@/server/albert/tools/collecteChantiers";
 
 /**
@@ -29,7 +29,7 @@ export type GroundTruth = {
   chantiersEnRetard: ResultatChantiers[];
   chantiersEnDifficulte: ResultatChantiers[];
   indicateurs: GetChantierIndicateursOutput["resultats"][];
-  commentaires: GetChantierCommentairesOutput[];
+  commentaires: GetChantierCommentairesDetail[];
 };
 
 type ChantierRef = { id: string; nom: string };
