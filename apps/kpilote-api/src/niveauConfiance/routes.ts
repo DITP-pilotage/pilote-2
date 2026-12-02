@@ -1,10 +1,13 @@
 import { createRoute, z } from '@hono/zod-openapi'
 import {
   creerNiveauConfianceBodySchema,
+  derniersNiveauxConfianceIndividusListApiModelSchema,
   derniersNiveauxConfianceListApiModelSchema,
+  listDerniersNiveauxConfianceForIndicateurQuerySchema,
   listDerniersNiveauxConfianceQuerySchema,
   modifierNiveauConfianceBodySchema,
 } from '@pilote/kpilote-shared/niveauConfiance'
+import { indicateurPublicIdSchema } from '@pilote/kpilote-shared/publicIds'
 
 import {
   creerNiveauConfiance,
@@ -13,6 +16,7 @@ import {
 import { modifierNiveauConfiance } from '@/niveauConfiance/commands/modifierNiveauConfiance'
 import { NiveauConfianceApiModelSchema, reponseNiveauConfiance } from '@/niveauConfiance/openapi'
 import { listDerniersNiveauxConfiance } from '@/niveauConfiance/queries/listDerniersNiveauxConfiance'
+import { listDerniersNiveauxConfianceForIndicateur } from '@/niveauConfiance/queries/listDerniersNiveauxConfianceForIndicateur'
 import { requireAuthentication } from '@/framework/auth/requireAuthentication'
 import { never } from '@/framework/errors/never'
 import { createOpenApiHono } from '@/framework/openapi/createOpenApiHono'
@@ -24,6 +28,10 @@ export const niveauConfianceRoutes = createOpenApiHono()
 
 const DerniersNiveauxConfianceListApiModelSchema =
   derniersNiveauxConfianceListApiModelSchema.openapi('DerniersNiveauxConfianceListApiModel')
+const DerniersNiveauxConfianceIndividusListApiModelSchema =
+  derniersNiveauxConfianceIndividusListApiModelSchema.openapi(
+    'DerniersNiveauxConfianceIndividusListApiModel',
+  )
 
 // --- POST /niveau-confiance --------------------------------------------------
 
@@ -129,6 +137,51 @@ niveauConfianceRoutes.openapi(listDerniersNiveauxConfianceRoute, async (context)
         context,
         data,
         schema: DerniersNiveauxConfianceListApiModelSchema,
+        status: 200,
+      }),
+    never,
+  ),
+)
+
+// --- GET /indicateurs/{id}/derniers-niveaux-confiance -------------------------
+
+const listDerniersNiveauxConfianceForIndicateurRoute = createRoute({
+  method: 'get',
+  path: '/indicateurs/{id}/derniers-niveaux-confiance',
+  tags: ['Indicateur', 'NiveauConfiance'],
+  summary: "Lister le dernier niveau de confiance publié de chaque individu d'un référentiel",
+  description:
+    'Retourne, pour chaque individu du référentiel demandé, l’indice du dernier commentaire ' +
+    'CONFIANCE publié sur l’indicateur. Les individus sans commentaire CONFIANCE publié, ou dont ' +
+    'le dernier commentaire CONFIANCE publié ne porte pas de niveau, sont omis. Un indicateur ' +
+    'non accessible ou un référentiel inconnu renvoie une 404.',
+  middleware: [requireAuthentication],
+  request: {
+    params: z.object({ id: indicateurPublicIdSchema }),
+    query: listDerniersNiveauxConfianceForIndicateurQuerySchema,
+  },
+  responses: {
+    200: {
+      content: {
+        'application/json': { schema: DerniersNiveauxConfianceIndividusListApiModelSchema },
+      },
+      description: 'Dernier niveau de confiance publié des individus du référentiel',
+    },
+    400: erreur400,
+    404: erreur404,
+  },
+})
+
+niveauConfianceRoutes.openapi(listDerniersNiveauxConfianceForIndicateurRoute, async (context) =>
+  listDerniersNiveauxConfianceForIndicateur({
+    indicateurPublicId: context.req.valid('param').id,
+    query: context.req.valid('query'),
+  }).match(
+    (data) =>
+      jsonResponseOk({
+        context,
+        data,
+        schema: DerniersNiveauxConfianceIndividusListApiModelSchema,
         status: 200,
       }),
     never,
