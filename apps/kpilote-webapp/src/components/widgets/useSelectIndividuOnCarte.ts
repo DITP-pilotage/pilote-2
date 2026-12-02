@@ -1,8 +1,4 @@
-import { analyticsEvents } from '@pilote/kpilote-shared/analytics/events'
-import { useNavigate } from '@tanstack/react-router'
-import { startTransition } from 'react'
-
-import { analytics } from '@/analytics/tracker'
+import { useSelectIndividu } from '@/components/indicateurs/useSelectIndividu'
 
 // Un clic sur une zone sélectionne son individu sur la fiche indicateur.
 export const useSelectIndividuOnCarte = ({
@@ -12,19 +8,10 @@ export const useSelectIndividuOnCarte = ({
   referentielId: string
   individuIdByJoinValue: ReadonlyMap<string, string>
 }): ((joinValue: string) => void) => {
-  const navigate = useNavigate()
+  const selectIndividu = useSelectIndividu({ referentielId, source: 'map' })
   return (joinValue: string): void => {
     const individuId = individuIdByJoinValue.get(joinValue)
     if (!individuId) return
-    analytics.trackEvent(
-      analyticsEvents.indicateur.individuChange({ referentiel_id: referentielId, source: 'map' }),
-    )
-    startTransition(() => {
-      void navigate({
-        to: '.',
-        search: (prev) => ({ ...prev, individu: individuId, referentiel: referentielId }),
-        resetScroll: false,
-      })
-    })
+    selectIndividu(individuId)
   }
 }
