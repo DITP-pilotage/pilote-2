@@ -2,13 +2,14 @@ import {
   ChantierTendance,
   ChantierVueDEnsemble,
 } from "@/shared/chantier/Chantier.interface";
+import { SEUIL_ECART_MEDIANE } from "@/shared/chantier/avancement/ecartMediane";
 
 export const Alerte = {
   estEnAlerteÉcart(écart: number | null) {
     if (écart === null) {
       return false;
     }
-    return écart < -10;
+    return écart <= -SEUIL_ECART_MEDIANE;
   },
 
   estEnAlerteBaisse: (tendance: ChantierTendance | null) => {

@@ -66,7 +66,7 @@ Dans PILOTE, le taux d'avancement {jalon} {maille, recopiée telle quelle : « d
 
 ## Chantiers en retard
 
-{nombre} chantiers sont en retard de plus de 10 points par rapport à la médiane :
+{nombre} chantiers sont en retard d'au moins 10 points par rapport à la médiane :
 
 Puis, pour chaque chantier en retard :
 
@@ -116,7 +116,7 @@ Suis ce gabarit. Les accolades sont à remplacer par les données.
 
 ## Chantiers en retard
 
-{nombre total} chantiers sont en retard de plus de 10 points par rapport à la médiane.
+{nombre total} chantiers sont en retard d'au moins 10 points par rapport à la médiane.
 
 ### Communs à plusieurs territoires
 
