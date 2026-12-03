@@ -24,8 +24,6 @@ export const presenterEnDetailsIndicateursTerritoireContrat = (
         dateValeurAvancement: detailsTerritoire.dateValeurAvancement,
         dateDerniereValeurAvancement:
           detailsTerritoire.dateDerniereValeurAvancement,
-        valeurCible: detailsTerritoire.valeurCible,
-        dateValeurCible: detailsTerritoire.dateValeurCible,
         valeurCibleAnnuelle: detailsTerritoire.valeurCibleAnnuelle,
         dateValeurCibleAnnuelle: detailsTerritoire.dateValeurCibleAnnuelle,
         avancement: detailsTerritoire.avancement,

@@ -98,7 +98,7 @@ export const BaseLignesPropositionValeurAvancement = ({
         </Table.Cell>
         {estPropositionSurLeBonJalon ? (
           <>
-            {/* Valeur d'avancement en fonction de la proposition du jalon et date valeur d'avancement en fonction du mandat */}
+            {/* Valeur et date de la proposition de valeur d'avancement */}
             <Table.Cell className="mb-0 text-sm/6 text-current text-center min-h-8 align-top p-0 md:p-0 md:py-2">
               <ValeurEtDate
                 date={

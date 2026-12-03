@@ -26,7 +26,6 @@ export interface historique_valeurs {
   date: string;
   valeur: number;
   taux_avancement_jalon?: number | null;
-  taux_avancement_mandat?: number | null;
 }
 
 export class IndicateurSQLRepository implements IndicateurRepository {
@@ -121,8 +120,6 @@ export class IndicateurSQLRepository implements IndicateurRepository {
         dateValeurAvancement: formatDate(
           indicateurTerritoireJalon?.date_valeur_actuelle || null,
         ),
-        valeurCible: indicateurRow.valeur_cible_mandat,
-        dateValeurCible: formatDate(indicateurRow.date_valeur_cible_mandat),
         valeurCibleAnnuelle: verifyValeurIsNotNullOrUndefined(
           indicateurTerritoireJalon?.valeur_cible,
         ),

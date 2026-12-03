@@ -404,7 +404,6 @@ describe("PrismaIndicateurRepository", () => {
         );
         expect(result[indicateur.id]["NAT-FR"].proposition).toEqual({
           valeurAvancement: 120,
-          tauxAvancement: null,
           tauxAvancementIntermediaire: null,
           statutTauxAvancement: "CALCULE",
           auteur: "Jane Doe",
@@ -534,7 +533,6 @@ describe("PrismaIndicateurRepository", () => {
         );
         expect(result[indicateur.id]["NAT-FR"].proposition).toEqual({
           valeurAvancement: 120,
-          tauxAvancement: null,
           tauxAvancementIntermediaire: null,
           statutTauxAvancement: "CALCULE",
           auteur: "Jane Doe",
@@ -674,7 +672,6 @@ describe("PrismaIndicateurRepository", () => {
         );
         expect(result[indicateur.id]["NAT-FR"].proposition).toEqual({
           valeurAvancement: 140,
-          tauxAvancement: null,
           tauxAvancementIntermediaire: null,
           statutTauxAvancement: "CALCULE",
           auteur: "Jane Doe",
@@ -814,7 +811,6 @@ describe("PrismaIndicateurRepository", () => {
         );
         expect(result[indicateur.id]["NAT-FR"].proposition).toEqual({
           valeurAvancement: 140,
-          tauxAvancement: null,
           tauxAvancementIntermediaire: null,
           statutTauxAvancement: "CALCULE",
           auteur: "Jane Doe",
@@ -1276,7 +1272,6 @@ describe("PrismaIndicateurRepository", () => {
         );
         expect(result[indicateur.id]["NAT-FR"].proposition).toEqual({
           valeurAvancement: 150,
-          tauxAvancement: null,
           tauxAvancementIntermediaire: null,
           statutTauxAvancement: "CALCULE",
           auteur: "Jane Doe",
@@ -2990,7 +2985,6 @@ describe("PrismaIndicateurRepository", () => {
         );
         expect(result["DEPT-02"].proposition).toEqual({
           valeurAvancement: 120,
-          tauxAvancement: null,
           tauxAvancementIntermediaire: null,
           statutTauxAvancement: "CALCULE",
           auteur: "Jane Doe",
@@ -3200,7 +3194,6 @@ describe("PrismaIndicateurRepository", () => {
         );
         expect(result["DEPT-02"].proposition).toEqual({
           valeurAvancement: 140,
-          tauxAvancement: null,
           tauxAvancementIntermediaire: null,
           statutTauxAvancement: "CALCULE",
           auteur: "Jane Doe",
@@ -3836,7 +3829,6 @@ describe("PrismaIndicateurRepository", () => {
         );
         expect(result["DEPT-02"].proposition).toEqual({
           valeurAvancement: 150,
-          tauxAvancement: null,
           tauxAvancementIntermediaire: null,
           statutTauxAvancement: "CALCULE",
           auteur: "Jane Doe",

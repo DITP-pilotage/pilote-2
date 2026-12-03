@@ -12,18 +12,6 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
     indicId: string;
     territoireCode: string;
   }): Promise<void> {
-    await this.prisma.getInstance().indicateur_territoire.update({
-      where: {
-        id_territoire_code: {
-          id: args.indicId,
-          territoire_code: args.territoireCode,
-        },
-      },
-      data: {
-        taux_avancement_mandat_proposition: null,
-      },
-    });
-
     await this.prisma.getInstance().indicateur_territoire_jalon.updateMany({
       where: {
         id: args.indicId,
