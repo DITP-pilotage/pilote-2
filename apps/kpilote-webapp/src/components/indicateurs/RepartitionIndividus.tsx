@@ -12,6 +12,7 @@ import {
   RepartitionListe,
   type SensTri,
 } from '@/components/indicateurs/RepartitionListe'
+import { formatNombreIndividus } from '@/components/indicateurs/individusAvecValeur'
 import { useSelectIndividu } from '@/components/indicateurs/useSelectIndividu'
 import { formatNumberFr } from '@/lib/format'
 import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
@@ -48,13 +49,17 @@ export function RepartitionIndividus({
   const [tri, setTri] = useState<RepartitionTri>('valeur-desc')
   const selectIndividu = useSelectIndividu({ referentielId, source: 'list' })
 
-  const titre = unite?.abbreviation
-    ? `Répartition par individu (${unite.abbreviation})`
-    : 'Répartition par individu'
+  // Le nombre d'individus et l'unité s'écrivent une fois, à droite du titre du bloc.
+  const nombreIndividus = formatNombreIndividus(contributions.length)
+  const hint = unite?.abbreviation
+    ? `${nombreIndividus}, en ${unite.abbreviation}`
+    : nombreIndividus
 
   return (
     <RepartitionListe
-      titre={titre}
+      titre="Répartition par individu"
+      hint={hint}
+      colonnes="grid-cols-[minmax(0,1fr)_auto]"
       emptyTitle="Aucune valeur pour ce référentiel."
       individuId={individuId}
       onSelect={selectIndividu}
@@ -64,6 +69,7 @@ export function RepartitionIndividus({
             actif={tri === 'nom'}
             sens={tri === 'nom' ? 'asc' : null}
             onClick={() => setTri('nom')}
+            className="justify-self-start"
           >
             Individu
           </EnTeteTri>
@@ -71,6 +77,7 @@ export function RepartitionIndividus({
             actif={tri !== 'nom'}
             sens={SENS_VALEUR_BY_TRI[tri]}
             onClick={() => setTri(nextTriValeur(tri))}
+            className="justify-self-end"
           >
             Valeur
           </EnTeteTri>
@@ -79,11 +86,15 @@ export function RepartitionIndividus({
       lignes={buildRepartitionLignes({ individus, contributions, tri }).map((ligne) => ({
         individuId: ligne.individuId,
         nom: ligne.nom,
-        detail: <span className="font-bold tabular-nums">{formatNumberFr(ligne.valeur)}</span>,
+        detail: (
+          <span className="justify-self-end font-medium tabular-nums">
+            {formatNumberFr(ligne.valeur)}
+          </span>
+        ),
         complement: (
           <span
             aria-hidden
-            className="mt-1.5 block h-1 rounded-xs bg-primary"
+            className="col-span-full mt-1.5 block h-1 rounded-xs bg-primary"
             style={{ width: `${ligne.ratio * 100}%` }}
           />
         ),

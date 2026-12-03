@@ -130,16 +130,14 @@ function IndicateursListComponent() {
         />
       }
     >
-      <div>
+      {/* Sélecteur de vue discret, rapproché de la première section. */}
+      <div className="-mb-3">
         <DashboardSwitch />
       </div>
 
+      {/* Le nombre d'indicateurs s'écrit à côté du titre de section, pas sur sa propre ligne. */}
       {epingles.items.length > 0 ? (
-        <Section
-          tone="plain"
-          title="Indicateurs épinglés"
-          description={`${epingles.items.length} indicateur${epingles.items.length > 1 ? 's' : ''} épinglé${epingles.items.length > 1 ? 's' : ''}`}
-        >
+        <Section tone="plain" title="Indicateurs épinglés" count={epingles.items.length}>
           <CardGrid>
             {epingles.items.map((indicateur) => (
               <IndicateurCard
@@ -157,12 +155,8 @@ function IndicateursListComponent() {
         </Section>
       ) : null}
 
-      <Section
-        tone="plain"
-        title="Mes indicateurs"
-        description={`${data.total} indicateur${data.total > 1 ? 's' : ''}`}
-      >
-        <div className="flex flex-col gap-6">
+      <Section tone="plain" title="Mes indicateurs" count={data.total}>
+        <div className="flex flex-col gap-3.5">
           {data.items.length === 0 ? (
             <EmptyState
               title="Vous n'avez encore accès à aucun indicateur KPILOTE."

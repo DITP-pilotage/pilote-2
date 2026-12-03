@@ -47,18 +47,17 @@ export function Section({
                 {kicker}
               </Text>
             )}
+            {/* Le nombre reste hors du titre : le nom accessible de la section ne change
+                pas avec son contenu. */}
             {title && (
-              <Heading as="h2" size="md">
-                {title}
+              <div className="flex items-baseline gap-1.5">
+                <Heading as="h2" size="md">
+                  {title}
+                </Heading>
                 {count !== undefined && (
-                  <>
-                    {' '}
-                    <span className="ml-0.5 text-sm font-normal tabular-nums text-text-subtle">
-                      {count}
-                    </span>
-                  </>
+                  <span className="text-sm tabular-nums text-text-subtle">{count}</span>
                 )}
-              </Heading>
+              </div>
             )}
             {description && (
               <Text tone="muted" className="mt-0.5 text-[13px] leading-[18px]">

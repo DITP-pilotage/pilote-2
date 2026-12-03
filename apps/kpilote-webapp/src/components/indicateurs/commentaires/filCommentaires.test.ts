@@ -44,10 +44,10 @@ describe('buildFiltresFil', () => {
   it("annonce le nombre d'éléments de chaque filtre", () => {
     const filtres = buildFiltresFil([ancienCommentaire, recentCommentaire, confiance])
 
-    expect(filtres.map((filtre) => filtre.label)).toEqual([
-      'Tous (3)',
-      'Niveaux de confiance (1)',
-      'Commentaires (2)',
+    expect(filtres).toEqual([
+      { value: 'TOUS', label: 'Tous', count: 3 },
+      { value: 'CONFIANCE', label: 'Niveaux de confiance', count: 1 },
+      { value: 'DEFAUT', label: 'Commentaires', count: 2 },
     ])
   })
 })
