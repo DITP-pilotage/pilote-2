@@ -1,4 +1,5 @@
 import { type SensSouhaite, type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { Suspense, useState } from 'react'
 
 import { SectionCommentaire } from '@/components/commentaires/SectionCommentaire'
@@ -7,12 +8,18 @@ import { IndicateurCommentaireConfigProvider } from '@/components/indicateurs/co
 import { IndicateurSynthesePanel } from '@/components/indicateurs/IndicateurSynthesePanel'
 import { IndicateurValeursChart } from '@/components/indicateurs/IndicateurValeursChart'
 import { IndicateurValeursDecomposeesChart } from '@/components/indicateurs/IndicateurValeursDecomposeesChart'
-import { IndicateurWidgets } from '@/components/indicateurs/IndicateurWidgets'
+import { IndicateurRepartition } from '@/components/indicateurs/IndicateurRepartition'
+import {
+  countIndividusAvecValeur,
+  formatNombreIndividus,
+} from '@/components/indicateurs/individusAvecValeur'
+import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
 import { buildDecomposition } from '@/lib/axes/decomposition'
 import { type AxeWithModalites, type SelectionModalites } from '@/lib/axes/selection'
 import { Checkbox } from '@pilote/kpilote-ui/Checkbox'
 import { FieldSelect } from '@pilote/kpilote-ui/FieldSelect'
 import { Section } from '@pilote/kpilote-ui/Section'
+import { Heading } from '@pilote/kpilote-ui/Typography'
 
 import { INDICATEUR_SECTION_IDS } from '@/components/indicateurs/indicateurSections'
 
@@ -127,6 +134,11 @@ export function IndicateurResultatsTab({
   decomposer: string | undefined
   onDecomposerChange: (axeId: string | undefined) => void
 }) {
+  const { data: remarquables } = useSuspenseQuery(
+    indicateurValeursRemarquablesQueryOptions(indicateurId, referentielId, modalites),
+  )
+  const nombreIndividus = countIndividusAvecValeur({ remarquables, referentielId })
+
   return (
     <div className="space-y-8">
       <IndicateurSynthesePanel
@@ -140,27 +152,41 @@ export function IndicateurResultatsTab({
         legend={legend}
       />
 
-      <Section id={INDICATEUR_SECTION_IDS.evolution} tone="plain" title="Évolution et répartition">
+      <Section
+        id={INDICATEUR_SECTION_IDS.evolution}
+        tone="plain"
+        title="Évolution et répartition"
+        description={
+          nombreIndividus > 0
+            ? `Répartition de ${formatNombreIndividus(nombreIndividus)}.`
+            : undefined
+        }
+      >
         <div className="space-y-10">
-          <EvolutionChart
-            indicateurId={indicateurId}
-            individuId={individuId}
-            unite={unite}
-            modalites={modalites}
-            legend={legend}
-            axes={axes}
-            selection={selection}
-            decomposer={decomposer}
-            onDecomposerChange={onDecomposerChange}
-          />
           {/* Données (referentiel, individus, valeurs remarquables) déjà
               préfetchées par le loader de la route, et la carte est un import
               statique : aucune suspension ici, donc pas de boundary. */}
-          <IndicateurWidgets
+          <IndicateurRepartition
             indicateurId={indicateurId}
             referentielId={referentielId}
             modalites={modalites}
           />
+          <div className="space-y-4">
+            <Heading as="h3" size="md">
+              Évolution de la valeur
+            </Heading>
+            <EvolutionChart
+              indicateurId={indicateurId}
+              individuId={individuId}
+              unite={unite}
+              modalites={modalites}
+              legend={legend}
+              axes={axes}
+              selection={selection}
+              decomposer={decomposer}
+              onDecomposerChange={onDecomposerChange}
+            />
+          </div>
         </div>
       </Section>
 
