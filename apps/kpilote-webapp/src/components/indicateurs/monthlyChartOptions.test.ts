@@ -57,7 +57,8 @@ describe('buildMonthAxis', () => {
 
     expect(axis.data).toEqual(['janv. 24', 'févr. 24', 'mars 24', 'avr. 24'])
     expect(axis.axisLabel.interval).toBe(2)
-    expect(axis.axisLabel.formatter('avr. 24', 3)).toBe('avr.')
+    expect(axis.axisLabel.formatter('avr. 24')).toBe('avr.')
+    expect(axis.axisLabel.formatter('janv. 24')).toBe('janv. 24')
   })
 })
 
@@ -66,6 +67,7 @@ describe('buildValueAxis', () => {
     const axis = buildValueAxis()
 
     expect(axis.scale).toBe(true)
+    expect(axis.splitNumber).toBe(4)
     expect(axis.axisLabel.formatter(84.6)).toBe('84,6')
   })
 })

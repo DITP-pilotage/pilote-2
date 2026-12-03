@@ -54,7 +54,8 @@ export function Page({
 }: PageProps) {
   return (
     <div>
-      {back && <div className="mb-2">{back}</div>}
+      {/* flex : le lien prend sa propre hauteur, pas celle d'une ligne de texte du corps. */}
+      {back && <div className="mb-2 flex">{back}</div>}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0 max-w-3xl">
           {kicker && (

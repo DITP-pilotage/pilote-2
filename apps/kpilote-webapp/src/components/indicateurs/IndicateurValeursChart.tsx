@@ -89,8 +89,8 @@ export const renderTooltip = ({
 
 type LabelSide = 'top' | 'bottom'
 
-// La dernière valeur est la seule étiquetée sur le tracé, en gras : un nombre sur chaque
-// point noierait la courbe, et l'infobulle donne les autres.
+// Seules la première et la dernière valeur sont étiquetées sur le tracé, la dernière en
+// gras : un nombre sur chaque point noierait la courbe, et l'infobulle donne les autres.
 const buildValeurData = ({
   values,
   labelSide,
@@ -100,24 +100,48 @@ const buildValeurData = ({
   labelSide: LabelSide
   tokens: ChartTokens
 }) => {
+  const firstIndex = values.findIndex((value) => value !== null)
   const lastIndex = values.findLastIndex((value) => value !== null)
+  const first = values[firstIndex] ?? null
+  const last = values[lastIndex] ?? null
+  // La première étiquette se pose du côté où la courbe ne passe pas : dessous quand la
+  // valeur monte ensuite, dessus quand elle descend.
+  const firstLabelSide: LabelSide =
+    first !== null && last !== null && last < first ? 'top' : 'bottom'
   return values.map((value, index) => {
-    if (index !== lastIndex || value === null) return value
-    return {
-      value,
-      symbolSize: 10,
-      itemStyle: { borderColor: tokens.surface, borderWidth: 2 },
-      label: {
-        show: true,
-        position: labelSide,
-        align: 'right',
-        distance: 8,
-        color: tokens.text,
-        fontSize: 13,
-        fontWeight: 'bold',
-        formatter: formatNumberFr(value),
-      },
+    if (value === null) return value
+    if (index === lastIndex) {
+      return {
+        value,
+        symbolSize: 10,
+        itemStyle: { borderColor: tokens.surface, borderWidth: 2 },
+        label: {
+          show: true,
+          position: labelSide,
+          align: 'right',
+          distance: 8,
+          color: tokens.text,
+          fontSize: 13,
+          fontWeight: 'bold',
+          formatter: formatNumberFr(value),
+        },
+      }
     }
+    if (index === firstIndex) {
+      return {
+        value,
+        label: {
+          show: true,
+          position: firstLabelSide,
+          align: 'left',
+          distance: 8,
+          color: tokens.textMuted,
+          fontSize: 12,
+          formatter: formatNumberFr(value),
+        },
+      }
+    }
+    return value
   })
 }
 

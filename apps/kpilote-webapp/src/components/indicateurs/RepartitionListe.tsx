@@ -90,21 +90,24 @@ export function RepartitionListe({
       {lignes.length === 0 ? (
         <EmptyState title={emptyTitle} />
       ) : (
-        <>
-          {/* Les marges négatives étendent l'en-tête et les lignes d'un bord à l'autre du
-              cadre ; leur padding réaligne le contenu sur le titre. */}
+        // Hauteur bornée sur celle de la carte voisine : une longue liste défile dans le bloc,
+        // la barre de défilement collée au bord du cadre. Les marges négatives étendent
+        // l'en-tête et les lignes d'un bord à l'autre ; leur padding réaligne le contenu sur
+        // le titre.
+        <div className="-mx-4 -mb-4 max-h-[588px] overflow-y-auto">
+          {/* L'en-tête défile dans le même conteneur que les lignes, collé en haut : une
+              barre de défilement leur prend la même largeur, et leurs colonnes restent
+              alignées. */}
           <div
             className={clsxm(
-              '-mx-4 grid items-center gap-x-4 border-b border-border px-4',
+              'sticky top-0 z-10 grid items-center gap-x-4 border-b border-border bg-surface px-4',
               dense ? 'h-7' : 'h-8',
             )}
             style={{ gridTemplateColumns: colonnes }}
           >
             {enTetes}
           </div>
-          {/* Hauteur bornée sur celle de la carte voisine : une longue liste défile dans le
-              bloc, la barre de défilement collée au bord du cadre. */}
-          <ul className="-mx-4 -mb-4 max-h-[560px] overflow-y-auto">
+          <ul>
             {lignes.map((ligne) => {
               const isCurrent = ligne.individuId === individuId
               return (
@@ -135,7 +138,7 @@ export function RepartitionListe({
               )
             })}
           </ul>
-        </>
+        </div>
       )}
     </Card>
   )

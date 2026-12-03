@@ -68,7 +68,7 @@ export function IndicateurConfianceRepartition({
         </ul>
         {/* Comme « Évolution et répartition » : la carte et la répartition côte à côte
             quand la largeur le permet, la répartition sous la carte sinon. */}
-        <div className={clsxm('grid items-start gap-5', carte && 'lg:grid-cols-2')}>
+        <div className={clsxm('grid grid-cols-1 items-start gap-5', carte && 'lg:grid-cols-2')}>
           {carte ? (
             // min-w-0 : le canvas de la carte ne doit pas élargir la colonne au redimensionnement.
             <Card title="Carte des niveaux de confiance" className="min-w-0">
