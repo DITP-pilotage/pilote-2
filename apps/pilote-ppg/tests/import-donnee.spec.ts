@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { configuration } from "@/config";
 import { stringify } from "csv-stringify/sync";
 import { test } from "./fixtures";
 import { prisma } from "@/server/framework/persistence/prisma";
@@ -67,7 +68,7 @@ test("doit pouvoir importer des données", async ({ page, e2eContext }) => {
     });
 
     await test.step("Action de vérification du fichier", async () => {
-      await pageMaj.verifyFile(process.env.E2E_USERNAME!);
+      await pageMaj.verifyFile(configuration().e2e.username);
     });
 
     await test.step("Vérification que le fichier n'est pas conforme", async () => {
@@ -115,7 +116,7 @@ test("doit pouvoir importer des données", async ({ page, e2eContext }) => {
     });
 
     await test.step("Action de vérification du fichier", async () => {
-      await pageMaj.verifyFile(process.env.E2E_USERNAME!);
+      await pageMaj.verifyFile(configuration().e2e.username);
     });
 
     await test.step("Vérification que le fichier est conforme", async () => {
@@ -187,7 +188,7 @@ test("doit pouvoir importer un fichier Excel dont les dates sont au format date"
   });
 
   await test.step("Vérification que le fichier est conforme", async () => {
-    await pageMaj.verifyFile(process.env.E2E_USERNAME!);
+    await pageMaj.verifyFile(configuration().e2e.username);
     await pageMaj.expectFileValid();
   });
 
@@ -243,7 +244,7 @@ test("doit pouvoir effacer une valeur en important une cellule vide depuis un fi
   });
 
   await test.step("Vérification que le fichier est conforme", async () => {
-    await pageMaj.verifyFile(process.env.E2E_USERNAME!);
+    await pageMaj.verifyFile(configuration().e2e.username);
     await pageMaj.expectFileValid();
   });
 

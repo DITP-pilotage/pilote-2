@@ -1,4 +1,5 @@
 import { APIRequest } from "@playwright/test";
+import { configuration } from "@/config";
 import { OpenApiClient } from "./open-api.client";
 
 export type AuthorizationHeader = {
@@ -17,7 +18,7 @@ export async function createUnauthenticatedClient(
   }
 
   const apiContext = await request.newContext({
-    baseURL: process.env.BASE_URL,
+    baseURL: configuration().baseUrl,
     extraHTTPHeaders,
   });
 

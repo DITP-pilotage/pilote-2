@@ -1,12 +1,12 @@
 import { expect } from "@playwright/test";
 import { DonneeIndicateurContrat } from "@/server/chantiers/app/contrats/DonneeIndicateurContrat";
+import { configuration } from "@/config";
 import { test } from "../fixtures";
 import { getAnneeDateDeBascule } from "../../src/client/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
 
 const jalonDeBascule = getAnneeDateDeBascule(
   new Date(),
-  process.env.NEXT_PUBLIC_DATE_BASCULE_AFFICHAGE_VALEURS_ANNEE_PRECEDENTE ??
-    "2000-03-31",
+  configuration().dateBasculeAffichageValeursAnneePrecedente,
 );
 
 test("Quand on a accès au chantier, doit remonter une réponse 200 OK avec les données de l'indicateur", async ({
