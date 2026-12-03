@@ -17,10 +17,13 @@ type HeadingProps = {
   title?: string | undefined
 }
 
+// Les trois niveaux de titre d'une page : `sm` pour un bloc (14/20), `md` pour une
+// section (18/24), `lg` pour la page (24/32). Les tailles `xl` et `display-*`
+// restent pour les pages hors application (accueil public, connexion, pages légales).
 const headingSizeClasses: Record<HeadingSize, string> = {
-  sm: 'text-sm font-semibold',
-  md: 'text-lg font-semibold',
-  lg: 'text-2xl font-semibold tracking-tight sm:text-3xl',
+  sm: 'text-sm font-bold',
+  md: 'text-lg leading-6 font-bold',
+  lg: 'text-2xl font-bold tracking-[-0.01em]',
   xl: 'text-3xl font-bold tracking-tight sm:text-4xl',
   'display-sm': 'text-3xl font-bold tracking-tight sm:text-display-sm',
   'display-md': 'text-display-sm sm:text-display-md',
@@ -54,7 +57,7 @@ export function Heading({
 
 type TextVariant = 'body' | 'lead' | 'caption' | 'kicker'
 type TextTone = 'neutral' | 'muted' | 'subtle' | 'primary' | 'positive' | 'negative'
-type TextWeight = 'normal' | 'medium' | 'semibold'
+type TextWeight = 'normal' | 'medium' | 'bold' | 'semibold'
 type TextAs = 'p' | 'span' | 'div' | 'label' | 'dt' | 'dd' | 'li'
 
 type TextProps = {
@@ -70,7 +73,8 @@ const textVariantClasses: Record<TextVariant, string> = {
   body: 'text-sm leading-relaxed',
   lead: 'text-lg leading-relaxed',
   caption: 'text-xs leading-normal',
-  kicker: 'text-xs uppercase tracking-[0.12em] font-semibold',
+  // Libellé d'un bloc ou d'une donnée : casse normale, gris, sans interlettrage.
+  kicker: 'text-[13px] leading-[18px]',
 }
 
 const textToneClasses: Record<TextTone, string> = {
@@ -85,14 +89,17 @@ const textToneClasses: Record<TextTone, string> = {
 const textWeightClasses: Record<TextWeight, string> = {
   normal: 'font-normal',
   medium: 'font-medium',
-  semibold: 'font-semibold',
+  bold: 'font-bold',
+  // Marianne n'existe pas en 600 : « semibold » s'est toujours affiché en 700. La valeur
+  // reste acceptée pour les appelants existants.
+  semibold: 'font-bold',
 }
 
 const textVariantDefaults: Record<TextVariant, { tone: TextTone; weight: TextWeight }> = {
   body: { tone: 'neutral', weight: 'normal' },
   lead: { tone: 'muted', weight: 'normal' },
   caption: { tone: 'muted', weight: 'normal' },
-  kicker: { tone: 'primary', weight: 'semibold' },
+  kicker: { tone: 'muted', weight: 'medium' },
 }
 
 export function Text({ variant = 'body', tone, weight, as = 'p', children, className }: TextProps) {
