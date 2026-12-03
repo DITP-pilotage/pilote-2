@@ -7,7 +7,7 @@ export const useIndicateurDétails = (
   const donnéesCartographieAvancementTerritorialisées = objectEntries(
     detailsIndicateurTerritoire,
   ).some(
-    ([, détailsIndicateur]) => détailsIndicateur.avancement.global != null,
+    ([, détailsIndicateur]) => détailsIndicateur.avancement.annuel != null,
   );
   const donnéesCartographieValeurAvancementTerritorialisées = objectEntries(
     detailsIndicateurTerritoire,

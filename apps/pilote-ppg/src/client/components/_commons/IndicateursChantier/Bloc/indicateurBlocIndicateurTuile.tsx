@@ -3,12 +3,13 @@ import { useTerritoireSelectionne } from "@/components/PageChantier/PageChantier
 import { TableauValeursIndicateur } from "./TableauValeursIndicateur";
 
 const IndicateurBlocIndicateurTuile = () => {
-  const { detailIndicateurDuTerritoire } = useBlocIndicateurContext();
+  const { detailIndicateurDuTerritoire, jalon } = useBlocIndicateurContext();
   const detailTerritoireSelectionne = useTerritoireSelectionne();
 
   return (
     <TableauValeursIndicateur
       données={detailIndicateurDuTerritoire}
+      jalon={jalon}
       territoireNom={detailTerritoireSelectionne.nom}
     />
   );
