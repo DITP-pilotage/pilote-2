@@ -8,20 +8,16 @@ import {
   CLASSES_INTERIEUR_ACCORDEON_DSFR,
   CLASSES_ITEM_ACCORDEON_DSFR,
 } from "@/components/shared/Accordion";
-import { parseAsString, useQueryState } from "nuqs";
 import { IndicateurEvolution } from "@/components/_commons/IndicateursChantier/Bloc/Détails/Évolution/IndicateurEvolution";
 import IndicateurSpécifications from "@/components/_commons/IndicateursChantier/Bloc/Détails/Spécifications/IndicateurSpécifications";
 import { IndicateurDetailsParTerritoire } from "@/components/_commons/IndicateursChantier/Bloc/IndicateurBloc.interface";
 import { DétailsIndicateurs } from "@/shared/indicateur/DetailsIndicateur.interface";
 import { MailleInterne } from "@/shared/maille/Maille.interface";
-import { CartographieAvecSelecteurIndicateur } from "@/components/_commons/Cartographie/CartographieAvecSelecteurIndicateur/CartographieAvecSelecteurIndicateur";
 import { useBlocIndicateurContext } from "@/components/PageChantier/useBlocIndicateurContext";
 import { useIndicateurDetailsMode } from "@/components/PageChantier/IndicateurDetailsContext";
 import { ComparaisonTerritoiresIndicateur } from "@/components/_commons/IndicateursChantier/Bloc/Détails/ComparaisonTerritoires/ComparaisonTerritoiresIndicateur";
 import { useIndicateurDétails } from "./useIndicateurDétails";
 
-export type CartographieIndicateurType =
-  "avancementJalon" | "propositionValeur" | "valeurAvancement";
 interface IndicateurDétailsProps {
   indicateurDétailsParTerritoiresComparés: IndicateurDetailsParTerritoire[];
   dateDeMiseAJourIndicateur: string | null;
@@ -31,8 +27,6 @@ interface IndicateurDétailsProps {
   dateProchaineDateValeurAvancement: string | null;
   mailleQuery: MailleInterne;
   mailsDirecteursProjets: string[];
-  cartographieDroiteIndicateur: CartographieIndicateurType;
-  cartographieGaucheIndicateur: CartographieIndicateurType;
 }
 
 export const IndicateurDétails: FunctionComponent<IndicateurDétailsProps> = ({
@@ -44,8 +38,6 @@ export const IndicateurDétails: FunctionComponent<IndicateurDétailsProps> = ({
   dateProchaineDateValeurAvancement,
   mailleQuery,
   mailsDirecteursProjets,
-  cartographieDroiteIndicateur,
-  cartographieGaucheIndicateur,
 }) => {
   const {
     indicateur,
@@ -73,24 +65,6 @@ export const IndicateurDétails: FunctionComponent<IndicateurDétailsProps> = ({
     indicateur.responsablesDonneesMails.length > 0
       ? indicateur.responsablesDonneesMails
       : mailsDirecteursProjets;
-
-  const [, setCartographieGaucheSelection] = useQueryState(
-    "carteIndG",
-    parseAsString.withDefault("avancementMandat").withOptions({
-      shallow: false,
-      history: "push",
-      clearOnDefault: true,
-    }),
-  );
-
-  const [, setCartographieDroiteSelection] = useQueryState(
-    "carteIndD",
-    parseAsString.withDefault("valeurAvancement").withOptions({
-      shallow: false,
-      history: "push",
-      clearOnDefault: true,
-    }),
-  );
 
   return (
     <Accordion.Root type="multiple">
@@ -170,62 +144,6 @@ export const IndicateurDétails: FunctionComponent<IndicateurDétailsProps> = ({
           ) : (
             <div className="w-full mx-auto px-4 lg:px-6 xl:max-w-[78rem]">
               <div className="flex flex-wrap -mx-2 lg:-mx-3 my-2">
-                {futOuvert &&
-                (donnéesCartographieAvancementTerritorialisées ||
-                  donnéesCartographieValeurAvancementTerritorialisées ||
-                  chantierEstTerritorialisé) ? (
-                  <>
-                    <section className="p-2 lg:p-3 w-full shrink-0 xl:w-1/2">
-                      <CartographieAvecSelecteurIndicateur
-                        aLaSelectionCartographie={(
-                          valeur: CartographieIndicateurType,
-                        ) => setCartographieGaucheSelection(valeur)}
-                        cartographieSelectionnee={cartographieGaucheIndicateur}
-                        detailsIndicateurTerritoire={
-                          detailsIndicateursTerritoire[indicateur.id]
-                        }
-                        jalon={jalon}
-                        listeCartographiesDesactives={[
-                          cartographieDroiteIndicateur,
-                        ]}
-                        mailleQuery={mailleQuery}
-                        territoireCode={territoireCode}
-                        unité={indicateur.unité}
-                      />
-                    </section>
-                    <section className="p-2 lg:p-3 w-full shrink-0 xl:w-1/2">
-                      <CartographieAvecSelecteurIndicateur
-                        aLaSelectionCartographie={(
-                          valeur: CartographieIndicateurType,
-                        ) => setCartographieDroiteSelection(valeur)}
-                        cartographieSelectionnee={cartographieDroiteIndicateur}
-                        detailsIndicateurTerritoire={
-                          detailsIndicateursTerritoire[indicateur.id]
-                        }
-                        jalon={jalon}
-                        listeCartographiesDesactives={[
-                          cartographieGaucheIndicateur,
-                        ]}
-                        mailleQuery={mailleQuery}
-                        territoireCode={territoireCode}
-                        unité={indicateur.unité}
-                      />
-                    </section>
-
-                    <div className="w-full mx-auto px-4 lg:px-6 xl:max-w-[78rem] mt-4">
-                      <Suspense>
-                        <ComparaisonTerritoiresIndicateur
-                          indicateurId={indicateur.id}
-                          chantierId={chantierId}
-                          jalon={jalon}
-                          maille={mailleQuery}
-                          territoireCode={territoireCode}
-                          unite={indicateur.unité}
-                        />
-                      </Suspense>
-                    </div>
-                  </>
-                ) : null}
                 {futOuvert && detailIndicateurDuTerritoire ? (
                   <section className="p-2 lg:p-3 w-full shrink-0">
                     <IndicateurEvolution
