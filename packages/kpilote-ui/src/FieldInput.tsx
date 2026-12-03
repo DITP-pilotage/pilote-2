@@ -40,7 +40,7 @@ export function FieldInput({
         ref={ref}
         readOnly={readOnly}
         className={clsxm(
-          'w-full rounded-md border border-border px-3 py-2.5 text-sm focus:border-primary focus:outline-none',
+          'h-8 w-full rounded-md border border-border-strong px-2.5 text-[13px] focus:border-primary focus:outline-none',
           readOnly && 'bg-surface-muted text-text-muted',
           className,
         )}

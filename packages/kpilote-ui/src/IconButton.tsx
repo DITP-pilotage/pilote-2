@@ -14,12 +14,12 @@ const iconButtonVariants = cva(
   {
     variants: {
       variant: {
-        ghost: 'text-text-subtle hover:bg-tertiary-hover hover:text-primary',
+        ghost: 'text-text-subtle hover:bg-tertiary-hover hover:text-text',
         danger: 'text-text-subtle hover:bg-red-marianne-tinted hover:text-red-marianne',
       },
       size: {
         sm: 'size-7 [&_svg]:size-3.5',
-        md: 'size-9 [&_svg]:size-4',
+        md: 'size-8 [&_svg]:size-4',
       },
     },
     defaultVariants: {

@@ -12,9 +12,5 @@ export function DashboardStickybar({
   selection: ReadonlyArray<string>
   onSelectionChange: (selection: string[]) => void
 }) {
-  return (
-    <div className="w-full">
-      <IndividuSelectors groups={groups} selection={selection} onChange={onSelectionChange} />
-    </div>
-  )
+  return <IndividuSelectors groups={groups} selection={selection} onChange={onSelectionChange} />
 }

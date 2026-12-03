@@ -20,8 +20,8 @@ type SectionProps = {
 
 const toneClasses: Record<SectionTone, string> = {
   plain: '',
-  tinted: 'rounded-xl bg-surface-tinted p-8 sm:p-10',
-  card: 'rounded-xl bg-surface p-6 sm:p-8 border border-border',
+  tinted: 'rounded-lg bg-surface-tinted p-8 sm:p-10',
+  card: 'rounded-lg bg-surface p-6 sm:p-8 border border-border',
 }
 
 export function Section({
@@ -51,9 +51,12 @@ export function Section({
               <Heading as="h2" size="md">
                 {title}
                 {count !== undefined && (
-                  <span className="ml-1.5 text-sm font-normal tabular-nums text-text-subtle">
-                    {count}
-                  </span>
+                  <>
+                    {' '}
+                    <span className="ml-0.5 text-sm font-normal tabular-nums text-text-subtle">
+                      {count}
+                    </span>
+                  </>
                 )}
               </Heading>
             )}

@@ -43,7 +43,7 @@ const searchableValue = (node: IndividuNode) =>
 
 const itemClassName = clsxm(
   'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-2 text-sm text-text outline-none',
-  'data-[selected=true]:bg-surface-tinted data-[selected=true]:text-primary',
+  'data-[selected=true]:bg-surface-muted',
 )
 
 function CommandSearchInput({
@@ -91,16 +91,14 @@ function IndividuCommandItem({
       onSelect={() =>
         onSelect({ individu: node.individu.id, referentiel: node.individu.referentiel })
       }
-      className={clsxm(itemClassName, isSelected && 'bg-primary-tinted font-semibold text-primary')}
+      className={clsxm(itemClassName, isSelected && 'bg-surface-tinted font-medium')}
       style={{ paddingLeft: `${0.625 + node.depth * 0.875}rem` }}
     >
       <Check className={clsxm('size-4 shrink-0', isSelected ? 'opacity-100' : 'opacity-0')} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-2">
           <span className="truncate">{node.individu.nom}</span>
-          <span className="shrink-0 font-mono text-[11px] font-normal text-text-subtle">
-            {node.individu.id}
-          </span>
+          <span className="shrink-0 text-xs font-normal text-text-subtle">{node.individu.id}</span>
         </span>
         {node.parentPath.length > 0 ? (
           <span className="truncate text-xs font-normal text-text-muted">
@@ -129,7 +127,7 @@ function ReferentielGroupSection({
 }) {
   return (
     <Collapsible open={isExpanded} onOpenChange={onToggle}>
-      <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm font-medium text-text hover:bg-surface-tinted">
+      <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm font-medium text-text hover:bg-surface-muted">
         <ChevronRight
           className={clsxm(
             'size-4 shrink-0 text-text-muted transition-transform',
@@ -137,9 +135,7 @@ function ReferentielGroupSection({
           )}
         />
         <span className="min-w-0 flex-1 truncate">{referentielNom}</span>
-        <span className="shrink-0 rounded-full bg-surface-tinted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
-          {count}
-        </span>
+        <span className="shrink-0 text-xs font-normal tabular-nums text-text-subtle">{count}</span>
       </CollapsibleTrigger>
       <CollapsibleContent>{children}</CollapsibleContent>
     </Collapsible>
@@ -292,8 +288,8 @@ export function IndividuSelect({
       <PopoverPrimitive.Trigger
         id={id}
         className={clsxm(
-          'inline-flex w-full min-w-[18rem] items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2.5 text-left text-sm font-medium text-text sm:min-w-[25rem]',
-          'hover:border-border-strong',
+          'inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-left text-[13px] font-medium text-text',
+          'hover:border-text-subtle',
           'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
           'data-[state=open]:border-primary',
           className,
@@ -305,15 +301,15 @@ export function IndividuSelect({
           {selected ? (
             <span className="flex items-baseline gap-2">
               <span className="truncate">{selected.individu.nom}</span>
-              <span className="shrink-0 font-mono text-xs font-normal text-text-subtle">
+              <span className="shrink-0 text-xs font-normal text-text-subtle">
                 {selected.individu.id}
               </span>
             </span>
           ) : (
-            <span className="text-text-subtle">{placeholder}</span>
+            <span className="truncate font-normal text-text-subtle">{placeholder}</span>
           )}
         </span>
-        <ChevronDown className="size-4 shrink-0 text-text-muted" />
+        <ChevronDown className="size-4 shrink-0 text-text-subtle" />
       </PopoverPrimitive.Trigger>
 
       <PopoverPrimitive.Portal>

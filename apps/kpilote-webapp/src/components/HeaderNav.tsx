@@ -32,41 +32,41 @@ export function HeaderNav({ auth }: { auth: Auth }) {
 
   return (
     <>
-      <nav className="flex items-center gap-1 sm:gap-2">
-        {auth.isAuthenticated ? (
-          <button
-            type="button"
-            onClick={() => {
-              analytics.trackEvent(analyticsEvents.commandPalette.open({ method: 'button' }))
-              setPaletteOpen(true)
+      {/* La recherche et les liens sont deux zones de l'en-tête, réparties par son
+          conteneur : la recherche au centre, les liens à droite. */}
+      {auth.isAuthenticated ? (
+        <button
+          type="button"
+          onClick={() => {
+            analytics.trackEvent(analyticsEvents.commandPalette.open({ method: 'button' }))
+            setPaletteOpen(true)
+          }}
+          aria-label="Ouvrir la recherche"
+          className="flex h-8 shrink-0 items-center gap-2 rounded-md bg-surface-muted px-2.5 text-[13px] text-text-muted transition-colors hover:text-text sm:min-w-0 sm:flex-[0_1_22.5rem]"
+        >
+          <Search className="size-4 shrink-0" />
+          <span className="hidden min-w-0 flex-1 truncate text-left sm:block">
+            Rechercher un indicateur, une collection…
+          </span>
+          <RaccourciKbd className="hidden sm:inline-block" />
+        </button>
+      ) : null}
+
+      <nav className="-mr-2 flex shrink-0 items-center gap-1">
+        <ContacterEquipe />
+
+        {auth.isAuthenticated && auth.user ? (
+          <UserMenu
+            user={auth.user}
+            onLogout={() => {
+              void auth.logout()
             }}
-            aria-label="Ouvrir la recherche"
-            className="flex items-center gap-2 rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-text-subtle transition-colors hover:border-border-strong hover:text-text sm:min-w-96 sm:px-3"
-          >
-            <Search className="size-4 shrink-0" />
-            <span className="hidden sm:inline">Rechercher un indicateur, une collection, …</span>
-            <RaccourciKbd className="ml-auto hidden sm:inline-block" />
-          </button>
-        ) : null}
-
-        <div className="mx-2 hidden h-6 w-px bg-border sm:block" />
-
-        <div className="flex flex-col items-start">
-          <ContacterEquipe />
-
-          {auth.isAuthenticated && auth.user ? (
-            <UserMenu
-              user={auth.user}
-              onLogout={() => {
-                void auth.logout()
-              }}
-            />
-          ) : (
-            <Button size="sm" type="button" onClick={() => void navigate({ to: '/login' })}>
-              Se connecter
-            </Button>
-          )}
-        </div>
+          />
+        ) : (
+          <Button type="button" className="mr-2" onClick={() => void navigate({ to: '/login' })}>
+            Se connecter
+          </Button>
+        )}
       </nav>
 
       {auth.isAuthenticated ? (

@@ -37,15 +37,13 @@ export function Pagination({
       className={clsxm('flex items-center justify-between gap-3', className)}
     >
       {showPageSize ? (
-        <div className="flex items-center gap-3 text-sm text-text-muted">
-          <label htmlFor={pageSizeId} className="text-xs font-semibold uppercase tracking-[0.08em]">
-            Par page
-          </label>
+        <div className="flex items-center gap-2 text-[13px] text-text-muted">
+          <label htmlFor={pageSizeId}>Par page</label>
           <Select
             value={String(pageSize)}
             onValueChange={(value) => onPageSizeChange(Number(value))}
           >
-            <SelectTrigger id={pageSizeId} className="py-1.5">
+            <SelectTrigger id={pageSizeId} className="min-w-[4.5rem]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -62,17 +60,11 @@ export function Pagination({
       )}
 
       <div className="flex items-center gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          type="button"
-          disabled={!hasPrevious}
-          onClick={onPrevious}
-        >
+        <Button variant="secondary" type="button" disabled={!hasPrevious} onClick={onPrevious}>
           <ChevronLeft />
           Précédent
         </Button>
-        <Button variant="secondary" size="sm" type="button" disabled={!hasNext} onClick={onNext}>
+        <Button variant="secondary" type="button" disabled={!hasNext} onClick={onNext}>
           Suivant
           <ChevronRight />
         </Button>
