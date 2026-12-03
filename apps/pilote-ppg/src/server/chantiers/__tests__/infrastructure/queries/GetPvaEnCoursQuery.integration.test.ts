@@ -4,8 +4,6 @@ import { fixtures } from "@/test/fixtures";
 import { PrismaPilote } from "@/server/framework/persistence/PrismaPilote";
 import { GetPvaEnCoursQuery } from "@/server/chantiers/infrastructure/queries/GetPvaEnCoursQuery";
 
-const JALON = 2026;
-
 const FINISTERE = {
   territoire_code: "DEPT-29",
   code_insee: "29",
@@ -145,7 +143,6 @@ describe("GetPvaEnCoursQuery", () => {
       const lignes = await query.execute({
         chantierIds: [chantier.id],
         territoireCodes: [FINISTERE.territoire_code],
-        jalon: JALON,
       });
 
       // Then
@@ -197,7 +194,6 @@ describe("GetPvaEnCoursQuery", () => {
       const lignes = await query.execute({
         chantierIds: [chantier.id],
         territoireCodes: [FINISTERE.territoire_code],
-        jalon: JALON,
       });
 
       // Then
@@ -241,7 +237,6 @@ describe("GetPvaEnCoursQuery", () => {
       const lignes = await query.execute({
         chantierIds: [chantier.id],
         territoireCodes: [FINISTERE.territoire_code],
-        jalon: JALON,
       });
 
       // Then
@@ -303,7 +298,6 @@ describe("GetPvaEnCoursQuery", () => {
       const lignes = await query.execute({
         chantierIds: [chantier.id],
         territoireCodes: [FINISTERE.territoire_code],
-        jalon: JALON,
       });
 
       // Then
@@ -319,28 +313,29 @@ describe("GetPvaEnCoursQuery", () => {
   );
 
   it(
-    "donne la valeur d'avancement du jalon demandé et null sans ligne à ce jalon",
+    "donne la dernière valeur d'avancement connue, et null sans jalon",
     createIntegrationTest(async () => {
       // Given
       const auteur = await fixtures.utilisateur();
       const chantier = await seedChantier();
-      const avecJalon = await seedIndicateur({ chantierId: chantier.id });
+      const deuxJalons = await seedIndicateur({ chantierId: chantier.id });
+      const jalonAncienSeul = await seedIndicateur({ chantierId: chantier.id });
       const sansJalon = await seedIndicateur({ chantierId: chantier.id });
-      await fixtures.indicateurTerritoireJalon({
-        id: avecJalon.id,
-        ...FINISTERE,
-        jalon: JALON,
-        valeur_actuelle: 41,
-        date_valeur_actuelle: new Date("2025-12-01"),
-      });
-      await fixtures.indicateurTerritoireJalon({
-        id: sansJalon.id,
-        ...FINISTERE,
-        jalon: JALON - 1,
-        valeur_actuelle: 30,
-        date_valeur_actuelle: new Date("2025-06-01"),
-      });
-      for (const indicateur of [avecJalon, sansJalon]) {
+      // Le jalon le plus ancien est inséré en premier : sans le tri, il serait renvoyé
+      for (const [indicateurId, jalon, valeur, date] of [
+        [deuxJalons.id, 2025, 30, "2025-06-01"],
+        [deuxJalons.id, 2026, 41, "2026-03-01"],
+        [jalonAncienSeul.id, 2025, 30, "2025-06-01"],
+      ] as const) {
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateurId,
+          ...FINISTERE,
+          jalon,
+          valeur_actuelle: valeur,
+          date_valeur_actuelle: new Date(date),
+        });
+      }
+      for (const indicateur of [deuxJalons, jalonAncienSeul, sansJalon]) {
         await evenement({
           indicateurId: indicateur.id,
           type: "PROPOSITION_VALEUR_CREEE",
@@ -353,7 +348,6 @@ describe("GetPvaEnCoursQuery", () => {
       const lignes = await query.execute({
         chantierIds: [chantier.id],
         territoireCodes: [FINISTERE.territoire_code],
-        jalon: JALON,
       });
 
       // Then
@@ -368,9 +362,14 @@ describe("GetPvaEnCoursQuery", () => {
       ).toEqual(
         [
           {
-            indicateurId: avecJalon.id,
+            indicateurId: deuxJalons.id,
             valeurAvancement: 41,
-            dateValeurAvancement: "2025-12-01",
+            dateValeurAvancement: "2026-03-01",
+          },
+          {
+            indicateurId: jalonAncienSeul.id,
+            valeurAvancement: 30,
+            dateValeurAvancement: "2025-06-01",
           },
           {
             indicateurId: sansJalon.id,
@@ -415,7 +414,6 @@ describe("GetPvaEnCoursQuery", () => {
       const lignes = await query.execute({
         chantierIds: [chantierPublie.id, chantierBrouillon.id],
         territoireCodes: [FINISTERE.territoire_code],
-        jalon: JALON,
       });
 
       // Then
@@ -459,7 +457,6 @@ describe("GetPvaEnCoursQuery", () => {
         chantierIds: [chantier.id],
         territoireCodes: [FINISTERE.territoire_code],
         indicateurIds: [retenu.id],
-        jalon: JALON,
       });
 
       // Then
@@ -488,7 +485,6 @@ describe("GetPvaEnCoursQuery", () => {
       const lignes = await query.execute({
         chantierIds: [chantier.id],
         territoireCodes: [FINISTERE.territoire_code],
-        jalon: JALON,
       });
 
       // Then
@@ -545,7 +541,6 @@ describe("GetPvaEnCoursQuery", () => {
           FINISTERE.territoire_code,
           ILLE_ET_VILAINE.territoire_code,
         ],
-        jalon: JALON,
       });
 
       // Then

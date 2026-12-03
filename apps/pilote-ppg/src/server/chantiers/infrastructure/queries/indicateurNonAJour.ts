@@ -16,6 +16,13 @@ export const indicateursPubliesWhere = (params: {
   },
 });
 
+/** La dernière valeur d'avancement connue : celle du jalon le plus élevé. */
+export const derniereValeurSelect = {
+  orderBy: { jalon: "desc" },
+  take: 1,
+  select: { valeur_actuelle: true, date_valeur_actuelle: true },
+} as const;
+
 export const NON_A_JOUR_WHERE: Prisma.indicateur_territoireWhereInput = {
   est_applicable: true,
   OR: [{ est_a_jour: false }, { est_a_jour: null }],

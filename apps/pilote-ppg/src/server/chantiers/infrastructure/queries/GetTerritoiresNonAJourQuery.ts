@@ -2,6 +2,7 @@ import type { Inject } from "@/server/chantiers/module";
 import { toISODate } from "@/server/app/domain/Dates";
 import {
   EtatMiseAJour,
+  derniereValeurSelect,
   etatMiseAJour,
   etatTerritoireChantier,
   indicateursPubliesWhere,
@@ -20,12 +21,6 @@ export type TerritoireNonAJourIndicateurViewModel = {
   dateDerniereValeur: string | null;
   miseAJourAttendueDepuis: string | null;
 };
-
-const derniereValeurSelect = {
-  orderBy: { jalon: "desc" },
-  take: 1,
-  select: { date_valeur_actuelle: true },
-} as const;
 
 const etatLigne = (ligne: {
   est_applicable: boolean | null;
