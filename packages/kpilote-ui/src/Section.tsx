@@ -10,6 +10,8 @@ type SectionProps = {
   id?: string
   kicker?: ReactNode
   title?: ReactNode
+  /** Nombre d'éléments de la section, écrit en gris à côté du titre. */
+  count?: number | undefined
   description?: ReactNode
   toolbar?: ReactNode
   tone?: SectionTone
@@ -26,6 +28,7 @@ export function Section({
   id,
   kicker,
   title,
+  count,
   description,
   toolbar,
   tone = 'card',
@@ -33,23 +36,32 @@ export function Section({
 }: SectionProps) {
   const hasHeader = kicker || title || description || toolbar
   return (
-    // Marge de défilement : une ancre ne glisse pas la section sous l'en-tête collant, ni
-    // sous la barre de sélection collante de la fiche indicateur (185 px à eux deux).
-    <section id={id} className={clsxm('scroll-mt-52 space-y-6', toneClasses[tone])}>
+    // Marge de défilement : une ancre ne glisse pas la section sous l'en-tête collant de
+    // l'application ni sous la barre de contexte collante de la page (56 + 48 px).
+    <section id={id} className={clsxm('scroll-mt-28 space-y-3.5', toneClasses[tone])}>
       {hasHeader && (
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div>
             {kicker && (
               <Text as="span" variant="kicker">
                 {kicker}
               </Text>
             )}
             {title && (
-              <Heading as="h2" size="lg">
+              <Heading as="h2" size="md">
                 {title}
+                {count !== undefined && (
+                  <span className="ml-1.5 text-sm font-normal tabular-nums text-text-subtle">
+                    {count}
+                  </span>
+                )}
               </Heading>
             )}
-            {description && <Text tone="muted">{description}</Text>}
+            {description && (
+              <Text tone="muted" className="mt-0.5 text-[13px] leading-[18px]">
+                {description}
+              </Text>
+            )}
           </div>
           {toolbar && <div className="shrink-0">{toolbar}</div>}
         </div>

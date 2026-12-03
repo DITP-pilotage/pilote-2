@@ -9,13 +9,13 @@ type BackLinkProps = ComponentProps<'button'> & {
 }
 
 const styles =
-  'group inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-text-muted transition-colors hover:text-primary'
+  'group inline-flex items-center gap-1.5 text-[13px] leading-[18px] text-text-muted transition-colors hover:text-text'
 
 export function BackLink({ asChild = false, className, children, ...props }: BackLinkProps) {
   const Comp = asChild ? SlotPrimitive.Slot : 'button'
   return (
     <Comp className={clsxm(styles, className)} {...props}>
-      <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
+      <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
       <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable>
     </Comp>
   )
