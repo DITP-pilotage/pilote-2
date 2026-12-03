@@ -51,7 +51,8 @@ export const IndicateurPropositionValeur = ({
   const { maille: mailleDuTerritoireSelectionnee } =
     territoireCodeVersMailleCodeInsee(territoireCode);
 
-  if (detailIndicateurDuTerritoire.valeurAvancementMandat == null) return null;
+  if (detailIndicateurDuTerritoire.derniereValeurAvancement == null)
+    return null;
 
   const estAffichageSansProposition =
     detailIndicateurDuTerritoire.proposition === null;

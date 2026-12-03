@@ -118,9 +118,9 @@ export const ModaleAccepterPropositionValeurAvancement: FunctionComponent<
                   ) : null}
                   <div className="w-full flex mt-4">
                     <ComparaisonValeurBox
-                      date={detailIndicateur.dateValeurAvancementMandat}
+                      date={detailIndicateur.dateDerniereValeurAvancement}
                       titre="Valeur d'avancement importée par la direction de projet"
-                      valeur={detailIndicateur.valeurAvancementMandat?.toLocaleString(
+                      valeur={detailIndicateur.derniereValeurAvancement?.toLocaleString(
                         "fr-FR",
                       )}
                     />
@@ -301,7 +301,8 @@ export const ModaleAccepterPropositionValeurAvancement: FunctionComponent<
                             <span className="font-bold">
                               {reactHookForm.getValues("valeurModification")} (
                               {formaterDate(
-                                detailIndicateur.dateValeurAvancement,
+                                detailIndicateur.proposition
+                                  ?.dateValeurAvancement,
                                 "MM/YYYY",
                               )}
                               )

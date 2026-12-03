@@ -911,11 +911,7 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
         },
         include: {
           indicateur_identite: true,
-          indicateur_territoire_jalon: {
-            where: {
-              jalon,
-            },
-          },
+          indicateur_territoire_jalon: true,
           indicateur_territoire_valeur_evenement: {
             include: {
               auteur: {
@@ -982,6 +978,7 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
     return this.convertirEnDetailsIndicateursTerritoires(
       territoires,
       listeIndicateursModel,
+      jalon,
       dateDerniereExecutionDatajobs,
       regrouperDerniersImportsParIndicateur(derniersImportsParMaille).get(
         indicateurId,
@@ -1009,6 +1006,7 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
         >;
       })[];
     })[],
+    jalon: number,
     dateDerniereExecutionDatajobs: Date,
     evenementsMailles: EvenementPourDateDernierImport[],
     metadataIndicateur: PrismaMetadataParametrageIndicateurs | null,
@@ -1020,7 +1018,12 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
         (indicateur) => indicateur.territoire_code === territoire.code,
       );
       const indicateurTerritoireJalon =
-        indicateurRow?.indicateur_territoire_jalon.at(0);
+        indicateurRow?.indicateur_territoire_jalon.find(
+          (indicateurJalon) => indicateurJalon.jalon === jalon,
+        );
+      const dernierJalon = indicateurRow
+        ? trouverDernierJalon(indicateurRow.indicateur_territoire_jalon)
+        : undefined;
 
       let propositionStatutTerritoire = null;
       let propositionStatutDirectionProjet = null;
@@ -1028,7 +1031,10 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
 
       if (indicateurRow) {
         ({ propositionStatutTerritoire, propositionStatutDirectionProjet } =
-          this.calculerStatutsProposition(indicateurRow));
+          this.calculerStatutsProposition(
+            indicateurRow,
+            dernierJalon?.date_valeur_actuelle ?? null,
+          ));
 
         dateImport = calculerDateDernierImport(
           indicateurRow.maille,
@@ -1050,8 +1056,8 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
         dateValeurAvancement:
           indicateurTerritoireJalon?.date_valeur_actuelle?.toLocaleString() ??
           null,
-        dateValeurAvancementMandat:
-          indicateurRow?.date_valeur_actuelle_mandat?.toLocaleString() ?? null,
+        dateDerniereValeurAvancement:
+          dernierJalon?.date_valeur_actuelle?.toLocaleString() ?? null,
         dateValeurCibleAnnuelle:
           indicateurTerritoireJalon?.date_valeur_cible?.toLocaleString() ??
           null,
@@ -1074,8 +1080,8 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
         valeurCibleAnnuelle: verifyValeurIsNotNullOrUndefined(
           indicateurTerritoireJalon?.valeur_cible,
         ),
-        valeurAvancementMandat: verifyValeurIsNotNullOrUndefined(
-          indicateurRow?.valeur_actuelle_mandat,
+        derniereValeurAvancement: verifyValeurIsNotNullOrUndefined(
+          dernierJalon?.valeur_actuelle,
         ),
         avancement: {
           annuel: verifyValeurIsNotNullOrUndefined(
@@ -1107,12 +1113,14 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
         estAJour: indicateurRow?.est_a_jour ?? null,
         tendance: indicateurRow?.tendance ?? null,
         listeValeursCiblesAnnuelles:
-          indicateurRow?.indicateur_territoire_jalon.map((indicateurJalon) => {
-            return {
-              annee: indicateurJalon.jalon,
-              valeurCible: indicateurJalon.valeur_cible,
-            };
-          }) ?? [],
+          indicateurRow?.indicateur_territoire_jalon
+            .filter((indicateurJalon) => indicateurJalon.jalon === jalon)
+            .map((indicateurJalon) => {
+              return {
+                annee: indicateurJalon.jalon,
+                valeurCible: indicateurJalon.valeur_cible,
+              };
+            }) ?? [],
       };
     }
 
@@ -1156,8 +1164,15 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
           (indicateurJalon) => indicateurJalon.jalon === jalon,
         );
 
+      const dernierJalon = trouverDernierJalon(
+        indicateurRow.indicateur_territoire_jalon,
+      );
+
       const { propositionStatutTerritoire, propositionStatutDirectionProjet } =
-        this.calculerStatutsProposition(indicateurRow);
+        this.calculerStatutsProposition(
+          indicateurRow,
+          dernierJalon?.date_valeur_actuelle ?? null,
+        );
 
       const metadataIndicateurCourant = metadataIndicateur.find(
         (metadata) => metadata.indic_id === indicateurRow.id,
@@ -1173,10 +1188,10 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
       );
 
       détailsIndicateurs[indicateurRow.id][indicateurRow.territoire_code] = {
-        dateValeurAvancementMandat: formatDate(
-          indicateurRow.date_valeur_actuelle_mandat,
+        dateDerniereValeurAvancement: formatDate(
+          dernierJalon?.date_valeur_actuelle ?? null,
         ),
-        valeurAvancementMandat: indicateurRow.valeur_actuelle_mandat,
+        derniereValeurAvancement: dernierJalon?.valeur_actuelle ?? null,
         codeInsee: indicateurRow.code_insee,
         valeurInitiale: indicateurRow.valeur_initiale,
         dateValeurInitiale: formatDate(indicateurRow.date_valeur_initiale),
@@ -1327,15 +1342,14 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
     indicateurRow: indicateur_territoire & {
       indicateur_territoire_valeur_evenement: indicateur_territoire_valeur_evenement[];
     },
+    dateDerniereValeurAvancement: Date | null,
   ) {
-    const dateValeurAvancementLaPlusRecente =
-      indicateurRow.date_valeur_actuelle_mandat;
     let propositionStatutTerritoire: DetailsIndicateur["propositionStatutTerritoire"] =
       null;
     let propositionStatutDirectionProjet: DetailsIndicateur["propositionStatutDirectionProjet"] =
       null;
 
-    if (!dateValeurAvancementLaPlusRecente) {
+    if (!dateDerniereValeurAvancement) {
       return { propositionStatutTerritoire, propositionStatutDirectionProjet };
     }
     const evenementsProposition =
@@ -1343,7 +1357,7 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
         (evenement) =>
           evenement.type_evenement.startsWith("PROPOSITION_VALEUR_") &&
           toISODate(evenement.date_valeur) >=
-            toISODate(dateValeurAvancementLaPlusRecente),
+            toISODate(dateDerniereValeurAvancement),
       );
 
     if (evenementsProposition.length === 0) {
@@ -1590,3 +1604,14 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
     return indicateursParChantier;
   }
 }
+
+const trouverDernierJalon = (
+  jalons: PrismaIndicateurTerritoireJalon[],
+): PrismaIndicateurTerritoireJalon | undefined =>
+  jalons.reduce<PrismaIndicateurTerritoireJalon | undefined>(
+    (dernierJalon, indicateurJalon) =>
+      dernierJalon === undefined || indicateurJalon.jalon > dernierJalon.jalon
+        ? indicateurJalon
+        : dernierJalon,
+    undefined,
+  );
