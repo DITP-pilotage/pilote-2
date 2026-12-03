@@ -44,7 +44,7 @@ models:
       - name: est_territorialise
         description: "Indique si le chantier est territorialisé (booléen)."
       - name: nom_engagement
-        description: "Nom court de l'engagement associé au chantier. (utilisé pour le baromètre ?)"
+        description: "Nom court de l'engagement associé au chantier (engagement_short). Lu par copilot."
       - name: est_cache_dans_pilote
         description: "Indique si le chantier est masqué dans PILOTE (booléen)."
       - name: ate

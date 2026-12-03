@@ -19,7 +19,7 @@ dbt run --select intermediate
 
 psql "$DATABASE_URL" -f scripts/sql/1_set_flag_true.sql 
 
-dbt run --select exposition df3 barometre
+dbt run --select exposition df3
 
 if [ $? -eq 0 ]; then
   psql "$DATABASE_URL" -f scripts/sql/2_delete_flag_true.sql 
