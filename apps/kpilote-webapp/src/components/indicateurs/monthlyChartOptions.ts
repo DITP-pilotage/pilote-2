@@ -21,18 +21,26 @@ export const buildMonthAxisLabels = (months: ReadonlyArray<Month>): string[] =>
   })
 
 export const buildMonthAxis = (months: ReadonlyArray<Month>) => {
+  // Libellés complets (« avr. 24 ») : ce sont eux que l'infobulle affiche.
+  const fullLabels = months.map((month) => formatMonthYearShortFr(month.bucket))
   const axisLabels = buildMonthAxisLabels(months)
+  // Le repère se retrouve par son libellé complet, pas par son rang : sous un zoom,
+  // ECharts numérote les repères à partir du premier mois visible.
+  const axisLabelByFullLabel: Record<string, string | undefined> = Object.fromEntries(
+    fullLabels.map((label, index) => [label, axisLabels[index]]),
+  )
   return {
     type: 'category',
-    // Libellés complets (« avr. 24 ») : ce sont eux que l'infobulle affiche.
-    data: months.map((month) => formatMonthYearShortFr(month.bucket)),
+    data: fullLabels,
     boundaryGap: false,
     axisLabel: {
       interval: MONTH_LABEL_STEP - 1,
-      formatter: (value: string, index: number) => axisLabels[index] ?? value,
+      formatter: (value: string) => axisLabelByFullLabel[value] ?? value,
     },
   }
 }
+
+const VALUE_AXIS_SPLITS = 4
 
 // L'axe se resserre sur les données au lieu de partir de zéro : une valeur qui passe de
 // 84,38 à 84,72 se lit comme une hausse, pas comme un trait plat. L'unité ne se répète
@@ -40,6 +48,8 @@ export const buildMonthAxis = (months: ReadonlyArray<Month>) => {
 export const buildValueAxis = () => ({
   type: 'value',
   scale: true,
+  // Quatre intervalles au plus : assez pour situer une valeur, sans quadriller le tracé.
+  splitNumber: VALUE_AXIS_SPLITS,
   axisLabel: { formatter: (value: number) => formatNumberFr(value) },
 })
 

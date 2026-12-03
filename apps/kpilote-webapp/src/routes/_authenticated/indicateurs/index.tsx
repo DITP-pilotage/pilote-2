@@ -130,8 +130,9 @@ function IndicateursListComponent() {
         />
       }
     >
-      {/* Sélecteur de vue discret, rapproché de la première section. */}
-      <div className="-mb-3">
+      {/* Sélecteur de vue discret, rapproché de la première section : sa marge remplace
+          l'espace que Page pose entre deux sections. */}
+      <div className="mb-7">
         <DashboardSwitch />
       </div>
 

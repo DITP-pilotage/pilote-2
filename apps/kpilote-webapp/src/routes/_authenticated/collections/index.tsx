@@ -99,7 +99,7 @@ function CollectionsListComponent() {
       }
     >
       {/* Même rythme que la vue « Indicateurs » : la bascule ne décale pas le contenu. */}
-      <div className="-mb-3">
+      <div className="mb-7">
         <DashboardSwitch />
       </div>
 
