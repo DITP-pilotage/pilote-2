@@ -286,7 +286,8 @@ export const ModalePropositionValeurAvancement: FunctionComponent<
                       <span className="m-[var(--text-spacing)] text-xs print:text-base flex text-dsfr-mention-grey">
                         (
                         {formaterDate(
-                          detailIndicateurDuTerritoire.dateDerniereValeurAvancement,
+                          detailIndicateurDuTerritoire.proposition
+                            ?.dateValeurAvancement,
                           "MM/YYYY",
                         )}
                         )
@@ -369,11 +370,7 @@ export const ModalePropositionValeurAvancement: FunctionComponent<
                           {`${formaterDate(now.toISOString(), "DD/MM/YYYY")}`}{" "}
                           par {auteurModification} :{" "}
                           {reactHookForm.getValues("valeurAvancement")} (
-                          {formaterDate(
-                            detailIndicateurDuTerritoire.dateValeurAvancement,
-                            "MM/YYYY",
-                          )}
-                          )
+                          {reactHookForm.getValues("moisValeurAvancement")})
                         </span>
                       </p>
                       <p className="text-sm print:text-base mb-0">
