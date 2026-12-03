@@ -40,7 +40,7 @@ export type IndicateurViewContext = {
 
 export type IndicateurIndividuChangeContext = {
   referentiel_id: string
-  source?: 'map'
+  source?: 'map' | 'list'
 }
 
 export type IndicateurPinContext = {
