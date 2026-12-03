@@ -6,7 +6,6 @@ import {
 
 const repartition = (moyenneAnnuelle: number | null) => ({
   avancements: {
-    global: { moyenne: null, mediane: null, minimum: null, maximum: null },
     annuel: { moyenne: moyenneAnnuelle },
   },
 });

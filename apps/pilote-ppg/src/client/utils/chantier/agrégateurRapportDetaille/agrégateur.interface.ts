@@ -2,19 +2,12 @@ import { Maille } from "@/shared/maille/Maille.interface";
 import { CodeInsee } from "@/shared/territoire/Territoire.interface";
 
 type RépartitionAvancementsMaille = {
-  global: {
-    moyenne: number | null;
-    médiane: number | null;
-    minimum: number | null;
-    maximum: number | null;
-  };
   annuel: {
     moyenne: number | null;
   };
 };
 
 type RépartitionAvancementsTerritoire = {
-  global: { avancement: number | null; date: string | null };
   annuel: { avancement: number | null; date: string | null };
 };
 

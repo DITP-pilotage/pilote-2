@@ -19,7 +19,7 @@ const créerDétailsIndicateur = (
   dateDerniereValeurAvancement: "2026-03-15",
   valeurCible: 90,
   dateValeurCible: "2026-12-15",
-  avancement: { annuel: 64, global: 88 },
+  avancement: { annuel: 64 },
   proposition: null,
   propositionStatutTerritoire: null,
   propositionStatutDirectionProjet: null,

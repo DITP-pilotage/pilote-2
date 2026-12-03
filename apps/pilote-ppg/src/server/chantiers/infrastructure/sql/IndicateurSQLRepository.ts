@@ -130,7 +130,6 @@ export class IndicateurSQLRepository implements IndicateurRepository {
           indicateurTerritoireJalon?.date_valeur_cible || null,
         ),
         avancement: {
-          global: indicateurRow.taux_avancement_mandat,
           annuel: verifyValeurIsNotNullOrUndefined(
             indicateurTerritoireJalon?.taux_avancement,
           ),
