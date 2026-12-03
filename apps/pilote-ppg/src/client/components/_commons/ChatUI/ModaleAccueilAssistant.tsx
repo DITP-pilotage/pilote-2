@@ -55,7 +55,7 @@ export const ModaleAccueilAssistant = () => {
           <span className="mb-3 block w-fit bg-dsfr-info-950 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-dsfr-flat-info">
             Expérimentation
           </span>
-          Vous testez, vous décidez
+          Bienvenue dans l&apos;expérimentation de l&apos;assistant IA de PILOTE
         </>
       }
     >
