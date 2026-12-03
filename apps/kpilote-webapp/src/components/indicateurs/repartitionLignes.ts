@@ -1,6 +1,6 @@
 import { type IndividuApiModel } from '@pilote/kpilote-shared/individu'
 import { type ValeursRemarquablesContributionApiModel } from '@pilote/kpilote-shared/valeurAvancement'
-import { keyBy, orderBy } from 'es-toolkit'
+import { keyBy } from 'es-toolkit'
 
 export type RepartitionLigne = {
   individuId: string
@@ -10,6 +10,26 @@ export type RepartitionLigne = {
   ratio: number
 }
 
+export const REPARTITION_TRIS = ['valeur-desc', 'valeur-asc', 'nom'] as const
+export type RepartitionTri = (typeof REPARTITION_TRIS)[number]
+
+type LigneTriable = Pick<RepartitionLigne, 'nom' | 'valeur'>
+
+const compareNom = (a: LigneTriable, b: LigneTriable): number => a.nom.localeCompare(b.nom, 'fr')
+
+// À valeur égale, l'ordre alphabétique départage. Le nom se compare en français :
+// « Île-de-France » se range parmi les I, pas après les Z.
+const COMPARATOR_BY_TRI: Record<RepartitionTri, (a: LigneTriable, b: LigneTriable) => number> = {
+  'valeur-desc': (a, b) => b.valeur - a.valeur || compareNom(a, b),
+  'valeur-asc': (a, b) => a.valeur - b.valeur || compareNom(a, b),
+  nom: compareNom,
+}
+
+// L'en-tête « Valeur » inverse l'ordre des valeurs ; depuis le tri par nom, il
+// revient à l'ordre décroissant.
+export const nextTriValeur = (tri: RepartitionTri): RepartitionTri =>
+  tri === 'valeur-desc' ? 'valeur-asc' : 'valeur-desc'
+
 // Les barres partent de zéro : une valeur négative n'en a pas, et sans valeur
 // positive aucune barre ne se dessine.
 const ratioOf = ({ valeur, max }: { valeur: number; max: number }): number =>
@@ -18,9 +38,11 @@ const ratioOf = ({ valeur, max }: { valeur: number; max: number }): number =>
 export const buildRepartitionLignes = ({
   individus,
   contributions,
+  tri,
 }: {
   individus: ReadonlyArray<IndividuApiModel>
   contributions: ReadonlyArray<ValeursRemarquablesContributionApiModel>
+  tri: RepartitionTri
 }): ReadonlyArray<RepartitionLigne> => {
   const individuById = keyBy(individus, (individu) => individu.id)
   const lignes = contributions.flatMap((contribution) => {
@@ -31,7 +53,7 @@ export const buildRepartitionLignes = ({
   // Pas de Math.max(...valeurs) : un référentiel de communes dépasse la taille d'appel de la pile.
   const max = lignes.reduce((plusGrande, ligne) => Math.max(plusGrande, ligne.valeur), 0)
 
-  return orderBy(lignes, ['valeur', 'nom'], ['desc', 'asc']).map((ligne) => ({
+  return lignes.toSorted(COMPARATOR_BY_TRI[tri]).map((ligne) => ({
     ...ligne,
     ratio: ratioOf({ valeur: ligne.valeur, max }),
   }))

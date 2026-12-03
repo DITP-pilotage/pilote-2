@@ -8,11 +8,13 @@ import { referentielQueryOptions } from '@/queries/referentiels'
 
 export function IndicateurRepartition({
   indicateurId,
+  individuId,
   referentielId,
   modalites,
   unite,
 }: {
   indicateurId: string
+  individuId: string
   referentielId: string
   modalites: ReadonlyArray<string>
   unite: UniteIndicateurApiModel | null
@@ -36,6 +38,7 @@ export function IndicateurRepartition({
       ) : null}
       <RepartitionIndividus
         indicateurId={indicateurId}
+        individuId={individuId}
         referentielId={referentielId}
         modalites={modalites}
         unite={unite}

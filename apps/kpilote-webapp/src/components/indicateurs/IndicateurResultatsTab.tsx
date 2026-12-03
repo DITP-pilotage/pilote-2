@@ -168,6 +168,7 @@ export function IndicateurResultatsTab({
               statique : aucune suspension ici, donc pas de boundary. */}
           <IndicateurRepartition
             indicateurId={indicateurId}
+            individuId={individuId}
             referentielId={referentielId}
             modalites={modalites}
             unite={unite}
