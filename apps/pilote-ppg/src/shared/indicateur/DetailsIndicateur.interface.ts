@@ -59,10 +59,10 @@ export type DétailsIndicateur = {
   valeurInitiale: number | null;
   dateValeurInitiale: string | null;
   historiquesValeurs: HistoriqueValeur[];
-  valeurAvancementMandat: number | null;
+  derniereValeurAvancement: number | null;
   valeurAvancement: number | null;
   dateValeurAvancement: string | null;
-  dateValeurAvancementMandat: string | null;
+  dateDerniereValeurAvancement: string | null;
   valeurCible: number | null;
   dateValeurCible: string | null;
   valeurCibleAnnuelle: number | null;
