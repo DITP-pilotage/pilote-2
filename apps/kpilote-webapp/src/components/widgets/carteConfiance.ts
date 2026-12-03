@@ -86,12 +86,28 @@ export const buildCompteursConfiance = (
   }))
 }
 
-// Ordre du tableau : du plus dégradé au non renseigné, puis par nom.
-export const sortIndividusCategories = (
-  individusCategories: ReadonlyArray<IndividuCategorie>,
-): ReadonlyArray<IndividuCategorie> =>
-  individusCategories.toSorted(
-    (a, b) =>
-      valeurOfCategorie(a.categorie) - valeurOfCategorie(b.categorie) ||
-      a.individu.nom.localeCompare(b.individu.nom, 'fr'),
-  )
+export const CONFIANCE_TRIS = ['niveau', 'nom'] as const
+export type ConfianceTri = (typeof CONFIANCE_TRIS)[number]
+
+const compareNom = (a: IndividuCategorie, b: IndividuCategorie): number =>
+  a.individu.nom.localeCompare(b.individu.nom, 'fr')
+
+// Par niveau : du plus dégradé au non renseigné, puis par nom. Le nom se compare
+// en français : « Île-de-France » se range parmi les I.
+const COMPARATOR_BY_CONFIANCE_TRI: Record<
+  ConfianceTri,
+  (a: IndividuCategorie, b: IndividuCategorie) => number
+> = {
+  niveau: (a, b) =>
+    valeurOfCategorie(a.categorie) - valeurOfCategorie(b.categorie) || compareNom(a, b),
+  nom: compareNom,
+}
+
+export const sortIndividusCategories = ({
+  individusCategories,
+  tri,
+}: {
+  individusCategories: ReadonlyArray<IndividuCategorie>
+  tri: ConfianceTri
+}): ReadonlyArray<IndividuCategorie> =>
+  individusCategories.toSorted(COMPARATOR_BY_CONFIANCE_TRI[tri])
