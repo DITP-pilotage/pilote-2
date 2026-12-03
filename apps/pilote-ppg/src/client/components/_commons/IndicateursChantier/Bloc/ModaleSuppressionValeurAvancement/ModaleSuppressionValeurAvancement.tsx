@@ -100,14 +100,14 @@ export const ModaleSuppressionValeurAvancement: FunctionComponent<
                       </span>
                       <div className="w-full flex flex-col justify-between pt-2">
                         <span className="flex justify-center mb-5">
-                          {detailIndicateur.valeurAvancementMandat?.toLocaleString(
+                          {detailIndicateur.derniereValeurAvancement?.toLocaleString(
                             "fr-FR",
                           )}
                         </span>
                         <span className="flex justify-center items-end text-dsfr-mention-grey">
                           (
                           {formaterDate(
-                            detailIndicateur.dateValeurAvancementMandat,
+                            detailIndicateur.dateDerniereValeurAvancement,
                             "MM/YYYY",
                           )}
                           )
@@ -139,7 +139,7 @@ export const ModaleSuppressionValeurAvancement: FunctionComponent<
                         <span className="flex justify-center text-dsfr-mention-grey">
                           (
                           {formaterDate(
-                            detailIndicateur.dateValeurAvancementMandat,
+                            detailIndicateur.dateDerniereValeurAvancement,
                             "MM/YYYY",
                           )}
                           )
@@ -210,7 +210,7 @@ export const ModaleSuppressionValeurAvancement: FunctionComponent<
                           />{" "}
                           : {detailIndicateur.proposition?.valeurAvancement} (
                           {formaterDate(
-                            detailIndicateur.dateValeurAvancementMandat,
+                            detailIndicateur.dateDerniereValeurAvancement,
                             "MM/YYYY",
                           )}
                           )

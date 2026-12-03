@@ -1316,7 +1316,6 @@ describe("PrismaIndicateurRepository", () => {
           code_insee: "FR",
           maille: "NAT",
           zone_id: "FRANCE",
-          date_valeur_actuelle_mandat: new Date("2026-01-01"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -1409,7 +1408,6 @@ describe("PrismaIndicateurRepository", () => {
           code_insee: "FR",
           maille: "NAT",
           zone_id: "FRANCE",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -1513,7 +1511,6 @@ describe("PrismaIndicateurRepository", () => {
           code_insee: "FR",
           maille: "NAT",
           zone_id: "FRANCE",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -1617,7 +1614,6 @@ describe("PrismaIndicateurRepository", () => {
           code_insee: "FR",
           maille: "NAT",
           zone_id: "FRANCE",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -1706,7 +1702,6 @@ describe("PrismaIndicateurRepository", () => {
           code_insee: "FR",
           maille: "NAT",
           zone_id: "FRANCE",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -1784,7 +1779,6 @@ describe("PrismaIndicateurRepository", () => {
           code_insee: "FR",
           maille: "NAT",
           zone_id: "FRANCE",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -1884,7 +1878,6 @@ describe("PrismaIndicateurRepository", () => {
           code_insee: "FR",
           maille: "NAT",
           zone_id: "FRANCE",
-          date_valeur_actuelle_mandat: new Date("2026-01-15"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -2466,6 +2459,200 @@ describe("PrismaIndicateurRepository", () => {
         );
       }),
     );
+
+    it(
+      "la dernière valeur d'avancement vient du dernier jalon, ni du jalon de la page ni du mandat",
+      createIntegrationTest(async () => {
+        // Given
+        const chantier = await fixtures.chantierIdentite();
+
+        await fixtures.chantierTerritoire({
+          id: chantier.id,
+          territoire_code: "NAT-FR",
+          code_insee: "FR",
+          maille: "NAT",
+          zone_id: "FRANCE",
+        });
+
+        const indicateur = await fixtures.indicateurIdentite({
+          chantier_id: chantier.id,
+        });
+
+        await fixtures.indicateurTerritoire({
+          id: indicateur.id,
+          chantier_id: chantier.id,
+          territoire_code: "NAT-FR",
+          code_insee: "FR",
+          maille: "NAT",
+          zone_id: "FRANCE",
+          valeur_actuelle_mandat: 999,
+          date_valeur_actuelle_mandat: new Date("2025-03-01"),
+        });
+
+        // Le jalon 2026 est créé avant le jalon 2025 : l'ordre de chargement ne doit pas compter
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "NAT-FR",
+          code_insee: "FR",
+          maille: "NAT",
+          zone_id: "FRANCE",
+          jalon: 2026,
+          valeur_actuelle: 80,
+          date_valeur_actuelle: new Date("2026-01-01"),
+        });
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "NAT-FR",
+          code_insee: "FR",
+          maille: "NAT",
+          zone_id: "FRANCE",
+          jalon: 2025,
+          valeur_actuelle: 50,
+          date_valeur_actuelle: new Date("2025-03-01"),
+        });
+
+        const utilisateur = await fixtures.utilisateur();
+
+        await fixtures.indicateurTerritoireValeurEvenement({
+          indic_id: indicateur.id,
+          territoire_code: "NAT-FR",
+          type_evenement: EvenementValeurEnum.PROPOSITION_VALEUR_CREEE,
+          date_valeur: new Date("2025-06-01"),
+          date_creation: new Date("2025-06-10"),
+          date_modification: new Date("2025-06-10"),
+          id_auteur_modification: utilisateur.id,
+          ordre: 1,
+          valeur: 60,
+        });
+
+        // When
+        const result =
+          await prismaIndicateurRepository.recupererDetailsParChantierIdEtTerritoire(
+            chantier.id,
+            ["NAT-FR"],
+            2025,
+            dateDerniereExecutionDatajobs,
+          );
+
+        // Then
+        expect(result[indicateur.id]["NAT-FR"]).toEqual(
+          expect.objectContaining({
+            derniereValeurAvancement: 80,
+            dateDerniereValeurAvancement: "2026-01-01T00:00:00.000Z",
+            valeurAvancement: 50,
+            propositionStatutTerritoire: null,
+            propositionStatutDirectionProjet: null,
+          }),
+        );
+      }),
+    );
+
+    it(
+      "sans repli : un dernier jalon sans valeur d'avancement ou aucun jalon donnent une dernière valeur d'avancement nulle",
+      createIntegrationTest(async () => {
+        // Given
+        const chantier = await fixtures.chantierIdentite();
+
+        await fixtures.chantierTerritoire({
+          id: chantier.id,
+          territoire_code: "NAT-FR",
+          code_insee: "FR",
+          maille: "NAT",
+          zone_id: "FRANCE",
+        });
+        await fixtures.chantierTerritoire({
+          id: chantier.id,
+          territoire_code: "DEPT-01",
+          code_insee: "01",
+          maille: "DEPT",
+          zone_id: "D01",
+        });
+
+        const indicateur = await fixtures.indicateurIdentite({
+          chantier_id: chantier.id,
+        });
+
+        await fixtures.indicateurTerritoire({
+          id: indicateur.id,
+          chantier_id: chantier.id,
+          territoire_code: "NAT-FR",
+          code_insee: "FR",
+          maille: "NAT",
+          zone_id: "FRANCE",
+          valeur_actuelle_mandat: 50,
+          date_valeur_actuelle_mandat: new Date("2025-03-01"),
+        });
+        await fixtures.indicateurTerritoire({
+          id: indicateur.id,
+          chantier_id: chantier.id,
+          territoire_code: "DEPT-01",
+          code_insee: "01",
+          maille: "DEPT",
+          zone_id: "D01",
+          valeur_actuelle_mandat: 70,
+          date_valeur_actuelle_mandat: new Date("2025-03-01"),
+        });
+
+        // NAT-FR : VA en 2025, dernier jalon 2026 sans VA ; DEPT-01 : aucun jalon
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "NAT-FR",
+          code_insee: "FR",
+          maille: "NAT",
+          zone_id: "FRANCE",
+          jalon: 2025,
+          valeur_actuelle: 50,
+          date_valeur_actuelle: new Date("2025-03-01"),
+        });
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "NAT-FR",
+          code_insee: "FR",
+          maille: "NAT",
+          zone_id: "FRANCE",
+          jalon: 2026,
+          valeur_actuelle: null,
+          date_valeur_actuelle: null,
+        });
+
+        const utilisateur = await fixtures.utilisateur();
+
+        for (const territoireCode of ["NAT-FR", "DEPT-01"]) {
+          await fixtures.indicateurTerritoireValeurEvenement({
+            indic_id: indicateur.id,
+            territoire_code: territoireCode,
+            type_evenement: EvenementValeurEnum.PROPOSITION_VALEUR_CREEE,
+            date_valeur: new Date("2026-01-01"),
+            date_creation: new Date("2026-01-10"),
+            date_modification: new Date("2026-01-10"),
+            id_auteur_modification: utilisateur.id,
+            ordre: 1,
+            valeur: 60,
+          });
+        }
+
+        // When
+        const result =
+          await prismaIndicateurRepository.recupererDetailsParChantierIdEtTerritoire(
+            chantier.id,
+            ["NAT-FR", "DEPT-01"],
+            2025,
+            dateDerniereExecutionDatajobs,
+          );
+
+        // Then
+        const derniereValeurEtStatutsNuls = expect.objectContaining({
+          derniereValeurAvancement: null,
+          dateDerniereValeurAvancement: null,
+          propositionStatutTerritoire: null,
+          propositionStatutDirectionProjet: null,
+        });
+        expect(result[indicateur.id]).toEqual({
+          "NAT-FR": derniereValeurEtStatutsNuls,
+          "DEPT-01": derniereValeurEtStatutsNuls,
+        });
+      }),
+    );
   });
 
   describe("#récupérerDétailsTerritoirePourUnIndicateur", () => {
@@ -2558,8 +2745,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -2602,8 +2798,8 @@ describe("PrismaIndicateurRepository", () => {
           },
         ]);
 
-        expect(result["DEPT-01"].valeurAvancementMandat).toEqual(10);
-        expect(result["DEPT-01"].dateValeurAvancementMandat).toEqual(
+        expect(result["DEPT-01"].derniereValeurAvancement).toEqual(10);
+        expect(result["DEPT-01"].dateDerniereValeurAvancement).toEqual(
           new Date("2025-05-06").toLocaleString(),
         );
         expect(result["DEPT-01"].proposition).toBeNull();
@@ -2700,8 +2896,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -2889,8 +3094,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -3092,8 +3306,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -3280,8 +3503,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -3467,8 +3699,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -3680,7 +3921,6 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "02",
           zone_id: "D02",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
           evolution_avancement: [
             {
               date: new Date("2026-01-12"),
@@ -3700,8 +3940,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -3840,7 +4089,6 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "02",
           zone_id: "D02",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
           evolution_avancement: [
             {
               date: new Date("2026-01-12"),
@@ -3860,8 +4108,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -4004,7 +4261,6 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "02",
           zone_id: "D02",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
           evolution_avancement: [
             {
               date: new Date("2026-01-12"),
@@ -4024,8 +4280,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -4181,7 +4446,6 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "02",
           zone_id: "D02",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
           evolution_avancement: [
             {
               date: new Date("2026-01-12"),
@@ -4201,8 +4465,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -4340,7 +4613,6 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "02",
           zone_id: "D02",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
           evolution_avancement: [
             {
               date: new Date("2026-01-12"),
@@ -4360,8 +4632,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -4484,7 +4765,6 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "02",
           zone_id: "D02",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
           evolution_avancement: [
             {
               date: new Date("2026-01-12"),
@@ -4504,8 +4784,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -4655,7 +4944,6 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "02",
           zone_id: "D02",
-          date_valeur_actuelle_mandat: new Date("2026-01-12"),
           evolution_avancement: [
             {
               date: new Date("2026-01-12"),
@@ -4674,8 +4962,17 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "01",
           zone_id: "D01",
-          valeur_actuelle_mandat: 10,
-          date_valeur_actuelle_mandat: new Date("2025-05-06"),
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-01",
+          maille: "DEPT",
+          code_insee: "01",
+          zone_id: "D01",
+          jalon: 2026,
+          valeur_actuelle: 10,
+          date_valeur_actuelle: new Date("2025-05-06"),
         });
 
         await fixtures.indicateurTerritoireJalon({
@@ -5307,6 +5604,137 @@ describe("PrismaIndicateurRepository", () => {
         // REG-84 utilise les événements DEPT (date: 2026-01-25)
         expect(result["REG-84"].dateImport).toEqual(
           new Date("2026-01-25T00:00:00.000Z").toLocaleString(),
+        );
+      }),
+    );
+
+    it(
+      "la dernière valeur d'avancement vient du dernier jalon, les champs annuels du jalon de la page",
+      createIntegrationTest(async () => {
+        // Given
+        const chantier = await fixtures.chantierIdentite();
+
+        const chantiersIds = [chantier.id];
+        const territoireCodes = ["DEPT-02"];
+        const habilitations: Habilitations = {
+          gestionUtilisateur: {
+            chantiers: chantiersIds,
+            territoires: territoireCodes,
+            périmètres: [],
+          },
+          lecture: {
+            chantiers: chantiersIds,
+            territoires: territoireCodes,
+            périmètres: [],
+          },
+          saisieCommentaire: {
+            chantiers: chantiersIds,
+            territoires: territoireCodes,
+            périmètres: [],
+          },
+          saisieIndicateur: {
+            chantiers: chantiersIds,
+            territoires: territoireCodes,
+            périmètres: [],
+          },
+          responsabilite: {
+            chantiers: chantiersIds,
+            territoires: territoireCodes,
+            périmètres: [],
+          },
+        };
+
+        await fixtures.chantierTerritoire({
+          id: chantier.id,
+          territoire_code: "DEPT-02",
+          maille: "DEPT",
+          code_insee: "02",
+          zone_id: "D02",
+        });
+
+        const indicateur = await fixtures.indicateurIdentite({
+          chantier_id: chantier.id,
+        });
+
+        await fixtures.indicateurTerritoire({
+          id: indicateur.id,
+          chantier_id: chantier.id,
+          territoire_code: "DEPT-02",
+          maille: "DEPT",
+          code_insee: "02",
+          zone_id: "D02",
+          valeur_actuelle_mandat: 999,
+          date_valeur_actuelle_mandat: new Date("2025-03-01"),
+        });
+
+        // Le jalon 2026 est créé avant le jalon 2025 : l'ordre de chargement ne doit pas compter
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-02",
+          maille: "DEPT",
+          code_insee: "02",
+          zone_id: "D02",
+          jalon: 2026,
+          valeur_actuelle: 80,
+          date_valeur_actuelle: new Date("2026-01-01"),
+          valeur_cible: 200,
+          date_valeur_cible: new Date("2026-12-31"),
+          taux_avancement: 90,
+        });
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "DEPT-02",
+          maille: "DEPT",
+          code_insee: "02",
+          zone_id: "D02",
+          jalon: 2025,
+          valeur_actuelle: 50,
+          date_valeur_actuelle: new Date("2025-03-01"),
+          valeur_cible: 100,
+          date_valeur_cible: new Date("2025-12-31"),
+          taux_avancement: 40,
+        });
+
+        const utilisateur = await fixtures.utilisateur();
+
+        await fixtures.indicateurTerritoireValeurEvenement({
+          indic_id: indicateur.id,
+          territoire_code: "DEPT-02",
+          type_evenement: EvenementValeurEnum.PROPOSITION_VALEUR_CREEE,
+          date_valeur: new Date("2025-06-01"),
+          date_creation: new Date("2025-06-10"),
+          date_modification: new Date("2025-06-10"),
+          id_auteur_modification: utilisateur.id,
+          ordre: 1,
+          valeur: 60,
+        });
+
+        // When
+        const result =
+          await prismaIndicateurRepository.récupérerDétailsTerritoirePourUnIndicateur(
+            indicateur.id,
+            habilitations,
+            ProfilEnum.SERVICES_DECONCENTRES_DEPARTEMENT,
+            2025,
+            dateDerniereExecutionDatajobs,
+          );
+
+        // Then
+        expect(result["DEPT-02"]).toEqual(
+          expect.objectContaining({
+            derniereValeurAvancement: 80,
+            dateDerniereValeurAvancement: new Date(
+              "2026-01-01",
+            ).toLocaleString(),
+            valeurAvancement: 50,
+            dateValeurAvancement: new Date("2025-03-01").toLocaleString(),
+            valeurCibleAnnuelle: 100,
+            dateValeurCibleAnnuelle: new Date("2025-12-31").toLocaleString(),
+            avancement: expect.objectContaining({ annuel: 40 }),
+            listeValeursCiblesAnnuelles: [{ annee: 2025, valeurCible: 100 }],
+            propositionStatutTerritoire: null,
+            propositionStatutDirectionProjet: null,
+          }),
         );
       }),
     );

@@ -273,7 +273,7 @@ const IndicateurBloc: FunctionComponent<IndicateurBlocProps> = ({
                   {détailTerritoireSélectionné.code === territoireCode ? (
                     !(
                       estAutoriseAProposerUneValeurAvancement &&
-                      detailIndicateurDuTerritoire.valeurAvancementMandat !=
+                      detailIndicateurDuTerritoire.derniereValeurAvancement !=
                         null &&
                       detailIndicateurDuTerritoire.proposition == null
                     ) ? (
