@@ -1,9 +1,12 @@
 import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQueries } from '@tanstack/react-query'
 
 import { RepartitionIndividus } from '@/components/indicateurs/RepartitionIndividus'
-import { WidgetRenderer } from '@/components/widgets/WidgetRenderer'
+import { hasWidgetRenderer, WidgetRenderer } from '@/components/widgets/WidgetRenderer'
 import { Card } from '@pilote/kpilote-ui/Card'
+import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
+import { clsxm } from '@pilote/kpilote-ui/clsxm'
+import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
 import { referentielQueryOptions } from '@/queries/referentiels'
 
 export function IndicateurRepartition({
@@ -19,13 +22,24 @@ export function IndicateurRepartition({
   modalites: ReadonlyArray<string>
   unite: UniteIndicateurApiModel | null
 }) {
-  const { data: referentiel } = useSuspenseQuery(referentielQueryOptions(referentielId))
+  const [{ data: referentiel }, { data: remarquables }] = useSuspenseQueries({
+    queries: [
+      referentielQueryOptions(referentielId),
+      indicateurValeursRemarquablesQueryOptions(indicateurId, referentielId, modalites),
+    ],
+  })
+  const hasValeurs = remarquables.items.some(
+    (item) => item.referentiel === referentielId && item.contributions.length > 0,
+  )
+  if (!hasValeurs) return <EmptyState title="Aucune valeur pour ce référentiel." />
+
   // TODO : un référentiel n'a qu'un widget carto à ce jour. S'il en déclare
   // plusieurs, seul le premier s'affiche.
-  const carte = referentiel.widgets[0]
+  const carte = referentiel.widgets.find((widget) => hasWidgetRenderer(widget.type))
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    // Sans carte, la liste prend toute la largeur.
+    <div className={clsxm('grid gap-6', carte && 'lg:grid-cols-2')}>
       {carte ? (
         <Card kicker={carte.nom}>
           <WidgetRenderer
