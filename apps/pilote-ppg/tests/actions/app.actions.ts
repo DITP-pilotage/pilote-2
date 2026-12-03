@@ -1,4 +1,5 @@
 import { Page } from "@playwright/test";
+import { configuration } from "@/config";
 import { PageAccueilNonConnecte } from "../pages/page-accueil-non-connecte";
 import { PageConnexion } from "../pages/page-connexion";
 import { PageLogin } from "../pages/page-login";
@@ -18,8 +19,8 @@ export class AppActions {
    * complet reste couvert par `loginViaFormulaire`.
    */
   async loginAs(
-    username = process.env.E2E_USERNAME!,
-    password = process.env.DEV_PASSWORD!,
+    username = configuration().e2e.username,
+    password = configuration().e2e.password,
   ): Promise<PageAccueil> {
     await this.loginViaCookie(username, password);
 
@@ -31,8 +32,8 @@ export class AppActions {
   }
 
   async loginViaFormulaire(
-    username = process.env.E2E_USERNAME!,
-    password = process.env.DEV_PASSWORD!,
+    username = configuration().e2e.username,
+    password = configuration().e2e.password,
   ): Promise<PageAccueil> {
     const pageAccueilNonConnecte = new PageAccueilNonConnecte(
       this.page,
@@ -59,7 +60,7 @@ export class AppActions {
 
   async switchUser(
     username: string,
-    password = process.env.DEV_PASSWORD!,
+    password = configuration().e2e.password,
   ): Promise<PageAccueil> {
     // NextAuth réémet le cookie de session à chaque réponse : une requête encore en vol
     // de la page précédente réécrirait la session de l'ancien compte après le nettoyage.

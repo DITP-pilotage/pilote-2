@@ -1,4 +1,5 @@
 import { Download, expect } from "@playwright/test";
+import { configuration } from "@/config";
 import fs from "node:fs";
 import { test } from "./fixtures";
 import { AppActions } from "./actions/app.actions";
@@ -6,8 +7,7 @@ import { getAnneeDateDeBascule } from "../src/client/components/_commons/Indicat
 
 const jalonParDefaut = getAnneeDateDeBascule(
   new Date(),
-  process.env.NEXT_PUBLIC_DATE_BASCULE_AFFICHAGE_VALEURS_ANNEE_PRECEDENTE ??
-    "2000-03-31",
+  configuration().dateBasculeAffichageValeursAnneePrecedente,
 );
 
 test("doit pouvoir exporter les données des indicateurs sous format CSV", async ({
