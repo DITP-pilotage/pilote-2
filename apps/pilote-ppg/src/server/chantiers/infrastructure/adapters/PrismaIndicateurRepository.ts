@@ -532,6 +532,7 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
     chantierId: string,
     territoireCodesLecture: string[],
     jalon: number,
+    jalonParDefaut: number,
   ): Promise<HistoriqueIndicateurPourExport[]> {
     const result = await this.prisma.indicateur_identite.findMany({
       where: {
@@ -564,10 +565,17 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
                 territoire_code: true,
                 nombre_propositions_valeur_actuelle: true,
                 est_applicable: true,
-                taux_avancement_mandat: true,
                 territoire: {
                   select: {
                     code_parent: true,
+                  },
+                },
+                chantier_territoire_jalon: {
+                  where: {
+                    jalon: jalonParDefaut,
+                  },
+                  select: {
+                    taux_avancement: true,
                   },
                 },
               },
@@ -618,10 +626,17 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
                 territoire_code: true,
                 est_applicable: true,
                 meteo: true,
-                ecart: true,
                 tendance: true,
-                taux_avancement_mandat: true,
                 nombre_propositions_valeur_actuelle: true,
+                chantier_territoire_jalon: {
+                  where: {
+                    jalon: jalonParDefaut,
+                  },
+                  select: {
+                    taux_avancement: true,
+                    ecart: true,
+                  },
+                },
               },
             },
           },
@@ -645,6 +660,8 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
             const indicateurTerritoireJalon =
               indicateurPourExport.indicateur_territoire_jalon.at(0);
             const chantierTerritoire = indicateurPourExport.chantier_territoire;
+            const chantierTerritoireJalonParDefaut =
+              chantierTerritoire.chantier_territoire_jalon.at(0);
 
             const chantierTerritoireNombrePropositionsValeurAvancement =
               chantierTerritoire.nombre_propositions_valeur_actuelle;
@@ -717,20 +734,26 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
               chantierStatut: indicateurIdentite.chantier_identite.statut,
               estApplicable: indicateurPourExport.est_applicable,
               maillesApplicables: indicateurIdentite.mailles_applicables,
-              chantierEcart: indicateurPourExport.chantier_territoire.ecart,
+              chantierEcart: verifyValeurIsNotNullOrUndefined(
+                chantierTerritoireJalonParDefaut?.ecart,
+              ),
               chantierTendance:
                 indicateurPourExport.chantier_territoire.tendance,
               chantierCibleAttendue:
                 indicateurIdentite.chantier_identite.cible_attendue,
               chantierAUnTauxAvancementDepartemental:
                 chantierTerritoiresMailleDepartementale.length === 0 ||
-                chantierTerritoiresMailleDepartementale.some(
-                  (chantier) => chantier.taux_avancement_mandat !== null,
+                chantierTerritoiresMailleDepartementale.some((chantier) =>
+                  chantier.chantier_territoire_jalon.some(
+                    (chantierJalon) => chantierJalon.taux_avancement !== null,
+                  ),
                 ),
               chantierAUnePropositionValeurAvancement:
                 aUnePropositionsValeurAvancement,
-              chantierAvancementGlobal:
-                indicateurPourExport.chantier_territoire.taux_avancement_mandat,
+              chantierAvancementJalonParDefaut:
+                verifyValeurIsNotNullOrUndefined(
+                  chantierTerritoireJalonParDefaut?.taux_avancement,
+                ),
             }));
           },
         );

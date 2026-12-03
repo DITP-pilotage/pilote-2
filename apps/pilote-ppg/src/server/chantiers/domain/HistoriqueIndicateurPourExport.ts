@@ -35,5 +35,5 @@ export type HistoriqueIndicateurPourExport = {
   chantierCibleAttendue: boolean;
   chantierAUnTauxAvancementDepartemental: boolean;
   chantierAUnePropositionValeurAvancement: boolean;
-  chantierAvancementGlobal: number | null;
+  chantierAvancementJalonParDefaut: number | null;
 };
