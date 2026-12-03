@@ -1,10 +1,5 @@
 import { objectEntries } from "@/client/utils/objects/objects";
-import {
-  calculerMoyenne,
-  calculerMediane,
-  valeurMaximum,
-  valeurMinimum,
-} from "@/client/utils/statistiques/statistiques";
+import { calculerMoyenne } from "@/client/utils/statistiques/statistiques";
 import départements from "@/client/constants/départements.json";
 import régions from "@/client/constants/régions.json";
 import { Maille } from "@/shared/maille/Maille.interface";
@@ -12,12 +7,10 @@ import { ChantierRapportDetailleContrat } from "@/server/chantiers/app/contrats/
 import { AgrégatParTerritoire } from "./agrégateur.interface";
 
 type AvancementRegroupementDonnéesBrutesMaille = {
-  global: (number | null)[];
   annuel: (number | null)[];
 };
 
 type AvancementRegroupementDonnéesBrutesTerritoire = {
-  global: { avancement: number | null; date: string | null };
   annuel: { avancement: number | null; date: string | null };
 };
 
@@ -43,10 +36,6 @@ export class AgrégateurChantierRapportDetailleParTerritoire {
         this.agrégat["nationale"].territoires[
           territoireCode
         ].donnéesBrutes.avancements = {
-          global: {
-            avancement: donnéesTerritoire.avancement.global,
-            date: donnéesTerritoire.dateDeMàjDonnéesQuantitatives,
-          },
           annuel: {
             avancement: donnéesTerritoire.avancement.annuel,
             date: donnéesTerritoire.dateTauxAvancementAnnuel,
@@ -59,10 +48,6 @@ export class AgrégateurChantierRapportDetailleParTerritoire {
         this.agrégat["departementale"].territoires[
           territoireCode
         ].donnéesBrutes.avancements = {
-          global: {
-            avancement: donnéesTerritoire.avancement.global,
-            date: donnéesTerritoire.dateDeMàjDonnéesQuantitatives,
-          },
           annuel: {
             avancement: donnéesTerritoire.avancement.annuel,
             date: donnéesTerritoire.dateTauxAvancementAnnuel,
@@ -75,10 +60,6 @@ export class AgrégateurChantierRapportDetailleParTerritoire {
         this.agrégat["regionale"].territoires[
           territoireCode
         ].donnéesBrutes.avancements = {
-          global: {
-            avancement: donnéesTerritoire.avancement.global,
-            date: donnéesTerritoire.dateDeMàjDonnéesQuantitatives,
-          },
           annuel: {
             avancement: donnéesTerritoire.avancement.annuel,
             date: donnéesTerritoire.dateTauxAvancementAnnuel,
@@ -91,24 +72,16 @@ export class AgrégateurChantierRapportDetailleParTerritoire {
   private _calculerLesRépartitions(maille: Maille) {
     let avancementsPourCetteMaille: AvancementRegroupementDonnéesBrutesMaille =
       {
-        global: [],
         annuel: [],
       };
     objectEntries(this.agrégat[maille].territoires).forEach(
       ([territoireCode, donnéesTerritoire]) => {
         let avancementsPourCeTerritoireCode: AvancementRegroupementDonnéesBrutesTerritoire =
           {
-            global: { avancement: null, date: null },
             annuel: { avancement: null, date: null },
           };
-        avancementsPourCeTerritoireCode.global =
-          donnéesTerritoire.donnéesBrutes.avancements.global;
         avancementsPourCeTerritoireCode.annuel =
           donnéesTerritoire.donnéesBrutes.avancements.annuel;
-        avancementsPourCetteMaille.global = [
-          ...avancementsPourCetteMaille.global,
-          avancementsPourCeTerritoireCode.global.avancement,
-        ];
         avancementsPourCetteMaille.annuel = [
           ...avancementsPourCetteMaille.annuel,
           avancementsPourCeTerritoireCode.annuel.avancement,
@@ -135,9 +108,6 @@ export class AgrégateurChantierRapportDetailleParTerritoire {
   ) {
     this.agrégat[maille].territoires[
       territoireCode
-    ].répartition.avancements.global = avancements.global;
-    this.agrégat[maille].territoires[
-      territoireCode
     ].répartition.avancements.annuel = avancements.annuel;
   }
 
@@ -145,17 +115,6 @@ export class AgrégateurChantierRapportDetailleParTerritoire {
     maille: Maille,
     avancements: AvancementRegroupementDonnéesBrutesMaille,
   ) {
-    this.agrégat[maille].répartition.avancements.global.minimum = valeurMinimum(
-      avancements.global,
-    );
-    this.agrégat[maille].répartition.avancements.global.maximum = valeurMaximum(
-      avancements.global,
-    );
-    this.agrégat[maille].répartition.avancements.global.moyenne =
-      calculerMoyenne(avancements.global);
-    this.agrégat[maille].répartition.avancements.global.médiane =
-      calculerMediane(avancements.global);
-
     this.agrégat[maille].répartition.avancements.annuel.moyenne =
       calculerMoyenne(avancements.annuel);
   }
@@ -164,13 +123,11 @@ export class AgrégateurChantierRapportDetailleParTerritoire {
     return {
       répartition: {
         avancements: {
-          global: { avancement: null, date: null },
           annuel: { avancement: null, date: null },
         },
       },
       donnéesBrutes: {
         avancements: {
-          global: { avancement: null, date: null },
           annuel: { avancement: null, date: null },
         },
       },
@@ -181,12 +138,6 @@ export class AgrégateurChantierRapportDetailleParTerritoire {
     return {
       répartition: {
         avancements: {
-          global: {
-            moyenne: null,
-            médiane: null,
-            minimum: null,
-            maximum: null,
-          },
           annuel: {
             moyenne: null,
           },

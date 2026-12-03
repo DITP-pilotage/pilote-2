@@ -147,7 +147,7 @@ export type CoordinateurTerritorial = {
 export type DonneesComparaisonDuTauxDAvancementType = {
   ppgEcartMedian: number | null;
   ppgTendanceChantier: ChantierTendance | null;
-  ppgTauxDAvancementValeurPrecedente: Avancement["global"];
+  ppgTauxDAvancementValeurPrecedente: number | null;
   ppgDateTauxDAvancementValeurPrecedente: string | null;
 };
 
@@ -157,12 +157,10 @@ export type TerritoireDonnées = {
   territoireCode: string;
   codeInsee: CodeInsee;
   avancement: Avancement;
-  avancementPrécédent: Avancement;
   météo: Meteo;
   écart: number | null;
   tendance: ChantierTendance | null;
   dateDeMàjDonnéesQualitatives: string | null;
-  dateDeMàjDonnéesQuantitatives: string | null;
   dateTauxAvancementAnnuel: string | null;
   estApplicable: boolean | null;
   responsableLocal: ResponsableLocal[];
@@ -170,7 +168,6 @@ export type TerritoireDonnées = {
   mailleSourceDonnees: Maille | null;
   nombrePropositionValeur: number;
   nombrePropositionValeurPonderee: number;
-  dateTauxAvancementPrecedent: string | null;
 };
 
 export type Territoire = {

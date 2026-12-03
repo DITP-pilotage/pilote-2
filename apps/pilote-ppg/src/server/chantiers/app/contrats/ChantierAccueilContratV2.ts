@@ -13,7 +13,6 @@ import {
 } from "@/server/chantiers/domain/PrismaChantier";
 
 interface TerritoireAvancementAccueilContrat {
-  global: number | null;
   annuel: number | null;
   jalonParDefaut: number | null;
 }
@@ -84,7 +83,7 @@ const chantierTerritoireVide = (): TerritoireDonnéeAccueilContrat => ({
   tendance: null,
   dateDeMàjDonnéesQualitatives: null,
   dateDeMàjDonnéesQuantitatives: null,
-  avancement: { annuel: null, jalonParDefaut: null, global: null },
+  avancement: { annuel: null, jalonParDefaut: null },
   météo: "NON_RENSEIGNEE",
   aUnePropositionsValeurAvancement: false,
 });
@@ -121,9 +120,6 @@ const presenterTerritoireNational = (
         chantierTerritoire.chantier_territoire_jalon.find(
           (chantierJalon) => chantierJalon.jalon === jalonParDefaut,
         )?.taux_avancement,
-      ),
-      global: verifyValeurIsNotNullOrUndefined(
-        chantierTerritoire.taux_avancement_mandat,
       ),
     },
     météo: (chantierTerritoire.meteo as Meteo) ?? "NON_RENSEIGNEE",
@@ -169,9 +165,6 @@ const presenterTerritoireLocal = (
       annuel: verifyValeurIsNotNullOrUndefined(jalon?.taux_avancement),
       jalonParDefaut: verifyValeurIsNotNullOrUndefined(
         jalonParDefautTrouve?.taux_avancement,
-      ),
-      global: verifyValeurIsNotNullOrUndefined(
-        chantierTerritoire.taux_avancement_mandat,
       ),
     },
     météo: (chantierTerritoire.meteo as Meteo) ?? "NON_RENSEIGNEE",
