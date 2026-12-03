@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react'
 
 import { SectionCommentaire } from '@/components/commentaires/SectionCommentaire'
 import { RouteLoading } from '@/components/RouteLoading'
+import { IndicateurConfianceRepartition } from '@/components/indicateurs/IndicateurConfianceRepartition'
 import { IndicateurCommentaireConfigProvider } from '@/components/indicateurs/commentaires/IndicateurCommentaireConfigProvider'
 import { IndicateurSynthesePanel } from '@/components/indicateurs/IndicateurSynthesePanel'
 import { IndicateurValeursChart } from '@/components/indicateurs/IndicateurValeursChart'
@@ -191,6 +192,10 @@ export function IndicateurResultatsTab({
           </div>
         </div>
       </Section>
+
+      <Suspense fallback={<RouteLoading message="Chargement des niveaux de confiance…" />}>
+        <IndicateurConfianceRepartition indicateurId={indicateurId} referentielId={referentielId} />
+      </Suspense>
 
       <Section id={INDICATEUR_SECTION_IDS.confiance} tone="plain" title="Niveaux de confiance">
         <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>

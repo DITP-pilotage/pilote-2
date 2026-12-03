@@ -3,7 +3,7 @@ import {
   type DernierNiveauConfianceIndividuApiModel,
   type IndiceConfiance,
 } from '@pilote/kpilote-shared/niveauConfiance'
-import { keyBy } from 'es-toolkit'
+import { countBy, keyBy } from 'es-toolkit'
 
 import {
   NIVEAUX_CONFIANCE,
@@ -72,3 +72,16 @@ export const CARTE_CONFIANCE_CLASSES: ReadonlyArray<CarteClasse> = CATEGORIES_CO
     color: COULEUR_CARTE_PAR_CATEGORIE[categorie],
   }),
 )
+
+export type CompteurConfiance = { categorie: CategorieConfiance; count: number }
+
+// Une entrée par catégorie, même à zéro : la légende garde toujours la même forme.
+export const buildCompteursConfiance = (
+  individusCategories: ReadonlyArray<IndividuCategorie>,
+): ReadonlyArray<CompteurConfiance> => {
+  const countByCategorie = countBy(individusCategories, ({ categorie }) => categorie)
+  return CATEGORIES_CONFIANCE.map((categorie) => ({
+    categorie,
+    count: countByCategorie[categorie] ?? 0,
+  }))
+}
