@@ -236,8 +236,8 @@ function IndicateurDetailComponent() {
                 Sur une ligne pour que la barre reste basse : les sélecteurs se
                 partagent la largeur plutôt que de passer à la ligne. Le débord
                 horizontal couvre le padding de l'onglet pour que le fond masque le
-                contenu qui défile dessous. */}
-            <div className="z-20 -mx-6 -my-3 flex flex-wrap items-end gap-4 bg-surface/90 px-6 py-3 backdrop-blur md:sticky md:top-[var(--app-header-height,5rem)] md:flex-nowrap">
+                contenu qui défile dessous, et la bordure basse le sépare de ce contenu. */}
+            <div className="z-20 -mx-6 -my-3 flex flex-wrap items-end gap-4 border-b border-border bg-surface/90 px-6 py-3 backdrop-blur md:sticky md:top-[var(--app-header-height,5rem)] md:flex-nowrap">
               <div className="w-full max-w-md md:w-auto md:min-w-0 md:flex-[2]">
                 <FieldIndividuSelect
                   referentielIds={referentielIds}
