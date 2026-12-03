@@ -11,7 +11,6 @@ export type DetailsIndicateurs = Record<string, DetailsIndicateurTerritoire>;
 export interface DetailIndicateurPropositionValeurAvancement {
   dateValeurAvancement: string;
   valeurAvancement: number;
-  tauxAvancement: number | null;
   tauxAvancementIntermediaire: number | null;
   statutTauxAvancement: "CALCULE" | "EN_COURS";
   auteur: string | null;
@@ -26,7 +25,6 @@ interface HistoriqueValeur {
   date: string;
   valeur: number;
   taux_avancement_jalon?: number | null;
-  taux_avancement_mandat?: number | null;
 }
 
 interface ValeurCibleAnnuelle {
@@ -43,8 +41,6 @@ export type DetailsIndicateur = {
   valeurAvancement: number | null;
   dateValeurAvancement: string | null;
   dateDerniereValeurAvancement: string | null;
-  valeurCible: number | null;
-  dateValeurCible: string | null;
   valeurCibleAnnuelle: number | null;
   dateValeurCibleAnnuelle: string | null;
   avancement: Avancement;

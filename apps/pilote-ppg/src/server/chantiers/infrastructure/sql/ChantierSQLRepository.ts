@@ -25,7 +25,6 @@ export class ChantierSQLRepository implements ChantierRepository {
             maille: true,
             territoire_code: true,
             est_applicable: true,
-            taux_avancement_mandat: true,
             chantier_territoire_jalon: {
               where: { jalon },
               select: { taux_avancement: true, date_taux_avancement: true },
@@ -46,7 +45,6 @@ export class ChantierSQLRepository implements ChantierRepository {
         mailles[maille][ct.territoire_code] = {
           estApplicable: ct.est_applicable,
           avancement: {
-            global: ct.taux_avancement_mandat ?? null,
             annuel: ct.chantier_territoire_jalon[0]?.taux_avancement ?? null,
           },
           dateTauxAvancementAnnuel:

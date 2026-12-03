@@ -348,12 +348,10 @@ describe("IndicateurSQLRepository", () => {
               "DEPT-01": {
                 avancement: {
                   annuel: 13,
-                  global: null,
                 },
                 codeInsee: "01",
                 dateImport: null,
                 dateValeurAvancement: new Date("2025-01-13").toISOString(),
-                dateValeurCible: new Date("2025-01-13").toISOString(),
                 dateValeurCibleAnnuelle: new Date("2025-12-06").toISOString(),
                 dateValeurInitiale: new Date("2025-01-13").toISOString(),
                 estAJour: false,
@@ -373,7 +371,6 @@ describe("IndicateurSQLRepository", () => {
                 tendance: "HAUSSE",
                 unite: "kg",
                 valeurAvancement: 10,
-                valeurCible: 11,
                 valeurCibleAnnuelle: 24,
                 valeurInitiale: 12,
               },
@@ -382,12 +379,10 @@ describe("IndicateurSQLRepository", () => {
               "DEPT-01": {
                 avancement: {
                   annuel: 13,
-                  global: null,
                 },
                 codeInsee: "01",
                 dateImport: null,
                 dateValeurAvancement: new Date("2025-01-13").toISOString(),
-                dateValeurCible: new Date("2025-01-13").toISOString(),
                 dateValeurCibleAnnuelle: new Date("2025-12-06").toISOString(),
                 dateValeurInitiale: new Date("2025-01-13").toISOString(),
                 estAJour: false,
@@ -407,7 +402,6 @@ describe("IndicateurSQLRepository", () => {
                 tendance: "HAUSSE",
                 unite: null,
                 valeurAvancement: 10,
-                valeurCible: 11,
                 valeurCibleAnnuelle: 22,
                 valeurInitiale: 12,
               },
@@ -418,12 +412,10 @@ describe("IndicateurSQLRepository", () => {
               "DEPT-01": {
                 avancement: {
                   annuel: 13,
-                  global: null,
                 },
                 codeInsee: "01",
                 dateImport: null,
                 dateValeurAvancement: new Date("2025-01-13").toISOString(),
-                dateValeurCible: new Date("2025-01-13").toISOString(),
                 dateValeurCibleAnnuelle: new Date("2025-12-06").toISOString(),
                 dateValeurInitiale: new Date("2025-01-13").toISOString(),
                 estAJour: false,
@@ -443,7 +435,6 @@ describe("IndicateurSQLRepository", () => {
                 tendance: "HAUSSE",
                 unite: "mg",
                 valeurAvancement: 10,
-                valeurCible: 11,
                 valeurCibleAnnuelle: 24,
                 valeurInitiale: 12,
               },

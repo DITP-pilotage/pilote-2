@@ -17,10 +17,8 @@ export type HistoriqueIndicateurPourExport = {
   id: Indicateur["id"] | null;
   valeurInitiale: DétailsIndicateur["valeurInitiale"] | null;
   dateValeurInitiale: DétailsIndicateur["dateValeurInitiale"] | null;
-  valeurCibleAnnuelle: DétailsIndicateur["valeurCible"] | null;
-  dateValeurCibleAnnuelle: DétailsIndicateur["dateValeurCible"] | null;
-  valeurCible: DétailsIndicateur["valeurCible"] | null;
-  dateValeurCible: DétailsIndicateur["dateValeurCible"] | null;
+  valeurCibleAnnuelle: DétailsIndicateur["valeurCibleAnnuelle"] | null;
+  dateValeurCibleAnnuelle: DétailsIndicateur["dateValeurCibleAnnuelle"] | null;
   valeurAvancement: DétailsIndicateur["valeurAvancement"] | null;
   dateValeurAvancement: DétailsIndicateur["dateValeurAvancement"];
   périmètreIds: string[];

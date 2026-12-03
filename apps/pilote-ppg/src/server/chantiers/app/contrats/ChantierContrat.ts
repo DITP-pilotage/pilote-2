@@ -39,15 +39,6 @@ export function créerDonnéesTerritoires(
         annuel: verifyValeurIsNotNullOrUndefined(
           chantierRow?.chantier_territoire_jalon.at(0)?.taux_avancement,
         ),
-        global: verifyValeurIsNotNullOrUndefined(
-          chantierRow?.taux_avancement_mandat,
-        ),
-      },
-      avancementPrécédent: {
-        annuel: null,
-        global: verifyValeurIsNotNullOrUndefined(
-          chantierRow?.taux_avancement_mandat_valeur_precedente,
-        ),
       },
       estApplicable: chantierRow?.est_applicable ?? null,
       météo: (chantierRow?.meteo as Meteo) ?? "NON_RENSEIGNEE",
@@ -55,8 +46,6 @@ export function créerDonnéesTerritoires(
       tendance: chantierRow?.tendance || null,
       dateDeMàjDonnéesQualitatives:
         chantierRow?.derniere_maj_date_qualitative?.toISOString() || null,
-      dateDeMàjDonnéesQuantitatives:
-        chantierRow?.date_taux_avancement_mandat?.toISOString() ?? null,
       dateTauxAvancementAnnuel:
         chantierRow?.chantier_territoire_jalon
           .at(0)
@@ -70,9 +59,6 @@ export function créerDonnéesTerritoires(
         chantierRow?.nombre_propositions_valeur_actuelle ?? 0,
       nombrePropositionValeurPonderee:
         chantierRow?.nombre_propositions_valeur_actuelle_ponderee ?? 0,
-      dateTauxAvancementPrecedent:
-        chantierRow?.date_taux_avancement_mandat_valeur_precedente?.toISOString() ??
-        null,
     };
 
     if (!!chantierRow) {
@@ -134,24 +120,12 @@ export const presenterEnChantierContrat = (
               chantierMailleNationale.chantier_territoire_jalon.at(0)
                 ?.taux_avancement,
             ),
-            global: verifyValeurIsNotNullOrUndefined(
-              chantierMailleNationale.taux_avancement_mandat,
-            ),
-          },
-          avancementPrécédent: {
-            annuel: null,
-            global: verifyValeurIsNotNullOrUndefined(
-              chantierMailleNationale.taux_avancement_mandat_valeur_precedente,
-            ),
           },
           météo: (chantierMailleNationale?.meteo as Meteo) ?? "NON_RENSEIGNEE",
           écart: null,
           tendance: chantierMailleNationale.tendance,
           dateDeMàjDonnéesQualitatives:
             chantierMailleNationale.derniere_maj_date_qualitative?.toISOString() ??
-            null,
-          dateDeMàjDonnéesQuantitatives:
-            chantierMailleNationale.date_taux_avancement_mandat?.toISOString() ??
             null,
           dateTauxAvancementAnnuel:
             chantierMailleNationale.chantier_territoire_jalon
@@ -168,9 +142,6 @@ export const presenterEnChantierContrat = (
           ].some((chantier) => chantier.nombre_propositions_valeur_actuelle > 0)
             ? 1
             : 0,
-          dateTauxAvancementPrecedent:
-            chantierMailleNationale.date_taux_avancement_mandat_valeur_precedente?.toISOString() ??
-            null,
         },
       },
       departementale: créerDonnéesTerritoires(

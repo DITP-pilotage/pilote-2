@@ -41,8 +41,6 @@ const IndicateurBloc: FunctionComponent<IndicateurBlocProps> = ({
     territoiresCompares,
     mailleQuery,
     jalon,
-    cartographieDroiteIndicateur,
-    cartographieGaucheIndicateur,
     datajobsExecution,
   } = pageChantier.useServerSidePropsContext();
   const { récupérerDétailsSurUnTerritoire } = useTerritoireHabilitation();
@@ -368,8 +366,6 @@ const IndicateurBloc: FunctionComponent<IndicateurBlocProps> = ({
               </Table.Root>
             )}
             <IndicateurDétails
-              cartographieDroiteIndicateur={cartographieDroiteIndicateur}
-              cartographieGaucheIndicateur={cartographieGaucheIndicateur}
               dateDeMiseAJourIndicateur={dateDeMiseAJourIndicateur}
               dateProchaineDateMaj={dateProchaineDateMaj}
               dateProchaineDateValeurAvancement={

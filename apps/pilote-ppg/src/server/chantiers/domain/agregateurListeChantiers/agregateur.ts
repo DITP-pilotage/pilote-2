@@ -1,10 +1,5 @@
 import { objectEntries } from "@/client/utils/objects/objects";
-import {
-  calculerMoyenne,
-  calculerMediane,
-  valeurMaximum,
-  valeurMinimum,
-} from "@/client/utils/statistiques/statistiques";
+import { calculerMoyenne } from "@/client/utils/statistiques/statistiques";
 import departements from "@/client/constants/départements.json";
 import regions from "@/client/constants/régions.json";
 import { Maille } from "@/shared/maille/Maille.interface";
@@ -26,7 +21,6 @@ export type ChantierPourAgregation = {
 };
 
 type AvancementRegroupementDonneesBrutes = {
-  global: (number | null)[];
   annuel: (number | null)[];
 };
 
@@ -92,28 +86,16 @@ export class AgregateurListeChantiersParTerritoire {
 
   private _calculerLesRepartitions(maille: Maille) {
     let avancementsPourCetteMaille: AvancementRegroupementDonneesBrutes = {
-      global: [],
       annuel: [],
     };
     objectEntries(this.agregat[maille].territoires).forEach(
       ([territoireCode, donneesTerritoire]) => {
-        let avancementsPourCeTerritoireCode: AvancementRegroupementDonneesBrutes =
+        const avancementsPourCeTerritoireCode: AvancementRegroupementDonneesBrutes =
           {
-            global: [],
-            annuel: [],
+            annuel: donneesTerritoire.donneesBrutes.avancements.map(
+              (avancement) => avancement.annuel,
+            ),
           };
-        avancementsPourCeTerritoireCode.global =
-          donneesTerritoire.donneesBrutes.avancements.map(
-            (avancement) => avancement.global,
-          );
-        avancementsPourCeTerritoireCode.annuel =
-          donneesTerritoire.donneesBrutes.avancements.map(
-            (avancement) => avancement.annuel,
-          );
-        avancementsPourCetteMaille.global = [
-          ...avancementsPourCetteMaille.global,
-          ...avancementsPourCeTerritoireCode.global,
-        ];
         avancementsPourCetteMaille.annuel = [
           ...avancementsPourCetteMaille.annuel,
           ...avancementsPourCeTerritoireCode.annuel,
@@ -140,27 +122,6 @@ export class AgregateurListeChantiersParTerritoire {
   ) {
     this.agregat[maille].territoires[
       territoireCode
-    ].repartition.avancements.global.minimum = valeurMinimum(
-      avancements.global,
-    );
-    this.agregat[maille].territoires[
-      territoireCode
-    ].repartition.avancements.global.maximum = valeurMaximum(
-      avancements.global,
-    );
-    this.agregat[maille].territoires[
-      territoireCode
-    ].repartition.avancements.global.moyenne = calculerMoyenne(
-      avancements.global,
-    );
-    this.agregat[maille].territoires[
-      territoireCode
-    ].repartition.avancements.global.mediane = calculerMediane(
-      avancements.global,
-    );
-
-    this.agregat[maille].territoires[
-      territoireCode
     ].repartition.avancements.annuel.moyenne = calculerMoyenne(
       avancements.annuel,
     );
@@ -170,17 +131,6 @@ export class AgregateurListeChantiersParTerritoire {
     maille: Maille,
     avancements: AvancementRegroupementDonneesBrutes,
   ) {
-    this.agregat[maille].repartition.avancements.global.minimum = valeurMinimum(
-      avancements.global,
-    );
-    this.agregat[maille].repartition.avancements.global.maximum = valeurMaximum(
-      avancements.global,
-    );
-    this.agregat[maille].repartition.avancements.global.moyenne =
-      calculerMoyenne(avancements.global);
-    this.agregat[maille].repartition.avancements.global.mediane =
-      calculerMediane(avancements.global);
-
     this.agregat[maille].repartition.avancements.annuel.moyenne =
       calculerMoyenne(avancements.annuel);
   }
@@ -189,12 +139,6 @@ export class AgregateurListeChantiersParTerritoire {
     return {
       repartition: {
         avancements: {
-          global: {
-            moyenne: null,
-            mediane: null,
-            minimum: null,
-            maximum: null,
-          },
           annuel: {
             moyenne: null,
           },
@@ -210,12 +154,6 @@ export class AgregateurListeChantiersParTerritoire {
     return {
       repartition: {
         avancements: {
-          global: {
-            moyenne: null,
-            mediane: null,
-            minimum: null,
-            maximum: null,
-          },
           annuel: {
             moyenne: null,
           },
