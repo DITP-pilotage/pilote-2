@@ -139,7 +139,7 @@ export const ModaleSuppressionValeurAvancement: FunctionComponent<
                         <span className="flex justify-center text-dsfr-mention-grey">
                           (
                           {formaterDate(
-                            detailIndicateur.dateDerniereValeurAvancement,
+                            detailIndicateur.proposition?.dateValeurAvancement,
                             "MM/YYYY",
                           )}
                           )
@@ -210,7 +210,7 @@ export const ModaleSuppressionValeurAvancement: FunctionComponent<
                           />{" "}
                           : {detailIndicateur.proposition?.valeurAvancement} (
                           {formaterDate(
-                            detailIndicateur.dateDerniereValeurAvancement,
+                            detailIndicateur.proposition?.dateValeurAvancement,
                             "MM/YYYY",
                           )}
                           )
