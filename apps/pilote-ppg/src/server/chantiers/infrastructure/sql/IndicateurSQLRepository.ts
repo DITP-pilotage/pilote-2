@@ -105,10 +105,9 @@ export class IndicateurSQLRepository implements IndicateurRepository {
       );
 
       détailsIndicateurs[indicateurRow.id][indicateurRow.territoire_code] = {
-        dateValeurAvancementMandat: formatDate(
-          indicateurRow.date_valeur_actuelle_mandat,
-        ),
-        valeurAvancementMandat: indicateurRow.valeur_actuelle_mandat,
+        // Le rapport détaillé n'affiche pas les propositions de valeur d'avancement
+        dateDerniereValeurAvancement: null,
+        derniereValeurAvancement: null,
         codeInsee: indicateurRow.code_insee,
         valeurInitiale: indicateurRow.valeur_initiale,
         dateValeurInitiale: formatDate(indicateurRow.date_valeur_initiale),

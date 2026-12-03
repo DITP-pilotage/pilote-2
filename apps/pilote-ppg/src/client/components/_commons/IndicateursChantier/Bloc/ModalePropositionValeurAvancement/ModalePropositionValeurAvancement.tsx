@@ -136,14 +136,14 @@ export const ModalePropositionValeurAvancement: FunctionComponent<
                       </span>
                       <div className="w-full flex flex-col justify-between pt-2">
                         <span className="flex justify-center mb-5">
-                          {detailIndicateurDuTerritoire.valeurAvancementMandat?.toLocaleString(
+                          {detailIndicateurDuTerritoire.derniereValeurAvancement?.toLocaleString(
                             "fr-FR",
                           )}
                         </span>
                         <span className="flex justify-center items-end text-dsfr-mention-grey">
                           (
                           {formaterDate(
-                            detailIndicateurDuTerritoire.dateValeurAvancementMandat,
+                            detailIndicateurDuTerritoire.dateDerniereValeurAvancement,
                             "MM/YYYY",
                           )}
                           )
@@ -257,7 +257,7 @@ export const ModalePropositionValeurAvancement: FunctionComponent<
                       <span className="m-[var(--text-spacing)] text-xs print:text-base flex text-dsfr-mention-grey mt-1">
                         Dernière date de la valeur d'avancement :
                         {formaterDate(
-                          detailIndicateurDuTerritoire.dateValeurAvancementMandat,
+                          detailIndicateurDuTerritoire.dateDerniereValeurAvancement,
                           "MM/YYYY",
                         )}
                       </span>
@@ -286,7 +286,7 @@ export const ModalePropositionValeurAvancement: FunctionComponent<
                       <span className="m-[var(--text-spacing)] text-xs print:text-base flex text-dsfr-mention-grey">
                         (
                         {formaterDate(
-                          detailIndicateurDuTerritoire.dateValeurAvancementMandat,
+                          detailIndicateurDuTerritoire.dateDerniereValeurAvancement,
                           "MM/YYYY",
                         )}
                         )

@@ -14,9 +14,9 @@ const créerDétailsIndicateur = (
   dateValeurAvancement: "2025-06-15",
   valeurCibleAnnuelle: 60,
   dateValeurCibleAnnuelle: "2025-12-15",
-  // Valeurs mandat différentes de celles du jalon : elles ne doivent pas apparaître
-  valeurAvancementMandat: 50,
-  dateValeurAvancementMandat: "2026-03-15",
+  // Dernière valeur d'avancement différente de celle du jalon : elle ne doit pas apparaître
+  derniereValeurAvancement: 50,
+  dateDerniereValeurAvancement: "2026-03-15",
   valeurCible: 90,
   dateValeurCible: "2026-12-15",
   avancement: { annuel: 64, global: 88 },
