@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildFilCommentaires } from '@/components/indicateurs/commentaires/filCommentaires'
+import {
+  buildFilCommentaires,
+  buildFiltresFil,
+  emptyTitleOfFil,
+} from '@/components/indicateurs/commentaires/filCommentaires'
 import { buildCommentaire } from '@/tests/factories/api'
 
 const ancienCommentaire = buildCommentaire({
@@ -33,5 +37,31 @@ describe('buildFilCommentaires', () => {
     })
 
     expect(fil).toEqual([confiance])
+  })
+})
+
+describe('buildFiltresFil', () => {
+  it("annonce le nombre d'éléments de chaque filtre", () => {
+    const filtres = buildFiltresFil([ancienCommentaire, recentCommentaire, confiance])
+
+    expect(filtres.map((filtre) => filtre.label)).toEqual([
+      'Tous (3)',
+      'Niveaux de confiance (1)',
+      'Commentaires (2)',
+    ])
+  })
+})
+
+describe('emptyTitleOfFil', () => {
+  it("dit que rien n'est publié quand le fil est vide", () => {
+    expect(emptyTitleOfFil({ publies: [], filtre: 'TOUS' })).toBe(
+      'Aucun niveau de confiance ni commentaire publié pour le moment.',
+    )
+  })
+
+  it('nomme le type filtré quand le filtre vide le fil', () => {
+    expect(emptyTitleOfFil({ publies: [ancienCommentaire], filtre: 'CONFIANCE' })).toBe(
+      'Aucun niveau de confiance publié pour le moment.',
+    )
   })
 })

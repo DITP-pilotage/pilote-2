@@ -1,4 +1,4 @@
-import { couleurIndice } from '@/components/commentaires/niveauConfianceAffichage'
+import { couleurIndice, iconeMeteoIndice } from '@/components/commentaires/niveauConfianceAffichage'
 import {
   type CategorieConfiance,
   labelOfCategorie,
@@ -11,6 +11,14 @@ const pillClassOf = (categorie: CategorieConfiance): string => {
   return couleurIndice(categorie).badge
 }
 
+// Le picto météo accompagne chaque niveau, comme dans le sélecteur.
 export function CategorieConfiancePill({ categorie }: { categorie: CategorieConfiance }) {
-  return <Pill className={pillClassOf(categorie)}>{labelOfCategorie(categorie)}</Pill>
+  return (
+    <Pill className={pillClassOf(categorie)}>
+      {categorie === NON_RENSEIGNE ? null : (
+        <img src={iconeMeteoIndice(categorie)} alt="" aria-hidden className="h-4 w-auto shrink-0" />
+      )}
+      {labelOfCategorie(categorie)}
+    </Pill>
+  )
 }

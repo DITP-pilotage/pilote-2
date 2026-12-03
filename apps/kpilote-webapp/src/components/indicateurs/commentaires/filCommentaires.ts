@@ -1,16 +1,29 @@
 import { type CommentaireApiModel } from '@pilote/kpilote-shared/commentaire'
-import { orderBy } from 'es-toolkit'
+import { countBy, orderBy } from 'es-toolkit'
 
 import { type IndicateurIndividuCommentaireType } from '@/api/commentaires'
 
 export const FILTRE_TOUS = 'TOUS'
 export type FiltreFil = typeof FILTRE_TOUS | IndicateurIndividuCommentaireType
 
-export const FILTRES_FIL: ReadonlyArray<{ value: FiltreFil; label: string }> = [
-  { value: FILTRE_TOUS, label: 'Tous' },
-  { value: 'CONFIANCE', label: 'Niveau de confiance' },
-  { value: 'DEFAUT', label: 'Commentaire' },
-]
+const LIBELLE_FILTRE: Record<FiltreFil, string> = {
+  TOUS: 'Tous',
+  CONFIANCE: 'Niveaux de confiance',
+  DEFAUT: 'Commentaires',
+}
+
+const ORDRE_FILTRES: ReadonlyArray<FiltreFil> = [FILTRE_TOUS, 'CONFIANCE', 'DEFAUT']
+
+// Chaque filtre annonce combien d'éléments il garde : « Commentaires (3) ».
+export const buildFiltresFil = (
+  publies: ReadonlyArray<CommentaireApiModel>,
+): ReadonlyArray<{ value: FiltreFil; label: string }> => {
+  const countByType = countBy(publies, (commentaire) => commentaire.type)
+  return ORDRE_FILTRES.map((filtre) => {
+    const count = filtre === FILTRE_TOUS ? publies.length : (countByType[filtre] ?? 0)
+    return { value: filtre, label: `${LIBELLE_FILTRE[filtre]} (${count})` }
+  })
+}
 
 // Un seul fil pour les deux types, du plus récent au plus ancien. uuidv7 : l'id le
 // plus grand est le plus récent, comme l'ordre que l'API renvoie pour chaque type.
@@ -24,4 +37,17 @@ export const buildFilCommentaires = ({
   const retenus =
     filtre === FILTRE_TOUS ? publies : publies.filter((commentaire) => commentaire.type === filtre)
   return orderBy(retenus, ['id'], ['desc'])
+}
+
+// Un fil vide ne dit pas la même chose selon qu'un filtre l'a vidé ou non.
+export const emptyTitleOfFil = ({
+  publies,
+  filtre,
+}: {
+  publies: ReadonlyArray<CommentaireApiModel>
+  filtre: FiltreFil
+}): string => {
+  if (publies.length === 0) return 'Aucun niveau de confiance ni commentaire publié pour le moment.'
+  if (filtre === 'CONFIANCE') return 'Aucun niveau de confiance publié pour le moment.'
+  return 'Aucun commentaire publié pour le moment.'
 }
