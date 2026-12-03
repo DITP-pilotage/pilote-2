@@ -301,7 +301,8 @@ export const ModaleAccepterPropositionValeurAvancement: FunctionComponent<
                             <span className="font-bold">
                               {reactHookForm.getValues("valeurModification")} (
                               {formaterDate(
-                                detailIndicateur.dateValeurAvancement,
+                                detailIndicateur.proposition
+                                  ?.dateValeurAvancement,
                                 "MM/YYYY",
                               )}
                               )
