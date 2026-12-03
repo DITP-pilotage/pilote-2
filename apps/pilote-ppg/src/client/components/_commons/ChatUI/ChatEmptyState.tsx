@@ -126,7 +126,7 @@ export const ChatEmptyState = ({
             ? "Choisissez un point de départ ou posez votre question."
             : "Posez votre question."}
         </p>
-        <LimitesActuelles />
+        <RecommandationsUtilisation />
       </div>
       {!scenarios ? null : scenarios.kind === "flat" ? (
         renderScenarioGrid(scenarios.scenarios)
@@ -148,15 +148,27 @@ export const ChatEmptyState = ({
   );
 };
 
-// Une limite corrigée sort de la liste : elle décrit l'assistant tel qu'il est
-// aujourd'hui, pas un défaut définitif.
-const LIMITES_ACTUELLES = [
-  "Je ne peux pas analyser tous les départements en une seule demande : pour une vue nationale, préférez toutes les régions ; pour une analyse à la maille départementale, limitez-vous aux départements d'une seule région.",
-  "De même, je travaille de manière plus fiable sur un nombre limité de chantiers à la fois.",
-  "Les notions métier de PILOTE sont nombreuses, certaines peuvent m'échapper : si je semble en ignorer une, n'hésitez pas à l'indiquer en commentaire ou à contacter l'équipe support.",
+// Une recommandation qui n'a plus lieu d'être sort de la liste : elle décrit
+// l'assistant tel qu'il est aujourd'hui, pas une limite définitive.
+const RECOMMANDATIONS_UTILISATION = [
+  {
+    titre: "Périmètre géographique",
+    texte:
+      "les analyses portant simultanément sur l'ensemble des départements français peuvent être plus approximatives. Privilégiez la maille régionale pour une analyse nationale et les départements d'une même région pour une analyse départementale.",
+  },
+  {
+    titre: "Nombre de chantiers",
+    texte:
+      "privilégiez les demandes portant sur un nombre restreint de chantiers à la fois.",
+  },
+  {
+    titre: "Vocabulaire métier",
+    texte:
+      "certains termes propres au pilotage de vos actions peuvent être mal interprétés par l'assistant. N'hésitez pas à signaler ces incompréhensions via la fonctionnalité de retour utilisateur ou auprès de l'équipe support.",
+  },
 ];
 
-const LimitesActuelles = () => {
+const RecommandationsUtilisation = () => {
   const [ouvert, setOuvert] = useState(true);
 
   return (
@@ -167,12 +179,16 @@ const LimitesActuelles = () => {
     >
       <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-3 text-[13px] font-bold leading-5 text-primary [&::-webkit-details-marker]:hidden">
         <IconeDepliage deplie={ouvert} />
-        Mes limites actuelles
+        Quelques recommandations d&apos;utilisation
       </summary>
-      <ul className="-mt-1.5 mb-0 flex list-disc flex-col gap-1 pb-3 pl-[42px] pr-4 text-[13px] leading-5 text-dsfr-grey-50">
-        {LIMITES_ACTUELLES.map((limite) => (
-          <li className="pb-0" key={limite}>
-            {limite}
+      <p className="-mt-1.5 mb-1 pl-[38px] pr-4 text-[13px] leading-5 text-dsfr-grey-50">
+        Pour obtenir des réponses plus fiables, nous vous recommandons les
+        usages suivants :
+      </p>
+      <ul className="mb-0 flex list-disc flex-col gap-1 pb-3 pl-[42px] pr-4 text-[13px] leading-5 text-dsfr-grey-50">
+        {RECOMMANDATIONS_UTILISATION.map((recommandation) => (
+          <li className="pb-0" key={recommandation.titre}>
+            <strong>{recommandation.titre}</strong> : {recommandation.texte}
           </li>
         ))}
       </ul>
