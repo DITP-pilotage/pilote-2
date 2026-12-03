@@ -27,3 +27,16 @@ export const parseNombre = (value: string | number | null): number | null => {
   const nombre = Number(texte)
   return Number.isFinite(nombre) ? nombre : null
 }
+
+// Arrondit au nombre de chiffres significatifs demandé : 1 678 → 2 000 (1 chiffre),
+// 0,456 → 0,46 (2 chiffres). Sert aux bornes lisibles d'une légende.
+export const roundToSignificantDigits = ({
+  value,
+  digits,
+}: {
+  value: number
+  digits: number
+}): number => {
+  if (value === 0) return 0
+  return Number(value.toPrecision(digits))
+}
