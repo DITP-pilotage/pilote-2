@@ -252,10 +252,9 @@ chantier_territoire_jalon: {
 },
 ```
 
-**`src/server/chantiers/app/contrats/ChantierAccueilContratV2.ts` (lignes 136-166)** — le présentateur expose trois valeurs d'avancement par territoire :
+**`src/server/chantiers/app/contrats/ChantierAccueilContratV2.ts` (lignes 136-166)** — le présentateur expose deux valeurs d'avancement par territoire :
 - **`annuel`** : TA du jalon explicitement sélectionné,
-- **`jalonParDefaut`** : TA du jalon par défaut (utilisé par les alertes),
-- **`global`** : TA global pour l'ensemble du mandat (`taux_avancement_mandat`).
+- **`jalonParDefaut`** : TA du jalon par défaut (utilisé par les alertes).
 
 ### 4.2. Répartition territoriale : deux chaînes indépendantes
 
