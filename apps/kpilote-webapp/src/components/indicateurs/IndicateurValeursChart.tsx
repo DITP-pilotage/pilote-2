@@ -4,8 +4,16 @@ import { format } from 'echarts/core'
 import ReactECharts from 'echarts-for-react'
 import { useMemo } from 'react'
 
+import {
+  buildMonthAxis,
+  buildMonthZoom,
+  buildUniteTitle,
+  buildValueAxis,
+  GRID_BOTTOM,
+} from '@/components/indicateurs/monthlyChartOptions'
 import { buildMonthlySeries } from '@/components/indicateurs/MonthlySeries'
-import { formatDifferenceFr, formatMonthYearShortFr, formatNumberFr } from '@/lib/format'
+import { type ChartTokens, getChartTheme } from '@/lib/charts/chartTheme'
+import { formatDifferenceFr, formatNumberFr } from '@/lib/format'
 import {
   indicateurTauxProgressionQueryOptions,
   indicateurValeursQueryOptions,
@@ -35,7 +43,7 @@ export type AxisTooltipParam = {
 }
 
 // Construit le HTML du tooltip ECharts au survol d'un point :
-// - en-tête : libellé du mois (label de l'axe X) ;
+// - en-tête : libellé complet du mois (l'axe, lui, n'écrit l'année que là où elle change) ;
 // - une ligne par série affichée (Valeur, Objectif) avec son marqueur coloré ;
 // - ligne supplémentaire pour le taux de progression résolu sur le bucket
 //   courant, uniquement si un taux est applicable.
@@ -55,11 +63,11 @@ export const renderTooltip = ({
   const head = params[0]
   if (!head) return ''
   const dataIndex = head.dataIndex ?? 0
-  const monthLabel = head.axisValueLabel ?? labels[dataIndex] ?? ''
+  const monthLabel = labels[dataIndex] ?? head.axisValueLabel ?? ''
   const lines = params.map((p) => {
     const marker = p.marker ?? ''
     const name = format.encodeHTML(p.seriesName ?? '')
-    const value = typeof p.value === 'number' ? formatNumberFr(p.value, unite) : '—'
+    const value = typeof p.value === 'number' ? formatNumberFr(p.value, unite) : '-'
     return `${marker}${name} : <strong>${value}</strong>`
   })
   const valeur = valeursByIndex[dataIndex]
@@ -78,6 +86,88 @@ export const renderTooltip = ({
   }
   return `${monthLabel}<br/>${lines.join('<br/>')}`
 }
+
+type LabelSide = 'top' | 'bottom'
+
+// La dernière valeur est la seule étiquetée sur le tracé, en gras : un nombre sur chaque
+// point noierait la courbe, et l'infobulle donne les autres.
+const buildValeurData = ({
+  values,
+  labelSide,
+  tokens,
+}: {
+  values: ReadonlyArray<number | null>
+  labelSide: LabelSide
+  tokens: ChartTokens
+}) => {
+  const lastIndex = values.findLastIndex((value) => value !== null)
+  return values.map((value, index) => {
+    if (index !== lastIndex || value === null) return value
+    return {
+      value,
+      symbolSize: 10,
+      itemStyle: { borderColor: tokens.surface, borderWidth: 2 },
+      label: {
+        show: true,
+        position: labelSide,
+        align: 'right',
+        distance: 8,
+        color: tokens.text,
+        fontSize: 13,
+        fontWeight: 'bold',
+        formatter: formatNumberFr(value),
+      },
+    }
+  })
+}
+
+// L'objectif est nommé sur son tracé, à son dernier point : pas de légende séparée.
+const buildObjectifLabel = ({
+  valeursCible,
+  labelSide,
+  tokens,
+}: {
+  valeursCible: ReadonlyArray<number | null>
+  labelSide: LabelSide
+  tokens: ChartTokens
+}) => {
+  const lastIndex = valeursCible.findLastIndex((value) => value !== null)
+  const last = valeursCible[lastIndex]
+  if (last === null || last === undefined) return undefined
+  return {
+    silent: true,
+    symbol: 'circle',
+    symbolSize: 1,
+    label: {
+      show: true,
+      position: labelSide,
+      align: 'right',
+      distance: 6,
+      color: tokens.textMuted,
+      fontSize: 12,
+      formatter: `${SERIES_OBJECTIF} ${formatNumberFr(last)}`,
+    },
+    data: [{ coord: [lastIndex, last] }],
+  }
+}
+
+// Les deux étiquettes se posent de part et d'autre de leurs tracés : la valeur au-dessus
+// quand elle dépasse l'objectif, au-dessous sinon, et l'objectif de l'autre côté.
+const valeurLabelSideOf = ({
+  values,
+  valeursCible,
+}: {
+  values: ReadonlyArray<number | null>
+  valeursCible: ReadonlyArray<number | null>
+}): LabelSide => {
+  const lastValue = values.findLast((value) => value !== null)
+  const lastCible = valeursCible.findLast((value) => value !== null)
+  if (lastValue === null || lastValue === undefined) return 'top'
+  if (lastCible === null || lastCible === undefined) return 'top'
+  return lastValue >= lastCible ? 'top' : 'bottom'
+}
+
+const OPPOSITE_SIDE: Record<LabelSide, LabelSide> = { top: 'bottom', bottom: 'top' }
 
 export function IndicateurValeursChart({
   indicateurId,
@@ -105,75 +195,67 @@ export function IndicateurValeursChart({
     [valeurs.items, taux.items, modalites.length],
   )
 
-  const labels = series.months.map((month) => formatMonthYearShortFr(month.bucket))
+  const { theme, tokens } = getChartTheme()
+  const monthAxis = buildMonthAxis(series.months)
   const showSlider = series.months.length > DEFAULT_WINDOW
   const hasObjectif = series.valeursCible.some((value) => value !== null)
+  const valeurLabelSide = valeurLabelSideOf(series)
 
   const option = {
-    grid: { top: 32, right: 24, bottom: showSlider ? 60 : 32, left: 56 },
-    legend: hasObjectif || legend ? { top: 0 } : undefined,
+    title: buildUniteTitle({ unite, top: 0 }),
+    grid: {
+      top: 36,
+      right: 24,
+      bottom: showSlider ? GRID_BOTTOM.withSlider : GRID_BOTTOM.withoutSlider,
+      left: 56,
+    },
     tooltip: {
       trigger: 'axis',
       formatter: (params: ReadonlyArray<AxisTooltipParam>) =>
         renderTooltip({
           params,
-          labels,
+          labels: monthAxis.data,
           valeursByIndex: series.values,
           tauxByIndex: series.tauxProgression,
           unite,
         }),
     },
-    xAxis: {
-      type: 'category',
-      data: labels,
-      boundaryGap: false,
-    },
-    yAxis: {
-      type: 'value',
-      axisLabel: {
-        formatter: (value: number) => formatNumberFr(value, unite),
-      },
-    },
+    xAxis: monthAxis,
+    yAxis: buildValueAxis(),
     dataZoom: showSlider
-      ? [
-          {
-            type: 'inside',
-            startValue: series.defaultWindow.startIndex,
-            endValue: series.defaultWindow.endIndex,
-          },
-          {
-            type: 'slider',
-            startValue: series.defaultWindow.startIndex,
-            endValue: series.defaultWindow.endIndex,
-            height: 20,
-            bottom: 16,
-          },
-        ]
+      ? buildMonthZoom({ defaultWindow: series.defaultWindow, tokens })
       : undefined,
     series: [
       {
         name: legend ?? SERIES_VALEUR,
         type: 'line',
-        smooth: false,
         showSymbol: true,
         connectNulls: true,
-        data: series.values,
+        // La valeur suivie est la seule série en bleu France.
+        lineStyle: { color: tokens.primary },
+        itemStyle: { color: tokens.primary },
+        data: buildValeurData({ values: series.values, labelSide: valeurLabelSide, tokens }),
       },
       ...(hasObjectif
         ? [
             {
               name: SERIES_OBJECTIF,
               type: 'line',
-              smooth: false,
               showSymbol: false,
               connectNulls: true,
-              lineStyle: { type: 'dashed' },
+              lineStyle: { type: 'dashed', width: 1, color: tokens.textSubtle },
+              itemStyle: { color: tokens.textSubtle },
               data: series.valeursCible,
+              markPoint: buildObjectifLabel({
+                valeursCible: series.valeursCible,
+                labelSide: OPPOSITE_SIDE[valeurLabelSide],
+                tokens,
+              }),
             },
           ]
         : []),
     ],
   }
 
-  return <ReactECharts option={option} style={{ height: 340 }} notMerge />
+  return <ReactECharts option={option} theme={theme} style={{ height: 340 }} notMerge />
 }

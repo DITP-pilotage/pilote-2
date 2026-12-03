@@ -2,7 +2,7 @@ import { type IndividuApiModel } from '@pilote/kpilote-shared/individu'
 import { type ValeursRemarquablesContributionApiModel } from '@pilote/kpilote-shared/valeurAvancement'
 import { describe, expect, it } from 'vitest'
 
-import { buildRepartitionLignes, nextTriValeur } from '@/components/indicateurs/repartitionLignes'
+import { buildRepartition, nextTriValeur } from '@/components/indicateurs/repartitionLignes'
 
 const individu = ({ id, nom }: { id: string; nom: string }): IndividuApiModel => ({
   id,
@@ -27,10 +27,11 @@ const contribution = ({
   source: 'saisie',
 })
 
-describe('buildRepartitionLignes', () => {
+describe('buildRepartition', () => {
   it('trie les individus par valeur décroissante, puis par nom', () => {
-    const lignes = buildRepartitionLignes({
+    const { lignes } = buildRepartition({
       tri: 'valeur-desc',
+      mediane: null,
       individus: [
         individu({ id: 'IND-1', nom: 'Corse' }),
         individu({ id: 'IND-2', nom: 'Rhône-Méditerranée' }),
@@ -53,22 +54,48 @@ describe('buildRepartitionLignes', () => {
     ])
   })
 
-  it('rapporte la longueur de chaque barre à la plus grande valeur', () => {
-    const lignes = buildRepartitionLignes({
+  it('place chaque point entre le minimum et le maximum observés', () => {
+    const { lignes } = buildRepartition({
       tri: 'valeur-desc',
-      individus: [individu({ id: 'IND-1', nom: 'A' }), individu({ id: 'IND-2', nom: 'B' })],
+      mediane: null,
+      individus: [
+        individu({ id: 'IND-1', nom: 'A' }),
+        individu({ id: 'IND-2', nom: 'B' }),
+        individu({ id: 'IND-3', nom: 'C' }),
+      ],
       contributions: [
         contribution({ individu: 'IND-1', valeur: 200 }),
         contribution({ individu: 'IND-2', valeur: 50 }),
+        contribution({ individu: 'IND-3', valeur: 80 }),
       ],
     })
 
-    expect(lignes.map((ligne) => ligne.ratio)).toEqual([1, 0.25])
+    expect(lignes.map((ligne) => ligne.position)).toEqual([1, 0.2, 0])
   })
 
-  it("ne dessine pas de barre pour une valeur négative ou quand aucune valeur n'est positive", () => {
-    const lignes = buildRepartitionLignes({
+  it('ne part pas de zéro : des valeurs proches se répartissent sur tout l’axe', () => {
+    const { lignes } = buildRepartition({
+      tri: 'valeur-asc',
+      mediane: null,
+      individus: [
+        individu({ id: 'IND-1', nom: 'A' }),
+        individu({ id: 'IND-2', nom: 'B' }),
+        individu({ id: 'IND-3', nom: 'C' }),
+      ],
+      contributions: [
+        contribution({ individu: 'IND-1', valeur: 81 }),
+        contribution({ individu: 'IND-2', valeur: 83 }),
+        contribution({ individu: 'IND-3', valeur: 85 }),
+      ],
+    })
+
+    expect(lignes.map((ligne) => ligne.position)).toEqual([0, 0.5, 1])
+  })
+
+  it('place aussi les valeurs négatives entre les extrêmes', () => {
+    const { lignes } = buildRepartition({
       tri: 'valeur-desc',
+      mediane: null,
       individus: [individu({ id: 'IND-1', nom: 'A' }), individu({ id: 'IND-2', nom: 'B' })],
       contributions: [
         contribution({ individu: 'IND-1', valeur: 0 }),
@@ -76,12 +103,28 @@ describe('buildRepartitionLignes', () => {
       ],
     })
 
-    expect(lignes.map((ligne) => ligne.ratio)).toEqual([0, 0])
+    expect(lignes.map((ligne) => ligne.position)).toEqual([1, 0])
+  })
+
+  it('centre les points quand toutes les valeurs sont égales', () => {
+    const { lignes, axe } = buildRepartition({
+      tri: 'valeur-desc',
+      mediane: 10,
+      individus: [individu({ id: 'IND-1', nom: 'A' }), individu({ id: 'IND-2', nom: 'B' })],
+      contributions: [
+        contribution({ individu: 'IND-1', valeur: 10 }),
+        contribution({ individu: 'IND-2', valeur: 10 }),
+      ],
+    })
+
+    expect(lignes.map((ligne) => ligne.position)).toEqual([0.5, 0.5])
+    expect(axe).toEqual({ min: 10, max: 10, mediane: { valeur: 10, position: 0.5 } })
   })
 
   it("ignore une contribution dont l'individu n'est pas dans le référentiel", () => {
-    const lignes = buildRepartitionLignes({
+    const { lignes, axe } = buildRepartition({
       tri: 'valeur-desc',
+      mediane: null,
       individus: [individu({ id: 'IND-1', nom: 'A' })],
       contributions: [
         contribution({ individu: 'IND-1', valeur: 10 }),
@@ -89,10 +132,66 @@ describe('buildRepartitionLignes', () => {
       ],
     })
 
-    expect(lignes).toEqual([{ individuId: 'IND-1', nom: 'A', valeur: 10, ratio: 1 }])
+    expect(lignes).toEqual([{ individuId: 'IND-1', nom: 'A', valeur: 10, position: 0.5 }])
+    // L'axe ne s'étend pas jusqu'à une valeur qui n'a pas de ligne.
+    expect(axe).toEqual({ min: 10, max: 10, mediane: null })
+  })
+
+  it('donne les bornes de l’axe et la position du repère de la médiane', () => {
+    const { axe } = buildRepartition({
+      tri: 'valeur-desc',
+      mediane: 83,
+      individus: [individu({ id: 'IND-1', nom: 'A' }), individu({ id: 'IND-2', nom: 'B' })],
+      contributions: [
+        contribution({ individu: 'IND-1', valeur: 81 }),
+        contribution({ individu: 'IND-2', valeur: 85 }),
+      ],
+    })
+
+    expect(axe).toEqual({ min: 81, max: 85, mediane: { valeur: 83, position: 0.5 } })
+  })
+
+  it('ne trace pas de repère sans médiane', () => {
+    const { axe } = buildRepartition({
+      tri: 'valeur-desc',
+      mediane: null,
+      individus: [individu({ id: 'IND-1', nom: 'A' }), individu({ id: 'IND-2', nom: 'B' })],
+      contributions: [
+        contribution({ individu: 'IND-1', valeur: 81 }),
+        contribution({ individu: 'IND-2', valeur: 85 }),
+      ],
+    })
+
+    expect(axe?.mediane).toBeNull()
+  })
+
+  it('arrête au bord de l’axe une médiane qui en sort', () => {
+    const { axe } = buildRepartition({
+      tri: 'valeur-desc',
+      mediane: 90,
+      individus: [individu({ id: 'IND-1', nom: 'A' }), individu({ id: 'IND-2', nom: 'B' })],
+      contributions: [
+        contribution({ individu: 'IND-1', valeur: 81 }),
+        contribution({ individu: 'IND-2', valeur: 85 }),
+      ],
+    })
+
+    expect(axe?.mediane).toEqual({ valeur: 90, position: 1 })
+  })
+
+  it("n'a ni ligne ni axe sans valeur", () => {
+    const repartition = buildRepartition({
+      tri: 'valeur-desc',
+      mediane: null,
+      individus: [individu({ id: 'IND-1', nom: 'A' })],
+      contributions: [],
+    })
+
+    expect(repartition).toEqual({ lignes: [], axe: null })
   })
 
   const regions = {
+    mediane: null,
     individus: [
       individu({ id: 'REG-11', nom: 'Île-de-France' }),
       individu({ id: 'REG-32', nom: 'Hauts-de-France' }),
@@ -108,7 +207,7 @@ describe('buildRepartitionLignes', () => {
   }
 
   it('trie par valeur croissante', () => {
-    const lignes = buildRepartitionLignes({ ...regions, tri: 'valeur-asc' })
+    const { lignes } = buildRepartition({ ...regions, tri: 'valeur-asc' })
 
     expect(lignes.map((ligne) => ligne.nom)).toEqual([
       'Auvergne-Rhône-Alpes',
@@ -119,7 +218,7 @@ describe('buildRepartitionLignes', () => {
   })
 
   it('trie par nom dans l’ordre alphabétique français', () => {
-    const lignes = buildRepartitionLignes({ ...regions, tri: 'nom' })
+    const { lignes } = buildRepartition({ ...regions, tri: 'nom' })
 
     expect(lignes.map((ligne) => ligne.nom)).toEqual([
       'Auvergne-Rhône-Alpes',

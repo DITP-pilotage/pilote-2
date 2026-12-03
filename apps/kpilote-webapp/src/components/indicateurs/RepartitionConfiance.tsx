@@ -28,7 +28,7 @@ export function RepartitionConfiance({
   return (
     <RepartitionListe
       titre="Répartition par individu"
-      colonnes="grid-cols-[minmax(0,1fr)_auto]"
+      colonnes="minmax(0, 1fr) auto"
       emptyTitle="Aucun individu dans ce référentiel."
       individuId={individuId}
       onSelect={selectIndividu}
