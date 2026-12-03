@@ -57,7 +57,17 @@ const emptyMessageOf = ({
 const NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'])
 
 const GROUP_HEADING_CLASS =
-  '[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-text-subtle'
+  '[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-text-subtle'
+
+// Ligne de 34 px au moins. La ligne active est en gris neutre : le bleu reste réservé
+// aux actions et à la sélection durable.
+const ROW_CLASS = clsxm(
+  'flex min-h-[34px] cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-[7px] text-sm text-text outline-none',
+  'data-[selected=true]:bg-surface-muted',
+)
+
+// Identifiant à droite d'une ligne, dans la police courante.
+const HINT_CLASS = 'shrink-0 pl-0.5 text-xs tabular-nums text-text-subtle'
 
 export function CommandPalette({
   open,
@@ -275,7 +285,9 @@ export function CommandPalette({
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" />
         <DialogPrimitive.Content
           aria-label="Palette de commandes"
-          className="fixed left-1/2 top-[8vh] z-50 flex h-[84vh] w-[min(56rem,calc(100vw-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.16)] focus:outline-none"
+          // La hauteur suit le contenu, plafonnée à 60 % de l'écran : au-delà, c'est la
+          // liste qui défile.
+          className="fixed left-1/2 top-[15vh] z-50 flex max-h-[60vh] w-[min(40rem,calc(100vw-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.16)] focus:outline-none"
           // Radix intercepte `Échap` sur le document, avant nos gestionnaires, et ferme si
           // rien ne l'en empêche. On lui retire la décision, sans condition : le sens
           // d'`Échap` dépend de la page affichée, et c'est `handleKeyDown` qui le connaît.
@@ -298,7 +310,7 @@ export function CommandPalette({
                   type="button"
                   onClick={exitActions}
                   aria-label="Retour aux résultats"
-                  className="-ml-1 shrink-0 rounded p-1 text-text-muted hover:bg-surface-tinted hover:text-text"
+                  className="-ml-1 shrink-0 rounded-sm p-1 text-text-muted hover:bg-surface-muted hover:text-text"
                 >
                   <ArrowLeft className="size-4" />
                 </button>
@@ -325,7 +337,7 @@ export function CommandPalette({
               className="min-h-0 flex-1 overflow-y-auto p-1.5"
               onPointerMove={() => setInList(true)}
             >
-              <CommandPrimitive.Empty className="px-3 py-8 text-center text-sm text-text-muted">
+              <CommandPrimitive.Empty className="px-2.5 py-[7px] text-sm text-text-muted">
                 {emptyMessageOf({ hasActiveItem: activeItem !== null, isLoading })}
               </CommandPrimitive.Empty>
 
@@ -402,7 +414,7 @@ function AskAiTrigger({ onAsk }: { onAsk: () => void }) {
       type="button"
       onClick={onAsk}
       aria-keyshortcuts="Tab"
-      className="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-text-muted transition-colors hover:bg-surface-tinted hover:text-text"
+      className="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-text-muted transition-colors hover:bg-surface-muted hover:text-text"
     >
       <Sparkles className="size-3.5" aria-hidden />
       Demander à l'IA
@@ -425,10 +437,7 @@ function CommandRow({ command }: { command: Command }) {
         )
         command.run()
       }}
-      className={clsxm(
-        'flex cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-text outline-none',
-        'data-[selected=true]:bg-surface-tinted data-[selected=true]:text-primary',
-      )}
+      className={ROW_CLASS}
     >
       {Icon ? <Icon className="size-4 shrink-0 self-start text-text-muted [&]:mt-0.5" /> : null}
       <span className="min-w-0 flex-1">
@@ -440,9 +449,7 @@ function CommandRow({ command }: { command: Command }) {
         ) : null}
       </span>
       {command.hint ? (
-        <span className="shrink-0 self-start font-mono text-xs text-text-subtle">
-          {command.hint}
-        </span>
+        <span className={clsxm(HINT_CLASS, 'mt-0.5 self-start')}>{command.hint}</span>
       ) : null}
     </CommandPrimitive.Item>
   )
@@ -462,7 +469,7 @@ function Extrait({
   return (
     <>
       {texte.slice(0, match.start)}
-      <strong className="font-semibold text-text">{texte.slice(match.start, match.end)}</strong>
+      <strong className="font-medium text-text">{texte.slice(match.start, match.end)}</strong>
       {texte.slice(match.end)}
     </>
   )
@@ -482,16 +489,11 @@ function ActionRow({ action }: { action: CommandAction }) {
         )
         action.run()
       }}
-      className={clsxm(
-        'flex cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-text outline-none',
-        'data-[selected=true]:bg-surface-tinted data-[selected=true]:text-primary',
-      )}
+      className={ROW_CLASS}
     >
       {Icon ? <Icon className="size-4 shrink-0 text-text-muted" /> : null}
       <span className="min-w-0 flex-1 truncate">{action.label}</span>
-      {action.hint ? (
-        <span className="shrink-0 font-mono text-xs text-text-subtle">{action.hint}</span>
-      ) : null}
+      {action.hint ? <span className={HINT_CLASS}>{action.hint}</span> : null}
     </CommandPrimitive.Item>
   )
 }
@@ -550,7 +552,7 @@ function KeyChip({
   return (
     <kbd
       className={clsxm(
-        'inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-surface-tinted px-1 font-sans text-[11px] font-medium text-text-muted',
+        'inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-border bg-surface-muted px-1 font-sans text-[11px] font-medium text-text-muted',
         className,
       )}
     >
