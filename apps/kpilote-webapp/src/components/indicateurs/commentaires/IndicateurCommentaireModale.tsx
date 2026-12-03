@@ -173,7 +173,7 @@ function ModaleFormulaire({
 
   const footer = publie ? (
     <>
-      <Button variant="secondary" type="button" onClick={onClose} disabled={enCours}>
+      <Button variant="tertiary" type="button" onClick={onClose} disabled={enCours}>
         Annuler
       </Button>
       <Button type="button" onClick={() => void enregistrer(undefined)()} disabled={enCours}>
@@ -182,15 +182,6 @@ function ModaleFormulaire({
     </>
   ) : (
     <>
-      {publicationBloquee ? (
-        <Text variant="caption" tone="muted" className="mr-auto">
-          Choisissez un niveau de confiance pour publier.
-        </Text>
-      ) : (
-        <Text variant="caption" tone="muted" className="mr-auto">
-          Visible par vous seul tant qu'il n'est pas publié.
-        </Text>
-      )}
       <Button variant="tertiary" type="button" onClick={onClose} disabled={enCours}>
         Annuler
       </Button>
@@ -243,6 +234,14 @@ function ModaleFormulaire({
             name="contenu"
             render={({ field }) => <EditeurRiche contenu={field.value} onChange={field.onChange} />}
           />
+          {/* L'aide vit sous le champ : le pied de la modale ne garde que les boutons. */}
+          {publie ? null : (
+            <Text variant="caption" tone="muted" className="mt-2 block">
+              {publicationBloquee
+                ? 'Choisissez un niveau de confiance pour publier.'
+                : "Visible par vous seul tant qu'il n'est pas publié."}
+            </Text>
+          )}
         </div>
       </div>
     </Modale>
