@@ -2,17 +2,18 @@ import { pluralize } from '@pilote/kpilote-shared/texte'
 import { useSuspenseQueries } from '@tanstack/react-query'
 
 import { CategorieConfiancePill } from '@/components/indicateurs/CategorieConfiancePill'
-import { ConfianceIndividusTable } from '@/components/indicateurs/ConfianceIndividusTable'
+import { formatNombreIndividus } from '@/components/indicateurs/individusAvecValeur'
+import { RepartitionConfiance } from '@/components/indicateurs/RepartitionConfiance'
 import {
   buildCompteursConfiance,
   buildIndividusCategories,
-  sortIndividusCategories,
 } from '@/components/widgets/carteConfiance'
 import { hasWidgetRenderer, WidgetRenderer } from '@/components/widgets/WidgetRenderer'
 import { derniersNiveauxConfianceIndividusQueryOptions } from '@/queries/derniersNiveauxConfiance'
 import { referentielIndividusQueryOptions, referentielQueryOptions } from '@/queries/referentiels'
 import { Card } from '@pilote/kpilote-ui/Card'
 import { Section } from '@pilote/kpilote-ui/Section'
+import { Text } from '@pilote/kpilote-ui/Typography'
 import { clsxm } from '@pilote/kpilote-ui/clsxm'
 
 export function IndicateurConfianceRepartition({
@@ -54,11 +55,15 @@ export function IndicateurConfianceRepartition({
             </li>
           ))}
         </ul>
-        {/* Côte à côte quand la largeur le permet, le tableau sous la carte sinon. */}
-        <div className={clsxm('grid items-start gap-6', carte && 'lg:grid-cols-2')}>
+        {/* Comme « Évolution et répartition » : la carte et la répartition côte à côte
+            quand la largeur le permet, la répartition sous la carte sinon. */}
+        <div className={clsxm('grid gap-6', carte && 'lg:grid-cols-2')}>
           {carte ? (
             // min-w-0 : le canvas de la carte ne doit pas élargir la colonne au redimensionnement.
-            <Card className="min-w-0">
+            <Card kicker="Carte des niveaux de confiance" className="min-w-0">
+              <Text tone="muted" className="-mt-2 mb-4">
+                {formatNombreIndividus(individus.length)}
+              </Text>
               <WidgetRenderer
                 widget={carte}
                 indicateurId={indicateurId}
@@ -67,10 +72,10 @@ export function IndicateurConfianceRepartition({
               />
             </Card>
           ) : null}
-          <ConfianceIndividusTable
+          <RepartitionConfiance
             referentielId={referentielId}
             individuId={individuId}
-            individusCategories={sortIndividusCategories(individusCategories)}
+            individusCategories={individusCategories}
           />
         </div>
       </div>
