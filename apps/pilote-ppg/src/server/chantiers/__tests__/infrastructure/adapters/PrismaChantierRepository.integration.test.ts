@@ -1153,6 +1153,226 @@ describe("PrismaChantierRepository", () => {
     });
   });
 
+  describe("#récupérerDonneesChantier", () => {
+    const creerTerritoiresChantier = async (
+      chantierId: string,
+      {
+        estApplicableNational = true,
+        estApplicableRegional = true,
+        avecDepartement = true,
+      }: {
+        estApplicableNational?: boolean;
+        estApplicableRegional?: boolean;
+        avecDepartement?: boolean;
+      } = {},
+    ) => {
+      await fixtures.chantierTerritoire({
+        id: chantierId,
+        territoire_code: "NAT-FR",
+        code_insee: "FR",
+        maille: "NAT",
+        zone_id: "FRANCE",
+        est_applicable: estApplicableNational,
+        taux_avancement_mandat: 11,
+      });
+      await fixtures.chantierTerritoire({
+        id: chantierId,
+        territoire_code: "REG-84",
+        code_insee: "84",
+        maille: "REG",
+        zone_id: "R84",
+        est_applicable: estApplicableRegional,
+        taux_avancement_mandat: 22,
+      });
+      if (avecDepartement) {
+        await fixtures.chantierTerritoire({
+          id: chantierId,
+          territoire_code: "DEPT-01",
+          code_insee: "01",
+          maille: "DEPT",
+          zone_id: "D01",
+          est_applicable: true,
+          taux_avancement_mandat: 33,
+        });
+      }
+    };
+
+    const creerJalons = async (
+      chantierId: string,
+      jalon: number,
+      {
+        national,
+        regional,
+        departemental,
+      }: { national?: number; regional?: number; departemental?: number },
+    ) => {
+      if (national !== undefined) {
+        await fixtures.chantierTerritoireJalon({
+          id: chantierId,
+          territoire_code: "NAT-FR",
+          code_insee: "FR",
+          maille: "NAT",
+          zone_id: "FRANCE",
+          jalon,
+          taux_avancement: national,
+        });
+      }
+      if (regional !== undefined) {
+        await fixtures.chantierTerritoireJalon({
+          id: chantierId,
+          territoire_code: "REG-84",
+          code_insee: "84",
+          maille: "REG",
+          zone_id: "R84",
+          jalon,
+          taux_avancement: regional,
+        });
+      }
+      if (departemental !== undefined) {
+        await fixtures.chantierTerritoireJalon({
+          id: chantierId,
+          territoire_code: "DEPT-01",
+          code_insee: "01",
+          maille: "DEPT",
+          zone_id: "D01",
+          jalon,
+          taux_avancement: departemental,
+        });
+      }
+    };
+
+    it(
+      "doit lire les taux du département, de sa région et du national sur le jalon demandé",
+      createIntegrationTest(async () => {
+        // Given
+        const chantier = await fixtures.chantierIdentite({
+          ministeres: ["MINEDU"],
+        });
+        await creerTerritoiresChantier(chantier.id);
+        await creerJalons(chantier.id, 2026, {
+          national: 0,
+          regional: 65,
+          departemental: 80,
+        });
+        // Jalon 2025 : ne doit pas être lu
+        await creerJalons(chantier.id, 2025, { departemental: 10 });
+
+        // When
+        const result = await prismaChantierRepository.récupérerDonneesChantier(
+          chantier.id,
+          ["DEPT-01"],
+          2026,
+        );
+
+        // Then
+        expect(result).toEqual([
+          expect.objectContaining({
+            territoireCode: "DEPT-01",
+            tauxDAvancementDépartemental: 80,
+            tauxDAvancementRégional: 65,
+            tauxDAvancementNational: 0,
+          }),
+        ]);
+      }),
+    );
+
+    it(
+      "doit renvoyer un taux départemental null pour une région",
+      createIntegrationTest(async () => {
+        // Given
+        const chantier = await fixtures.chantierIdentite({
+          ministeres: ["MINEDU"],
+        });
+        await creerTerritoiresChantier(chantier.id, { avecDepartement: false });
+        await creerJalons(chantier.id, 2026, { national: 50, regional: 65 });
+
+        // When
+        const result = await prismaChantierRepository.récupérerDonneesChantier(
+          chantier.id,
+          ["REG-84"],
+          2026,
+        );
+
+        // Then
+        expect(result).toEqual([
+          expect.objectContaining({
+            territoireCode: "REG-84",
+            tauxDAvancementDépartemental: null,
+            tauxDAvancementRégional: 65,
+            tauxDAvancementNational: 50,
+          }),
+        ]);
+      }),
+    );
+
+    it(
+      "doit renvoyer des taux null si aucun jalon n'existe pour l'année demandée",
+      createIntegrationTest(async () => {
+        // Given
+        const chantier = await fixtures.chantierIdentite({
+          ministeres: ["MINEDU"],
+        });
+        await creerTerritoiresChantier(chantier.id);
+        await creerJalons(chantier.id, 2025, {
+          national: 50,
+          regional: 65,
+          departemental: 80,
+        });
+
+        // When
+        const result = await prismaChantierRepository.récupérerDonneesChantier(
+          chantier.id,
+          ["DEPT-01"],
+          2026,
+        );
+
+        // Then
+        expect(result).toEqual([
+          expect.objectContaining({
+            tauxDAvancementDépartemental: null,
+            tauxDAvancementRégional: null,
+            tauxDAvancementNational: null,
+          }),
+        ]);
+      }),
+    );
+
+    it(
+      "doit renvoyer des taux régional et national null si la région et le national ne sont pas applicables",
+      createIntegrationTest(async () => {
+        // Given
+        const chantier = await fixtures.chantierIdentite({
+          ministeres: ["MINEDU"],
+        });
+        await creerTerritoiresChantier(chantier.id, {
+          estApplicableNational: false,
+          estApplicableRegional: false,
+        });
+        await creerJalons(chantier.id, 2026, {
+          national: 50,
+          regional: 65,
+          departemental: 80,
+        });
+
+        // When
+        const result = await prismaChantierRepository.récupérerDonneesChantier(
+          chantier.id,
+          ["DEPT-01"],
+          2026,
+        );
+
+        // Then
+        expect(result).toEqual([
+          expect.objectContaining({
+            tauxDAvancementDépartemental: 80,
+            tauxDAvancementRégional: null,
+            tauxDAvancementNational: null,
+          }),
+        ]);
+      }),
+    );
+  });
+
   describe("#recupererLesEntreesDUnChantier", () => {
     test(
       "Quand on le chantier demandé n'existe pas, doit remonter une erreur en cas de chantier non trouvé",

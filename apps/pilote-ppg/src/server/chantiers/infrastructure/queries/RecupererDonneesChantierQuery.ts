@@ -23,11 +23,13 @@ export class RecupererDonneesChantierQuery {
   async handle(
     chantierId: string,
     listeTerritoireCodes: string[],
+    jalon: number,
   ): Promise<DonneeChantierContrat | { message: string }> {
     const listeDonneesChantier =
       await this.chantierRepository.récupérerDonneesChantier(
         chantierId,
         listeTerritoireCodes,
+        jalon,
       );
 
     if (listeDonneesChantier.length === 0) {
@@ -46,6 +48,7 @@ export class RecupererDonneesChantierQuery {
     return presenterEnDonneeChantierContrat(
       listeDonneesChantier,
       utilisateurParId,
+      jalon,
     );
   }
 }
