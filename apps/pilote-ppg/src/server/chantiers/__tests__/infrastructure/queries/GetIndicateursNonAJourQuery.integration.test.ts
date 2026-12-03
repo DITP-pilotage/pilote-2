@@ -83,16 +83,30 @@ describe("GetIndicateursNonAJourQuery", () => {
         ...FINISTERE,
         est_applicable: true,
         est_a_jour: false,
-        date_valeur_actuelle_mandat: new Date("2026-01-01"),
+        // déprécié : ignoré au profit de la date du dernier jalon
+        date_valeur_actuelle_mandat: new Date("2024-01-01"),
         prochaine_date_maj: new Date("2026-05-31"),
       });
+      for (const [jalon, date] of [
+        [2025, "2025-06-01"],
+        [2026, "2026-01-01"],
+      ] as const) {
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: FINISTERE.territoire_code,
+          code_insee: FINISTERE.code_insee,
+          maille: FINISTERE.maille,
+          zone_id: FINISTERE.zone_id,
+          jalon,
+          date_valeur_actuelle: new Date(date),
+        });
+      }
       await fixtures.indicateurTerritoire({
         id: indicateur.id,
         chantier_id: chantier.id,
         ...ILLE_ET_VILAINE,
         est_applicable: true,
         est_a_jour: true,
-        date_valeur_actuelle_mandat: new Date("2026-07-01"),
         prochaine_date_maj: new Date("2026-11-30"),
       });
       // Aucune valeur jamais remontée et est_a_jour NULL : compté en retard comme dans le mail
