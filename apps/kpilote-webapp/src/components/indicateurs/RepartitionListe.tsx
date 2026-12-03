@@ -49,8 +49,6 @@ export type RepartitionListeLigne = {
   nom: string
   /** Cellules à droite du nom, dans les colonnes de la liste : la valeur, le niveau de confiance… */
   detail: ReactNode
-  /** Sous le nom, sur toute la largeur : une barre de valeur. */
-  complement?: ReactNode
 }
 
 // Cadre commun des répartitions par individu (valeurs, niveaux de confiance) : titre de
@@ -61,6 +59,7 @@ export function RepartitionListe({
   titre,
   hint,
   colonnes,
+  dense = false,
   enTetes,
   lignes,
   individuId,
@@ -70,8 +69,14 @@ export function RepartitionListe({
   titre: string
   /** Précision à droite du titre : le nombre d'individus et l'unité, par exemple. */
   hint?: string | undefined
-  /** Colonnes de la grille, communes à l'en-tête et aux lignes. */
+  /**
+   * Colonnes de la grille (valeur CSS de `grid-template-columns`), communes à l'en-tête
+   * et aux lignes. Chaque ligne est sa propre grille : des colonnes de largeur fixe ou
+   * proportionnelle gardent leurs cellules alignées d'une ligne à l'autre.
+   */
   colonnes: string
+  /** Lignes de 34 px au lieu de 40 : pour une liste de chiffres, sans badge. */
+  dense?: boolean
   /** Cellules d'en-tête (boutons de tri), une par colonne. */
   enTetes: ReactNode
   lignes: ReadonlyArray<RepartitionListeLigne>
@@ -90,9 +95,10 @@ export function RepartitionListe({
               cadre ; leur padding réaligne le contenu sur le titre. */}
           <div
             className={clsxm(
-              '-mx-4 grid h-8 items-center gap-x-4 border-b border-border px-4',
-              colonnes,
+              '-mx-4 grid items-center gap-x-4 border-b border-border px-4',
+              dense ? 'h-7' : 'h-8',
             )}
+            style={{ gridTemplateColumns: colonnes }}
           >
             {enTetes}
           </div>
@@ -111,19 +117,19 @@ export function RepartitionListe({
                     aria-current={isCurrent ? 'true' : undefined}
                     onClick={() => onSelect(ligne.individuId)}
                     className={clsxm(
-                      'grid min-h-10 w-full items-center gap-x-4 px-4 py-1.5 text-left text-sm',
-                      colonnes,
+                      'grid w-full items-center gap-x-4 px-4 text-left text-sm',
+                      dense ? 'min-h-[34px] py-1' : 'min-h-10 py-1.5',
                       // Même marqueur dans les deux répartitions : fond teinté et trait bleu.
                       isCurrent
                         ? 'bg-surface-tinted shadow-[inset_2px_0_0_var(--color-primary)]'
                         : 'hover:bg-surface-muted',
                     )}
+                    style={{ gridTemplateColumns: colonnes }}
                   >
                     <span className={clsxm('truncate', isCurrent && 'font-medium')}>
                       {ligne.nom}
                     </span>
                     {ligne.detail}
-                    {ligne.complement}
                   </button>
                 </li>
               )

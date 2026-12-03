@@ -124,6 +124,24 @@
   }
 }
 
+/*
+ * Séries de graphiques : huit teintes du DSFR dans un ordre fixe, attribuées dans cet
+ * ordre et jamais recyclées. L'ordre est celui qui sépare le mieux deux séries voisines,
+ * y compris pour un lecteur daltonien ; chaque teinte garde 3:1 de contraste sur fond
+ * blanc. `static` : ces variables sont lues depuis le JavaScript des graphiques (canvas),
+ * elles doivent exister même si aucune classe ne les utilise.
+ */
+@theme static {
+  --color-chart-1: #0a76f6;
+  --color-chart-2: #c44d00;
+  --color-chart-3: #009099;
+  --color-chart-4: #946700;
+  --color-chart-5: #a558a0;
+  --color-chart-6: #00a95f;
+  --color-chart-7: #465f9d;
+  --color-chart-8: #ce614a;
+}
+
 /* Apparition douce (utilisée via animate-[fadeInUp_...]). */
 @keyframes fadeInUp {
   from {

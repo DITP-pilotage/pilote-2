@@ -89,6 +89,10 @@ export const formatMonthYearShortFr = (value: Date | string | Temporal.PlainDate
     ? value.toLocaleString('fr-FR', monthYearShortOptions)
     : monthYearShortFr.format(toDate(value))
 
+// "mars" — le mois seul, pour un axe où l'année n'est écrite que là où elle change.
+export const formatMonthShortFr = (value: Temporal.PlainDate): string =>
+  value.toLocaleString('fr-FR', { month: 'short' })
+
 export const formatMonthYearNumericFr = (value: Date | string | Temporal.PlainDate): string =>
   value instanceof Temporal.PlainDate
     ? value.toLocaleString('fr-FR', monthYearNumericOptions)
