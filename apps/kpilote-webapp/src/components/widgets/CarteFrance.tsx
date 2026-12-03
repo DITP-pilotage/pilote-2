@@ -3,6 +3,7 @@ import ReactECharts from 'echarts-for-react'
 import { useEffect, useMemo, useRef } from 'react'
 
 import { type FranceGeoJson } from '@/assets/maps/geoJson'
+import { buildCarteClasses } from '@/components/widgets/carteClasses'
 import { formatNumberFr } from '@/lib/format'
 
 export type CartePoint = {
@@ -47,9 +48,7 @@ export function CarteFrance({
 
   const option = useMemo(() => {
     const data = points.map((p) => ({ name: p.joinValue, value: p.valeur, nomLisible: p.nom }))
-    const values = points.map((p) => p.valeur)
-    const min = values.length > 0 ? Math.min(...values) : 0
-    const max = values.length > 0 ? Math.max(...values) : 1
+    const classes = buildCarteClasses(points.map((point) => point.valeur))
 
     const frontieresSeries = {
       type: 'map' as const,
@@ -74,25 +73,25 @@ export function CarteFrance({
         formatter: (params: { name: string; value: unknown; data?: { nomLisible?: string } }) => {
           const label = params.data?.nomLisible ?? params.name
           if (typeof params.value !== 'number' || Number.isNaN(params.value)) {
-            return `${label} — aucune valeur`
+            return `${label} : aucune valeur`
           }
           return `${label}<br/>${formatNumberFr(params.value)}`
         },
       },
       visualMap: {
-        min,
-        max: max === min ? min + 1 : max,
+        type: 'piecewise' as const,
         // Seul le choroplèthe (série 0) est coloré par la valeur.
         seriesIndex: 0,
+        // Légende figée : un clic sur une classe ne masque pas ses individus.
+        selectedMode: false,
         orient: 'horizontal' as const,
         left: 'center',
         bottom: 8,
-        showLabel: false,
-        text: [formatNumberFr(max), formatNumberFr(min)],
-        textGap: 8,
-        inRange: {
-          color: ['#e0e7ff', '#3730a3'],
-        },
+        itemWidth: 10,
+        itemHeight: 10,
+        itemGap: 12,
+        textStyle: { fontSize: 11 },
+        pieces: classes,
       },
       series: [
         {
