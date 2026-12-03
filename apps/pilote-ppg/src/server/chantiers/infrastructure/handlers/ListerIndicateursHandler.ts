@@ -11,20 +11,22 @@ export const handleListerIndicateurs = async ({
   request: NextApiRequest;
   response: NextApiResponse;
 }) => {
+  const jalon = getAnneeDateDeBascule(
+    new Date(),
+    configuration().dateBasculeAffichageValeursAnneePrecedente,
+  );
   const listeDonneesIndicateurs = await getContainer("chantiers")
     .resolve("listerDonneesIndicateurParIndicIdUseCase")
     .run({
       indicId: request.query.indicateurId as string,
-      jalon: getAnneeDateDeBascule(
-        new Date(),
-        configuration().dateBasculeAffichageValeursAnneePrecedente,
-      ),
+      jalon,
     });
   response
     .status(200)
     .json(
       presenterEnDonneeIndicateurContrat(
         request.query.chantierId as string,
+        jalon,
         listeDonneesIndicateurs,
       ),
     );

@@ -1,5 +1,6 @@
 import { encode } from "next-auth/jwt";
 import { APIRequest } from "@playwright/test";
+import { configuration } from "@/config";
 import { prisma } from "@/server/framework/persistence/prisma";
 import { OpenApiClient } from "./open-api.client";
 
@@ -49,7 +50,7 @@ export class ApiTestContext {
 
     const token = await encode({
       token: { email: config.email },
-      secret: process.env.TOKEN_API_SECRET!,
+      secret: configuration().tokenAPI.secret,
       maxAge: 365 * 24 * 60 * 60,
       salt: "authjs.session-token",
     });
@@ -63,7 +64,7 @@ export class ApiTestContext {
     });
 
     const apiContext = await playwright.request.newContext({
-      baseURL: process.env.BASE_URL,
+      baseURL: configuration().baseUrl,
       extraHTTPHeaders: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",

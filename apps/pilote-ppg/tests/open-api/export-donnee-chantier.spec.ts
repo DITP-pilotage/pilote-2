@@ -1,12 +1,12 @@
 import { expect } from "@playwright/test";
+import { configuration } from "@/config";
 import { DonneeChantierContrat } from "@/server/chantiers/app/contrats/DonneeChantierContrat";
 import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
 import { test } from "../fixtures";
 
 const jalonParDefaut = getAnneeDateDeBascule(
   new Date(),
-  process.env.NEXT_PUBLIC_DATE_BASCULE_AFFICHAGE_VALEURS_ANNEE_PRECEDENTE ??
-    "2000-03-31",
+  configuration().dateBasculeAffichageValeursAnneePrecedente,
 );
 
 const EMPTY_PUBLICATION = {
