@@ -38,7 +38,7 @@ const buildChantier = ({
         dateDeMàjDonnéesQualitatives: null,
         dateDeMàjDonnéesQuantitatives: null,
         dateTauxAvancementAnnuel: null,
-        avancement: { global: null, annuel: null, jalonParDefaut: null },
+        avancement: { annuel: null, jalonParDefaut: null },
         avancementPrecedent: null,
         responsableLocal: [],
         coordinateurTerritorial: [],
@@ -90,7 +90,7 @@ const buildChantiersUneAlerteChacun = () => [
     cibleAttendu: true,
     aUnTauxAvancementDepartemental: false,
     territoire: {
-      avancement: { global: null, annuel: null, jalonParDefaut: 50 },
+      avancement: { annuel: null, jalonParDefaut: 50 },
     },
   }),
   buildChantier({ id: "CH-METEO", territoire: { météo: "NON_RENSEIGNEE" } }),
@@ -111,21 +111,21 @@ const aucuneAlerte: Record<TypeAlerteChantier, boolean> = {
 };
 
 describe("Chantier.filterByAlertes", () => {
-  it("retient sur « taux non calculé » le chantier sans taux au jalon par défaut, même avec un taux mandat", () => {
+  it("retient sur « taux non calculé » le chantier sans taux au jalon par défaut, même avec un taux annuel", () => {
     // Given
     const chantiers = [
       buildChantier({
         id: "CH-SANS-JALON",
         cibleAttendu: true,
         territoire: {
-          avancement: { global: 40, annuel: 40, jalonParDefaut: null },
+          avancement: { annuel: 40, jalonParDefaut: null },
         },
       }),
       buildChantier({
-        id: "CH-SANS-MANDAT",
+        id: "CH-AVEC-JALON",
         cibleAttendu: true,
         territoire: {
-          avancement: { global: null, annuel: null, jalonParDefaut: 30 },
+          avancement: { annuel: null, jalonParDefaut: 30 },
         },
       }),
     ];

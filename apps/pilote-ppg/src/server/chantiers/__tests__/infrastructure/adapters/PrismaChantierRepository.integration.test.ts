@@ -2101,30 +2101,25 @@ describe("PrismaChantierRepository", () => {
               id: chantier1.id,
               nom: "Chantier 001",
               chantier_territoire: [
-                { territoire_code: "DEPT-87", taux_avancement_mandat: 5 },
-                { territoire_code: "DEPT-88", taux_avancement_mandat: 2 },
+                { territoire_code: "DEPT-87" },
+                { territoire_code: "DEPT-88" },
               ],
             },
             {
               id: chantier2.id,
               nom: "Chantier 002",
-              chantier_territoire: [
-                { territoire_code: "DEPT-88", taux_avancement_mandat: 10 },
-              ],
+              chantier_territoire: [{ territoire_code: "DEPT-88" }],
             },
             {
               id: chantier4.id,
               nom: "Chantier 004",
-              chantier_territoire: [
-                { territoire_code: "DEPT-87", taux_avancement_mandat: 20 },
-              ],
+              chantier_territoire: [{ territoire_code: "DEPT-87" }],
             },
           ].sort((gauche, droite) => gauche.id.localeCompare(droite.id)),
         );
         expect(result).not.toMatchObject([
           {
             territoire_code: "NAT-FR",
-            taux_avancement_mandat: 20,
             chantier_identite: { id: chantier3.id },
           },
         ]);
@@ -2244,30 +2239,22 @@ describe("PrismaChantierRepository", () => {
             {
               id: chantier1.id,
               nom: "Chantier 001",
-              chantier_territoire: [
-                { territoire_code: "DEPT-87", taux_avancement_mandat: 2 },
-              ],
+              chantier_territoire: [{ territoire_code: "DEPT-87" }],
             },
             {
               id: chantier2.id,
               nom: "Chantier 002",
-              chantier_territoire: [
-                { territoire_code: "DEPT-88", taux_avancement_mandat: 3 },
-              ],
+              chantier_territoire: [{ territoire_code: "DEPT-88" }],
             },
             {
               id: chantier3.id,
               nom: "Chantier 003",
-              chantier_territoire: [
-                { territoire_code: "NAT-FR", taux_avancement_mandat: 4 },
-              ],
+              chantier_territoire: [{ territoire_code: "NAT-FR" }],
             },
             {
               id: chantier4.id,
               nom: "Chantier 004",
-              chantier_territoire: [
-                { territoire_code: "DEPT-87", taux_avancement_mandat: 5 },
-              ],
+              chantier_territoire: [{ territoire_code: "DEPT-87" }],
             },
           ].sort((gauche, droite) => gauche.id.localeCompare(droite.id)),
         );
@@ -2374,16 +2361,12 @@ describe("PrismaChantierRepository", () => {
               {
                 id: chantier1.id,
                 nom: "Chantier 001",
-                chantier_territoire: [
-                  { territoire_code: "DEPT-87", taux_avancement_mandat: 2 },
-                ],
+                chantier_territoire: [{ territoire_code: "DEPT-87" }],
               },
               {
                 id: chantier3.id,
                 nom: "Chantier 003",
-                chantier_territoire: [
-                  { territoire_code: "REG-01", taux_avancement_mandat: 4 },
-                ],
+                chantier_territoire: [{ territoire_code: "REG-01" }],
               },
             ].sort((gauche, droite) => gauche.id.localeCompare(droite.id)),
           );
@@ -2489,16 +2472,12 @@ describe("PrismaChantierRepository", () => {
               {
                 id: chantier1.id,
                 nom: "Chantier 001",
-                chantier_territoire: [
-                  { territoire_code: "DEPT-87", taux_avancement_mandat: 2 },
-                ],
+                chantier_territoire: [{ territoire_code: "DEPT-87" }],
               },
               {
                 id: chantier2.id,
                 nom: "Chantier 002",
-                chantier_territoire: [
-                  { territoire_code: "DEPT-88", taux_avancement_mandat: 3 },
-                ],
+                chantier_territoire: [{ territoire_code: "DEPT-88" }],
               },
             ].sort((gauche, droite) => gauche.id.localeCompare(droite.id)),
           );
@@ -2605,9 +2584,7 @@ describe("PrismaChantierRepository", () => {
               {
                 id: chantier1.id,
                 nom: "Chantier 001",
-                chantier_territoire: [
-                  { territoire_code: "DEPT-87", taux_avancement_mandat: 2 },
-                ],
+                chantier_territoire: [{ territoire_code: "DEPT-87" }],
               },
             ].sort((gauche, droite) => gauche.id.localeCompare(droite.id)),
           );
@@ -2713,16 +2690,12 @@ describe("PrismaChantierRepository", () => {
               {
                 id: chantier2.id,
                 nom: "Chantier 002",
-                chantier_territoire: [
-                  { territoire_code: "DEPT-88", taux_avancement_mandat: 3 },
-                ],
+                chantier_territoire: [{ territoire_code: "DEPT-88" }],
               },
               {
                 id: chantier3.id,
                 nom: "Chantier 003",
-                chantier_territoire: [
-                  { territoire_code: "REG-01", taux_avancement_mandat: 4 },
-                ],
+                chantier_territoire: [{ territoire_code: "REG-01" }],
               },
             ].sort((gauche, droite) => gauche.id.localeCompare(droite.id)),
           );
@@ -2846,9 +2819,7 @@ describe("PrismaChantierRepository", () => {
               {
                 id: chantier1.id,
                 nom: "Chantier 001",
-                chantier_territoire: [
-                  { territoire_code: "DEPT-87", taux_avancement_mandat: 2 },
-                ],
+                chantier_territoire: [{ territoire_code: "DEPT-87" }],
               },
             ].sort((gauche, droite) => gauche.id.localeCompare(droite.id)),
           );
@@ -2968,16 +2939,12 @@ describe("PrismaChantierRepository", () => {
               {
                 id: chantier1.id,
                 nom: "Chantier 001",
-                chantier_territoire: [
-                  { territoire_code: "DEPT-87", taux_avancement_mandat: 2 },
-                ],
+                chantier_territoire: [{ territoire_code: "DEPT-87" }],
               },
               {
                 id: chantier2.id,
                 nom: "Chantier 002",
-                chantier_territoire: [
-                  { territoire_code: "DEPT-88", taux_avancement_mandat: 3 },
-                ],
+                chantier_territoire: [{ territoire_code: "DEPT-88" }],
               },
             ].sort((gauche, droite) => gauche.id.localeCompare(droite.id)),
           );
@@ -3101,16 +3068,12 @@ describe("PrismaChantierRepository", () => {
               {
                 id: chantier1.id,
                 nom: "Chantier 001",
-                chantier_territoire: [
-                  { territoire_code: "DEPT-87", taux_avancement_mandat: 2 },
-                ],
+                chantier_territoire: [{ territoire_code: "DEPT-87" }],
               },
               {
                 id: chantier3.id,
                 nom: "Chantier 003",
-                chantier_territoire: [
-                  { territoire_code: "REG-01", taux_avancement_mandat: 4 },
-                ],
+                chantier_territoire: [{ territoire_code: "REG-01" }],
               },
             ].sort((gauche, droite) => gauche.id.localeCompare(droite.id)),
           );
@@ -3230,16 +3193,12 @@ describe("PrismaChantierRepository", () => {
               {
                 id: chantier2.id,
                 nom: "Chantier maValeur recherche 002 ajout texte pour valeur de recherche",
-                chantier_territoire: [
-                  { territoire_code: "DEPT-88", taux_avancement_mandat: 3 },
-                ],
+                chantier_territoire: [{ territoire_code: "DEPT-88" }],
               },
               {
                 id: chantier3.id,
                 nom: "Chantier maValeur recherche 003 ajout texte pour valeur de recherche",
-                chantier_territoire: [
-                  { territoire_code: "REG-01", taux_avancement_mandat: 4 },
-                ],
+                chantier_territoire: [{ territoire_code: "REG-01" }],
               },
             ].sort((gauche, droite) => gauche.id.localeCompare(droite.id)),
           );

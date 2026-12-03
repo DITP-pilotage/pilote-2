@@ -16,7 +16,6 @@ import {
 import { UtilisateurEnrichi } from "@/server/chantiers/domain/ports/UtilisateurRepository";
 
 interface TerritoireAvancementRapportDetailleContrat {
-  global: number | null;
   annuel: number | null;
   jalonParDefaut: number | null;
 }
@@ -32,7 +31,7 @@ interface TerritoireDonnéeRapportDetailleContrat {
   dateDeMàjDonnéesQuantitatives: string | null;
   dateTauxAvancementAnnuel: string | null;
   avancement: TerritoireAvancementRapportDetailleContrat;
-  avancementPrecedent: TerritoireAvancementRapportDetailleContrat["global"];
+  avancementPrecedent: number | null;
   responsableLocal: ResponsableLocalRapportDetailleContrat[];
   coordinateurTerritorial: CoordinateurTerritorialRapportDetailleContrat[];
   météo:
@@ -193,9 +192,6 @@ export function créerDonnéesTerritoiresRapportDetailleNew(
         jalonParDefaut: verifyValeurIsNotNullOrUndefined(
           chantierTerritoireJalonParDefaut?.taux_avancement,
         ),
-        global: verifyValeurIsNotNullOrUndefined(
-          chantierRow?.taux_avancement_mandat,
-        ),
       },
       avancementPrecedent:
         chantierRow?.taux_avancement_mandat_valeur_precedente ?? null,
@@ -271,7 +267,6 @@ export const presenterEnChantierRapportDetaille = (
               avancement: {
                 jalonParDefaut: null,
                 annuel: null,
-                global: null,
               },
               avancementPrecedent: null,
               météo: "NON_RENSEIGNEE",
@@ -309,7 +304,6 @@ export const presenterEnChantierRapportDetaille = (
                     (chantier_jalon) => chantier_jalon.jalon === jalonParDefaut,
                   )?.taux_avancement,
                 ),
-                global: chantierMailleNationale.taux_avancement_mandat,
               },
               avancementPrecedent:
                 chantierMailleNationale?.taux_avancement_mandat_valeur_precedente ??

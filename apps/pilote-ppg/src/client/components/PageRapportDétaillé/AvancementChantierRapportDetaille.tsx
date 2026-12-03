@@ -1,11 +1,9 @@
 export interface AvancementChantierRapportDetaille {
   nationale: {
-    global: {
+    statistiques: {
       médiane: number | null;
       maximum: number | null;
       minimum: number | null;
-      moyenne: number | null;
-      date: string | null;
     };
     annuel: {
       moyenne: number | null;
@@ -13,20 +11,12 @@ export interface AvancementChantierRapportDetaille {
     };
   };
   departementale: {
-    global: {
-      moyenne: number | null;
-      date: string | null;
-    };
     annuel: {
       moyenne: number | null;
       date: string | null;
     };
   };
   regionale: {
-    global: {
-      moyenne: number | null;
-      date: string | null;
-    };
     annuel: {
       moyenne: number | null;
       date: string | null;

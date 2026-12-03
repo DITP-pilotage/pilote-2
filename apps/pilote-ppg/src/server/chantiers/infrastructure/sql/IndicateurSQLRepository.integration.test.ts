@@ -348,7 +348,6 @@ describe("IndicateurSQLRepository", () => {
               "DEPT-01": {
                 avancement: {
                   annuel: 13,
-                  global: null,
                 },
                 codeInsee: "01",
                 dateImport: null,
@@ -382,7 +381,6 @@ describe("IndicateurSQLRepository", () => {
               "DEPT-01": {
                 avancement: {
                   annuel: 13,
-                  global: null,
                 },
                 codeInsee: "01",
                 dateImport: null,
@@ -418,7 +416,6 @@ describe("IndicateurSQLRepository", () => {
               "DEPT-01": {
                 avancement: {
                   annuel: 13,
-                  global: null,
                 },
                 codeInsee: "01",
                 dateImport: null,

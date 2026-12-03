@@ -1087,9 +1087,6 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
           annuel: verifyValeurIsNotNullOrUndefined(
             indicateurTerritoireJalon?.taux_avancement,
           ),
-          global: verifyValeurIsNotNullOrUndefined(
-            indicateurRow?.taux_avancement_mandat,
-          ),
         },
         proposition: indicateurRow
           ? this.recupererPropositionValeurAvancement(
@@ -1216,7 +1213,6 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
           indicateurTerritoireJalon?.date_valeur_cible || null,
         ),
         avancement: {
-          global: indicateurRow.taux_avancement_mandat,
           annuel: verifyValeurIsNotNullOrUndefined(
             indicateurTerritoireJalon?.taux_avancement,
           ),
