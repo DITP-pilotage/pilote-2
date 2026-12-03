@@ -31,7 +31,6 @@ export type PropositionStatutDirectionProjet = {
 interface DetailIndicateurPropositionValeurAvancement {
   valeurAvancement: number;
   dateValeurAvancement: string;
-  tauxAvancement: number | null;
   statutTauxAvancement: "CALCULE" | "EN_COURS";
   tauxAvancementIntermediaire: number | null;
   auteur: string | null;
@@ -46,7 +45,6 @@ interface HistoriqueValeur {
   date: string;
   valeur: number;
   taux_avancement_jalon?: number | null;
-  taux_avancement_mandat?: number | null;
 }
 
 interface ValeurCibleAnnuelle {
@@ -63,8 +61,6 @@ export type DétailsIndicateur = {
   valeurAvancement: number | null;
   dateValeurAvancement: string | null;
   dateDerniereValeurAvancement: string | null;
-  valeurCible: number | null;
-  dateValeurCible: string | null;
   valeurCibleAnnuelle: number | null;
   dateValeurCibleAnnuelle: string | null;
   avancement: Avancement;

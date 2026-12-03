@@ -192,11 +192,6 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
         code_insee: true,
         valeur_initiale: true,
         date_valeur_initiale: true,
-        valeur_actuelle_mandat: true,
-        date_valeur_actuelle_mandat: true,
-        valeur_cible_mandat: true,
-        date_valeur_cible_mandat: true,
-        taux_avancement_mandat: true,
         est_applicable: true,
         indicateur_territoire_jalon: {
           where: {
@@ -247,9 +242,7 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
             territoire_code: true,
             nombre_propositions_valeur_actuelle: true,
             meteo: true,
-            taux_avancement_mandat: true,
             est_applicable: true,
-            ecart: true,
             tendance: true,
             chantier_territoire_jalon: {
               select: {
@@ -589,8 +582,6 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
             valeur_initiale: true,
             date_valeur_initiale: true,
             evolution_avancement: true,
-            valeur_cible_mandat: true,
-            date_valeur_cible_mandat: true,
             est_applicable: true,
             indicateur_territoire_jalon: {
               where: {
@@ -709,10 +700,6 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
               ),
               dateValeurCibleAnnuelle:
                 indicateurTerritoireJalon?.date_valeur_cible?.toISOString() ||
-                null,
-              valeurCible: indicateurPourExport.valeur_cible_mandat,
-              dateValeurCible:
-                indicateurPourExport.date_valeur_cible_mandat?.toISOString() ||
                 null,
               valeurAvancement: verifyValeurIsNotNullOrUndefined(
                 historiqueIndicateur.valeur,
@@ -1049,8 +1036,6 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
 
       donnéesTerritoires[territoire.code] = {
         codeInsee: territoire.code_insee,
-        dateValeurCible:
-          indicateurRow?.date_valeur_cible_mandat?.toLocaleString() ?? null,
         dateValeurInitiale:
           indicateurRow?.date_valeur_initiale?.toLocaleString() ?? null,
         dateValeurAvancement:
@@ -1068,9 +1053,6 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
               []
             ).sort((a, b) => comparerDates(a.date, b.date))
           : [],
-        valeurCible: verifyValeurIsNotNullOrUndefined(
-          indicateurRow?.valeur_cible_mandat,
-        ),
         valeurInitiale: verifyValeurIsNotNullOrUndefined(
           indicateurRow?.valeur_initiale,
         ),
@@ -1204,8 +1186,6 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
         dateValeurAvancement: formatDate(
           indicateurTerritoireJalon?.date_valeur_actuelle || null,
         ),
-        valeurCible: indicateurRow.valeur_cible_mandat,
-        dateValeurCible: formatDate(indicateurRow.date_valeur_cible_mandat),
         valeurCibleAnnuelle: verifyValeurIsNotNullOrUndefined(
           indicateurTerritoireJalon?.valeur_cible,
         ),
@@ -1301,7 +1281,6 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
           valeurAvancement: evenementPropositionLePlusRecent.valeur!,
           dateValeurAvancement:
             evenementPropositionLePlusRecent.date_valeur!.toISOString(),
-          tauxAvancement: indicateurRow.taux_avancement_mandat_proposition,
           statutTauxAvancement: statutTauxAvancement,
           tauxAvancementIntermediaire:
             indicateurTerritoireJalon !== undefined

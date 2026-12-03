@@ -18,7 +18,7 @@ describe("PrismaIndicateurRepository", () => {
 
   describe("#supprimerTauxAvancementProposition", () => {
     it(
-      "Doit supprimer le taux d'avancement de la proposition au niveau mandat et pour tous les jalons",
+      "Doit supprimer le taux d'avancement de la proposition pour tous les jalons",
       createIntegrationTest(async () => {
         // Given
 
@@ -87,14 +87,6 @@ describe("PrismaIndicateurRepository", () => {
         });
 
         // Then
-        const indicateurTerritoire =
-          await prisma.indicateur_territoire.findFirst({
-            where: {
-              id: indicateur001.id,
-              territoire_code: "REG-01",
-            },
-          });
-
         const indicateursTerritoireJalon =
           await prisma.indicateur_territoire_jalon.findMany({
             where: {
@@ -103,9 +95,6 @@ describe("PrismaIndicateurRepository", () => {
             },
           });
 
-        expect(
-          indicateurTerritoire?.taux_avancement_mandat_proposition,
-        ).toBeNull();
         expect(indicateursTerritoireJalon).toHaveLength(2);
         expect(
           indicateursTerritoireJalon[0].taux_avancement_proposition,
