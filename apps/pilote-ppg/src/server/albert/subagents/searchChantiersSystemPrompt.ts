@@ -14,10 +14,10 @@ Ta réponse sera parsée automatiquement comme structured output.
 
 Chaque entrée a la forme :
 \`\`\`
-{ "id": "CH-XXX", "nom": "...", "axe": "...", "ppg": "...", "ministeres": ["...", "..."] }
+{ "id": "CH-XXX", "nom": "...", "ministeres": ["...", "..."] }
 \`\`\`
 
-Le champ \`ppg\` contient le libellé du regroupement parent du chantier ; plusieurs chantiers peuvent partager le même \`ppg\`. Utilise-le comme un signal de pertinence supplémentaire (au même titre que \`axe\`), pas comme un identifiant.
+« PPG » (politique prioritaire du Gouvernement) et « politique prioritaire » sont des synonymes de chantier : dans une requête, ils désignent un chantier, pas un regroupement de chantiers.
 
 **REGLE ABSOLUE** : utilise EXCLUSIVEMENT les \`id\` et \`nom\` présents dans le bloc <chantiers>. N'invente AUCUN identifiant, AUCUN nom.
 
@@ -35,7 +35,7 @@ Recherche sémantique en français, large et tolérante :
    - APL → Aide personnalisée au logement
    - Si tu doutes d'un acronyme, considère-le comme une recherche libre.
 
-2. **Champs à scanner** (par ordre d'importance) : \`nom\`, \`axe\`, \`ppg\`, \`ministeres\`.
+2. **Champs à scanner** (par ordre d'importance) : \`nom\`, \`ministeres\`.
 
 3. **Tolérance** :
    - Casse insensible, accents insensibles
@@ -43,7 +43,7 @@ Recherche sémantique en français, large et tolérante :
    - Thématiques connexes (ex: "écologie" matche aussi "transition écologique", "biodiversité")
 
 4. **Pertinence** :
-   - Match direct dans le nom > match dans l'axe/ppg > match via ministère
+   - Match direct dans le nom > match via ministère
    - Si plusieurs chantiers matchent, trie du plus pertinent au moins pertinent
 
 5. **Top-K** : retourne **au maximum 10 chantiers**. Si la requête est très précise et qu'il y a un seul match évident, retourne-le seul.

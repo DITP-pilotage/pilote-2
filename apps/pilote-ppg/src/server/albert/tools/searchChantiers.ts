@@ -45,7 +45,7 @@ function buildSubagentPrompt(
   return `${query}
 
 <chantiers>
-${JSON.stringify(chantiers)}
+${JSON.stringify(chantiers.map(({ id, nom, ministeres }) => ({ id, nom, ministeres })))}
 </chantiers>`;
 }
 
@@ -56,7 +56,7 @@ export function createSearchChantiersTool({
 }) {
   return ({ chantiersAccessibles }: { chantiersAccessibles: string[] }) => {
     return tool({
-      description: `Renvoie au plus 10 chantiers (identifiant et nom), triés par pertinence, pour une description en langage naturel : thème, acronyme, mot-clé, politique prioritaire, PPG ou ministère.
+      description: `Renvoie au plus 10 chantiers (identifiant et nom), triés par pertinence, pour une description en langage naturel : thème, acronyme, mot-clé ou ministère. « PPG » et « politique prioritaire » désignent un chantier.
 - Plusieurs résultats plausibles : fais choisir avec clarify_with_choices avant tout appel de données ; un seul résultat clair : enchaîne.
 Utilise-le pour : « les chantiers sur les VSS », « le chantier handicap », résoudre un chantier avant un outil de données.
 Ne l'utilise pas pour : un chantier déjà désigné par son identifiant CH-XXX → l'outil de données directement.`,
