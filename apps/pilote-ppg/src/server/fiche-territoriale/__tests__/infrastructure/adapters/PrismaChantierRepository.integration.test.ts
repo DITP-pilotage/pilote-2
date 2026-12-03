@@ -67,7 +67,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "DEPT",
                 territoire_code: "DEPT-34",
                 est_applicable: true,
-                taux_avancement_mandat: null,
                 meteo: "SOLEIL",
               },
               {
@@ -77,7 +76,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "DEPT",
                 territoire_code: "DEPT-34",
                 est_applicable: true,
-                taux_avancement_mandat: 2,
                 meteo: null,
               },
               {
@@ -86,7 +84,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "87",
                 maille: "DEPT",
                 territoire_code: "DEPT-87",
-                taux_avancement_mandat: null,
                 meteo: "NUAGEUX",
               },
               {
@@ -95,7 +92,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "01",
                 maille: "REG",
                 territoire_code: "REG-01",
-                taux_avancement_mandat: 1,
                 meteo: "ORAGE",
               },
             ],
@@ -211,7 +207,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "DEPT",
                 territoire_code: "DEPT-34",
                 est_applicable: true,
-                taux_avancement_mandat: null,
               },
               {
                 id: chantier2.id,
@@ -219,7 +214,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "34",
                 maille: "DEPT",
                 territoire_code: "DEPT-34",
-                taux_avancement_mandat: 2,
               },
               {
                 id: chantier3.id,
@@ -227,7 +221,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "01",
                 maille: "REG",
                 territoire_code: "REG-01",
-                taux_avancement_mandat: 1,
               },
             ],
           });
@@ -321,7 +314,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "DEPT",
                 territoire_code: "DEPT-34",
                 est_applicable: true,
-                taux_avancement_mandat: null,
               },
               {
                 id: chantier2.id,
@@ -329,7 +321,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "34",
                 maille: "DEPT",
                 territoire_code: "DEPT-34",
-                taux_avancement_mandat: 2,
               },
               {
                 id: chantier3.id,
@@ -337,7 +328,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "01",
                 maille: "REG",
                 territoire_code: "REG-01",
-                taux_avancement_mandat: 1,
               },
             ],
           });
@@ -432,7 +422,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "DEPT",
                 territoire_code: "DEPT-34",
                 est_applicable: true,
-                taux_avancement_mandat: null,
               },
               {
                 id: chantier2.id,
@@ -441,7 +430,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "DEPT",
                 territoire_code: "DEPT-34",
                 est_applicable: false,
-                taux_avancement_mandat: 2,
               },
             ],
           });
@@ -540,7 +528,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "REG",
                 territoire_code: "REG-01",
                 est_applicable: true,
-                taux_avancement_mandat: null,
               },
               {
                 id: chantier2.id,
@@ -549,7 +536,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "REG",
                 territoire_code: "REG-01",
                 est_applicable: true,
-                taux_avancement_mandat: 2,
               },
               {
                 id: chantier4.id,
@@ -557,7 +543,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "02",
                 maille: "REG",
                 territoire_code: "REG-02",
-                taux_avancement_mandat: null,
               },
               {
                 id: chantier3.id,
@@ -565,7 +550,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "34",
                 maille: "DEPT",
                 territoire_code: "DEPT-34",
-                taux_avancement_mandat: 1,
               },
             ],
           });
@@ -670,7 +654,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "REG",
                 territoire_code: "REG-01",
                 est_applicable: true,
-                taux_avancement_mandat: null,
               },
               {
                 id: chantier2.id,
@@ -678,7 +661,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "01",
                 maille: "REG",
                 territoire_code: "REG-01",
-                taux_avancement_mandat: 2,
               },
               {
                 id: chantier3.id,
@@ -686,7 +668,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "34",
                 maille: "DEPT",
                 territoire_code: "DEPT-34",
-                taux_avancement_mandat: 1,
               },
             ],
           });
@@ -783,7 +764,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "REG",
                 territoire_code: "REG-01",
                 est_applicable: true,
-                taux_avancement_mandat: null,
               },
               {
                 id: chantier2.id,
@@ -791,7 +771,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "01",
                 maille: "REG",
                 territoire_code: "REG-01",
-                taux_avancement_mandat: 2,
               },
               {
                 id: chantier3.id,
@@ -799,7 +778,6 @@ describe("PrismaChantierRepository", () => {
                 code_insee: "34",
                 maille: "DEPT",
                 territoire_code: "DEPT-34",
-                taux_avancement_mandat: 1,
               },
             ],
           });
@@ -888,7 +866,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "REG",
                 territoire_code: "REG-01",
                 est_applicable: true,
-                taux_avancement_mandat: null,
               },
               {
                 id: chantier2.id,
@@ -897,7 +874,6 @@ describe("PrismaChantierRepository", () => {
                 maille: "REG",
                 territoire_code: "REG-01",
                 est_applicable: false,
-                taux_avancement_mandat: 2,
               },
             ],
           });

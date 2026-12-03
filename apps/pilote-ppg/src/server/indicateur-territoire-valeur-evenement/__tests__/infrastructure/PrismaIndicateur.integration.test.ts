@@ -52,7 +52,6 @@ describe("PrismaIndicateurRepository", () => {
             territoire_code: "REG-01",
             code_insee: "01",
             zone_id: "R01",
-            taux_avancement_mandat_proposition: 10,
           },
         });
 
