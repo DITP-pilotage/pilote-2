@@ -14,25 +14,21 @@ const JALON_PAR_DEFAUT = 2026;
 const CHANTIERS = [
   {
     id: "CH-TRI-A",
-    tauxMandat: 10,
     tauxJalonParDefaut: 90,
     tauxJalonSelectionne: 50,
   },
   {
     id: "CH-TRI-B",
-    tauxMandat: 90,
     tauxJalonParDefaut: 10,
     tauxJalonSelectionne: 20,
   },
   {
     id: "CH-TRI-C",
-    tauxMandat: 50,
     tauxJalonParDefaut: 50,
     tauxJalonSelectionne: 80,
   },
   {
     id: "CH-TRI-D",
-    tauxMandat: 5,
     tauxJalonParDefaut: 5,
     tauxJalonSelectionne: null,
   },
@@ -61,7 +57,6 @@ const semerChantiers = async () => {
       zone_id: "D87",
       code_insee: "87",
       est_applicable: true,
-      taux_avancement_mandat: chantier.tauxMandat,
     });
     await fixtures.chantierTerritoireJalon({
       id: chantier.id,

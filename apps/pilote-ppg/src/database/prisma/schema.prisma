@@ -131,8 +131,6 @@ model chantier_territoire {
   code_insee                                    String
   maille                                        Maille
   zone_id                                       String
-  taux_avancement_mandat                        Float?
-  date_taux_avancement_mandat                   DateTime?                   @db.Date
   territoire_nom                                String?
   meteo                                         String?                     @default("NON_RENSEIGNEE")
   taux_avancement_mandat_valeur_precedente      Float?
@@ -143,7 +141,6 @@ model chantier_territoire {
   derniere_maj_date_qualitative                 DateTime?                   @db.Date
   tendance                                      type_tendance?
   tendance_int_index                            Float?
-  ecart                                         Float?
   meteo_int_index                               Float?
   donnees_maille_source                         Maille?
   nombre_propositions_valeur_actuelle           Int                         @default(0)
@@ -233,14 +230,9 @@ model indicateur_territoire {
   territoire_code                        String
   code_insee                             String
   zone_id                                String
-  valeur_cible_mandat                    Float?
-  taux_avancement_mandat                 Float?
-  date_valeur_actuelle_mandat            DateTime?                                @db.Date
   date_valeur_initiale                   DateTime?                                @db.Date
-  valeur_actuelle_mandat                 Float?
   valeur_initiale                        Float?
   territoire_nom                         String?
-  date_valeur_cible_mandat               DateTime?                                @db.Date
   est_applicable                         Boolean?
   ponderation_zone_declaree              Float?
   ponderation_zone_reel                  Float?
@@ -250,7 +242,6 @@ model indicateur_territoire {
   prochaine_date_maj                     DateTime?                                @db.Date
   prochaine_date_maj_jours               Int?
   tendance                               String?
-  taux_avancement_mandat_proposition     Float?
   prochaine_date_valeur_actuelle         DateTime?                                @db.Date
   evolution_avancement                   Json?
   territoire                             territoire                               @relation(fields: [territoire_code], references: [code], onDelete: Cascade, onUpdate: Cascade)

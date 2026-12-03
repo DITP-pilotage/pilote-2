@@ -919,7 +919,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "FR",
             territoire_code: "NAT-FR",
             zone_id: "FRANCE",
-            taux_avancement_mandat: 20,
             est_applicable: true,
           });
           // Départements non applicables
@@ -929,7 +928,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             territoire_code: "DEPT-01",
             zone_id: "D01",
-            taux_avancement_mandat: null,
             est_applicable: false,
           });
           await fixtures.chantierTerritoire({
@@ -938,7 +936,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "02",
             territoire_code: "DEPT-02",
             zone_id: "D02",
-            taux_avancement_mandat: null,
             est_applicable: false,
           });
           await fixtures.chantierTerritoire({
@@ -947,7 +944,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "84",
             territoire_code: "REG-84",
             zone_id: "R84",
-            taux_avancement_mandat: 10,
             est_applicable: true,
           });
 
@@ -1003,17 +999,14 @@ describe("PrismaChantierRepository", () => {
             code_insee: "FR",
             territoire_code: "NAT-FR",
             zone_id: "FRANCE",
-            taux_avancement_mandat: 20,
             est_applicable: true,
           });
-          // DEPT-01 a un taux non null
           await fixtures.chantierTerritoire({
             id: chantier1.id,
             maille: "DEPT",
             code_insee: "01",
             territoire_code: "DEPT-01",
             zone_id: "D01",
-            taux_avancement_mandat: 30,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -1022,7 +1015,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "02",
             territoire_code: "DEPT-02",
             zone_id: "D02",
-            taux_avancement_mandat: null,
             est_applicable: true,
           });
 
@@ -1084,17 +1076,14 @@ describe("PrismaChantierRepository", () => {
             code_insee: "FR",
             territoire_code: "NAT-FR",
             zone_id: "FRANCE",
-            taux_avancement_mandat: 20,
             est_applicable: true,
           });
-          // Tous les départements ont taux_avancement_mandat null
           await fixtures.chantierTerritoire({
             id: chantier.id,
             maille: "DEPT",
             code_insee: "01",
             territoire_code: "DEPT-01",
             zone_id: "D01",
-            taux_avancement_mandat: null,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -1103,7 +1092,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "02",
             territoire_code: "DEPT-02",
             zone_id: "D02",
-            taux_avancement_mandat: null,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -1112,7 +1100,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "84",
             territoire_code: "REG-84",
             zone_id: "R84",
-            taux_avancement_mandat: 10,
             est_applicable: true,
           });
 
@@ -1173,7 +1160,6 @@ describe("PrismaChantierRepository", () => {
         maille: "NAT",
         zone_id: "FRANCE",
         est_applicable: estApplicableNational,
-        taux_avancement_mandat: 11,
       });
       await fixtures.chantierTerritoire({
         id: chantierId,
@@ -1182,7 +1168,6 @@ describe("PrismaChantierRepository", () => {
         maille: "REG",
         zone_id: "R84",
         est_applicable: estApplicableRegional,
-        taux_avancement_mandat: 22,
       });
       if (avecDepartement) {
         await fixtures.chantierTerritoire({
@@ -1192,7 +1177,6 @@ describe("PrismaChantierRepository", () => {
           maille: "DEPT",
           zone_id: "D01",
           est_applicable: true,
-          taux_avancement_mandat: 33,
         });
       }
     };
@@ -2036,7 +2020,6 @@ describe("PrismaChantierRepository", () => {
           meteo: "SOLEIL",
           territoire_code: "DEPT-87",
           est_applicable: true,
-          taux_avancement_mandat: 5,
         });
         await fixtures.chantierTerritoire({
           id: chantier1.id,
@@ -2046,7 +2029,6 @@ describe("PrismaChantierRepository", () => {
           meteo: "SOLEIL",
           territoire_code: "DEPT-88",
           est_applicable: true,
-          taux_avancement_mandat: 2,
         });
         await fixtures.chantierTerritoire({
           id: chantier2.id,
@@ -2056,7 +2038,6 @@ describe("PrismaChantierRepository", () => {
           meteo: "COUVERT",
           territoire_code: "DEPT-88",
           est_applicable: true,
-          taux_avancement_mandat: 10,
         });
         await fixtures.chantierTerritoire({
           id: chantier3.id,
@@ -2066,7 +2047,6 @@ describe("PrismaChantierRepository", () => {
           meteo: "COUVERT",
           territoire_code: "NAT-FR",
           est_applicable: true,
-          taux_avancement_mandat: 15,
         });
         await fixtures.chantierTerritoire({
           id: chantier4.id,
@@ -2076,7 +2056,6 @@ describe("PrismaChantierRepository", () => {
           meteo: "NON_RENSEIGNEE",
           territoire_code: "DEPT-87",
           est_applicable: true,
-          taux_avancement_mandat: 20,
         });
 
         const chantiersLectureIds = [chantier1.id, chantier2.id, chantier4.id];
@@ -2179,7 +2158,6 @@ describe("PrismaChantierRepository", () => {
           code_insee: "87",
           meteo: "SOLEIL",
           territoire_code: "DEPT-87",
-          taux_avancement_mandat: 2,
           est_applicable: true,
         });
         await fixtures.chantierTerritoire({
@@ -2189,7 +2167,6 @@ describe("PrismaChantierRepository", () => {
           code_insee: "FR",
           meteo: "COUVERT",
           territoire_code: "NAT-FR",
-          taux_avancement_mandat: 4,
           est_applicable: true,
         });
         await fixtures.chantierTerritoire({
@@ -2199,7 +2176,6 @@ describe("PrismaChantierRepository", () => {
           code_insee: "88",
           meteo: "COUVERT",
           territoire_code: "DEPT-88",
-          taux_avancement_mandat: 3,
           est_applicable: true,
         });
         await fixtures.chantierTerritoire({
@@ -2209,7 +2185,6 @@ describe("PrismaChantierRepository", () => {
           code_insee: "87",
           meteo: "NON_RENSEIGNEE",
           territoire_code: "DEPT-87",
-          taux_avancement_mandat: 5,
           est_applicable: true,
         });
 
@@ -2311,7 +2286,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "87",
             meteo: "SOLEIL",
             territoire_code: "DEPT-87",
-            taux_avancement_mandat: 2,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2321,7 +2295,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "88",
             meteo: "COUVERT",
             territoire_code: "DEPT-88",
-            taux_avancement_mandat: 3,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2331,7 +2304,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 4,
             est_applicable: true,
           });
 
@@ -2422,7 +2394,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "87",
             meteo: "SOLEIL",
             territoire_code: "DEPT-87",
-            taux_avancement_mandat: 2,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2432,7 +2403,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "88",
             meteo: "COUVERT",
             territoire_code: "DEPT-88",
-            taux_avancement_mandat: 3,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2442,7 +2412,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 4,
             est_applicable: true,
           });
 
@@ -2524,7 +2493,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "87",
             meteo: "SOLEIL",
             territoire_code: "DEPT-87",
-            taux_avancement_mandat: 2,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2534,7 +2502,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "87",
             meteo: "COUVERT",
             territoire_code: "DEPT-87",
-            taux_avancement_mandat: 3,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2544,7 +2511,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "88",
             meteo: "COUVERT",
             territoire_code: "DEPT-88",
-            taux_avancement_mandat: 3,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2554,7 +2520,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 4,
             est_applicable: true,
           });
 
@@ -2640,7 +2605,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "87",
             meteo: "SOLEIL",
             territoire_code: "DEPT-87",
-            taux_avancement_mandat: 2,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2650,7 +2614,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "88",
             meteo: "COUVERT",
             territoire_code: "DEPT-88",
-            taux_avancement_mandat: 3,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2660,7 +2623,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 4,
             est_applicable: true,
           });
 
@@ -2759,7 +2721,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "87",
             meteo: "SOLEIL",
             territoire_code: "DEPT-87",
-            taux_avancement_mandat: 2,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2769,7 +2730,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "88",
             meteo: "COUVERT",
             territoire_code: "DEPT-88",
-            taux_avancement_mandat: 3,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2779,7 +2739,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 4,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2789,7 +2748,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 5,
             est_applicable: true,
           });
 
@@ -2879,7 +2837,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "87",
             meteo: "SOLEIL",
             territoire_code: "DEPT-87",
-            taux_avancement_mandat: 2,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2889,7 +2846,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "88",
             meteo: "COUVERT",
             territoire_code: "DEPT-88",
-            taux_avancement_mandat: 3,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2899,7 +2855,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 4,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -2909,7 +2864,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 5,
             est_applicable: true,
           });
 
@@ -3008,7 +2962,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "87",
             meteo: "SOLEIL",
             territoire_code: "DEPT-87",
-            taux_avancement_mandat: 2,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -3018,7 +2971,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "88",
             meteo: "COUVERT",
             territoire_code: "DEPT-88",
-            taux_avancement_mandat: 3,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -3028,7 +2980,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 4,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -3038,7 +2989,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 5,
             est_applicable: true,
           });
 
@@ -3133,7 +3083,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "87",
             meteo: "SOLEIL",
             territoire_code: "DEPT-87",
-            taux_avancement_mandat: 2,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -3143,7 +3092,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "88",
             meteo: "COUVERT",
             territoire_code: "DEPT-88",
-            taux_avancement_mandat: 3,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -3153,7 +3101,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 4,
             est_applicable: true,
           });
           await fixtures.chantierTerritoire({
@@ -3163,7 +3110,6 @@ describe("PrismaChantierRepository", () => {
             code_insee: "01",
             meteo: "COUVERT",
             territoire_code: "REG-01",
-            taux_avancement_mandat: 5,
             est_applicable: true,
           });
 

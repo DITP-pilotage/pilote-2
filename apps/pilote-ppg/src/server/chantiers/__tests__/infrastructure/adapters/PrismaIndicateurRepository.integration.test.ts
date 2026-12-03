@@ -18,7 +18,7 @@ describe("PrismaIndicateurRepository", () => {
   });
 
   describe("#listerParIndicId", () => {
-    const creerIndicateurAvecMandatEtJalons = async () => {
+    const creerIndicateurAvecJalons = async () => {
       const chantier = await fixtures.chantierIdentite();
 
       await fixtures.chantierTerritoire({
@@ -40,7 +40,6 @@ describe("PrismaIndicateurRepository", () => {
         chantier_id: chantier.id,
       });
 
-      // Valeurs mandat différentes de celles de tous les jalons
       await fixtures.indicateurTerritoire({
         id: indicateur.id,
         chantier_id: chantier.id,
@@ -49,9 +48,6 @@ describe("PrismaIndicateurRepository", () => {
         maille: "NAT",
         zone_id: "FRANCE",
         ponderation_zone_reel: 20,
-        valeur_cible_mandat: 99,
-        date_valeur_cible_mandat: new Date("2026-12-31"),
-        taux_avancement_mandat: 88,
       });
       await fixtures.indicateurTerritoire({
         id: indicateur.id,
@@ -61,9 +57,6 @@ describe("PrismaIndicateurRepository", () => {
         maille: "REG",
         zone_id: "R51",
         ponderation_zone_reel: 20,
-        valeur_cible_mandat: 99,
-        date_valeur_cible_mandat: new Date("2026-12-31"),
-        taux_avancement_mandat: 88,
       });
 
       // Jalon 2024 pour NAT-FR uniquement
@@ -112,10 +105,10 @@ describe("PrismaIndicateurRepository", () => {
     };
 
     it(
-      "doit récupérer les valeurs du jalon demandé, et non celles du mandat",
+      "doit récupérer les valeurs du jalon demandé, et non celles d'un autre jalon",
       createIntegrationTest(async () => {
         // Given
-        const indicateur = await creerIndicateurAvecMandatEtJalons();
+        const indicateur = await creerIndicateurAvecJalons();
 
         // When
         const result = await prismaIndicateurRepository.listerParIndicId({
@@ -148,10 +141,10 @@ describe("PrismaIndicateurRepository", () => {
     );
 
     it(
-      "quand un territoire n'a pas le jalon demandé, doit renvoyer des valeurs vides sans se rabattre sur le mandat",
+      "quand un territoire n'a pas le jalon demandé, doit renvoyer des valeurs vides sans se rabattre sur un autre jalon",
       createIntegrationTest(async () => {
         // Given
-        const indicateur = await creerIndicateurAvecMandatEtJalons();
+        const indicateur = await creerIndicateurAvecJalons();
 
         // When
         const result = await prismaIndicateurRepository.listerParIndicId({
@@ -2456,7 +2449,7 @@ describe("PrismaIndicateurRepository", () => {
     );
 
     it(
-      "la dernière valeur d'avancement vient du dernier jalon, ni du jalon de la page ni du mandat",
+      "la dernière valeur d'avancement vient du dernier jalon, pas du jalon de la page",
       createIntegrationTest(async () => {
         // Given
         const chantier = await fixtures.chantierIdentite();
@@ -2480,8 +2473,6 @@ describe("PrismaIndicateurRepository", () => {
           code_insee: "FR",
           maille: "NAT",
           zone_id: "FRANCE",
-          valeur_actuelle_mandat: 999,
-          date_valeur_actuelle_mandat: new Date("2025-03-01"),
         });
 
         // Le jalon 2026 est créé avant le jalon 2025 : l'ordre de chargement ne doit pas compter
@@ -2574,8 +2565,6 @@ describe("PrismaIndicateurRepository", () => {
           code_insee: "FR",
           maille: "NAT",
           zone_id: "FRANCE",
-          valeur_actuelle_mandat: 50,
-          date_valeur_actuelle_mandat: new Date("2025-03-01"),
         });
         await fixtures.indicateurTerritoire({
           id: indicateur.id,
@@ -2584,8 +2573,6 @@ describe("PrismaIndicateurRepository", () => {
           code_insee: "01",
           maille: "DEPT",
           zone_id: "D01",
-          valeur_actuelle_mandat: 70,
-          date_valeur_actuelle_mandat: new Date("2025-03-01"),
         });
 
         // NAT-FR : VA en 2025, dernier jalon 2026 sans VA ; DEPT-01 : aucun jalon
@@ -5655,8 +5642,6 @@ describe("PrismaIndicateurRepository", () => {
           maille: "DEPT",
           code_insee: "02",
           zone_id: "D02",
-          valeur_actuelle_mandat: 999,
-          date_valeur_actuelle_mandat: new Date("2025-03-01"),
         });
 
         // Le jalon 2026 est créé avant le jalon 2025 : l'ordre de chargement ne doit pas compter
@@ -7604,7 +7589,6 @@ describe("PrismaIndicateurRepository", () => {
             maille: "DEPT",
             zone_id: "D01",
             est_applicable: false,
-            taux_avancement_mandat: null,
           });
           const indicateur = await fixtures.indicateurIdentite({
             chantier_id: chantier.id,
@@ -7719,7 +7703,6 @@ describe("PrismaIndicateurRepository", () => {
             maille: "DEPT",
             zone_id: "D01",
             est_applicable: true,
-            taux_avancement_mandat: null,
           });
           const indicateur = await fixtures.indicateurIdentite({
             chantier_id: chantier.id,
