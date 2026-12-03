@@ -397,8 +397,11 @@ export class PrismaIndicateurTerritoireValeurEvenementRepository implements Indi
           indicateur_territoire: {
             select: {
               chantier_id: true,
-              valeur_actuelle_mandat: true,
-              date_valeur_actuelle_mandat: true,
+              indicateur_territoire_jalon: {
+                orderBy: { jalon: "desc" },
+                take: 1,
+                select: { valeur_actuelle: true, date_valeur_actuelle: true },
+              },
               territoire: {
                 select: {
                   nom: true,
@@ -436,6 +439,8 @@ export class PrismaIndicateurTerritoireValeurEvenementRepository implements Indi
     return propositionsEnCours.reduce((acc, proposition) => {
       const chantierId = proposition.indicateur_territoire.chantier_id;
       const indicateurId = proposition.indic_id;
+      const derniereValeur =
+        proposition.indicateur_territoire.indicateur_territoire_jalon.at(0);
 
       const rapport: PropositionValeurAvancementRapport = {
         indicateurId,
@@ -444,17 +449,14 @@ export class PrismaIndicateurTerritoireValeurEvenementRepository implements Indi
           ? proposition.valeur!.toString()
           : proposition.valeur!.toFixed(1).toString(),
         dateValeurAvancement: formaterDate(
-          proposition.indicateur_territoire.date_valeur_actuelle_mandat?.toISOString(),
+          derniereValeur?.date_valeur_actuelle?.toISOString(),
           "DD/MM/YYYY",
         )!,
         valeurAvancementReference: Number.isInteger(
-          proposition.indicateur_territoire.valeur_actuelle_mandat,
+          derniereValeur?.valeur_actuelle,
         )
-          ? (proposition.indicateur_territoire.valeur_actuelle_mandat?.toString() ??
-            "")
-          : (proposition.indicateur_territoire.valeur_actuelle_mandat
-              ?.toFixed(1)
-              .toString() ?? ""),
+          ? (derniereValeur?.valeur_actuelle?.toString() ?? "")
+          : (derniereValeur?.valeur_actuelle?.toFixed(1).toString() ?? ""),
         nomIndicateur:
           proposition.indicateur_territoire.indicateur_identite.nom,
         uniteIndicateur:

@@ -1,7 +1,5 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { configuration } from "@/config";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
 import type { GetPvaEnCoursQuery } from "@/server/chantiers/infrastructure/queries/GetPvaEnCoursQuery";
 import type { GetIndicateursIdentiteQuery } from "@/server/chantiers/query/GetIndicateursIdentiteQuery";
 import type { GetTerritoiresIdentiteQuery } from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
@@ -103,16 +101,11 @@ Ne l'utilise pas pour :
           return acces.champsAcces;
         }
 
-        const jalon = getAnneeDateDeBascule(
-          new Date(),
-          configuration().dateBasculeAffichageValeursAnneePrecedente,
-        );
         const [lignes, territoires] = await Promise.all([
           getPvaEnCoursQuery.execute({
             chantierIds: acces.chantierIds,
             territoireCodes: acces.territoireCodes,
             ...(acces.indicateurIds && { indicateurIds: acces.indicateurIds }),
-            jalon,
           }),
           getTerritoiresIdentiteQuery.execute(),
         ]);

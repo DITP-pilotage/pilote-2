@@ -1474,11 +1474,28 @@ describe("PrismaIndicateurTerritoireValeurEvenementRepository", () => {
             territoire_code: "REG-01",
             code_insee: "01",
             zone_id: "R01",
-            valeur_actuelle_mandat: 50.5,
-            date_valeur_actuelle_mandat: new Date("2024-06-01"),
+            // déprécié : ignoré au profit du dernier jalon
+            valeur_actuelle_mandat: 99,
+            date_valeur_actuelle_mandat: new Date("2022-01-01"),
             est_applicable: true,
           },
         });
+
+        for (const [jalon, valeur, date] of [
+          [2023, 40, "2023-06-01"],
+          [2024, 50.5, "2024-06-01"],
+        ] as const) {
+          await fixtures.indicateurTerritoireJalon({
+            id: indicateur.id,
+            territoire_code: "REG-01",
+            maille: "REG",
+            code_insee: "01",
+            zone_id: "R01",
+            jalon,
+            valeur_actuelle: valeur,
+            date_valeur_actuelle: new Date(date),
+          });
+        }
 
         const evenementProposition =
           IndicateurTerritoireValeurEvenement.createValeurIndicateurTerritoireEvenement(
@@ -1591,8 +1608,6 @@ describe("PrismaIndicateurTerritoireValeurEvenementRepository", () => {
               territoire_code: "REG-02",
               code_insee: "02",
               zone_id: "R02",
-              valeur_actuelle_mandat: 100,
-              date_valeur_actuelle_mandat: new Date("2024-07-01"),
               est_applicable: true,
             },
             {
@@ -1602,12 +1617,26 @@ describe("PrismaIndicateurTerritoireValeurEvenementRepository", () => {
               territoire_code: "REG-03",
               code_insee: "03",
               zone_id: "R03",
-              valeur_actuelle_mandat: 200,
-              date_valeur_actuelle_mandat: new Date("2024-07-01"),
               est_applicable: true,
             },
           ],
         });
+
+        for (const [territoireCode, codeInsee, zoneId, valeur] of [
+          ["REG-02", "02", "R02", 100],
+          ["REG-03", "03", "R03", 200],
+        ] as const) {
+          await fixtures.indicateurTerritoireJalon({
+            id: indicateur.id,
+            territoire_code: territoireCode,
+            maille: "REG",
+            code_insee: codeInsee,
+            zone_id: zoneId,
+            jalon: 2024,
+            valeur_actuelle: valeur,
+            date_valeur_actuelle: new Date("2024-07-01"),
+          });
+        }
 
         const evenementCree =
           IndicateurTerritoireValeurEvenement.createValeurIndicateurTerritoireEvenement(
@@ -1742,10 +1771,19 @@ describe("PrismaIndicateurTerritoireValeurEvenementRepository", () => {
             territoire_code: "REG-03",
             code_insee: "03",
             zone_id: "R03",
-            valeur_actuelle_mandat: 30,
-            date_valeur_actuelle_mandat: new Date("2024-01-01"),
             est_applicable: true,
           },
+        });
+
+        await fixtures.indicateurTerritoireJalon({
+          id: indicateur.id,
+          territoire_code: "REG-03",
+          maille: "REG",
+          code_insee: "03",
+          zone_id: "R03",
+          jalon: 2024,
+          valeur_actuelle: 30,
+          date_valeur_actuelle: new Date("2024-01-01"),
         });
 
         const dateValeur = new Date("2024-07-01");
@@ -1888,8 +1926,6 @@ describe("PrismaIndicateurTerritoireValeurEvenementRepository", () => {
               territoire_code: "REG-01",
               code_insee: "01",
               zone_id: "R01",
-              valeur_actuelle_mandat: 50,
-              date_valeur_actuelle_mandat: new Date("2024-01-01"),
               est_applicable: true,
             },
             {
@@ -1899,8 +1935,6 @@ describe("PrismaIndicateurTerritoireValeurEvenementRepository", () => {
               territoire_code: "REG-02",
               code_insee: "02",
               zone_id: "R02",
-              valeur_actuelle_mandat: 60,
-              date_valeur_actuelle_mandat: new Date("2024-01-01"),
               est_applicable: true,
             },
           ],
