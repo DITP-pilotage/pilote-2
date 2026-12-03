@@ -108,6 +108,31 @@ describe("createSearchChantiersTool execute", () => {
     });
   });
 
+  test("transmet au sous-agent les chantiers sans axe ni regroupement PPG", async () => {
+    // Given
+    const appelLLM = vi
+      .spyOn(Albert, "generateStructuredOutput")
+      .mockResolvedValue({ chantiers: [], reasoning: "test" });
+    const tool = buildTool({
+      chantiers: [chantier("CH-001", "Réel")],
+      chantiersAccessibles: ["CH-001"],
+    });
+
+    // When
+    await executeTool(tool, "logement");
+
+    // Then
+    expect(appelLLM).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prompt: `logement
+
+<chantiers>
+[{"id":"CH-001","nom":"Réel","ministeres":["Ministère"]}]
+</chantiers>`,
+      }),
+    );
+  });
+
   test("renvoie une sortie vide avec les instructions _vide quand le sous-agent ne matche rien", async () => {
     // Given
     vi.spyOn(Albert, "generateStructuredOutput").mockResolvedValue({
