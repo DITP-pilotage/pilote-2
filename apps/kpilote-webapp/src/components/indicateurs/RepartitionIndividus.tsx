@@ -1,11 +1,11 @@
 import { analyticsEvents } from '@pilote/kpilote-shared/analytics/events'
 import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
-import { pluralize } from '@pilote/kpilote-shared/texte'
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { startTransition } from 'react'
 
 import { analytics } from '@/analytics/tracker'
+import { formatNombreIndividus } from '@/components/indicateurs/individusAvecValeur'
 import { buildRepartitionLignes } from '@/components/indicateurs/repartitionLignes'
 import { formatNumberFr } from '@/lib/format'
 import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
@@ -60,11 +60,12 @@ export function RepartitionIndividus({
       ) : (
         <>
           <Text tone="muted" className="-mt-2 mb-4">
-            {lignes.length}{' '}
-            {pluralize({ count: lignes.length, singular: 'individu', plural: 'individus' })}
+            {formatNombreIndividus(lignes.length)}
           </Text>
-          {/* Hauteur bornée sur celle de la carte voisine : une longue liste défile dans le bloc. */}
-          <ul className="max-h-[560px] space-y-1 overflow-y-auto pr-2">
+          {/* Hauteur bornée sur celle de la carte voisine : une longue liste défile dans le
+              bloc. La marge négative, compensée par le padding, colle la barre de
+              défilement au bord de la carte. */}
+          <ul className="-mr-6 max-h-[560px] space-y-1 overflow-y-auto pr-6 sm:-mr-8 sm:pr-8">
             {lignes.map((ligne) => (
               <li key={ligne.individuId}>
                 <button
