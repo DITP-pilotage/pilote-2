@@ -66,7 +66,6 @@ export function useCartographieAvancementIndicateur(
   const useRecupererDonnees = () => {
     const donnees = objectEntries(detailsIndicateurTerritoire).map(
       ([territoireCode, détailsIndicateur]) => ({
-        valeur: détailsIndicateur.avancement.global,
         valeurAnnuelle: détailsIndicateur.avancement.annuel,
         territoireCode: territoireCode,
         estApplicable: détailsIndicateur.estApplicable,
@@ -74,7 +73,9 @@ export function useCartographieAvancementIndicateur(
     );
 
     const tousApplicables: Boolean = donnees.every((d) => d.estApplicable);
-    const tousNonNull: Boolean = donnees.every((d) => d.valeur !== null);
+    const tousNonNull: Boolean = donnees.every(
+      (donnee) => donnee.valeurAnnuelle !== null,
+    );
 
     let legende = Object.values(elementsDeLegende);
     if (tousApplicables) {

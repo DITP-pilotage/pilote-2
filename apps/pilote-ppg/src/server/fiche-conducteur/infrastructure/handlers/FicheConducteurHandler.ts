@@ -136,7 +136,6 @@ const presenterEnDonnéesCartographieContrat = (
     (acc, val) => {
       acc.tauxAvancement.push({
         territoireCode: val.territoireCode,
-        valeur: null,
         valeurAnnuelle: val.tauxAvancement,
         estApplicable: val.estApplicable,
       });
