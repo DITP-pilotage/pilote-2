@@ -2,6 +2,7 @@ import {
   type IndicateurApiModel,
   indicateurApiModelSchema,
 } from '@pilote/kpilote-shared/indicateur'
+import { type IndividuApiModel, individuApiModelSchema } from '@pilote/kpilote-shared/individu'
 import { type MeApiModel, meApiModelSchema } from '@pilote/kpilote-shared/me'
 import {
   type MePermissionsApiModel,
@@ -69,3 +70,15 @@ export const buildReferentielsList = (items: ReferentielApiModel[] = []) => ({
   pagination: { cursor: null, hasMore: false },
   total: items.length,
 })
+
+export const buildIndividu = (override: Partial<IndividuApiModel> = {}): IndividuApiModel =>
+  individuApiModelSchema.parse({
+    id: 'REG-53',
+    nom: 'Bretagne',
+    referentiel: 'REF-REG',
+    parents: [],
+    metadata: {},
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...override,
+  })
