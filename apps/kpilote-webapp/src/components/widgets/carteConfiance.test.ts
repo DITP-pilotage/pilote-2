@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  buildCompteursConfiance,
   buildIndividusCategories,
   CARTE_CONFIANCE_CLASSES,
   formatValeurConfiance,
@@ -40,5 +41,30 @@ describe('CARTE_CONFIANCE_CLASSES', () => {
 describe('formatValeurConfiance', () => {
   it("relit le libellé d'une catégorie depuis son rang", () => {
     expect(formatValeurConfiance(valeurOfCategorie('APPUIS_NECESSAIRE'))).toBe('Appuis nécessaires')
+  })
+})
+
+describe('buildCompteursConfiance', () => {
+  it('compte les individus de chaque catégorie, zéro compris', () => {
+    const individus = [
+      buildIndividu({ id: 'REG-53' }),
+      buildIndividu({ id: 'REG-28' }),
+      buildIndividu({ id: 'REG-76' }),
+    ]
+    const categories = buildIndividusCategories({
+      individus,
+      niveaux: [
+        { individu: 'REG-53', indice: 'OBJECTIF_COMPROMIS' },
+        { individu: 'REG-28', indice: 'OBJECTIF_COMPROMIS' },
+      ],
+    })
+
+    expect(buildCompteursConfiance(categories)).toEqual([
+      { categorie: 'OBJECTIF_COMPROMIS', count: 2 },
+      { categorie: 'APPUIS_NECESSAIRE', count: 0 },
+      { categorie: 'OBJECTIF_ATTEIGNABLE', count: 0 },
+      { categorie: 'OBJECTIF_SECURISE', count: 0 },
+      { categorie: 'NON_RENSEIGNE', count: 1 },
+    ])
   })
 })
