@@ -34,6 +34,7 @@ import {
 import { ensureIndividuReferentielPair } from '@/lib/individus/pair'
 import { useRecordVisit } from '@/lib/recentlyVisited'
 import { loadAxesWithModalites, useAxesWithModalites } from '@/queries/axes'
+import { loadIndicateurCommentaires } from '@/queries/commentaires'
 import {
   indicateurQueryOptions,
   loadIndicateur,
@@ -55,7 +56,6 @@ const searchSchema = z.object({
   // Axe du graphique « Décomposer par » ; un axe non déclaré est ignoré.
   decomposer: z.string().optional(),
   onglet: z.enum(['resultats', 'metadonnees']).default('resultats'),
-  sousOnglet: z.enum(['confiance', 'evolution', 'commentaire']).default('confiance'),
 })
 
 export const Route = createFileRoute('/_authenticated/indicateurs/$id')({
@@ -88,6 +88,7 @@ export const Route = createFileRoute('/_authenticated/indicateurs/$id')({
         to: '/indicateurs/$id',
         params,
         search: { ...location.search, modalites },
+        hash: location.hash,
         replace: true,
       })
     }
@@ -101,23 +102,31 @@ export const Route = createFileRoute('/_authenticated/indicateurs/$id')({
         throw redirect({
           to: '/indicateurs/$id',
           params,
-          // On préserve le reste du search (onglet, sousOnglet…) : seul le
+          // On préserve le reste du search (onglet…) et l'ancre : seul le
           // couple individu/referentiel est corrigé. Sinon un lien profond vers
-          // un sous-onglet (ex. depuis la palette ⌘K) le perdrait au redirect.
+          // une section (ex. depuis la palette ⌘K) la perdrait au redirect.
           search: { ...location.search, individu, referentiel },
+          hash: location.hash,
           replace: true,
         })
       },
     })
 
     if (pair) {
-      await prefetchIndicateurValeursForIndividu({
-        queryClient,
-        indicateurId: params.id,
-        individuId: pair.individu,
-        referentielId: pair.referentiel,
-        modalites: selectedModalites({ axes, selection }),
-      })
+      await Promise.all([
+        prefetchIndicateurValeursForIndividu({
+          queryClient,
+          indicateurId: params.id,
+          individuId: pair.individu,
+          referentielId: pair.referentiel,
+          modalites: selectedModalites({ axes, selection }),
+        }),
+        loadIndicateurCommentaires({
+          queryClient,
+          indicateurId: params.id,
+          individuId: pair.individu,
+        }),
+      ])
     }
 
     return { indicateur }
@@ -149,17 +158,6 @@ function IndicateurDetailComponent() {
         : analyticsEvents.indicateur.resultatsView({ entity_id: id }),
     )
   }, [id, search.onglet])
-
-  useEffect(() => {
-    if (search.onglet !== 'resultats') return
-    if (search.sousOnglet !== 'confiance' && search.sousOnglet !== 'commentaire') return
-    analytics.trackEvent(
-      analyticsEvents.commentaire.sectionView({
-        entity_type: 'indicateur',
-        section: search.sousOnglet,
-      }),
-    )
-  }, [search.onglet, search.sousOnglet])
 
   const canWrite = useCanWriteDataIndicateur(id)
   const { open, target } = useImportModal()
@@ -238,8 +236,8 @@ function IndicateurDetailComponent() {
                 Sur une ligne pour que la barre reste basse : les sélecteurs se
                 partagent la largeur plutôt que de passer à la ligne. Le débord
                 horizontal couvre le padding de l'onglet pour que le fond masque le
-                contenu qui défile dessous. */}
-            <div className="z-20 -mx-6 -my-3 flex flex-wrap items-end gap-4 bg-surface/90 px-6 py-3 backdrop-blur md:sticky md:top-[var(--app-header-height,5rem)] md:flex-nowrap">
+                contenu qui défile dessous, et la bordure basse le sépare de ce contenu. */}
+            <div className="z-20 -mx-6 -my-3 flex flex-wrap items-end gap-4 border-b border-border bg-surface/90 px-6 py-3 backdrop-blur md:sticky md:top-[var(--app-header-height,5rem)] md:flex-nowrap">
               <div className="w-full max-w-md md:w-auto md:min-w-0 md:flex-[2]">
                 <FieldIndividuSelect
                   referentielIds={referentielIds}
@@ -297,10 +295,6 @@ function IndicateurDetailComponent() {
                 startTransition(() => {
                   void navigate({ search: (prev) => ({ ...prev, decomposer }), resetScroll: false })
                 })
-              }}
-              sousOnglet={search.sousOnglet}
-              onSousOngletChange={(sousOnglet) => {
-                void navigate({ search: (prev) => ({ ...prev, sousOnglet }), resetScroll: false })
               }}
             />
           </div>

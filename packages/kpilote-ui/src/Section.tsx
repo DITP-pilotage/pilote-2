@@ -6,6 +6,8 @@ import { clsxm } from './clsxm'
 type SectionTone = 'plain' | 'tinted' | 'card'
 
 type SectionProps = {
+  /** Ancre de la section, pour un lien profond (`#id`). */
+  id?: string
   kicker?: ReactNode
   title?: ReactNode
   description?: ReactNode
@@ -21,6 +23,7 @@ const toneClasses: Record<SectionTone, string> = {
 }
 
 export function Section({
+  id,
   kicker,
   title,
   description,
@@ -30,7 +33,9 @@ export function Section({
 }: SectionProps) {
   const hasHeader = kicker || title || description || toolbar
   return (
-    <section className={clsxm('space-y-6', toneClasses[tone])}>
+    // Marge de défilement : une ancre ne glisse pas la section sous l'en-tête collant, ni
+    // sous la barre de sélection collante de la fiche indicateur (185 px à eux deux).
+    <section id={id} className={clsxm('scroll-mt-52 space-y-6', toneClasses[tone])}>
       {hasHeader && (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">

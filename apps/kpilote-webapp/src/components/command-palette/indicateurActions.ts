@@ -2,6 +2,10 @@ import type { useNavigate } from '@tanstack/react-router'
 import { BarChart2, FileText, Info, MessageSquare, ShieldCheck, Upload } from 'lucide-react'
 
 import type { ImportTarget } from '@/components/import-valeurs/useImportModal'
+import {
+  type IndicateurSection,
+  INDICATEUR_SECTION_IDS,
+} from '@/components/indicateurs/indicateurSections'
 import type { CommandAction } from '@/lib/commands/types'
 
 type BuildActionsContext = {
@@ -14,27 +18,25 @@ type BuildActionsContext = {
 /**
  * Actions de navigation proposées sur un indicateur dans la command palette.
  * Couvrent les deux onglets primaires (Résultats, Métadonnées) et les trois
- * sous-onglets de Résultats (Niveau de confiance, Evolution et répartition, Commentaire).
+ * sections de Résultats (Niveaux de confiance, Évolution et répartition, Commentaires).
  */
 export function buildIndicateurActions(
   indicateur: { id: string; nom: string },
   { navigate, close, openImport, canImport }: BuildActionsContext,
 ): CommandAction[] {
-  const goTo =
-    (onglet: 'resultats' | 'metadonnees', sousOnglet?: 'confiance' | 'evolution' | 'commentaire') =>
-    () => {
-      void navigate({
-        to: '/indicateurs/$id',
-        params: { id: indicateur.id },
-        search: (prev) => ({
-          individu: prev.individu,
-          referentiel: prev.referentiel,
-          onglet,
-          ...(sousOnglet ? { sousOnglet } : {}),
-        }),
-      })
-      close()
-    }
+  const goTo = (onglet: 'resultats' | 'metadonnees', section?: IndicateurSection) => () => {
+    void navigate({
+      to: '/indicateurs/$id',
+      params: { id: indicateur.id },
+      search: (prev) => ({
+        individu: prev.individu,
+        referentiel: prev.referentiel,
+        onglet,
+      }),
+      ...(section ? { hash: INDICATEUR_SECTION_IDS[section] } : {}),
+    })
+    close()
+  }
 
   const actions: CommandAction[] = [
     {
@@ -60,7 +62,7 @@ export function buildIndicateurActions(
       id: `indicateur:${indicateur.id}:commentaires`,
       label: 'Voir les commentaires',
       icon: MessageSquare,
-      run: goTo('resultats', 'commentaire'),
+      run: goTo('resultats', 'commentaires'),
     },
     {
       id: `indicateur:${indicateur.id}:metadonnees`,
