@@ -19,9 +19,13 @@ import { type AxeWithModalites, type SelectionModalites } from '@/lib/axes/selec
 import { Checkbox } from '@pilote/kpilote-ui/Checkbox'
 import { FieldSelect } from '@pilote/kpilote-ui/FieldSelect'
 import { Section } from '@pilote/kpilote-ui/Section'
-import { Heading } from '@pilote/kpilote-ui/Typography'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@pilote/kpilote-ui/Tabs'
+import { Heading, Text } from '@pilote/kpilote-ui/Typography'
 
-import { INDICATEUR_SECTION_IDS } from '@/components/indicateurs/indicateurSections'
+import {
+  INDICATEUR_SECTION_IDS,
+  type IndicateurSousOnglet,
+} from '@/components/indicateurs/indicateurSections'
 
 const NO_DECOMPOSITION = ''
 
@@ -117,6 +121,8 @@ export function IndicateurResultatsTab({
   selection,
   decomposer,
   onDecomposerChange,
+  sousOnglet,
+  onSousOngletChange,
 }: {
   indicateurId: string
   individuId: string
@@ -133,6 +139,8 @@ export function IndicateurResultatsTab({
   /** Axe selon lequel décomposer le graphique ; ignoré s'il n'est pas déclaré. */
   decomposer: string | undefined
   onDecomposerChange: (axeId: string | undefined) => void
+  sousOnglet: IndicateurSousOnglet
+  onSousOngletChange: (sousOnglet: IndicateurSousOnglet) => void
 }) {
   const { data: remarquables } = useSuspenseQuery(
     indicateurValeursRemarquablesQueryOptions(indicateurId, referentielId, modalites),
@@ -152,60 +160,82 @@ export function IndicateurResultatsTab({
         legend={legend}
       />
 
-      <Section
-        id={INDICATEUR_SECTION_IDS.evolution}
-        tone="plain"
-        title="Évolution et répartition"
-        description={
-          nombreIndividus > 0
-            ? `Répartition de ${formatNombreIndividus(nombreIndividus)}.`
-            : undefined
-        }
+      <Tabs
+        value={sousOnglet}
+        onValueChange={(valeur) => onSousOngletChange(valeur as IndicateurSousOnglet)}
       >
-        <div className="space-y-10">
-          {/* Données (referentiel, individus, valeurs remarquables) déjà
-              préfetchées par le loader de la route, et la carte est un import
-              statique : aucune suspension ici, donc pas de boundary. */}
-          <IndicateurRepartition
-            indicateurId={indicateurId}
-            referentielId={referentielId}
-            modalites={modalites}
-            unite={unite}
-          />
-          <div className="space-y-4">
-            <Heading as="h3" size="md">
-              Évolution de la valeur
-            </Heading>
-            <EvolutionChart
+        <TabsList>
+          <TabsTrigger value="evolution" className="text-xs">
+            Évolution et répartition
+          </TabsTrigger>
+          <TabsTrigger value="commentaires" className="text-xs">
+            Commentaires
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="evolution">
+          <div className="space-y-10">
+            {nombreIndividus > 0 ? (
+              <Text tone="muted">Répartition de {formatNombreIndividus(nombreIndividus)}.</Text>
+            ) : null}
+            {/* Données (referentiel, individus, valeurs remarquables) déjà
+                préfetchées par le loader de la route, et la carte est un import
+                statique : aucune suspension ici, donc pas de boundary. */}
+            <IndicateurRepartition
               indicateurId={indicateurId}
-              individuId={individuId}
-              unite={unite}
+              referentielId={referentielId}
               modalites={modalites}
-              legend={legend}
-              axes={axes}
-              selection={selection}
-              decomposer={decomposer}
-              onDecomposerChange={onDecomposerChange}
+              unite={unite}
             />
+            <div className="space-y-4">
+              <Heading as="h3" size="md">
+                Évolution de la valeur
+              </Heading>
+              <EvolutionChart
+                indicateurId={indicateurId}
+                individuId={individuId}
+                unite={unite}
+                modalites={modalites}
+                legend={legend}
+                axes={axes}
+                selection={selection}
+                decomposer={decomposer}
+                onDecomposerChange={onDecomposerChange}
+              />
+            </div>
           </div>
-        </div>
-      </Section>
+        </TabsContent>
 
-      <Section id={INDICATEUR_SECTION_IDS.confiance} tone="plain" title="Niveaux de confiance">
-        <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
-          <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-            <SectionCommentaire type="CONFIANCE" />
-          </Suspense>
-        </IndicateurCommentaireConfigProvider>
-      </Section>
+        <TabsContent value="commentaires">
+          <div className="space-y-10">
+            <Section
+              id={INDICATEUR_SECTION_IDS.confiance}
+              tone="plain"
+              title="Niveaux de confiance"
+            >
+              <IndicateurCommentaireConfigProvider
+                indicateurId={indicateurId}
+                individuId={individuId}
+              >
+                <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
+                  <SectionCommentaire type="CONFIANCE" />
+                </Suspense>
+              </IndicateurCommentaireConfigProvider>
+            </Section>
 
-      <Section id={INDICATEUR_SECTION_IDS.commentaires} tone="plain" title="Commentaires">
-        <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
-          <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-            <SectionCommentaire type="DEFAUT" />
-          </Suspense>
-        </IndicateurCommentaireConfigProvider>
-      </Section>
+            <Section id={INDICATEUR_SECTION_IDS.commentaires} tone="plain" title="Commentaires">
+              <IndicateurCommentaireConfigProvider
+                indicateurId={indicateurId}
+                individuId={individuId}
+              >
+                <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
+                  <SectionCommentaire type="DEFAUT" />
+                </Suspense>
+              </IndicateurCommentaireConfigProvider>
+            </Section>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
