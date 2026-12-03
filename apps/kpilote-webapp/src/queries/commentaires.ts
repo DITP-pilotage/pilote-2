@@ -1,8 +1,9 @@
 import {
   type BrouillonApiModel,
   type CommentaireApiModel,
+  indicateurIndividuCommentaireTypeSchema,
 } from '@pilote/kpilote-shared/commentaire'
-import { type QueryKey, queryOptions } from '@tanstack/react-query'
+import { type QueryClient, type QueryKey, queryOptions } from '@tanstack/react-query'
 
 import {
   fetchBrouillon,
@@ -53,6 +54,25 @@ export const brouillonQueryOptions = (
     queryFn: () => fetchBrouillon(indicateurId, individuId, type),
     staleTime: DEFAULT_STALE_TIME,
   })
+
+// La fiche indicateur affiche les deux sections de commentaires sur la même page :
+// le loader les charge avec le reste pour ne pas afficher la page par morceaux.
+export const loadIndicateurCommentaires = async ({
+  queryClient,
+  indicateurId,
+  individuId,
+}: {
+  queryClient: QueryClient
+  indicateurId: string
+  individuId: string
+}): Promise<void> => {
+  await Promise.all(
+    indicateurIndividuCommentaireTypeSchema.options.flatMap((type) => [
+      queryClient.ensureQueryData(commentairesPubliesQueryOptions(indicateurId, individuId, type)),
+      queryClient.ensureQueryData(brouillonQueryOptions(indicateurId, individuId, type)),
+    ]),
+  )
+}
 
 // --- Collection global -----------------------------------------------------------
 
