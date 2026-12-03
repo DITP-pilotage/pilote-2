@@ -1474,9 +1474,6 @@ describe("PrismaIndicateurTerritoireValeurEvenementRepository", () => {
             territoire_code: "REG-01",
             code_insee: "01",
             zone_id: "R01",
-            // déprécié : ignoré au profit du dernier jalon
-            valeur_actuelle_mandat: 99,
-            date_valeur_actuelle_mandat: new Date("2022-01-01"),
             est_applicable: true,
           },
         });
