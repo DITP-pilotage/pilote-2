@@ -19,7 +19,7 @@ function NiveauDuCommentaire({ commentaireId }: { commentaireId: string }) {
   return <CategorieConfiancePill categorie={niveau.indice} />
 }
 
-// Une carte du fil se lit : l'écriture passe par la modale, que « Modifier » ouvre.
+// Une entrée du fil se lit : l'écriture passe par la modale, que « Modifier » ouvre.
 export function FilCommentaireCard({
   commentaire,
   onModifier,
@@ -33,35 +33,31 @@ export function FilCommentaireCard({
   const avecNiveau = typeAvecNiveauConfiance(commentaire.type)
 
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-border bg-surface px-6 py-5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
+    <article className="py-3.5 last:pb-0">
+      {/* Hauteur du bouton « Modifier » : les entrées gardent le même rythme, que
+          l'utilisateur puisse les modifier ou non. */}
+      <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
         {/* Un élément tout juste publié charge son niveau sans suspendre tout le fil. */}
         {avecNiveau ? (
           <Suspense fallback={null}>
             <NiveauDuCommentaire commentaireId={commentaire.id} />
           </Suspense>
         ) : null}
-        <span className="font-bold text-text">
+        <span className="font-medium text-text">
           {avecNiveau ? 'Niveau de confiance' : 'Commentaire'}
         </span>
-        <span aria-hidden>·</span>
-        <span>{formatDateHeureFr(commentaire.updatedAt)}</span>
-        <span aria-hidden>·</span>
-        <span>{libelleAuteur(commentaire.auteurModification)}</span>
+        <span className="text-text-subtle">{formatDateHeureFr(commentaire.updatedAt)}</span>
+        <span className="text-text-subtle">{libelleAuteur(commentaire.auteurModification)}</span>
         {peutModifier ? (
-          <Button
-            variant="tertiary"
-            size="sm"
-            type="button"
-            onClick={onModifier}
-            className="ml-auto"
-          >
+          <Button variant="tertiary" type="button" onClick={onModifier} className="-mr-3 ml-auto">
             <Pencil />
             Modifier
           </Button>
         ) : null}
       </div>
-      <ContenuRepliable html={commentaire.contenu} />
+      <div className="mt-1.5 max-w-[78ch]">
+        <ContenuRepliable html={commentaire.contenu} />
+      </div>
     </article>
   )
 }

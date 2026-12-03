@@ -1,10 +1,8 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { type ReactNode } from 'react'
 
-import { formatNombreIndividus } from '@/components/indicateurs/individusAvecValeur'
 import { Card } from '@pilote/kpilote-ui/Card'
 import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
-import { Text } from '@pilote/kpilote-ui/Typography'
 import { clsxm } from '@pilote/kpilote-ui/clsxm'
 
 export type SensTri = 'asc' | 'desc'
@@ -18,11 +16,13 @@ export function EnTeteTri({
   actif,
   sens,
   onClick,
+  className,
   children,
 }: {
   actif: boolean
   sens: SensTri | null
   onClick: () => void
+  className?: string
   children: ReactNode
 }) {
   return (
@@ -31,8 +31,9 @@ export function EnTeteTri({
       aria-pressed={actif}
       onClick={onClick}
       className={clsxm(
-        'inline-flex items-center gap-1 text-xs font-bold text-text hover:text-primary hover:underline',
-        actif && 'text-primary',
+        'inline-flex items-center gap-1 text-xs font-medium text-text-muted hover:text-text',
+        actif && 'text-text',
+        className,
       )}
     >
       {children}
@@ -46,17 +47,20 @@ export function EnTeteTri({
 export type RepartitionListeLigne = {
   individuId: string
   nom: string
-  /** À droite du nom : la valeur, le niveau de confiance… */
+  /** Cellules à droite du nom, dans les colonnes de la liste : la valeur, le niveau de confiance… */
   detail: ReactNode
   /** Sous le nom, sur toute la largeur : une barre de valeur. */
   complement?: ReactNode
 }
 
-// Cadre commun des répartitions par individu (valeurs, niveaux de confiance) :
-// titre, nombre d'individus, en-têtes de tri, liste qui défile et individu affiché
-// mis en évidence. Un clic sur une ligne sélectionne l'individu.
+// Cadre commun des répartitions par individu (valeurs, niveaux de confiance) : titre de
+// bloc, en-tête de colonnes, liste qui défile et individu affiché marqué d'un trait bleu.
+// Un clic sur une ligne sélectionne l'individu. Le nombre d'individus ne s'écrit pas
+// ici : la section ou le titre du bloc le dit déjà.
 export function RepartitionListe({
   titre,
+  hint,
+  colonnes,
   enTetes,
   lignes,
   individuId,
@@ -64,7 +68,11 @@ export function RepartitionListe({
   onSelect,
 }: {
   titre: string
-  /** Boutons de tri, répartis entre les deux bords. */
+  /** Précision à droite du titre : le nombre d'individus et l'unité, par exemple. */
+  hint?: string | undefined
+  /** Colonnes de la grille, communes à l'en-tête et aux lignes. */
+  colonnes: string
+  /** Cellules d'en-tête (boutons de tri), une par colonne. */
   enTetes: ReactNode
   lignes: ReadonlyArray<RepartitionListeLigne>
   /** Individu affiché sur la fiche : sa ligne est mise en évidence. */
@@ -73,40 +81,48 @@ export function RepartitionListe({
   onSelect: (individuId: string) => void
 }) {
   return (
-    <Card kicker={titre} className="overflow-hidden">
+    <Card title={titre} hint={hint} className="min-w-0 overflow-hidden">
       {lignes.length === 0 ? (
         <EmptyState title={emptyTitle} />
       ) : (
         <>
-          <Text tone="muted" className="-mt-2">
-            {formatNombreIndividus(lignes.length)}
-          </Text>
-          <div className="-mx-6 mt-4 flex justify-between border-y border-border bg-surface-muted px-6 py-2.5 sm:-mx-8 sm:px-8">
+          {/* Les marges négatives étendent l'en-tête et les lignes d'un bord à l'autre du
+              cadre ; leur padding réaligne le contenu sur le titre. */}
+          <div
+            className={clsxm(
+              '-mx-4 grid h-8 items-center gap-x-4 border-b border-border px-4',
+              colonnes,
+            )}
+          >
             {enTetes}
           </div>
           {/* Hauteur bornée sur celle de la carte voisine : une longue liste défile dans le
-              bloc. Les marges négatives, compensées par le padding des lignes, étendent le
-              survol d'un bord à l'autre et collent la barre de défilement au bord de la carte. */}
-          <ul className="-mx-6 -mb-6 max-h-[560px] overflow-y-auto pb-6 sm:-mx-8 sm:-mb-8 sm:pb-8">
+              bloc, la barre de défilement collée au bord du cadre. */}
+          <ul className="-mx-4 -mb-4 max-h-[560px] overflow-y-auto">
             {lignes.map((ligne) => {
               const isCurrent = ligne.individuId === individuId
               return (
-                <li key={ligne.individuId}>
+                <li
+                  key={ligne.individuId}
+                  className="border-b border-border-subtle last:border-b-0"
+                >
                   <button
                     type="button"
                     aria-current={isCurrent ? 'true' : undefined}
                     onClick={() => onSelect(ligne.individuId)}
                     className={clsxm(
-                      'block w-full border-b border-border px-6 py-2.5 text-left hover:bg-surface-muted sm:px-8',
-                      isCurrent && 'bg-surface-tinted',
+                      'grid min-h-10 w-full items-center gap-x-4 px-4 py-1.5 text-left text-sm',
+                      colonnes,
+                      // Même marqueur dans les deux répartitions : fond teinté et trait bleu.
+                      isCurrent
+                        ? 'bg-surface-tinted shadow-[inset_2px_0_0_var(--color-primary)]'
+                        : 'hover:bg-surface-muted',
                     )}
                   >
-                    <span className="flex items-center justify-between gap-4 text-sm">
-                      <span className={clsxm(isCurrent && 'font-bold text-primary')}>
-                        {ligne.nom}
-                      </span>
-                      {ligne.detail}
+                    <span className={clsxm('truncate', isCurrent && 'font-medium')}>
+                      {ligne.nom}
                     </span>
+                    {ligne.detail}
                     {ligne.complement}
                   </button>
                 </li>
