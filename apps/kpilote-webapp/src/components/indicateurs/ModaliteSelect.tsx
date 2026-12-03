@@ -26,9 +26,10 @@ export function ModaliteSelect({
   const modalites = useMemo(() => orderModalites(axe.modalites), [axe.modalites])
 
   return (
-    <Field label={axe.nom} labelId={labelId}>
+    // Libellé sur la ligne du sélecteur : il vit dans la barre de contexte de la fiche.
+    <Field label={axe.nom} labelId={labelId} inline>
       <Select value={value ?? TOUS} onValueChange={(next) => onChange(next === TOUS ? null : next)}>
-        <SelectTrigger aria-labelledby={labelId} className="w-full">
+        <SelectTrigger aria-labelledby={labelId} className="w-full min-w-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

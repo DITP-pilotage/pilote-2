@@ -40,7 +40,7 @@ export function FieldTextarea({
         id={fieldId}
         ref={ref}
         className={clsxm(
-          'w-full resize-y rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none',
+          'w-full resize-y rounded-md border border-border-strong px-2.5 py-2 text-[13px] focus:border-primary focus:outline-none',
           className,
         )}
         {...props}

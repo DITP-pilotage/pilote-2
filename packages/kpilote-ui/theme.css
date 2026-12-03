@@ -44,15 +44,16 @@
   --color-blue-425: #0a76f6;
   --color-blue-cumulus: #3558a2;
 
-  /* Action secondary — outline bleu République */
+  /* Action secondary — contour gris neutre, texte noir. Le bleu République est
+   * réservé à l'action principale d'une zone. */
   --color-secondary: #ffffff;
-  --color-secondary-hover: #ececfe;
-  --color-secondary-foreground: #000091;
-  --color-secondary-border: #000091;
+  --color-secondary-hover: #f6f6f6;
+  --color-secondary-foreground: #161616;
+  --color-secondary-border: #cecece;
 
   /* Action tertiary — ghost */
-  --color-tertiary-hover: #ececfe;
-  --color-tertiary-foreground: #000091;
+  --color-tertiary-hover: #f6f6f6;
+  --color-tertiary-foreground: #161616;
 
   /* État disabled */
   --color-disabled: #f0f0f0;

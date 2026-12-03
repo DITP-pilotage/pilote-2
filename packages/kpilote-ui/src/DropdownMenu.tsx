@@ -35,7 +35,7 @@ export function DropdownMenuItem({
     <DropdownMenuPrimitive.Item
       className={clsxm(
         'flex cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-text outline-none',
-        'data-[highlighted]:bg-surface-tinted data-[highlighted]:text-primary',
+        'data-[highlighted]:bg-surface-muted',
         '[&_svg]:size-4 [&_svg]:shrink-0',
         className,
       )}

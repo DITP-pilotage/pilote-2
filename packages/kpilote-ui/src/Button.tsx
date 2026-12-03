@@ -4,26 +4,33 @@ import type { ButtonHTMLAttributes, Ref } from 'react'
 
 import { clsxm } from './clsxm'
 
+// Hauteur commune des contrôles (boutons, sélecteurs, champs) : 32 px, texte de 13 px.
+const CONTROL_SIZE = 'h-8 px-3 text-[13px]'
+
 const buttonVariants = cva(
   [
-    'inline-flex items-center justify-center gap-2 rounded-md font-semibold',
+    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border font-medium',
     'transition-colors duration-150',
     'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-    'disabled:bg-disabled disabled:text-disabled-foreground disabled:border-disabled disabled:cursor-not-allowed disabled:hover:bg-disabled',
+    'disabled:border-border disabled:bg-disabled disabled:text-disabled-foreground disabled:cursor-not-allowed disabled:hover:bg-disabled',
     '[&_svg]:size-4 [&_svg]:shrink-0',
   ],
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        // Plein bleu : un seul par zone, pour l'action principale. La bordure reste
+        // transparente : elle laisse voir le fond, y compris quand un appelant le change.
+        primary: 'border-transparent bg-primary text-primary-foreground hover:bg-primary-hover',
         secondary:
-          'bg-secondary text-secondary-foreground border border-secondary-border hover:bg-secondary-hover',
-        tertiary: 'text-tertiary-foreground hover:bg-tertiary-hover',
+          'border-secondary-border bg-secondary text-secondary-foreground hover:bg-secondary-hover',
+        tertiary: 'border-transparent text-tertiary-foreground hover:bg-tertiary-hover',
       },
       size: {
-        sm: 'px-3 py-1.5 text-sm',
-        md: 'px-5 py-2.5 text-sm',
-        lg: 'px-6 py-3 text-base',
+        // `sm` et `md` partagent la hauteur des contrôles ; `sm` reste accepté pour les
+        // appelants existants. `lg` sert aux rares appels à l'action hors application.
+        sm: CONTROL_SIZE,
+        md: CONTROL_SIZE,
+        lg: 'h-10 px-4 text-sm',
       },
     },
     defaultVariants: {

@@ -72,10 +72,14 @@ export function Page({
             title={typeof title === 'string' ? title : undefined}
           >
             {title}
+            {/* L'espace sépare le titre de sa précision pour un lecteur d'écran. */}
             {titleHint && (
-              <span className="ml-2 text-[13px] font-normal tracking-normal text-text-subtle">
-                {titleHint}
-              </span>
+              <>
+                {' '}
+                <span className="ml-1 text-[13px] font-normal tracking-normal text-text-subtle">
+                  {titleHint}
+                </span>
+              </>
             )}
           </Heading>
           {description && (

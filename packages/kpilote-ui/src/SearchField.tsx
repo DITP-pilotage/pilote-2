@@ -17,7 +17,7 @@ export function SearchField({ label, placeholder, value, onChange }: SearchField
       </label>
       <Search
         aria-hidden
-        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-subtle"
+        className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-text-subtle"
       />
       <input
         id={id}
@@ -25,7 +25,7 @@ export function SearchField({ label, placeholder, value, onChange }: SearchField
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-md border border-border bg-surface py-2.5 pl-9 pr-3 text-sm text-text placeholder:text-text-subtle hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+        className="h-8 w-full rounded-md border border-border-strong bg-surface pl-8 pr-2.5 text-[13px] text-text placeholder:text-text-subtle hover:border-text-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
       />
     </div>
   )

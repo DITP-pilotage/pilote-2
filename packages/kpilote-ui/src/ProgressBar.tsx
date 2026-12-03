@@ -4,17 +4,13 @@ import { clsxm } from './clsxm'
 
 type ProgressTone = 'primary' | 'neutral'
 
-const trackToneClasses: Record<ProgressTone, string> = {
-  primary: 'bg-primary/20',
-  neutral: 'bg-text-muted/20',
-}
-
 const barToneClasses: Record<ProgressTone, string> = {
   primary: 'bg-primary',
   neutral: 'bg-text-muted',
 }
 
-const TRACK_CLASS_NAME = 'h-2 overflow-hidden rounded-full'
+// Trait fin : la barre accompagne le pourcentage, elle ne le domine pas.
+const TRACK_CLASS_NAME = 'h-1 overflow-hidden rounded-xs'
 
 // `value` à null : la progression est attendue mais ne se calcule pas. La piste est
 // hachurée et sans indicateur, car une barre vide se lirait « 0 % ». Ce n'est pas
@@ -46,11 +42,11 @@ export function ProgressBar({
       value={clamped}
       max={100}
       aria-label={label}
-      className={clsxm(TRACK_CLASS_NAME, trackToneClasses[tone], className)}
+      className={clsxm(TRACK_CLASS_NAME, 'bg-border', className)}
     >
       <Progress.Indicator
         className={clsxm(
-          'h-full rounded-full transition-transform duration-300',
+          'h-full rounded-xs transition-transform duration-300',
           barToneClasses[tone],
         )}
         style={{ transform: `translateX(-${100 - clamped}%)` }}

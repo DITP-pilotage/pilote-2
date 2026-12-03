@@ -22,11 +22,13 @@ type EntityCardProps = Omit<ComponentProps<'div'>, 'title'> & {
   actions?: ReactNode
 }
 
+// Le survol et le focus restent neutres : dans une carte, le bleu est réservé à
+// l'épingle et à la barre de cible.
 const styles = [
-  'group relative flex h-full flex-col gap-3 overflow-hidden rounded-xl bg-surface py-5 pl-6 pr-5',
-  'border border-border transition-all duration-150',
-  'hover:border-primary hover:bg-surface-tinted hover:-translate-y-0.5',
-  'focus-within:border-primary focus-within:bg-surface-tinted',
+  'group relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-surface px-4 py-3.5',
+  'border border-border transition-colors duration-150',
+  'hover:border-border-strong hover:bg-surface-muted',
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
 ].join(' ')
 
 export function EntityCard({
@@ -44,30 +46,24 @@ export function EntityCard({
   const card = (
     <Comp className={clsxm(styles, className)} {...props}>
       {kicker && (
-        <Text as="span" variant="kicker">
+        <Text as="span" variant="kicker" className="mb-0.5">
           {kicker}
         </Text>
       )}
-      <Heading
-        as="h3"
-        size="md"
-        className={clsxm(
-          'text-blue-cumulus transition-colors group-hover:text-primary',
-          actions && 'pr-8',
-        )}
-      >
+      {/* Deux lignes au plus, et la place du coin droit réservée à l'action ou à la flèche. */}
+      <Heading as="h3" size="sm" className="line-clamp-2 pr-7">
         {title}
       </Heading>
       <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable>
       {body && <div className="flex flex-1 flex-col">{body}</div>}
       {footer && (
-        <Text as="div" variant="caption" tone="subtle" className="mt-auto">
+        <Text as="div" variant="caption" tone="subtle" className="mt-auto pt-3">
           {footer}
         </Text>
       )}
       {actions ? null : (
         <ArrowUpRight
-          className="absolute right-5 top-5 size-4 text-text-subtle opacity-0 transition-opacity group-hover:text-primary group-hover:opacity-100"
+          className="absolute right-4 top-4 size-4 text-text-subtle opacity-0 transition-opacity group-hover:opacity-100"
           aria-hidden
         />
       )}
@@ -77,7 +73,7 @@ export function EntityCard({
   return (
     <div className="group/entity-card relative h-full">
       {card}
-      <div className="absolute right-3 top-3">{actions}</div>
+      <div className="absolute right-2.5 top-2.5">{actions}</div>
     </div>
   )
 }
