@@ -27,9 +27,6 @@ models:
   elementary:
     +schema: "elementary"
   ditp_ppg_dbt:
-    barometre:
-      +schema: barometre
-      +materialized: view
     df3:
       +schema: df3
       +materialized: view

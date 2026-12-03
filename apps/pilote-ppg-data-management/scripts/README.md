@@ -6,9 +6,9 @@ Voici la liste des commandes utiles pour éxécuter les scripts depuis le dossie
 
 ```sh
 # Exécuter une commande dbt [docker]
-docker compose run --rm pilote_dbt dbt run --select barometre
+docker compose run --rm pilote_dbt dbt run --select staging
 ## [local]
-dbt run --select barometre
+dbt run --select staging
 
 # Exécuter les datajobs [docker]
 FULL_DJ=false docker compose run --rm -e FULL_DJ pilote_datajobs
