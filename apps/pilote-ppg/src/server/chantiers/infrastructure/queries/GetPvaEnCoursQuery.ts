@@ -6,7 +6,10 @@ import {
   PROPOSITION_TYPES_EVENEMENT_CONTENU,
   PROPOSITION_TYPES_EVENEMENT_EN_COURS,
 } from "@/server/indicateur-territoire-valeur-evenement/domain/TypeEvenement";
-import { indicateursPubliesWhere } from "./indicateurNonAJour";
+import {
+  derniereValeurSelect,
+  indicateursPubliesWhere,
+} from "./indicateurNonAJour";
 
 export type EtatPva = "EN_ATTENTE" | "RECEPTION_ACCUSEE";
 
@@ -21,7 +24,7 @@ export type LignePvaEnCours = {
   territoireCode: string;
   /** Le libellé des écrans PILOTE (« 29 - Finistère »). */
   territoireNomAffiche: string;
-  /** Au jalon demandé. */
+  /** Au dernier jalon : la dernière valeur connue. */
   valeurAvancement: number | null;
   dateValeurAvancement: string | null;
   valeurProposee: number;
@@ -36,20 +39,19 @@ export type LignePvaEnCours = {
   auteur: string | null;
 };
 
-const includeEvenement = (jalon: number) =>
-  ({
-    auteur: { select: { prenom: true, nom: true } },
-    indicateur_territoire: {
-      include: {
-        territoire: true,
-        indicateur_identite: { include: { chantier_identite: true } },
-        indicateur_territoire_jalon: { where: { jalon } },
-      },
+const includeEvenement = {
+  auteur: { select: { prenom: true, nom: true } },
+  indicateur_territoire: {
+    include: {
+      territoire: true,
+      indicateur_identite: { include: { chantier_identite: true } },
+      indicateur_territoire_jalon: derniereValeurSelect,
     },
-  }) satisfies Prisma.indicateur_territoire_valeur_evenementInclude;
+  },
+} satisfies Prisma.indicateur_territoire_valeur_evenementInclude;
 
 type Evenement = Prisma.indicateur_territoire_valeur_evenementGetPayload<{
-  include: ReturnType<typeof includeEvenement>;
+  include: typeof includeEvenement;
 }>;
 type EvenementAvecValeur = Evenement & { valeur: number };
 
@@ -68,7 +70,7 @@ function toApiModel({
 }): LignePvaEnCours {
   const indicateurTerritoire = contenu.indicateur_territoire;
   const identite = indicateurTerritoire.indicateur_identite;
-  const jalon = indicateurTerritoire.indicateur_territoire_jalon[0];
+  const derniereValeur = indicateurTerritoire.indicateur_territoire_jalon.at(0);
   const donnees = contenu.donnees_complementaires as DonneesProposition;
   const receptionAccusee =
     dernier.type_evenement === "PROPOSITION_VALEUR_ACCUSEE_RECEPTION";
@@ -81,9 +83,9 @@ function toApiModel({
     maille: indicateurTerritoire.maille,
     territoireCode: contenu.territoire_code,
     territoireNomAffiche: indicateurTerritoire.territoire.nom_affiche,
-    valeurAvancement: jalon?.valeur_actuelle ?? null,
-    dateValeurAvancement: jalon?.date_valeur_actuelle
-      ? toISODate(jalon.date_valeur_actuelle)
+    valeurAvancement: derniereValeur?.valeur_actuelle ?? null,
+    dateValeurAvancement: derniereValeur?.date_valeur_actuelle
+      ? toISODate(derniereValeur.date_valeur_actuelle)
       : null,
     valeurProposee: contenu.valeur,
     dateValeurProposee: toISODate(contenu.date_valeur),
@@ -110,7 +112,6 @@ export class GetPvaEnCoursQuery {
     chantierIds: string[];
     territoireCodes: string[];
     indicateurIds?: string[];
-    jalon: number;
   }): Promise<LignePvaEnCours[]> {
     const evenements = await this.deps.prisma
       .getInstance()
@@ -129,7 +130,7 @@ export class GetPvaEnCoursQuery {
           { date_valeur: "asc" },
           { ordre: "desc" },
         ],
-        include: includeEvenement(params.jalon),
+        include: includeEvenement,
       });
 
     const flux = Map.groupBy(
