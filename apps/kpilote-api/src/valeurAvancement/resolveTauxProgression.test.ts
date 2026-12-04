@@ -78,13 +78,13 @@ const tauxBaisse = (params: {
   valeurCible: number
 }): number | null | undefined => tauxOf({ sensSouhaite: 'BAISSE', ...params })
 
-describe('resolveTauxProgression', () => {
+describe.concurrent('resolveTauxProgression', () => {
   describe('indicateur à la baisse', () => {
     it('mesure le chemin parcouru de la valeur initiale vers la cible', () => {
       expect(tauxBaisse({ valeurInitiale: 100, valeur: 60, valeurCible: 0 })).toBe(40)
     })
 
-    it('recule quand la valeur initiale est plus haute', () => {
+    it('part de plus loin quand la valeur initiale est plus haute', () => {
       expect(tauxBaisse({ valeurInitiale: 120, valeur: 60, valeurCible: 0 })).toBe(50)
     })
 

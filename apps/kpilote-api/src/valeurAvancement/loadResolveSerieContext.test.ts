@@ -300,7 +300,7 @@ describe.concurrent('loadResolveSerieContext', () => {
 })
 
 describe.concurrent('loadResolveSerieContext, premier point', () => {
-  // Les deux derniers points gardés et le premier : ce que lisent les taux à la baisse.
+  // Le dernier point et le premier : ce que lit le dernier taux d'un indicateur à la baisse.
   const edges = { lastPointCount: 1, withFirstPoint: true }
 
   it(

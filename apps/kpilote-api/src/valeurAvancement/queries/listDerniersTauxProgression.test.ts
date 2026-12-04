@@ -180,6 +180,28 @@ describe.concurrent('listDerniersTauxProgression', () => {
   )
 
   it(
+    'prend pour référence une valeur antérieure saisie après coup',
+    integrationTest(async () => {
+      const { indId, deptId, list } = await indicateurBaisse([
+        { date: '2026-01-01', valeur: 100 },
+        { date: '2026-06-01', valeur: 60 },
+      ])
+      await fixtures.valeurAvancement({
+        indicateur: { publicId: indId },
+        individu: { publicId: deptId },
+        date: '2025-12-01',
+        valeur: 120,
+      })
+
+      const result = await list()
+
+      expect(result._unsafeUnwrap().items).toMatchObject([
+        { tauxProgression: 50, valeurInitiale: 120, dateValeurInitiale: '2025-12-01' },
+      ])
+    }),
+  )
+
+  it(
     'rend un taux de 0 % pour un indicateur à la baisse qui n’a qu’une valeur',
     integrationTest(async () => {
       const { list } = await indicateurBaisse([{ date: '2026-01-01', valeur: 100 }])
