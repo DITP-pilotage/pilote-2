@@ -19,9 +19,6 @@ const buildCaption = ({
   if (tauxProgression !== null) return 'Moyenne pondérée des indicateurs'
   if (raisonSansTaux === 'COLLECTION_VIDE') return 'Collection sans indicateur'
   if (raisonSansTaux === 'AUCUN_INDICATEUR_PONDERE') return 'Aucun indicateur pondéré'
-  if (raisonSansTaux === 'INDICATEUR_A_LA_BAISSE') {
-    return 'Non calculable : la collection contient un indicateur à la baisse'
-  }
   const ponderees = contributions.filter((contribution) => contribution.ponderation > 0)
   const nbBloquants = ponderees.filter(
     (contribution) => contribution.tauxProgression === null,

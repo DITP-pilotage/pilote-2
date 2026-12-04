@@ -1,4 +1,3 @@
-import { type RaisonSansTaux } from '@pilote/kpilote-shared/collectionTauxProgression'
 import { type SensSouhaite } from '@pilote/kpilote-shared/indicateur'
 import { type Interpretation, interpretDifference } from '@pilote/kpilote-shared/interpretation'
 
@@ -43,11 +42,6 @@ export const formatTaux = (taux: number | null): string =>
 export const formatTauxIndicateur = (taux: number | null, sensSouhaite: SensSouhaite): string =>
   taux === null && sensSouhaite === 'BAISSE'
     ? 'sans objet (indicateur à la baisse)'
-    : formatTaux(taux)
-
-export const formatTauxCollection = (taux: number | null, raison: RaisonSansTaux): string =>
-  taux === null && raison === 'INDICATEUR_A_LA_BAISSE'
-    ? 'non calculable (la collection contient un indicateur à la baisse)'
     : formatTaux(taux)
 
 export const formatSens = (sensSouhaite: SensSouhaite): string =>

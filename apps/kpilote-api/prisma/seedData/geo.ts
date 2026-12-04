@@ -302,17 +302,28 @@ export const buildValeursPourIndicateur = ({
 // Dates-cibles annuelles pour les objectifs d'avancement.
 const OBJECTIF_DATES = ['2024-01-01', '2025-01-01', '2026-01-01'] as const
 
+// Tendance des cibles : celle des valeurs, amplifiée de 50 % pour représenter une
+// ambition réaliste. Pour un indicateur à la baisse, l'ambition descend quelle que
+// soit la tendance des valeurs : une cible au-dessus du point de départ ne
+// laisserait aucun chemin à parcourir, donc aucun taux de progression.
+const AMPLIFICATION_CIBLE = 1.5
+
+const trendCible = ({ trend, isBaisse }: { trend: number; isBaisse: boolean }): number =>
+  isBaisse ? -Math.abs(trend) * AMPLIFICATION_CIBLE : trend * AMPLIFICATION_CIBLE
+
 // Génère 3 objectifs annuels (2024, 2025, 2026) pour un indicateur et une liste
-// d'individus. La cible est calculée avec la même mécanique que les valeurs mais
-// une tendance amplifiée (+50 %) pour représenter une ambition réaliste.
+// d'individus. La cible est calculée avec la même mécanique que les valeurs, sur
+// la tendance de `trendCible`.
 export const buildObjectifsPourIndicateur = ({
   indicateurPublicId,
   individuPublicIds,
   estPourcentage,
+  isBaisse,
 }: {
   indicateurPublicId: string
   individuPublicIds: ReadonlyArray<string>
   estPourcentage: boolean
+  isBaisse: boolean
 }): ReadonlyArray<{
   indicateurPublicId: string
   individuPublicId: string
@@ -325,7 +336,7 @@ export const buildObjectifsPourIndicateur = ({
     OBJECTIF_DATES.map((dateCible, dateIndex) => {
       const valeurBrute = computeValeur({
         ...profil,
-        trend: profil.trend * 1.5,
+        trend: trendCible({ trend: profil.trend, isBaisse }),
         ratio: dateIndex / lastIndex,
         individuIndex,
         dateIndex,

@@ -858,6 +858,9 @@ const main = async () => {
   }
 
   const unitePourIndicateur = new Map(indicateursSeed.map((i) => [i.publicId, i.unite ?? null]))
+  const sensPourIndicateur = new Map(
+    indicateursSeed.map((i) => [i.publicId, i.sensSouhaite ?? 'HAUSSE']),
+  )
 
   let valeursCount = 0
   let valeursHorsJeuCount = 0
@@ -902,9 +905,8 @@ const main = async () => {
   //   publics (COL-001..004) exposent un taux de progression calculable à tout
   //   utilisateur authentifié.
   // - IND-023 : indicateur à la baisse dont la série descend. C'est lui qui montre
-  //   un taux calculé depuis la valeur initiale ; IND-001 et IND-004, à la baisse
-  //   eux aussi, ont surtout des cibles au-dessus de leur première valeur, donc
-  //   pas de taux.
+  //   un taux intermédiaire calculé depuis la valeur initiale ; les séries de
+  //   IND-001 et IND-004, à la baisse eux aussi, montent : leur taux reste bas.
   const INDICATEURS_OBJECTIFS = [
     'IND-001',
     'IND-002',
@@ -936,6 +938,7 @@ const main = async () => {
       indicateurPublicId,
       individuPublicIds: individusPublicIds,
       estPourcentage: unitePourIndicateur.get(indicateurPublicId) === 'POURCENTAGE',
+      isBaisse: sensPourIndicateur.get(indicateurPublicId) === 'BAISSE',
     })
     const rows = generated
       .map((g) => {
