@@ -8,8 +8,12 @@
 -- $5 = nombre de derniers buckets gardés par cellule, NULL pour tout l'historique.
 --      Suffit aux lectures des derniers points : les N derniers points d'une série
 --      dérivée ne dépendent que des N dernières saisies de chaque cellule.
+-- $6 = garder aussi le premier bucket de chaque cellule, quand $5 limite la lecture.
+--      Suffit à la lecture du premier point : celui d'une série dérivée ne dépend
+--      que de la première saisie de chaque cellule.
 -- @param $4:combinaisonIds?
 -- @param {Int} $5:lastPointCount?
+-- @param {Boolean} $6:withFirstPoint
 WITH tronquees AS (
   -- Une saisie par (individu, combinaison, bucket) : la plus récente du bucket.
   SELECT DISTINCT ON (individu_id, combinaison_id, date_trunc($3::text, date::timestamp))
@@ -25,13 +29,17 @@ WITH tronquees AS (
   ORDER BY individu_id, combinaison_id, date_trunc($3::text, date::timestamp), date DESC, id DESC
 ),
 rangees AS (
-  -- Rang 1 : le bucket le plus récent de la cellule.
+  -- Rang 1 : le bucket le plus récent de la cellule. Rang d'ancienneté 1 : le premier.
   SELECT
     tronquees.*,
     row_number() OVER (
       PARTITION BY "individuId", "combinaisonId"
       ORDER BY debut_bucket DESC
-    ) AS rang
+    ) AS rang,
+    row_number() OVER (
+      PARTITION BY "individuId", "combinaisonId"
+      ORDER BY debut_bucket ASC
+    ) AS rang_anciennete
   FROM tronquees
 )
 -- Le bucket reste un timestamp jusqu'ici : la fenêtre et le tri ne comparent pas
@@ -43,5 +51,7 @@ SELECT
   "dateOrigine",
   valeur
 FROM rangees
-WHERE $5::int IS NULL OR rang <= $5::int
+WHERE $5::int IS NULL
+   OR rang <= $5::int
+   OR ($6::boolean AND rang_anciennete = 1)
 ORDER BY "individuId", "combinaisonId", debut_bucket;

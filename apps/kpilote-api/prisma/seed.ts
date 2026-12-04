@@ -901,12 +901,17 @@ const main = async () => {
   // - IND-046..050 : indicateurs PUBLIC, indispensables pour que les collections
   //   publics (COL-001..004) exposent un taux de progression calculable à tout
   //   utilisateur authentifié.
+  // - IND-023 : indicateur à la baisse dont la série descend. C'est lui qui montre
+  //   un taux calculé depuis la valeur initiale ; IND-001 et IND-004, à la baisse
+  //   eux aussi, ont surtout des cibles au-dessus de leur première valeur, donc
+  //   pas de taux.
   const INDICATEURS_OBJECTIFS = [
     'IND-001',
     'IND-002',
     'IND-003',
     'IND-004',
     'IND-005',
+    'IND-023',
     'IND-046',
     'IND-047',
     'IND-048',

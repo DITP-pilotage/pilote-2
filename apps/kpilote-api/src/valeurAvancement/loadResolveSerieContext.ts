@@ -21,6 +21,9 @@ import {
 export type SerieContext = {
   // Série d'un individu cible sur la sélection demandée ; vide s'il n'a aucune valeur.
   serieOf: (individu: IndividuRef) => ReadonlyArray<PointInterne>
+  // Premier point de la série entière. null sans valeur, ou quand il n'a pas été
+  // chargé (`lastPointCount` fixé sans `withFirstPoint`).
+  firstPointOf: (individu: IndividuRef) => PointInterne | null
   allNodes: Map<string, IndividuRef>
 }
 
@@ -34,6 +37,7 @@ type Resolution = {
   dateTrunc: DateTrunc
   selection: Selection
   lastPointCount: number | null
+  withFirstPoint: boolean
   cibleIds: ReadonlySet<string>
   hierarchy: {
     enfantsByParent: ReadonlyMap<string, ReadonlyArray<IndividuRef>>
@@ -51,7 +55,8 @@ type Resolution = {
   // valeur qu'il date, et un historique n'a que quelques dizaines de dates.
   dateByIso: Map<string, Bucket>
   // Séries résolues : celles des cibles, et celles des individus agrégés tant
-  // que leur parent ne les a pas lues.
+  // que leur parent ne les a pas lues. Réduites à leurs extrémités justes
+  // (`keepEdgePoints`) quand la lecture est limitée.
   serieByIndividu: Map<string, ReadonlyArray<PointInterne>>
 }
 
@@ -68,12 +73,19 @@ type Resolution = {
 // la série entière. Les N derniers points d'un nœud dérivé ne dépendent que des
 // N derniers points de ses enfants (le report prend la dernière valeur connue
 // de chaque enfant), donc on ne charge que les N dernières saisies par cellule.
+//
+// `withFirstPoint` : garde aussi le premier point de chaque série, quand
+// `lastPointCount` limite la lecture. Le premier point d'un nœud dérivé ne
+// dépend que du premier point de ses enfants (le plus ancien bucket connu, et
+// les enfants renseignés à ce bucket), donc on charge en plus la première
+// saisie de chaque cellule.
 export const loadResolveSerieContext = async ({
   indicateurId,
   individusCibles,
   dateTrunc,
   selection = new Map(),
   lastPointCount = null,
+  withFirstPoint = false,
 }: {
   indicateurId: string
   individusCibles: ReadonlyArray<IndividuRef>
@@ -81,6 +93,7 @@ export const loadResolveSerieContext = async ({
   // Sans sélection, « Tous » sur chaque axe.
   selection?: Selection
   lastPointCount?: number | null
+  withFirstPoint?: boolean
 }): Promise<SerieContext> => {
   const [{ allNodes, enfantsByParent }, fonctionAgregationByReferentiel, declarations] =
     await Promise.all([
@@ -96,6 +109,7 @@ export const loadResolveSerieContext = async ({
     dateTrunc,
     selection,
     lastPointCount,
+    withFirstPoint,
     cibleIds: new Set(individusCibles.map((cible) => cible.id)),
     hierarchy: {
       enfantsByParent,
@@ -127,8 +141,12 @@ export const loadResolveSerieContext = async ({
     await resolveBatch({ resolution, individus: batch, saisis: batch, resolved: [], kept: batch })
   }
 
+  const edgesOf = (individu: IndividuRef): ReadonlyArray<PointInterne> =>
+    resolution.serieByIndividu.get(individu.id) ?? []
+  const hasFirstPoint = lastPointCount === null || withFirstPoint
   return {
-    serieOf: (individu) => resolution.serieByIndividu.get(individu.id) ?? [],
+    serieOf: (individu) => keepLastPoints({ serie: edgesOf(individu), lastPointCount }),
+    firstPointOf: (individu) => (hasFirstPoint ? (edgesOf(individu).at(0) ?? null) : null),
     allNodes,
   }
 }
@@ -224,9 +242,34 @@ const resolveBatch = async ({
     const serie = await resolveSerieNoeud({ noeud: noeud({ individu, selection }), graphe, cache })
     resolution.serieByIndividu.set(
       individu.id,
-      keepLastPoints({ serie, lastPointCount: resolution.lastPointCount }),
+      keepEdgePoints({
+        serie,
+        lastPointCount: resolution.lastPointCount,
+        withFirstPoint: resolution.withFirstPoint,
+      }),
     )
   }
+}
+
+// Avec des saisies limitées au premier bucket et aux N derniers de chaque cellule,
+// seuls le premier point et les N derniers d'une série sont justes : entre les
+// deux, des reports manquent. On ne garde que ces extrémités, et c'est cette série
+// que le moteur relit pour calculer un parent.
+export const keepEdgePoints = ({
+  serie,
+  lastPointCount,
+  withFirstPoint,
+}: {
+  serie: ReadonlyArray<PointInterne>
+  lastPointCount: number | null
+  withFirstPoint: boolean
+}): ReadonlyArray<PointInterne> => {
+  if (lastPointCount === null) return serie
+  const lastPoints = keepLastPoints({ serie, lastPointCount })
+  if (!withFirstPoint) return lastPoints
+  // Le premier point fait déjà partie des derniers, ou les touche : rien à écarter.
+  if (serie.length <= lastPointCount + 1) return serie
+  return [...serie.slice(0, 1), ...lastPoints]
 }
 
 // Avec des saisies limitées aux N dernières par cellule, seuls les N derniers
@@ -255,6 +298,7 @@ const loadCellules = async ({
     dateTrunc: resolution.dateTrunc,
     combinaisonIds: resolution.combinaisonIds,
     lastPointCount: resolution.lastPointCount,
+    withFirstPoint: resolution.withFirstPoint,
     dateByIso: resolution.dateByIso,
   })
   if (resolution.axes.length === 0) return cellules
@@ -284,6 +328,7 @@ const loadSaisiesTronquees = async ({
   dateTrunc,
   combinaisonIds,
   lastPointCount,
+  withFirstPoint,
   dateByIso,
 }: {
   indicateurId: string
@@ -291,6 +336,7 @@ const loadSaisiesTronquees = async ({
   dateTrunc: DateTrunc
   combinaisonIds: ReadonlyArray<string> | null
   lastPointCount: number | null
+  withFirstPoint: boolean
   dateByIso: Map<string, Bucket>
 }): Promise<SaisiesCellule[]> => {
   if (individuIds.length === 0) return []
@@ -301,6 +347,7 @@ const loadSaisiesTronquees = async ({
       dateTrunc,
       combinaisonIds === null ? null : [...combinaisonIds],
       lastPointCount,
+      withFirstPoint,
     ),
   )
   const cellules = new Map<string, SaisiesCellule & { saisies: SaisieTronquee[] }>()

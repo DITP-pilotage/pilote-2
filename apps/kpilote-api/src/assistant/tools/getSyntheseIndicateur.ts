@@ -30,6 +30,7 @@ import { computeMax } from '@/valeurAvancement/computeMax'
 import { computeMediane } from '@/valeurAvancement/computeMediane'
 import { computeMin } from '@/valeurAvancement/computeMin'
 import { buildTauxProgressionPoints } from '@/valeurAvancement/computeTauxProgressionPoints'
+import { needsValeurInitiale } from '@/valeurAvancement/resolveTauxProgression'
 import { computeVariation } from '@/valeurAvancement/computeVariation'
 import {
   loadReferentielsWithIndividus,
@@ -81,6 +82,7 @@ type RequestedIndividu = { entity: EntityRef; ref: IndividuRef }
 
 type Series = {
   serieOf: (individu: IndividuRef) => ReadonlyArray<PointInterne>
+  firstPointOf: (individu: IndividuRef) => PointInterne | null
   lastValeursByReferentiel: ReadonlyMap<string, ReadonlyArray<Decimal>>
   medianeByReferentiel: ReadonlyMap<string, Decimal | null>
 }
@@ -90,16 +92,19 @@ type Series = {
 // remarquables.
 const readSeries = async ({
   indicateurId,
+  sensSouhaite,
   referentiels,
 }: {
   indicateurId: string
+  sensSouhaite: SensSouhaite
   referentiels: ReadonlyArray<ReferentielWithIndividus>
 }): Promise<Series> => {
-  const { serieOf } = await loadResolveSerieContext({
+  const { serieOf, firstPointOf } = await loadResolveSerieContext({
     indicateurId,
     individusCibles: referentiels.flatMap((referentiel) => referentiel.individus),
     dateTrunc: DATE_TRUNC,
     lastPointCount: LAST_POINT_COUNT,
+    withFirstPoint: needsValeurInitiale(sensSouhaite),
   })
   const lastValeursByReferentiel = new Map(
     referentiels.map((referentiel) => [
@@ -116,7 +121,7 @@ const readSeries = async ({
       computeMediane(valeurs),
     ]),
   )
-  return { serieOf, lastValeursByReferentiel, medianeByReferentiel }
+  return { serieOf, firstPointOf, lastValeursByReferentiel, medianeByReferentiel }
 }
 
 // Les référentiels de l'indicateur seulement : ceux des individus demandés ne
@@ -206,6 +211,7 @@ const buildIndividus = ({
     buildTauxProgressionPoints({
       individusCibles: refs,
       serieOf: series.serieOf,
+      firstPointOf: series.firstPointOf,
       objectifCtx: objectifContexts.taux,
       sensSouhaite,
     }).map((point) => [point.individuId, point.tauxProgression]),
@@ -289,7 +295,7 @@ ${PERIMETRE_DESCRIPTION}`,
     })
 
     const [series, objectifContexts] = await Promise.all([
-      readSeries({ indicateurId: id, referentiels }),
+      readSeries({ indicateurId: id, sensSouhaite: indicateur.sensSouhaite, referentiels }),
       loadObjectifContexts({ indicateurId: id, refs: individus.map(({ ref }) => ref) }),
     ])
     const valeursRemarquables = readValeursRemarquables({
