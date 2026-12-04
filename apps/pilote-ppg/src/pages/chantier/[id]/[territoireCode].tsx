@@ -38,12 +38,11 @@ export const getServerSideProps = async (
 
   const chantierId = query.id as string;
   const searchParams = loadChantierDetailSearchParams(query);
-  const jalon =
-    searchParams.jalon ??
-    getAnneeDateDeBascule(
-      new Date(),
-      configuration().dateBasculeAffichageValeursAnneePrecedente,
-    );
+  const jalonParDefaut = getAnneeDateDeBascule(
+    new Date(),
+    configuration().dateBasculeAffichageValeursAnneePrecedente,
+  );
+  const jalon = searchParams.jalon ?? jalonParDefaut;
 
   const session = await auth(context);
 
@@ -94,7 +93,13 @@ export const getServerSideProps = async (
     ] = await Promise.all([
       getContainer("chantiers")
         .resolve("recupererChantierUseCase")
-        .run(chantierId, session.habilitations, session.profil, jalon),
+        .run(
+          chantierId,
+          session.habilitations,
+          session.profil,
+          jalon,
+          jalonParDefaut,
+        ),
       getContainer("chantiers")
         .resolve("indicateurSQLRepository")
         .récupérerParChantierId(chantierId),
@@ -230,6 +235,7 @@ export const getServerSideProps = async (
         listeResponsablesLocaux,
         listeCoordinateursTerritorials,
         jalon,
+        jalonParDefaut,
         datajobsExecution,
       },
     };

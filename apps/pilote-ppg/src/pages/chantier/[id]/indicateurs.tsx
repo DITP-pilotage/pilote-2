@@ -53,12 +53,11 @@ export async function getServerSideProps(
     };
   }
   const searchParams = loadSearchParams(query);
-  const jalon =
-    searchParams.jalon ??
-    getAnneeDateDeBascule(
-      new Date(),
-      configuration().dateBasculeAffichageValeursAnneePrecedente,
-    );
+  const jalonParDefaut = getAnneeDateDeBascule(
+    new Date(),
+    configuration().dateBasculeAffichageValeursAnneePrecedente,
+  );
+  const jalon = searchParams.jalon ?? jalonParDefaut;
 
   const session = await auth(context);
   if (!session || !estAutoriséAImporterDesIndicateurs(session.profil)) {
@@ -67,7 +66,13 @@ export async function getServerSideProps(
 
   const chantier = await getContainer("chantiers")
     .resolve("recupererChantierUseCase")
-    .run(params.id, session.habilitations, session.profil, jalon);
+    .run(
+      params.id,
+      session.habilitations,
+      session.profil,
+      jalon,
+      jalonParDefaut,
+    );
 
   const indicateurRepository = getContainer("chantiers").resolve(
     "indicateurSQLRepository",

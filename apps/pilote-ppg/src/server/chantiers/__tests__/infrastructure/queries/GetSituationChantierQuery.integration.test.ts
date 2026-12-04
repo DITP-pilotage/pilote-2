@@ -13,7 +13,7 @@ describe("GetSituationChantierQuery", () => {
   });
 
   it(
-    "retourne ecart, tendance et valeurs précédentes",
+    "retourne l'écart du jalon et la dernière évolution du jalon par défaut",
     createIntegrationTest(async () => {
       // Given
       const chantier = await fixtures.chantierIdentite();
@@ -23,9 +23,6 @@ describe("GetSituationChantierQuery", () => {
         code_insee: "75",
         maille: "DEPT",
         zone_id: "zone-1",
-        tendance: "HAUSSE",
-        taux_avancement_mandat_valeur_precedente: 35.0,
-        date_taux_avancement_mandat_valeur_precedente: new Date("2024-12-15"),
       });
       await fixtures.chantierTerritoireJalon({
         id: chantier.id,
@@ -35,30 +32,39 @@ describe("GetSituationChantierQuery", () => {
         zone_id: "zone-1",
         jalon: 2025,
         taux_avancement: 42.5,
+        date_taux_avancement: new Date("2025-06-01"),
         ecart: 5.3,
+        tendance: "HAUSSE",
+        taux_avancement_precedent: 35.0,
+        date_taux_avancement_precedent: new Date("2024-12-15"),
       });
 
       // When
       const result = await query.execute({
         chantierId: chantier.id,
         jalon: 2025,
+        jalonParDefaut: 2025,
         territoireCode: "DEPT-75",
       });
 
       // Then
-      expect(result).toEqual(
-        expect.objectContaining({
-          ecart: 5.3,
+      expect(result).toEqual({
+        ecart: 5.3,
+        mediane: 42.5,
+        derniereEvolution: {
+          jalon: 2025,
           tendance: "HAUSSE",
+          tauxAvancement: 42.5,
+          dateTauxAvancement: "2025-06-01T00:00:00.000Z",
           tauxAvancementPrecedent: 35.0,
-        }),
-      );
-      expect(result.dateTauxAvancementPrecedent).not.toBeNull();
+          dateTauxAvancementPrecedent: "2024-12-15T00:00:00.000Z",
+        },
+      });
     }),
   );
 
   it(
-    "retourne null pour ecart et tendance quand non renseignés",
+    "retourne null pour l'écart et la dernière évolution quand non renseignés",
     createIntegrationTest(async () => {
       // Given
       const chantier = await fixtures.chantierIdentite();
@@ -68,9 +74,6 @@ describe("GetSituationChantierQuery", () => {
         code_insee: "FR",
         maille: "NAT",
         zone_id: "zone-1",
-        tendance: null,
-        taux_avancement_mandat_valeur_precedente: null,
-        date_taux_avancement_mandat_valeur_precedente: null,
       });
       await fixtures.chantierTerritoireJalon({
         id: chantier.id,
@@ -87,16 +90,112 @@ describe("GetSituationChantierQuery", () => {
       const result = await query.execute({
         chantierId: chantier.id,
         jalon: 2025,
+        jalonParDefaut: 2025,
         territoireCode: "NAT-FR",
       });
 
       // Then
       expect(result).toEqual({
         ecart: null,
+        mediane: null,
+        derniereEvolution: {
+          jalon: 2025,
+          tendance: null,
+          tauxAvancement: null,
+          dateTauxAvancement: null,
+          tauxAvancementPrecedent: null,
+          dateTauxAvancementPrecedent: null,
+        },
+      });
+    }),
+  );
+
+  it(
+    "lit la dernière évolution sur le jalon par défaut quand un autre jalon est sélectionné",
+    createIntegrationTest(async () => {
+      // Given
+      const chantier = await fixtures.chantierIdentite();
+      await fixtures.chantierTerritoire({
+        id: chantier.id,
+        territoire_code: "DEPT-75",
+      });
+      await fixtures.chantierTerritoireJalon({
+        id: chantier.id,
+        territoire_code: "DEPT-75",
+        jalon: 2025,
+        tendance: "BAISSE",
+        ecart: -3,
+      });
+      await fixtures.chantierTerritoireJalon({
+        id: chantier.id,
+        territoire_code: "DEPT-75",
+        jalon: 2026,
+        tendance: "HAUSSE",
+        taux_avancement: 51,
+        date_taux_avancement: new Date("2026-07-01"),
+        taux_avancement_precedent: 45,
+        date_taux_avancement_precedent: new Date("2025-12-01"),
+      });
+
+      // When
+      const result = await query.execute({
+        chantierId: chantier.id,
+        jalon: 2025,
+        jalonParDefaut: 2026,
+        territoireCode: "DEPT-75",
+      });
+
+      // Then
+      expect(result).toEqual(
+        expect.objectContaining({
+          ecart: -3,
+          derniereEvolution: {
+            jalon: 2026,
+            tendance: "HAUSSE",
+            tauxAvancement: 51,
+            dateTauxAvancement: "2026-07-01T00:00:00.000Z",
+            tauxAvancementPrecedent: 45,
+            dateTauxAvancementPrecedent: "2025-12-01T00:00:00.000Z",
+          },
+        }),
+      );
+    }),
+  );
+
+  it(
+    "renvoie une dernière évolution vide sans ligne pour le jalon par défaut",
+    createIntegrationTest(async () => {
+      // Given
+      const chantier = await fixtures.chantierIdentite();
+      await fixtures.chantierTerritoire({
+        id: chantier.id,
+        territoire_code: "DEPT-75",
+      });
+      await fixtures.chantierTerritoireJalon({
+        id: chantier.id,
+        territoire_code: "DEPT-75",
+        jalon: 2025,
+        tendance: "BAISSE",
+        taux_avancement: 30,
+        taux_avancement_precedent: 40,
+      });
+
+      // When
+      const result = await query.execute({
+        chantierId: chantier.id,
+        jalon: 2025,
+        jalonParDefaut: 2026,
+        territoireCode: "DEPT-75",
+      });
+
+      // Then
+      expect(result.derniereEvolution).toEqual({
+        jalon: 2026,
         tendance: null,
+        tauxAvancement: null,
+        dateTauxAvancement: null,
         tauxAvancementPrecedent: null,
         dateTauxAvancementPrecedent: null,
-        mediane: null,
       });
     }),
   );
@@ -137,6 +236,7 @@ describe("GetSituationChantierQuery", () => {
       const result = await query.execute({
         chantierId: chantier.id,
         jalon: 2025,
+        jalonParDefaut: 2025,
         territoireCode: "DEPT-75",
       });
 
@@ -181,6 +281,7 @@ describe("GetSituationChantierQuery", () => {
       const result = await query.execute({
         chantierId: chantier.id,
         jalon: 2025,
+        jalonParDefaut: 2025,
         territoireCode: "DEPT-75",
       });
 

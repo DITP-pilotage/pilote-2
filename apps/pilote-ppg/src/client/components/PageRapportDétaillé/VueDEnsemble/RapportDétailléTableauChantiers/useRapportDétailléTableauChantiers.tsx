@@ -3,7 +3,7 @@ import TableauRéformesAvancement from "@/components/PageAccueil/TableauRéforme
 import TableauRéformesMétéo from "@/components/PageAccueil/TableauRéformes/Météo/TableauRéformesMétéo";
 import TypologiesPictos from "@/components/PageAccueil/PageChantiers/TableauChantiers/TypologiesPictos/TypologiesPictos";
 import { DonnéesTableauChantiers } from "@/components/PageAccueil/PageChantiers/TableauChantiers/TableauChantiers.interface";
-import { BadgeTendance } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/BadgeTendance";
+import { CelluleDerniereEvolution } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/CelluleDerniereEvolution";
 import TableauChantiersEcart from "@/components/PageAccueil/PageChantiers/TableauChantiers/Écart/TableauChantiersÉcart";
 import { IconeMinistere } from "@/client/utils/mapperIconeMinistereVersIcone";
 import { createDataTableHook } from "@/components/shared/DataTable/createDataTableHook";
@@ -66,12 +66,12 @@ export default function useRapportDétailléTableauChantiers(
       },
     }),
     reactTableColonnesHelper.accessor("tendance", {
-      header: "Tendance",
+      header: "Dernière évolution",
       id: "tendance",
       cell: (cellContext) => (
-        <BadgeTendance
+        <CelluleDerniereEvolution
+          derniereEvolution={cellContext.row.original.derniereEvolution}
           estArchive={chantiersSontArchives}
-          tendance={cellContext.getValue()}
         />
       ),
       meta: {

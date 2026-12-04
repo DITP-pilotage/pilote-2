@@ -28,6 +28,7 @@ export interface ChantierRepository {
     habilitations: Habilitations,
     profil: ProfilCode,
     jalon: number,
+    jalonParDefaut: number,
   ): Promise<PrismaChantier>;
   recupererPourExports(
     chantierId: string,

@@ -24,7 +24,8 @@ import TableauRéformesAvancement from "@/components/PageAccueil/TableauRéforme
 import TableauRéformesMétéo from "@/components/PageAccueil/TableauRéformes/Météo/TableauRéformesMétéo";
 import { calculerMoyenne } from "@/client/utils/statistiques/statistiques";
 import TypologiesPictos from "@/components/PageAccueil/PageChantiers/TableauChantiers/TypologiesPictos/TypologiesPictos";
-import { BadgeTendance } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/BadgeTendance";
+import { CelluleDerniereEvolution } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/CelluleDerniereEvolution";
+import { usePageAccueilContext } from "@/components/PageAccueil/PageAccueilContext";
 import TableauChantiersEcart from "@/components/PageAccueil/PageChantiers/TableauChantiers/Écart/TableauChantiersÉcart";
 import { Ministère } from "@/shared/ministere/Ministere.interface";
 import { Infobulle } from "@/components/shared/Infobulle";
@@ -96,6 +97,7 @@ export const useTableauChantiers = (
     ministèresDisponibles.length > 1 && estGroupe ? ["porteur"] : [];
 
   const [expanded, setExpanded] = useState<ExpandedState>(true);
+  const { jalonParDefaut } = usePageAccueilContext();
 
   const colonnesTableauChantiers = useMemo(
     () =>
@@ -189,17 +191,19 @@ export const useTableauChantiers = (
         reactTableColonnesHelper.accessor("tendance", {
           header: () => (
             <div className="flex items-center whitespace-nowrap">
-              <span>Tendance</span>
+              <span>Dernière évolution</span>
               <Infobulle>
-                {infobulles.chantiers.listeDesChantiersHeaderTendance}
+                {infobulles.chantiers.listeDesChantiersHeaderTendance(
+                  jalonParDefaut,
+                )}
               </Infobulle>
             </div>
           ),
           id: "tendance",
           cell: (cellContext) => (
-            <BadgeTendance
+            <CelluleDerniereEvolution
+              derniereEvolution={cellContext.row.original.derniereEvolution}
               estArchive={chantiersSontArchives}
-              tendance={cellContext.getValue()}
             />
           ),
           enableGrouping: false,
@@ -297,7 +301,7 @@ export const useTableauChantiers = (
           },
         }),
       ]),
-    [chantiersSontArchives, jalon],
+    [chantiersSontArchives, jalon, jalonParDefaut],
   );
 
   const [mailleSelectionnee] = useQueryState(
