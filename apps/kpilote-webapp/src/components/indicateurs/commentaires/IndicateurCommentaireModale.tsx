@@ -209,7 +209,7 @@ function ModaleFormulaire({
       <div className="flex flex-col gap-5">
         {avecNiveau ? (
           <div>
-            <Text variant="caption" weight="semibold" tone="muted" className="mb-2 block">
+            <Text variant="kicker" className="mb-2 block">
               Niveau de confiance
             </Text>
             <Controller
@@ -226,7 +226,7 @@ function ModaleFormulaire({
           </div>
         ) : null}
         <div>
-          <Text variant="caption" weight="semibold" tone="muted" className="mb-2 block">
+          <Text variant="kicker" className="mb-2 block">
             {avecNiveau ? 'Justification' : 'Commentaire'}
           </Text>
           <Controller

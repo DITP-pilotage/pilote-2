@@ -8,7 +8,7 @@ export const Tabs = TabsPrimitive.Root
 export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List
-      className={clsxm('relative z-10 flex flex-wrap items-end gap-1', className)}
+      className={clsxm('flex flex-wrap gap-x-6 border-b border-border', className)}
       {...props}
     />
   )
@@ -18,18 +18,12 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
   return (
     <TabsPrimitive.Trigger
       className={clsxm(
-        // Onglet DSFR : bouton « collection » bordé. Le -mb-px fait chevaucher la
-        // bordure du panneau pour connecter l'onglet actif.
-        '-mb-px inline-flex items-center gap-2 whitespace-nowrap px-4 py-2.5 text-base font-bold transition-colors',
-        'border border-border border-t-2 border-t-transparent',
-        // Focus clavier : un anneau à l'intérieur de l'onglet, qui ne déborde pas sur ses voisins
-        // ni sur le panneau.
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60',
-        // Inactif : fond bleu clair (bleu France « low »), texte foncé.
-        'bg-primary-tinted text-text hover:bg-primary/10',
-        // Actif : fond de la surface, texte + trait haut bleu marianne, bordure
-        // basse masquée pour se fondre dans le panneau de contenu.
-        'data-[state=active]:border-t-primary data-[state=active]:border-b-surface data-[state=active]:bg-surface data-[state=active]:text-primary',
+        // Onglet souligné : le -mb-px pose le trait de l'onglet sur le filet de la liste.
+        '-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent pb-[9px] pt-2 text-sm text-text-muted transition-colors',
+        'hover:text-text',
+        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+        // Actif : seul le trait est bleu, le libellé passe en noir.
+        'data-[state=active]:border-primary data-[state=active]:font-medium data-[state=active]:text-text',
         className,
       )}
       {...props}
@@ -37,11 +31,10 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
   )
 }
 
+// Sans cadre ni padding : le contenu d'un onglet vit dans la page, pas dans une boîte.
+// L'appelant pose l'espace sous la liste d'onglets.
 export function TabsContent({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>) {
   return (
-    <TabsPrimitive.Content
-      className={clsxm('border border-border bg-surface p-6 focus-visible:outline-none', className)}
-      {...props}
-    />
+    <TabsPrimitive.Content className={clsxm('focus-visible:outline-none', className)} {...props} />
   )
 }

@@ -174,7 +174,8 @@ function CollectionDetailComponent() {
           <TabsTrigger value="commentaires">Commentaires</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="resultats">
+        {/* TabsContent n'a plus de cadre ni de padding : l'espace sous les onglets se pose ici. */}
+        <TabsContent value="resultats" className="pt-7">
           <div className="flex flex-col gap-6">
             {search.individu && (
               <>
@@ -237,14 +238,14 @@ function CollectionDetailComponent() {
           </div>
         </TabsContent>
 
-        <TabsContent value="gouvernance">
+        <TabsContent value="gouvernance" className="pt-7">
           <CollectionGouvernanceTab
             responsables={collection.responsables}
             contactsUtiles={collection.contactsUtiles}
           />
         </TabsContent>
 
-        <TabsContent value="confiance">
+        <TabsContent value="confiance" className="pt-7">
           <CollectionCommentaireConfigProvider collectionId={id}>
             <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
               <SectionCommentaire type="CONFIANCE" />
@@ -252,7 +253,7 @@ function CollectionDetailComponent() {
           </CollectionCommentaireConfigProvider>
         </TabsContent>
 
-        <TabsContent value="commentaires">
+        <TabsContent value="commentaires" className="pt-7">
           <CollectionCommentaireConfigProvider collectionId={id}>
             <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
               <SectionCommentaire type="DEFAUT" />

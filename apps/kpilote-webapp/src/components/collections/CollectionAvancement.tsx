@@ -8,12 +8,12 @@ import { collectionTauxProgressionQueryOptions } from '@/queries/collectionTauxP
 export function CollectionAvancementSkeleton() {
   return (
     <span
-      className="flex animate-pulse flex-col gap-1"
+      className="mt-3 flex animate-pulse flex-col gap-1.5"
       role="status"
       aria-label="Chargement de la progression de la collection"
     >
-      <span className="h-[18px] w-20 rounded bg-border" />
-      <span className="h-2 w-full rounded bg-border" />
+      <span className="h-[18px] w-20 rounded-sm bg-border" />
+      <span className="h-1 w-full rounded-xs bg-border" />
     </span>
   )
 }
@@ -36,17 +36,16 @@ export function CollectionAvancement({
   if (taux == null && data.raisonSansTaux !== 'INDICATEUR_A_LA_BAISSE') return null
 
   return (
-    <div>
-      <div className="flex items-baseline justify-between">
-        <Text variant="kicker" tone="muted" as="p">
-          Progression
-        </Text>
-        <span className="text-sm font-bold tabular-nums text-text-muted">
+    // Même ligne que la cible d'une carte d'indicateur : libellé gris, taux, trait fin.
+    <div className="mt-3">
+      <div className="flex items-baseline justify-between gap-3 text-[13px] leading-[18px]">
+        <span className="text-text-muted">Progression</span>
+        <span className="font-medium tabular-nums text-text">
           {taux == null ? '-' : `${formatNumberFr(taux)} %`}
         </span>
       </div>
       {taux == null ? (
-        <Text variant="body" tone="muted" className="mt-1 text-sm">
+        <Text tone="muted" className="mt-1 text-[13px] leading-[18px]">
           Non calculable : la collection contient un indicateur à la baisse
         </Text>
       ) : (
@@ -54,7 +53,7 @@ export function CollectionAvancement({
           value={taux}
           tone="neutral"
           label={`Progression de la collection : ${formatNumberFr(taux)} %`}
-          className="mt-2"
+          className="mt-1.5"
         />
       )}
     </div>

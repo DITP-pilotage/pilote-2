@@ -5,5 +5,11 @@ type CardGridProps = {
 }
 
 export function CardGrid({ children }: CardGridProps) {
-  return <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+  // Autant de colonnes de 280 px au moins que la largeur en accueille : quatre cartes
+  // de front sur un écran large, une seule sur mobile.
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(17.5rem,100%),1fr))] gap-4">
+      {children}
+    </div>
+  )
 }

@@ -4,7 +4,8 @@ import { Text } from './Typography'
 
 function Root({ children }: { children: ReactNode }) {
   return (
-    <dl className="grid grid-cols-[max-content_1fr] items-baseline gap-x-10 gap-y-4 rounded-xl bg-surface-tinted p-6 sm:p-8">
+    // Un objet de la page : cadre d'un pixel, sans aplat teinté.
+    <dl className="grid grid-cols-[max-content_1fr] items-baseline gap-x-10 gap-y-3 rounded-lg border border-border bg-surface px-6 py-5">
       {children}
     </dl>
   )

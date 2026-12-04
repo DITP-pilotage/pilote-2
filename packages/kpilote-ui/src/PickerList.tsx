@@ -55,7 +55,7 @@ export function PickerList<T>({
             onSelect={() => onSelect(item)}
             className={clsxm(
               'flex cursor-pointer select-none items-center gap-3 rounded-md px-2.5 py-2 text-sm outline-none',
-              'data-[selected=true]:bg-surface-tinted data-[selected=true]:text-primary',
+              'data-[selected=true]:bg-surface-muted',
             )}
           >
             {renderItem(item)}

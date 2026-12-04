@@ -59,7 +59,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               )}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <ToastPrimitive.Title className="text-sm font-semibold text-text">
+              <ToastPrimitive.Title className="text-sm font-medium text-text">
                 {item.title}
               </ToastPrimitive.Title>
               {item.description && (

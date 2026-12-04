@@ -38,7 +38,7 @@ export function IndicateurPinButton({
         pin.mutate(variables)
       }}
       className={clsxm(
-        'flex size-8 items-center justify-center rounded-md text-primary transition',
+        'flex size-7 items-center justify-center rounded-md text-primary transition',
         'hover:bg-primary-tinted focus-visible:opacity-100 disabled:cursor-wait',
         !isPinned &&
           'opacity-0 group-hover/entity-card:opacity-100 group-focus-within/entity-card:opacity-100 pointer-coarse:opacity-100',
