@@ -7,3 +7,18 @@ models:
       - name: jalon
         description: "Année jalon"
 
+
+  - name: compute_tendance_ch_jalon
+    description: >
+      Dernière évolution du taux d'avancement de chaque {chantier-zone-jalon} de `compute_ta_ch_jalon`.
+      La date précédente est la date de VA la plus récente strictement antérieure à la date du taux actuel, parmi les indicateurs de pondération réelle non nulle.
+      Le taux précédent est le taux du chantier recalculé avec la dernière VA de chaque indicateur à cette date, sur les VC du même jalon et avec la même agrégation que `compute_ta_ch_jalon`.
+      Il est nul si un indicateur attendu n'a pas de VA à cette date.
+      La tendance compare les arrondis à l'unité du taux actuel et du taux précédent, ceux que l'app affiche.
+    columns:
+      - name: taux_avancement_precedent
+        description: "Taux d'avancement du chantier à la date précédente, sur les VC du jalon (3 décimales). Nul s'il n'y a pas de date précédente ou si un indicateur attendu n'y a pas de VA."
+      - name: date_taux_avancement_precedent
+        description: "Date du taux précédent : date de la VA la plus récente qui y contribue. Nulle quand le taux précédent l'est."
+      - name: tendance
+        description: "HAUSSE, BAISSE ou STAGNATION selon les arrondis à l'unité des deux taux. Nulle si l'un des deux taux l'est."

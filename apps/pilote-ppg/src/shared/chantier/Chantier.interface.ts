@@ -58,6 +58,15 @@ export interface Chantier {
 
 export type ChantierTendance = "BAISSE" | "HAUSSE" | "STAGNATION";
 
+export type DerniereEvolution = {
+  jalon: number;
+  tendance: ChantierTendance | null;
+  tauxAvancement: number | null;
+  dateTauxAvancement: string | null;
+  tauxAvancementPrecedent: number | null;
+  dateTauxAvancementPrecedent: string | null;
+};
+
 export type ChantierVueDEnsemble = {
   id: string;
   nom: string;
@@ -70,6 +79,7 @@ export type ChantierVueDEnsemble = {
   };
   porteur: MinisterePorteur | null;
   tendance: ChantierTendance | null;
+  derniereEvolution: DerniereEvolution;
   écart: number | null;
   dateDeMàjDonnéesQualitatives: string | null;
   dateDeMàjDonnéesQuantitatives: string | null;
