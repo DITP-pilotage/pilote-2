@@ -9,6 +9,7 @@ import { personReference } from "@/shared/personne/personReference";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { Perimetre } from "@/server/albert/domain/Perimetre";
 import { TERRITOIRE_NATIONAL } from "@/server/albert/tools/perimetre";
+import { recupererJalon } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/recupererJalon";
 import {
   libelleNiveauDeConfiance,
   libelleTendance,
@@ -85,6 +86,7 @@ function toQueryParams(
   return {
     territoireCodes,
     jalon: input.jalon,
+    jalonParDefaut: recupererJalon(undefined),
     chantierIds: input.chantier_ids,
     view: input.view,
     tendance: input.tendance,

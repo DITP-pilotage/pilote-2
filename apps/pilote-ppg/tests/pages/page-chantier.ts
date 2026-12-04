@@ -78,7 +78,7 @@ export class PageChantier extends BasePage {
     await expect(
       this.page.getByText(/^Taux d'avancement du chantier$/),
     ).toBeVisible();
-    await expect(this.page.getByText(/^Evolution temporelle$/)).toBeVisible();
+    await expect(this.page.getByText(/^Dernière évolution$/)).toBeVisible();
     await expect(
       this.page.getByRole("heading", {
         name: /^Météo et synthèse des résultats$/,

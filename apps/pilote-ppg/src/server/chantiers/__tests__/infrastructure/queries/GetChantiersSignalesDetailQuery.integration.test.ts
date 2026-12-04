@@ -97,6 +97,13 @@ describe("GetChantiersSignalesDetailQuery", () => {
         code_insee: "11",
         maille: "REG",
         est_applicable: true,
+      });
+      await fixtures.chantierTerritoireJalon({
+        id: chantierEnAlerte.id,
+        territoire_code: "REG-11",
+        code_insee: "11",
+        maille: "REG",
+        jalon: 2025,
         tendance: "BAISSE",
       });
       await fixtures.chantierTerritoire({
@@ -105,6 +112,13 @@ describe("GetChantiersSignalesDetailQuery", () => {
         code_insee: "11",
         maille: "REG",
         est_applicable: true,
+      });
+      await fixtures.chantierTerritoireJalon({
+        id: chantierHorsAlerte.id,
+        territoire_code: "REG-11",
+        code_insee: "11",
+        maille: "REG",
+        jalon: 2025,
         tendance: "HAUSSE",
       });
 

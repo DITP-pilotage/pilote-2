@@ -7,8 +7,7 @@ import Alerte from "@/components/_commons/Alerte/Alerte";
 import INFOBULLE_CONTENUS from "@/client/constants/infobulles";
 import { JaugeDeProgressionSmall } from "@/components/_commons/JaugeDeProgressionSmall/JaugeDeProgressionSmall";
 import { DonneesComparaisonDuTauxDAvancementType } from "@/shared/territoire/Territoire.interface";
-import { formaterDate } from "@/client/utils/date/date";
-import { BadgeTendance } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/BadgeTendance";
+import { DerniereEvolutionBloc } from "@/components/_commons/DerniereEvolution/DerniereEvolutionBloc";
 import { useTerritoireHabilitation } from "@/client/hooks/useTerritoireHabilitation";
 import { clsxm } from "@/utils/clsxm";
 import EcartTauxAvancementPPG from "./EcartTauxAvancementPPG/EcartTauxAvancementPPG";
@@ -81,12 +80,6 @@ const AvancementChantier: FunctionComponent<AvancementChantierProps> = ({
   const tuileEcartTAAPartirDeLaMaille: Record<string, string> = {
     departementale: " départements ",
     regionale: " régions ",
-  };
-
-  const tuileTendanceTAAPartirDeLaMaille: Record<Maille, string> = {
-    nationale: "le territoire",
-    departementale: "le département",
-    regionale: "la région",
   };
 
   return (
@@ -257,11 +250,14 @@ const AvancementChantier: FunctionComponent<AvancementChantierProps> = ({
         contenuClassesSupplémentaires="p-4"
         contenuInfobulle={
           territoireCode !== "NAT-FR"
-            ? INFOBULLE_CONTENUS.chantier.avancement
-                .comparaisonDeLAvancementRegDep
-            : INFOBULLE_CONTENUS.chantier.avancement.comparaisonDeLAvancementNat
+            ? INFOBULLE_CONTENUS.chantier.avancement.comparaisonDeLAvancementRegDep(
+                donneesComparaisonDuTauxDAvancement.derniereEvolution.jalon,
+              )
+            : INFOBULLE_CONTENUS.chantier.avancement.comparaisonDeLAvancementNat(
+                donneesComparaisonDuTauxDAvancement.derniereEvolution.jalon,
+              )
         }
-        titre="Données de comparaison de l'avancement 2026"
+        titre={`Données de comparaison de l'avancement ${jalon}`}
       >
         {territoireCode !== "NAT-FR" ? (
           <>
@@ -303,42 +299,14 @@ const AvancementChantier: FunctionComponent<AvancementChantierProps> = ({
             <hr className="py-2" />
           </>
         ) : null}
-        <div className="py-2 flex flex-col flex-wrap justify-center items-center">
-          <strong className="m-[var(--text-spacing)] text-xs print:text-base mb-0 text-center">
-            EVOLUTION TEMPORELLE
-          </strong>
-          <p className="text-sm print:text-base ml-1 mb-2">2026</p>
-          <BadgeTendance
-            tendance={donneesComparaisonDuTauxDAvancement.ppgTendanceChantier}
+        <div className="py-2">
+          <DerniereEvolutionBloc
+            derniereEvolution={
+              donneesComparaisonDuTauxDAvancement.derniereEvolution
+            }
+            estArchive={estChantierArchive}
+            titreClassName="text-xs print:text-base uppercase"
           />
-          <div className="m-[var(--text-spacing)] text-xs print:text-base mb-0 mt-2 text-center">
-            <strong className="mr-1">tendance</strong>
-            du taux d'avancement 2026 par rapport au taux d'avancement
-            précédemment mesuré sur{" "}
-            {
-              tuileTendanceTAAPartirDeLaMaille[territoireSélectionné.maille]
-            }{" "}
-            {donneesComparaisonDuTauxDAvancement.ppgTauxDAvancementValeurPrecedente !==
-              null &&
-            donneesComparaisonDuTauxDAvancement.ppgDateTauxDAvancementValeurPrecedente !==
-              null ? (
-              <div className="flex justify-center">
-                ({" "}
-                <strong className="text-primary">
-                  {`${donneesComparaisonDuTauxDAvancement.ppgTauxDAvancementValeurPrecedente.toFixed(0) + "%"}`}
-                </strong>
-                {", "}
-                <p className="text-xs print:text-base mb-0 ml-1">
-                  {`${formaterDate(donneesComparaisonDuTauxDAvancement.ppgDateTauxDAvancementValeurPrecedente, "MM/YYYY")}`}
-                </p>
-                )
-              </div>
-            ) : (
-              <p className="text-xs print:text-base m-0 font-bold text-primary">
-                (Non défini)
-              </p>
-            )}
-          </div>
         </div>
       </Bloc>
     </div>

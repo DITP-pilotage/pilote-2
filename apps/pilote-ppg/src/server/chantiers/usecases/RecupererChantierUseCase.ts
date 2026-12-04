@@ -40,6 +40,7 @@ export default class RecupererChantierUseCase {
     habilitations: Habilitations,
     profil: ProfilCode,
     jalon: number,
+    jalonParDefaut: number,
   ): Promise<Chantier> {
     const habilitation = new Habilitation(habilitations);
     habilitation.vérifierLesHabilitationsEnLecture(chantierId, null);
@@ -52,6 +53,7 @@ export default class RecupererChantierUseCase {
         habilitations,
         profil,
         jalon,
+        jalonParDefaut,
       );
     const allIds = [
       ...new Set([
@@ -69,6 +71,8 @@ export default class RecupererChantierUseCase {
       territoires,
       ministères,
       utilisateurParId,
+      jalon,
+      jalonParDefaut,
     );
   }
 }

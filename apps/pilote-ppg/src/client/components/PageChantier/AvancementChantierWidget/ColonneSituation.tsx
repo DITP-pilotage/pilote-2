@@ -1,12 +1,11 @@
 import { FunctionComponent } from "react";
 import EcartTauxAvancementPPG from "@/components/PageChantier/AvancementChantier/EcartTauxAvancementPPG/EcartTauxAvancementPPG";
-import { BadgeTendance } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/BadgeTendance";
 import { api } from "@/server/framework/trpc/api";
 import { WIDGET_STALE_TIME } from "@/components/_commons/Widget/constants";
 import { pageChantier } from "@/components/PageChantier/PageChantierServerSideContext";
 import { useMesureWidget } from "@/components/_commons/Widget/TuileWidget/useMesureWidget";
 import { clsxm } from "@/utils/clsxm";
-import { PiloteDateFormatter } from "@/utils/PiloteDateFormatter";
+import { DerniereEvolutionBloc } from "@/components/_commons/DerniereEvolution/DerniereEvolutionBloc";
 
 const getLabelMaille = (territoireCode: string): string => {
   if (territoireCode.startsWith("DEPT-")) return "départements";
@@ -15,8 +14,13 @@ const getLabelMaille = (territoireCode: string): string => {
 };
 
 export const ColonneSituation: FunctionComponent = () => {
-  const { chantierInformations, territoireCode, jalon, chantier } =
-    pageChantier.useServerSidePropsContext();
+  const {
+    chantierInformations,
+    territoireCode,
+    jalon,
+    jalonParDefaut,
+    chantier,
+  } = pageChantier.useServerSidePropsContext();
   const widget = useMesureWidget();
 
   const chantierId = chantierInformations.id;
@@ -24,7 +28,7 @@ export const ColonneSituation: FunctionComponent = () => {
   const isNational = territoireCode === "NAT-FR";
 
   const [situation] = api.chantier.recupererSituationChantier.useSuspenseQuery(
-    { chantierId, jalon, territoireCode },
+    { chantierId, jalon, jalonParDefaut, territoireCode },
     { staleTime: WIDGET_STALE_TIME },
   );
 
@@ -61,36 +65,10 @@ export const ColonneSituation: FunctionComponent = () => {
           </div>
         </>
       )}
-      <div className="flex flex-col gap-3 justify-center items-center">
-        <div className="flex flex-col items-center">
-          <strong className="mb-0 text-center">Evolution temporelle</strong>
-          <span>{jalon}</span>
-        </div>
-        <BadgeTendance estArchive={estArchive} tendance={situation.tendance} />
-        <div className="text-sm text-center">
-          <strong className="mr-1">tendance</strong>
-          du taux d'avancement par rapport au taux précédemment mesuré
-          {situation.tauxAvancementPrecedent !== null &&
-          situation.dateTauxAvancementPrecedent !== null ? (
-            <>
-              {" "}
-              (
-              <strong className="text-primary">
-                {situation.tauxAvancementPrecedent.toFixed(0)}%
-              </strong>
-              {", "}
-              <span>
-                {PiloteDateFormatter.isoMonthFranceMetropolitaine(
-                  situation.dateTauxAvancementPrecedent,
-                )}
-              </span>
-              )
-            </>
-          ) : (
-            <span className="m-0 font-bold text-primary">(Non défini)</span>
-          )}
-        </div>
-      </div>
+      <DerniereEvolutionBloc
+        derniereEvolution={situation.derniereEvolution}
+        estArchive={estArchive}
+      />
     </div>
   );
 };
