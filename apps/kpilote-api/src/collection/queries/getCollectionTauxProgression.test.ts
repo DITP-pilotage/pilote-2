@@ -506,9 +506,10 @@ describe.concurrent('getCollectionTauxProgression', () => {
           ponderation: 1,
           sensSouhaite: 'HAUSSE',
         },
+        // Une seule valeur : elle est sa propre valeur initiale, aucun chemin parcouru.
         {
           indicateur: indB,
-          tauxProgression: null,
+          tauxProgression: 0,
           date: '2024-06-01',
           ponderation: 1,
           sensSouhaite: 'BAISSE',

@@ -13,40 +13,63 @@ import {
   testDeptId,
   testDeptIds,
   testIndicateurId,
+  testIndividuId,
   testModaliteId,
   testReferentielId,
   testReferentielIds,
   testRegId,
+  testRegIds,
 } from '@/test/randomIds'
-import { keepLastPoints, loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
+import {
+  keepEdgePoints,
+  keepLastPoints,
+  loadResolveSerieContext,
+} from '@/valeurAvancement/loadResolveSerieContext'
 import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
 
-// Résout les séries des cibles et rend un accès par publicId.
-const resolveSeries = async ({
-  indicateur,
-  cibles,
-  lastPointCount = null,
-}: {
+type ResolveSeriesParams = {
   indicateur: string
   cibles: ReadonlyArray<string>
   lastPointCount?: number | null
-}): Promise<(publicId: string) => ReadonlyArray<PointInterne>> => {
+  withFirstPoint?: boolean
+}
+
+// Résout les séries des cibles et rend des accès par publicId.
+const resolveContext = async ({
+  indicateur,
+  cibles,
+  lastPointCount = null,
+  withFirstPoint = false,
+}: ResolveSeriesParams): Promise<{
+  serieOf: (publicId: string) => ReadonlyArray<PointInterne>
+  firstPointOf: (publicId: string) => PointInterne | null
+}> => {
   const { id: indicateurId } = await db().indicateur.findUniqueOrThrow({
     where: { publicId: indicateur },
   })
   const individusCibles = await loadIndividusByPublicId(cibles)
-  const { serieOf } = await loadResolveSerieContext({
+  const { serieOf, firstPointOf } = await loadResolveSerieContext({
     indicateurId,
     individusCibles,
     dateTrunc: 'month',
     lastPointCount,
+    withFirstPoint,
   })
-  return (publicId) => {
+  const cibleOf = (publicId: string) => {
     const cible = individusCibles.find((individu) => individu.publicId === publicId)
     if (!cible) throw new Error(`Cible inconnue : ${publicId}`)
-    return serieOf(cible)
+    return cible
+  }
+  return {
+    serieOf: (publicId) => serieOf(cibleOf(publicId)),
+    firstPointOf: (publicId) => firstPointOf(cibleOf(publicId)),
   }
 }
+
+const resolveSeries = async (
+  params: ResolveSeriesParams,
+): Promise<(publicId: string) => ReadonlyArray<PointInterne>> =>
+  (await resolveContext(params)).serieOf
 
 const summarize = (serie: ReadonlyArray<PointInterne>) =>
   serie.map((point) => ({
@@ -258,6 +281,7 @@ describe.concurrent('loadResolveSerieContext', () => {
           'month',
           null,
           2,
+          false,
         ),
       )
 
@@ -270,6 +294,317 @@ describe.concurrent('loadResolveSerieContext', () => {
       expect(bucketsByIndividu).toEqual({
         [deptA]: ['2025-02-01', '2025-04-01'],
         [deptB]: ['2025-01-01', '2025-03-01'],
+      })
+    }),
+  )
+})
+
+describe.concurrent('loadResolveSerieContext, premier point', () => {
+  // Le dernier point et le premier : ce que lit le dernier taux d'un indicateur à la baisse.
+  const edges = { lastPointCount: 1, withFirstPoint: true }
+
+  it(
+    'rend le premier point d’un individu saisi en plus de ses derniers points',
+    integrationTest(async () => {
+      const { indicateur, deptA } = await regionAuxSaisiesDecalees()
+
+      const { serieOf, firstPointOf } = await resolveContext({
+        indicateur,
+        cibles: [deptA],
+        ...edges,
+      })
+
+      expect(summarize(serieOf(deptA))).toEqual([
+        { date: '2025-04-01', valeur: 40, type: 'saisie' },
+      ])
+      expect(firstPointOf(deptA)).toMatchObject({ type: 'saisie', valeur: new Decimal(10) })
+      expect(formatBucket(firstPointOf(deptA)!.bucket)).toBe('2025-01-01')
+    }),
+  )
+
+  it(
+    'rend le premier point d’un agrégat, même quand un seul enfant est renseigné à cette date',
+    integrationTest(async () => {
+      const indicateur = testIndicateurId()
+      const [refReg, refDept] = testReferentielIds(2)
+      const region = testRegId()
+      const [deptA, deptB] = testDeptIds(2)
+      await fixtures.indicateurReferentiel(
+        {
+          indicateur: { publicId: indicateur },
+          referentiel: { publicId: refReg },
+          fonctionAgregation: 'SUM',
+        },
+        {
+          indicateur: { publicId: indicateur },
+          referentiel: { publicId: refDept },
+          fonctionAgregation: 'NONE',
+        },
+      )
+      await fixtures.relation(
+        {
+          parent: { publicId: region, referentiel: { publicId: refReg } },
+          child: { publicId: deptA, referentiel: { publicId: refDept } },
+        },
+        {
+          parent: { publicId: region },
+          child: { publicId: deptB, referentiel: { publicId: refDept } },
+        },
+      )
+      const saisie = (individu: string, date: string, valeur: number) => ({
+        indicateur: { publicId: indicateur },
+        individu: { publicId: individu },
+        date,
+        valeur,
+      })
+      await fixtures.valeurAvancement(
+        saisie(deptA, '2025-01-01', 100),
+        saisie(deptA, '2025-06-01', 80),
+        saisie(deptA, '2025-09-01', 60),
+        saisie(deptB, '2025-06-01', 120),
+        saisie(deptB, '2025-09-01', 100),
+      )
+      const fullSerie = (await resolveSeries({ indicateur, cibles: [region] }))(region)
+
+      const { serieOf, firstPointOf } = await resolveContext({
+        indicateur,
+        cibles: [region],
+        ...edges,
+      })
+
+      expect(summarize(fullSerie)).toEqual([
+        { date: '2025-01-01', valeur: 100, type: 'derivee' },
+        { date: '2025-06-01', valeur: 200, type: 'derivee' },
+        { date: '2025-09-01', valeur: 160, type: 'derivee' },
+      ])
+      // Contributions et couverture comprises.
+      expect(firstPointOf(region)).toEqual(fullSerie[0])
+      expect(serieOf(region)).toEqual(fullSerie.slice(-1))
+    }),
+  )
+
+  it(
+    'rend le premier point d’un agrégat d’agrégats',
+    integrationTest(async () => {
+      const indicateur = testIndicateurId()
+      const [refNat, refReg, refDept] = testReferentielIds(3)
+      const national = testIndividuId()
+      const [regionA, regionB] = testRegIds(2)
+      const [deptA, deptB] = testDeptIds(2)
+      await fixtures.indicateurReferentiel(
+        {
+          indicateur: { publicId: indicateur },
+          referentiel: { publicId: refNat },
+          fonctionAgregation: 'SUM',
+        },
+        {
+          indicateur: { publicId: indicateur },
+          referentiel: { publicId: refReg },
+          fonctionAgregation: 'SUM',
+        },
+        {
+          indicateur: { publicId: indicateur },
+          referentiel: { publicId: refDept },
+          fonctionAgregation: 'NONE',
+        },
+      )
+      await fixtures.relation(
+        {
+          parent: { publicId: national, referentiel: { publicId: refNat } },
+          child: { publicId: regionA, referentiel: { publicId: refReg } },
+        },
+        {
+          parent: { publicId: national },
+          child: { publicId: regionB, referentiel: { publicId: refReg } },
+        },
+        {
+          parent: { publicId: regionA },
+          child: { publicId: deptA, referentiel: { publicId: refDept } },
+        },
+        {
+          parent: { publicId: regionB },
+          child: { publicId: deptB, referentiel: { publicId: refDept } },
+        },
+      )
+      const saisie = (individu: string, date: string, valeur: number) => ({
+        indicateur: { publicId: indicateur },
+        individu: { publicId: individu },
+        date,
+        valeur,
+      })
+      await fixtures.valeurAvancement(
+        saisie(deptA, '2025-01-01', 100),
+        saisie(deptA, '2025-03-01', 90),
+        saisie(deptB, '2025-02-01', 50),
+        saisie(deptB, '2025-03-01', 40),
+      )
+      const fullSerie = (await resolveSeries({ indicateur, cibles: [national] }))(national)
+
+      const { serieOf, firstPointOf } = await resolveContext({
+        indicateur,
+        cibles: [national],
+        ...edges,
+      })
+
+      expect(summarize(fullSerie)).toEqual([
+        { date: '2025-01-01', valeur: 100, type: 'derivee' },
+        { date: '2025-02-01', valeur: 150, type: 'derivee' },
+        { date: '2025-03-01', valeur: 130, type: 'derivee' },
+      ])
+      expect(firstPointOf(national)).toEqual(fullSerie[0])
+      expect(serieOf(national)).toEqual(fullSerie.slice(-1))
+    }),
+  )
+
+  it(
+    'rend le premier point d’un indicateur à axes',
+    integrationTest(async () => {
+      const indicateur = testIndicateurId()
+      const dept = testDeptId()
+      const axe = { publicId: testAxeId() }
+      const [ft, caf] = [testModaliteId(), testModaliteId()]
+      await fixtures.modalite(
+        { publicId: ft, nom: 'France Travail', niveau: { axe } },
+        { publicId: caf, nom: 'CAF', niveau: { axe } },
+      )
+      await fixtures.indicateurAxe({ indicateur: { publicId: indicateur }, axe, fonction: 'SUM' })
+      const saisie = (modalite: string, date: string, valeur: number) => ({
+        indicateur: { publicId: indicateur },
+        individu: {
+          publicId: dept,
+          referentiel: { publicId: testReferentielId(), nom: 'Départements' },
+        },
+        date,
+        valeur,
+        combinaison: { modalites: [{ publicId: modalite }] },
+      })
+      await fixtures.valeurAvancement(saisie(ft, '2025-01-01', 1))
+      await fixtures.valeurAvancement(
+        { ...saisie(ft, '2025-03-01', 3), individu: { publicId: dept } },
+        { ...saisie(caf, '2025-02-01', 2), individu: { publicId: dept } },
+        { ...saisie(caf, '2025-04-01', 4), individu: { publicId: dept } },
+      )
+      const fullSerie = (await resolveSeries({ indicateur, cibles: [dept] }))(dept)
+
+      const { serieOf, firstPointOf } = await resolveContext({
+        indicateur,
+        cibles: [dept],
+        ...edges,
+      })
+
+      expect(summarize(fullSerie).at(0)).toEqual({
+        date: '2025-01-01',
+        valeur: 1,
+        type: 'derivee',
+      })
+      expect(firstPointOf(dept)).toEqual(fullSerie[0])
+      expect(serieOf(dept)).toEqual(fullSerie.slice(-1))
+    }),
+  )
+
+  it(
+    'rend le même point en premier et en dernier pour un individu à une seule valeur',
+    integrationTest(async () => {
+      const indicateur = testIndicateurId()
+      const dept = testDeptId()
+      await fixtures.valeurAvancement({
+        indicateur: { publicId: indicateur },
+        individu: { publicId: dept, referentiel: { publicId: testReferentielId() } },
+        date: '2025-01-01',
+        valeur: 7,
+      })
+
+      const { serieOf, firstPointOf } = await resolveContext({
+        indicateur,
+        cibles: [dept],
+        ...edges,
+      })
+
+      expect(summarize(serieOf(dept))).toEqual([{ date: '2025-01-01', valeur: 7, type: 'saisie' }])
+      expect(firstPointOf(dept)).toEqual(serieOf(dept)[0])
+    }),
+  )
+
+  it(
+    'ne rend pas de premier point quand seuls les derniers points sont chargés',
+    integrationTest(async () => {
+      const { indicateur, region } = await regionAuxSaisiesDecalees()
+
+      const { firstPointOf } = await resolveContext({
+        indicateur,
+        cibles: [region],
+        lastPointCount: 1,
+      })
+
+      expect(firstPointOf(region)).toBeNull()
+    }),
+  )
+
+  it(
+    'rend le premier point de la série entière sans le demander',
+    integrationTest(async () => {
+      const { indicateur, region } = await regionAuxSaisiesDecalees()
+
+      const { serieOf, firstPointOf } = await resolveContext({ indicateur, cibles: [region] })
+
+      expect(firstPointOf(region)).toEqual(serieOf(region)[0])
+    }),
+  )
+
+  it(
+    'ne rend pas de premier point pour un individu sans valeur',
+    integrationTest(async () => {
+      const indicateur = testIndicateurId()
+      const dept = testDeptId()
+      await fixtures.indicateurReferentiel({
+        indicateur: { publicId: indicateur },
+        referentiel: { publicId: testReferentielId() },
+        fonctionAgregation: 'NONE',
+      })
+      await fixtures.individu({ publicId: dept, referentiel: { publicId: testReferentielId() } })
+
+      const { firstPointOf } = await resolveContext({ indicateur, cibles: [dept], ...edges })
+
+      expect(firstPointOf(dept)).toBeNull()
+    }),
+  )
+
+  it(
+    'charge la première saisie de chaque cellule en plus des dernières, sans doublon',
+    integrationTest(async () => {
+      const { indicateur, deptA, deptB } = await regionAuxSaisiesDecalees()
+      const seul = testDeptId()
+      await fixtures.valeurAvancement({
+        indicateur: { publicId: indicateur },
+        individu: { publicId: seul, referentiel: { publicId: testReferentielId() } },
+        date: '2025-05-01',
+        valeur: 5,
+      })
+      const { id: indicateurId } = await db().indicateur.findUniqueOrThrow({
+        where: { publicId: indicateur },
+      })
+      const individus = await loadIndividusByPublicId([deptA, deptB, seul])
+      const publicIdById = new Map(individus.map((individu) => [individu.id, individu.publicId]))
+
+      const rows = await db().$queryRawTyped(
+        getValeursTronqueesForIndividus(
+          indicateurId,
+          individus.map((individu) => individu.id),
+          'month',
+          null,
+          1,
+          true,
+        ),
+      )
+
+      const bucketsByIndividu = mapValues(
+        groupBy(rows, (row) => publicIdById.get(row.individuId) ?? ''),
+        (saisies) => saisies.map((row) => row.bucket),
+      )
+      expect(bucketsByIndividu).toEqual({
+        [deptA]: ['2025-01-01', '2025-04-01'],
+        [deptB]: ['2025-01-01', '2025-03-01'],
+        [seul]: ['2025-05-01'],
       })
     }),
   )
@@ -294,5 +629,38 @@ describe.concurrent('keepLastPoints', () => {
 
   it('rend une série vide pour 0 point', () => {
     expect(keepLastPoints({ serie, lastPointCount: 0 })).toEqual([])
+  })
+})
+
+describe.concurrent('keepEdgePoints', () => {
+  const serie = ['2026-01-01', '2026-02-01', '2026-03-01', '2026-04-01'].map(
+    (date): PointInterne => ({
+      type: 'saisie',
+      bucket: parseBucket(date),
+      dateOrigine: parseBucket(date),
+      valeur: new Decimal(1),
+    }),
+  )
+
+  it('garde le premier point et les N derniers, sans ceux du milieu', () => {
+    expect(keepEdgePoints({ serie, lastPointCount: 1, withFirstPoint: true })).toEqual([
+      serie[0],
+      serie[3],
+    ])
+  })
+
+  it('garde la série entière quand le premier point touche les derniers', () => {
+    expect(keepEdgePoints({ serie, lastPointCount: 3, withFirstPoint: true })).toEqual(serie)
+    expect(keepEdgePoints({ serie, lastPointCount: 9, withFirstPoint: true })).toEqual(serie)
+  })
+
+  it('ne garde que les N derniers points sans premier point demandé', () => {
+    expect(keepEdgePoints({ serie, lastPointCount: 1, withFirstPoint: false })).toEqual(
+      serie.slice(-1),
+    )
+  })
+
+  it('garde la série entière sans limite', () => {
+    expect(keepEdgePoints({ serie, lastPointCount: null, withFirstPoint: false })).toEqual(serie)
   })
 })

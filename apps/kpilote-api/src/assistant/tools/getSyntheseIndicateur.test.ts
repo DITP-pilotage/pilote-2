@@ -228,10 +228,13 @@ describe('get_synthese_indicateur', () => {
   )
 
   it(
-    'donne le sens souhaité et lit la variation selon ce sens, sans taux à la baisse',
+    'donne le sens souhaité, lit la variation selon ce sens et calcule le taux à la baisse',
     integrationTest(async () => {
       // Chômage de 9,5 à 9,1 : la baisse est favorable pour un indicateur à la baisse.
       const { indicateur, individu } = await givenIndicateurAvecValeur(Visibilite.PUBLIC, 'BAISSE')
+      // La valeur initiale est plus ancienne que les deux derniers points lus pour la
+      // variation. De 10 vers une cible de 7, 0,9 point parcouru sur 3 : 30 %.
+      await fixtures.valeurAvancement({ indicateur, individu, date: '2025-12-01', valeur: 10 })
 
       const output = await runToolAs(
         randomUUID(),
@@ -248,7 +251,7 @@ describe('get_synthese_indicateur', () => {
           indicateur: expect.objectContaining({ sensSouhaite: 'BAISSE' }),
           individus: [
             expect.objectContaining({
-              tauxProgression: null,
+              tauxProgression: 30,
               lectureVariation: 'favorable',
               lectureEcartMediane: 'neutral',
             }),

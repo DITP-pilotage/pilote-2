@@ -65,6 +65,10 @@ const build = async ({
         tauxProgression: point.tauxProgression,
         valeurCible: point.valeurCible.toNumber(),
         dateCible: formatBucket(point.dateCible),
+        valeurInitiale: point.valeurInitiale?.toNumber() ?? null,
+        dateValeurInitiale: point.dateValeurInitiale
+          ? formatBucket(point.dateValeurInitiale)
+          : null,
       }
       return item
     }),
