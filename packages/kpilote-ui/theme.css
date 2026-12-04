@@ -129,6 +129,15 @@
   }
 }
 
+/* Hachures rouges : une mesure attendue qui ne se calcule pas (`ProgressBar` sans valeur). */
+@utility bg-hatched-red-marianne {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-red-marianne) 0 calc(var(--spacing) * 1),
+    var(--color-red-marianne-tinted) calc(var(--spacing) * 1) calc(var(--spacing) * 2)
+  );
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
