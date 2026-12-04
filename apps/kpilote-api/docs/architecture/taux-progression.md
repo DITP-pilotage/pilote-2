@@ -73,7 +73,7 @@ borné entre 0 et 100, puis tronqué à 2 décimales comme à la hausse. Avec un
 
 Chargement. Les lectures par lot ne chargent que les N derniers points d'une série (`lastPointCount`). Pour un indicateur à la baisse, `computeTauxProgressionPoints` demande aussi le premier (`withFirstPoint`, décidé par `needsValeurInitiale`) : `getValeursTronqueesForIndividus` garde alors le premier bucket de chaque cellule en plus des N derniers. Le premier point d'un nœud dérivé ne dépend que du premier point de ses enfants, comme ses N derniers points ne dépendent que de leurs N derniers. Entre les deux, des reports manquent : `loadResolveSerieContext` ne garde que ces extrémités (`keepEdgePoints`), et expose `firstPointOf` à côté de `serieOf`. Les indicateurs à la hausse gardent la même requête qu'avant.
 
-Côté collection, la règle tout-ou-rien traite encore le sens à part : un indicateur à la baisse avec une pondération > 0 rend le taux de la collection `null`, avec `raisonSansTaux = INDICATEUR_A_LA_BAISSE`. Avec une pondération à 0, il est ignoré.
+Côté collection, un indicateur à la baisse compte comme les autres : pondéré, il entre dans la moyenne avec son taux, et sans taux il rend la collection non calculable (`raisonSansTaux = INDICATEUR_NON_CALCULABLE`, règle tout-ou-rien). Avec une pondération à 0, il est ignoré.
 
 Le sens arrive à `computeTauxProgressionPoints` par ses appelants, qui le lisent dans leur `select` d'indicateur.
 

@@ -157,11 +157,7 @@ function KpiCollection({ widget, labels }: { widget: WidgetOf<'kpi_collection'>;
     >
       <Kpi
         value={taux(data.tauxProgression)}
-        caption={
-          data.raisonSansTaux === 'INDICATEUR_A_LA_BAISSE'
-            ? 'Non calculable : la collection contient un indicateur à la baisse'
-            : 'Taux de progression pondéré'
-        }
+        caption="Taux de progression pondéré"
         progress={data.tauxProgression}
       />
     </Panel>

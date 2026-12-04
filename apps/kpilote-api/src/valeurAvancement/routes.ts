@@ -414,7 +414,7 @@ const getCollectionsTauxProgressionRoute = createRoute({
     'dernier taux de progression connu de chaque indicateur de la collection, chacun lu sur son ' +
     'individu lu (choisi comme pour `GET /dernieres-valeurs`). Un individu sélectionné inconnu ' +
     'renvoie une 404. Règle tout-ou-rien : `tauxProgression` est null si au moins un indicateur ' +
-    "pondéré de la collection n'est pas calculable, y compris un indicateur à la baisse ou sans " +
+    "pondéré de la collection n'est pas calculable, y compris un indicateur sans " +
     'individu lu. Les collections inaccessibles ou inexistantes sont omises. Endpoint pensé pour ' +
     'des appels batch côté client (liste de cartes de collections).',
   middleware: [requireAuthentication],
