@@ -48,6 +48,7 @@ describe("GetChantiersQuery — view en_difficulte", () => {
       const [resultat] = await query.execute({
         territoireCodes: ["DEPT-29"],
         jalon: 2026,
+        jalonParDefaut: 2026,
         view: "en_difficulte",
       });
 
@@ -75,6 +76,7 @@ describe("GetChantiersQuery — view en_difficulte", () => {
       const [resultat] = await query.execute({
         territoireCodes: ["DEPT-29"],
         jalon: 2026,
+        jalonParDefaut: 2026,
         view: "en_difficulte",
       });
 
@@ -102,6 +104,7 @@ describe("GetChantiersQuery — view en_difficulte", () => {
       const [resultat] = await query.execute({
         territoireCodes: ["DEPT-29"],
         jalon: 2026,
+        jalonParDefaut: 2026,
         view: "en_difficulte",
       });
 

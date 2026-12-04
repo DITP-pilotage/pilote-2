@@ -1,13 +1,12 @@
 import { Inject } from "@/server/chantiers/module";
 import { calculerMediane } from "@/client/utils/statistiques/statistiques";
-import { ChantierTendance } from "@/shared/chantier/Chantier.interface";
+import { DerniereEvolution } from "@/shared/chantier/Chantier.interface";
+import { versDerniereEvolution } from "@/server/chantiers/domain/derniereEvolution";
 
 export type SituationChantierViewModel = {
   ecart: number | null;
-  tendance: ChantierTendance | null;
-  tauxAvancementPrecedent: number | null;
-  dateTauxAvancementPrecedent: string | null;
   mediane: number | null;
+  derniereEvolution: DerniereEvolution;
 };
 
 export class GetSituationChantierQuery {
@@ -16,6 +15,7 @@ export class GetSituationChantierQuery {
   async execute(params: {
     chantierId: string;
     jalon: number;
+    jalonParDefaut: number;
     territoireCode: string;
   }): Promise<SituationChantierViewModel> {
     const prisma = this.deps.prisma.getInstance();
@@ -29,9 +29,6 @@ export class GetSituationChantierQuery {
           },
         },
         select: {
-          tendance: true,
-          taux_avancement_mandat_valeur_precedente: true,
-          date_taux_avancement_mandat_valeur_precedente: true,
           maille: true,
         },
       });
@@ -46,6 +43,25 @@ export class GetSituationChantierQuery {
       },
       select: { ecart: true },
     });
+
+    const jalonParDefautRow = await prisma.chantier_territoire_jalon.findUnique(
+      {
+        where: {
+          id_territoire_code_jalon: {
+            id: params.chantierId,
+            territoire_code: params.territoireCode,
+            jalon: params.jalonParDefaut,
+          },
+        },
+        select: {
+          tendance: true,
+          taux_avancement: true,
+          date_taux_avancement: true,
+          taux_avancement_precedent: true,
+          date_taux_avancement_precedent: true,
+        },
+      },
+    );
 
     const allJalonRows = await prisma.chantier_territoire_jalon.findMany({
       where: {
@@ -62,13 +78,11 @@ export class GetSituationChantierQuery {
 
     return {
       ecart: jalonRow?.ecart ?? null,
-      tendance: chantierTerritoire.tendance,
-      tauxAvancementPrecedent:
-        chantierTerritoire.taux_avancement_mandat_valeur_precedente,
-      dateTauxAvancementPrecedent:
-        chantierTerritoire.date_taux_avancement_mandat_valeur_precedente?.toISOString() ??
-        null,
       mediane,
+      derniereEvolution: versDerniereEvolution(
+        jalonParDefautRow ?? undefined,
+        params.jalonParDefaut,
+      ),
     };
   }
 }

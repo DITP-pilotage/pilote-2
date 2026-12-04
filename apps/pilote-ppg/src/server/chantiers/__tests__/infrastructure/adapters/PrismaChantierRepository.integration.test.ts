@@ -1390,6 +1390,7 @@ describe("PrismaChantierRepository", () => {
             habilitation,
             profil,
             2024,
+            2024,
           );
         };
 
@@ -1444,6 +1445,7 @@ describe("PrismaChantierRepository", () => {
             chantier.id,
             habilitation,
             profil,
+            2024,
             2024,
           );
 
@@ -1547,6 +1549,7 @@ describe("PrismaChantierRepository", () => {
             chantier1.id,
             habilitation,
             profil,
+            2024,
             2024,
           );
 
