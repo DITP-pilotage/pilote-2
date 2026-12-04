@@ -6,6 +6,7 @@ import {
 import { getContainer } from "@/server/dependances";
 import { Habilitation } from "@/shared/utilisateur/habilitation/Habilitation";
 import { TerritoireNonAutoriséErreur } from "@/shared/errors/authorization-errors";
+import { recupererJalon } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/recupererJalon";
 
 export const chantierRouter = createTRPCRouter({
   recupererTousSynthetisesAccessiblesEnLecture: protectedProcedure.query(
@@ -146,6 +147,7 @@ export const chantierRouter = createTRPCRouter({
       z.object({
         chantierId: z.string(),
         jalon: z.number(),
+        jalonParDefaut: z.number(),
         territoireCode: z.string(),
       }),
     )
@@ -244,6 +246,7 @@ export const chantierRouter = createTRPCRouter({
         .execute({
           territoireCodes: [input.territoireCode],
           jalon: input.jalon,
+          jalonParDefaut: recupererJalon(undefined),
           view: "en_retard",
         });
       return resultat;
@@ -268,6 +271,7 @@ export const chantierRouter = createTRPCRouter({
         .execute({
           territoireCodes: [input.territoireCode],
           jalon: input.jalon,
+          jalonParDefaut: recupererJalon(undefined),
           view: "en_difficulte",
         });
       return resultat;

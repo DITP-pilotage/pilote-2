@@ -1,7 +1,10 @@
 import { MinisterePorteur } from "@/shared/ministere/MinisterePorteur.interface";
 import { Maille, MailleInterne } from "@/shared/maille/Maille.interface";
 import { resolveResponsables } from "@/server/chantiers/app/contrats/resolveResponsables";
-import { TypeStatut } from "@/shared/chantier/Chantier.interface";
+import {
+  DerniereEvolution,
+  TypeStatut,
+} from "@/shared/chantier/Chantier.interface";
 import { Ministère } from "@/shared/ministere/Ministere.interface";
 import { Meteo } from "@/shared/meteo/Meteo.interface";
 import { ProfilEnum } from "@/shared/profil/ProfilEnum";
@@ -14,6 +17,7 @@ import {
   PrismaChantier,
 } from "@/server/chantiers/domain/PrismaChantier";
 import { UtilisateurEnrichi } from "@/server/chantiers/domain/ports/UtilisateurRepository";
+import { versDerniereEvolution } from "@/server/chantiers/domain/derniereEvolution";
 
 interface TerritoireAvancementRapportDetailleContrat {
   annuel: number | null;
@@ -27,11 +31,11 @@ interface TerritoireDonnéeRapportDetailleContrat {
     jalonParDefaut: number | null;
   };
   tendance: "BAISSE" | "HAUSSE" | "STAGNATION" | null;
+  derniereEvolution: DerniereEvolution;
   dateDeMàjDonnéesQualitatives: string | null;
   dateDeMàjDonnéesQuantitatives: string | null;
   dateTauxAvancementAnnuel: string | null;
   avancement: TerritoireAvancementRapportDetailleContrat;
-  avancementPrecedent: number | null;
   responsableLocal: ResponsableLocalRapportDetailleContrat[];
   coordinateurTerritorial: CoordinateurTerritorialRapportDetailleContrat[];
   météo:
@@ -42,7 +46,6 @@ interface TerritoireDonnéeRapportDetailleContrat {
     | "SOLEIL"
     | "NON_NECESSAIRE";
   aUnePropositionsValeurAvancement: boolean;
-  dateTauxAvancementMandatValeurPrecedente: string | null;
 }
 
 export type ListeTerritoiresDonnéeRapportDetailleContrat = Record<
@@ -112,15 +115,14 @@ export interface ChantierRapportDetailleContrat {
   ecart: number | null;
   ecartJalonParDefaut: number | null;
   tendance: "BAISSE" | "HAUSSE" | "STAGNATION" | null;
+  derniereEvolution: DerniereEvolution;
   météo: Meteo;
   avancement: number | null;
   avancementJalonParDefaut: number | null;
-  avancementPrecedent: number | null;
   responsableLocalTerritoireSélectionné: ResponsableLocalRapportDetailleContrat[];
   coordinateurTerritorialTerritoireSélectionné: CoordinateurTerritorialRapportDetailleContrat[];
   aUnePropositionsValeurAvancement: boolean;
   maillesApplicables: Maille[];
-  dateTauxAvancementMandatValeurPrecedente: string | null;
   aUnTauxAvancementDepartemental: boolean;
 }
 
@@ -178,7 +180,11 @@ export function créerDonnéesTerritoiresRapportDetailleNew(
         annuel: chantierTerritoireJalonSelectionne?.ecart ?? null,
         jalonParDefaut: chantierTerritoireJalonParDefaut?.ecart ?? null,
       },
-      tendance: chantierRow?.tendance || null,
+      tendance: chantierTerritoireJalonParDefaut?.tendance ?? null,
+      derniereEvolution: versDerniereEvolution(
+        chantierTerritoireJalonParDefaut,
+        jalonParDefaut,
+      ),
       dateDeMàjDonnéesQualitatives:
         chantierRow?.derniere_maj_date_qualitative?.toISOString() || null,
       dateDeMàjDonnéesQuantitatives:
@@ -195,8 +201,6 @@ export function créerDonnéesTerritoiresRapportDetailleNew(
           chantierTerritoireJalonParDefaut?.taux_avancement,
         ),
       },
-      avancementPrecedent:
-        chantierRow?.taux_avancement_mandat_valeur_precedente ?? null,
       météo: (chantierRow?.meteo as Meteo) ?? "NON_RENSEIGNEE",
       responsableLocal: resolveResponsables(
         chantierRow?.responsables_locaux_ids || [],
@@ -207,9 +211,6 @@ export function créerDonnéesTerritoiresRapportDetailleNew(
         utilisateurParId,
       ),
       aUnePropositionsValeurAvancement: aUnePropositionDeValeurAvancement,
-      dateTauxAvancementMandatValeurPrecedente:
-        chantierRow?.date_taux_avancement_mandat_valeur_precedente?.toISOString() ??
-        null,
     };
   });
 
@@ -260,6 +261,12 @@ export const presenterEnChantierRapportDetaille = (
     chantierMailleNationale.chantier_territoire_jalon.find(
       (chantier_jalon) => chantier_jalon.jalon === jalonSelectionne,
     );
+  const chantierMailleNationaleJalonParDefaut =
+    chantierMailleNationale.chantier_territoire_jalon.find(
+      (chantier_jalon) => chantier_jalon.jalon === jalonParDefaut,
+    );
+  const tendanceNationale =
+    chantierMailleNationaleJalonParDefaut?.tendance ?? null;
   const newMaille: MailleRapportDetailleContrat = {
     nationale: {
       "NAT-FR":
@@ -270,13 +277,17 @@ export const presenterEnChantierRapportDetaille = (
                 jalonParDefaut: null,
                 annuel: null,
               },
-              avancementPrecedent: null,
               météo: "NON_RENSEIGNEE",
               ecart: {
                 annuel: null,
                 jalonParDefaut: null,
               },
-              tendance: chantierMailleNationale.tendance,
+              tendance: tendanceNationale,
+              // Les taux nationaux sont masqués : la dernière évolution ne garde que la tendance.
+              derniereEvolution: {
+                ...versDerniereEvolution(undefined, jalonParDefaut),
+                tendance: tendanceNationale,
+              },
               dateDeMàjDonnéesQualitatives: null,
               dateDeMàjDonnéesQuantitatives: null,
               dateTauxAvancementAnnuel: null,
@@ -289,9 +300,6 @@ export const presenterEnChantierRapportDetaille = (
               ].some(
                 (chantier) => chantier.nombre_propositions_valeur_actuelle > 0,
               ),
-              dateTauxAvancementMandatValeurPrecedente:
-                chantierMailleNationale?.date_taux_avancement_mandat_valeur_precedente?.toISOString() ??
-                null,
             }
           : {
               avancement: {
@@ -302,21 +310,20 @@ export const presenterEnChantierRapportDetaille = (
                   )?.taux_avancement,
                 ),
                 jalonParDefaut: verifyValeurIsNotNullOrUndefined(
-                  chantierMailleNationale.chantier_territoire_jalon.find(
-                    (chantier_jalon) => chantier_jalon.jalon === jalonParDefaut,
-                  )?.taux_avancement,
+                  chantierMailleNationaleJalonParDefaut?.taux_avancement,
                 ),
               },
-              avancementPrecedent:
-                chantierMailleNationale?.taux_avancement_mandat_valeur_precedente ??
-                null,
               météo:
                 (chantierMailleNationale?.meteo as Meteo) ?? "NON_RENSEIGNEE",
               ecart: {
                 annuel: null,
                 jalonParDefaut: null,
               },
-              tendance: chantierMailleNationale.tendance,
+              tendance: tendanceNationale,
+              derniereEvolution: versDerniereEvolution(
+                chantierMailleNationaleJalonParDefaut,
+                jalonParDefaut,
+              ),
               dateDeMàjDonnéesQualitatives:
                 chantierMailleNationale.derniere_maj_date_qualitative?.toISOString() ??
                 null,
@@ -335,9 +342,6 @@ export const presenterEnChantierRapportDetaille = (
               ].some(
                 (chantier) => chantier.nombre_propositions_valeur_actuelle > 0,
               ),
-              dateTauxAvancementMandatValeurPrecedente:
-                chantierMailleNationale?.date_taux_avancement_mandat_valeur_precedente?.toISOString() ??
-                null,
             },
     },
     departementale: créerDonnéesTerritoiresRapportDetailleNew(
@@ -420,12 +424,12 @@ export const presenterEnChantierRapportDetaille = (
     ecartJalonParDefaut:
       newMaille[mailleChantier][territoireCode].ecart.jalonParDefaut,
     tendance: newMaille[mailleChantier][territoireCode].tendance,
+    derniereEvolution:
+      newMaille[mailleChantier][territoireCode].derniereEvolution,
     météo: newMaille[mailleChantier][territoireCode].météo,
     avancement: newMaille[mailleChantier][territoireCode].avancement.annuel,
     avancementJalonParDefaut:
       newMaille[mailleChantier][territoireCode].avancement.jalonParDefaut,
-    avancementPrecedent:
-      newMaille[mailleChantier][territoireCode].avancementPrecedent,
     responsableLocalTerritoireSélectionné:
       newMaille[mailleChantier][territoireCode].responsableLocal,
     coordinateurTerritorialTerritoireSélectionné:
@@ -433,9 +437,6 @@ export const presenterEnChantierRapportDetaille = (
     aUnePropositionsValeurAvancement:
       newMaille[mailleChantier][territoireCode]
         .aUnePropositionsValeurAvancement,
-    dateTauxAvancementMandatValeurPrecedente:
-      newMaille[mailleChantier][territoireCode]
-        .dateTauxAvancementMandatValeurPrecedente,
     aUnTauxAvancementDepartemental:
       listeChantiersMailleDepartementaleApplicables.length === 0 ||
       listeChantiersMailleDepartementaleApplicables.some(

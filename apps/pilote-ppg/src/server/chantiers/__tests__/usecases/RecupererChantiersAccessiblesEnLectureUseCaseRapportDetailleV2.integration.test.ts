@@ -2,6 +2,7 @@ import { createIntegrationTest } from "@/test/createIntegrationTest";
 import { fixtures } from "@/test/fixtures";
 import { getContainer } from "@/server/dependances";
 import { ProfilEnum } from "@/shared/profil/ProfilEnum";
+import { ProfilCode } from "@/shared/utilisateur/Utilisateur.interface";
 import { Habilitations } from "@/shared/utilisateur/habilitation/Habilitation.interface";
 import {
   FiltreQueryParams,
@@ -103,14 +104,19 @@ const filtres: FiltreQueryParams = {
   valeurDeLaRecherche: "",
 };
 
-const run = (sorting: SortingParams) =>
+const run = (
+  sorting: SortingParams,
+  territoireCode = "DEPT-87",
+  mailleChantier: "nationale" | "departementale" = "departementale",
+  profil: ProfilCode = ProfilEnum.DITP_ADMIN,
+) =>
   getContainer("chantiers")
     .resolve("recupererChantiersAccessiblesEnLectureUseCaseRapportDetailleV2")
     .run(
       habilitations,
-      ProfilEnum.DITP_ADMIN,
-      "DEPT-87",
-      "departementale",
+      profil,
+      territoireCode,
+      mailleChantier,
       [],
       new Map(),
       filtres,
@@ -118,6 +124,59 @@ const run = (sorting: SortingParams) =>
       JALON_SELECTIONNE,
       JALON_PAR_DEFAUT,
     );
+
+const semerChantierAvecDeuxTendances = async () => {
+  await fixtures.chantierIdentite({
+    id: "CH-TRI-A",
+    ministeres: ["1009"],
+    est_territorialise: true,
+  });
+  for (const territoire of [
+    { code: "NAT-FR", maille: "NAT", zoneId: "FRANCE", codeInsee: "FR" },
+    { code: "DEPT-87", maille: "DEPT", zoneId: "D87", codeInsee: "87" },
+  ] as const) {
+    await fixtures.chantierTerritoire({
+      id: "CH-TRI-A",
+      territoire_code: territoire.code,
+      maille: territoire.maille,
+      zone_id: territoire.zoneId,
+      code_insee: territoire.codeInsee,
+      est_applicable: true,
+    });
+    await fixtures.chantierTerritoireJalon({
+      id: "CH-TRI-A",
+      territoire_code: territoire.code,
+      maille: territoire.maille,
+      zone_id: territoire.zoneId,
+      code_insee: territoire.codeInsee,
+      jalon: JALON_SELECTIONNE,
+      taux_avancement: 30,
+      tendance: "BAISSE",
+    });
+    await fixtures.chantierTerritoireJalon({
+      id: "CH-TRI-A",
+      territoire_code: territoire.code,
+      maille: territoire.maille,
+      zone_id: territoire.zoneId,
+      code_insee: territoire.codeInsee,
+      jalon: JALON_PAR_DEFAUT,
+      taux_avancement: 51,
+      date_taux_avancement: new Date("2026-07-01"),
+      tendance: "HAUSSE",
+      taux_avancement_precedent: 45,
+      date_taux_avancement_precedent: new Date("2025-12-01"),
+    });
+  }
+};
+
+const DERNIERE_EVOLUTION_JALON_PAR_DEFAUT = {
+  jalon: JALON_PAR_DEFAUT,
+  tendance: "HAUSSE",
+  tauxAvancement: 51,
+  dateTauxAvancement: "2026-07-01T00:00:00.000Z",
+  tauxAvancementPrecedent: 45,
+  dateTauxAvancementPrecedent: "2025-12-01T00:00:00.000Z",
+};
 
 describe("RecupererChantiersAccessiblesEnLectureUseCaseRapportDetailleV2", () => {
   describe("tri par avancement", () => {
@@ -155,6 +214,93 @@ describe("RecupererChantiersAccessiblesEnLectureUseCaseRapportDetailleV2", () =>
           "CH-TRI-A",
           "CH-TRI-B",
           "CH-TRI-D",
+        ]);
+      }),
+    );
+  });
+
+  describe("dernière évolution", () => {
+    it(
+      "lit la tendance et la dernière évolution sur le jalon par défaut",
+      createIntegrationTest(async () => {
+        // Given
+        await semerChantierAvecDeuxTendances();
+
+        // When
+        const result = await run({ id: "avancement", desc: false });
+
+        // Then
+        expect(
+          result.map((chantier) => ({
+            tendance: chantier.tendance,
+            derniereEvolution: chantier.derniereEvolution,
+          })),
+        ).toEqual([
+          {
+            tendance: "HAUSSE",
+            derniereEvolution: DERNIERE_EVOLUTION_JALON_PAR_DEFAUT,
+          },
+        ]);
+      }),
+    );
+
+    it(
+      "lit la tendance et la dernière évolution sur le jalon par défaut en NAT-FR",
+      createIntegrationTest(async () => {
+        // Given
+        await semerChantierAvecDeuxTendances();
+
+        // When
+        const result = await run(
+          { id: "avancement", desc: false },
+          "NAT-FR",
+          "nationale",
+        );
+
+        // Then
+        expect(
+          result.map((chantier) => ({
+            tendance: chantier.tendance,
+            derniereEvolution: chantier.derniereEvolution,
+          })),
+        ).toEqual([
+          {
+            tendance: "HAUSSE",
+            derniereEvolution: DERNIERE_EVOLUTION_JALON_PAR_DEFAUT,
+          },
+        ]);
+      }),
+    );
+
+    it(
+      "masque les taux nationaux de la dernière évolution à un profil DROM et garde la tendance",
+      createIntegrationTest(async () => {
+        // Given
+        await semerChantierAvecDeuxTendances();
+
+        // When
+        const result = await run(
+          { id: "avancement", desc: false },
+          "DEPT-87",
+          "departementale",
+          ProfilEnum.DROM,
+        );
+
+        // Then
+        expect(
+          result.map(
+            (chantier) =>
+              chantier.mailles.nationale["NAT-FR"].derniereEvolution,
+          ),
+        ).toEqual([
+          {
+            jalon: JALON_PAR_DEFAUT,
+            tendance: "HAUSSE",
+            tauxAvancement: null,
+            dateTauxAvancement: null,
+            tauxAvancementPrecedent: null,
+            dateTauxAvancementPrecedent: null,
+          },
         ]);
       }),
     );

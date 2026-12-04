@@ -53,6 +53,8 @@ export type GetChantiersResult = {
 export type GetChantiersParams = {
   territoireCodes: string[];
   jalon: number;
+  /** La tendance se lit toujours sur ce jalon, quel que soit `jalon`. */
+  jalonParDefaut: number;
   chantierIds?: string[];
   view?: "all" | "en_retard" | "en_difficulte";
   tendance?: "HAUSSE" | "BAISSE" | "STAGNATION";
@@ -87,7 +89,7 @@ export class GetChantiersQuery {
       include: {
         chantier_identite: true,
         chantier_territoire_jalon: {
-          where: { jalon: params.jalon },
+          where: { jalon: { in: [params.jalon, params.jalonParDefaut] } },
         },
         syntheses_des_resultats: {
           where: { statut: $Enums.statut_publication.PUBLIE },
@@ -107,7 +109,12 @@ export class GetChantiersQuery {
     });
 
     const chantiers = chantiersTerritoire.map((ct) => {
-      const jalon = ct.chantier_territoire_jalon[0];
+      const jalon = ct.chantier_territoire_jalon.find(
+        (chantierJalon) => chantierJalon.jalon === params.jalon,
+      );
+      const jalonParDefaut = ct.chantier_territoire_jalon.find(
+        (chantierJalon) => chantierJalon.jalon === params.jalonParDefaut,
+      );
       const ecart = jalon?.ecart ?? null;
       const meteo = ct.meteo;
       const estEnRetard = ecart !== null && ecart <= -SEUIL_ECART_MEDIANE;
@@ -135,7 +142,7 @@ export class GetChantiersQuery {
           responsables_locaux_ids: ct.responsables_locaux_ids,
           coordinateurs_territoriaux_ids: ct.coordinateurs_territoriaux_ids,
           meteo: ct.meteo,
-          tendance: ct.tendance,
+          tendance: jalonParDefaut?.tendance ?? null,
           ecart,
           taux_avancement: jalon?.taux_avancement ?? null,
           est_en_retard: estEnRetard,
@@ -218,7 +225,11 @@ export class GetChantiersQuery {
     }
 
     if (params.tendance) {
-      filters.push({ tendance: params.tendance });
+      filters.push({
+        chantier_territoire_jalon: {
+          some: { jalon: params.jalonParDefaut, tendance: params.tendance },
+        },
+      });
     }
 
     if (params.meteo) {

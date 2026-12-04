@@ -28,7 +28,13 @@ type EntreePrismaChantierIdentite = Pick<
 >;
 type EntreePrismaChantierTerritoireJalon = Pick<
   PrismaChantierTerritoireJalon,
-  "taux_avancement" | "date_taux_avancement" | "ecart" | "jalon"
+  | "taux_avancement"
+  | "date_taux_avancement"
+  | "ecart"
+  | "jalon"
+  | "tendance"
+  | "taux_avancement_precedent"
+  | "date_taux_avancement_precedent"
 >;
 type EntreePrismaChantierTerritoire = Pick<
   PrismaChantierTerritoire,
@@ -37,16 +43,13 @@ type EntreePrismaChantierTerritoire = Pick<
   | "code_insee"
   | "maille"
   | "donnees_maille_source"
-  | "taux_avancement_mandat_valeur_precedente"
   | "meteo"
-  | "tendance"
   | "derniere_maj_date_qualitative"
   | "est_applicable"
   | "responsables_locaux_ids"
   | "coordinateurs_territoriaux_ids"
   | "nombre_propositions_valeur_actuelle"
   | "nombre_propositions_valeur_actuelle_ponderee"
-  | "date_taux_avancement_mandat_valeur_precedente"
 >;
 export type PrismaChantier = EntreePrismaChantierIdentite & {
   chantier_territoire: (EntreePrismaChantierTerritoire & {

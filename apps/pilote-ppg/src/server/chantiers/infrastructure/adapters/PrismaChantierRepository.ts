@@ -64,22 +64,22 @@ const chantierTerritoireSelect = (jalons: number[]) =>
     code_insee: true,
     maille: true,
     donnees_maille_source: true,
-    taux_avancement_mandat_valeur_precedente: true,
     meteo: true,
-    tendance: true,
     derniere_maj_date_qualitative: true,
     est_applicable: true,
     responsables_locaux_ids: true,
     coordinateurs_territoriaux_ids: true,
     nombre_propositions_valeur_actuelle: true,
     nombre_propositions_valeur_actuelle_ponderee: true,
-    date_taux_avancement_mandat_valeur_precedente: true,
     chantier_territoire_jalon: {
       select: {
         taux_avancement: true,
         date_taux_avancement: true,
         ecart: true,
         jalon: true,
+        tendance: true,
+        taux_avancement_precedent: true,
+        date_taux_avancement_precedent: true,
       },
       where: {
         jalon: {
@@ -482,6 +482,7 @@ export class PrismaChantierRepository implements ChantierRepository {
     habilitations: Habilitations,
     profil: ProfilCode,
     jalon: number,
+    jalonParDefaut: number,
   ): Promise<PrismaChantier> {
     const habilitation = new Habilitation(habilitations);
     const listeChantiersIdsAccessiblesEnLecture =
@@ -513,7 +514,7 @@ export class PrismaChantierRepository implements ChantierRepository {
           include: {
             chantier_territoire_jalon: {
               where: {
-                jalon,
+                jalon: { in: [jalon, jalonParDefaut] },
               },
             },
           },
@@ -971,7 +972,10 @@ export class PrismaChantierRepository implements ChantierRepository {
                   (chantier) => chantier.jalon === jalonParDefaut,
                 )?.ecart,
               ),
-              tendance: prismaChantierTerritoire.tendance,
+              tendance:
+                prismaChantierTerritoire.chantier_territoire_jalon.find(
+                  (chantier) => chantier.jalon === jalonParDefaut,
+                )?.tendance ?? null,
               cibleAttendu: prismaChantierIdentite.cible_attendue,
               aUnePropositionsValeurAvancement:
                 aUnePropositionsValeurAvancement,

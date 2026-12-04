@@ -133,14 +133,10 @@ model chantier_territoire {
   zone_id                                       String
   territoire_nom                                String?
   meteo                                         String?                     @default("NON_RENSEIGNEE")
-  taux_avancement_mandat_valeur_precedente      Float?
-  date_taux_avancement_mandat_valeur_precedente DateTime?                   @db.Date
   est_applicable                                Boolean?
   responsables_locaux_ids                       String[]
   coordinateurs_territoriaux_ids                String[]
   derniere_maj_date_qualitative                 DateTime?                   @db.Date
-  tendance                                      type_tendance?
-  tendance_int_index                            Float?
   meteo_int_index                               Float?
   donnees_maille_source                         Maille?
   nombre_propositions_valeur_actuelle           Int                         @default(0)
@@ -156,16 +152,19 @@ model chantier_territoire {
 }
 
 model chantier_territoire_jalon {
-  id                   String
-  code_insee           String
-  maille               Maille
-  territoire_code      String
-  zone_id              String
-  jalon                Int
-  taux_avancement      Float?
-  taux_avancement_eval Float?
-  date_taux_avancement DateTime? @db.Date
-  ecart                Float?
+  id                             String
+  code_insee                     String
+  maille                         Maille
+  territoire_code                String
+  zone_id                        String
+  jalon                          Int
+  taux_avancement                Float?
+  taux_avancement_eval           Float?
+  date_taux_avancement           DateTime?      @db.Date
+  ecart                          Float?
+  taux_avancement_precedent      Float?
+  date_taux_avancement_precedent DateTime?      @db.Date
+  tendance                       type_tendance?
 
   chantier_territoire chantier_territoire   @relation(fields: [id, territoire_code], references: [id, territoire_code], onDelete: Cascade, onUpdate: Cascade)
   chantier_evaluation chantier_evaluation[]
