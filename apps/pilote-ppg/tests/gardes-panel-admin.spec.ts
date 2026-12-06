@@ -105,6 +105,7 @@ test.describe("Pages du panel gardées par la seule session", () => {
       id: nouveauteId,
       contenu: "Nouveauté créée par un coordinateur",
       version: "0.0.0",
+      versionAlbert: null,
       date: new Date().toISOString(),
     });
     const article = await trpc.mutation("parametrageCentreAide.creer", {
