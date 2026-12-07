@@ -1380,6 +1380,27 @@ localement avant d'être complétée ; un `pnpm test:database:init` la remet d'�
 0.26.1 (`@hono/node-server ^1.19.11`, `minimatch ^9.0.3`) ; `evalite` 1.0.0-beta.16 déclare toujours `@fastify/static
 ^8.2.0` et `file-type ^19.6.0`. Les 14 inertes n'ont pas été revérifiés un par un.
 
+**Majors, dans la troisième PR.** Oracle vert sur les deux (tsc et tests ; le lint ppg reste rouge du seul fait de
+`prettier`).
+
+- **`@testing-library/jest-dom` 7.0.1 → 8.0.0.** `dist/` est identique octet pour octet à la 7.0.1 (diff des
+  tarballs) : aucun matcher ne change, donc aucun vert faux possible. Le major ne porte que la peer `vitest >=5 <6`
+  (5.1.1 ici) et la signature de l'augmentation de types `Assertion<R, T>`, dans le périmètre de tsc.
+- **`awilix` 13.0.7 → 14.0.0.** Le major refond le disposal (ordre inverse, `AggregateError`, gardes d'état) : ppg
+  n'appelle ni `dispose` ni `disposer`. `engines` et `exports` sont identiques à la 13.0.7 dans l'artefact publié,
+  quoi qu'annonce la PR amont. Deux hypothèses portaient sur ce que ni tsc ni Vitest ne voient : le nouveau tokenizer
+  de signatures face au bundle de production, et le passage de la nouvelle chaîne de build par Turbopack (awilix est
+  bundlé, `bundlePagesRouterDependencies`). **Écartées par `next build` puis démarrage du standalone** : aucun
+  avertissement de build nouveau, `/connexion` répond 200 (bundle de `proxy.ts`), et la route tRPC publique
+  `gestionContenu.recupererMessageInformation`, qui résout son use case par le conteneur, répond 200 — donc les 395
+  classes et 33 fonctions enregistrées au boot ont passé le parseur.
+- **`awilix` 14.0.1 à prendre dès sa maturité (2026-12-10).** Elle corrige le parseur de signatures, qui lève
+  `SyntaxError` à l'enregistrement quand la dernière propriété d'un paramètre déstructuré a une valeur par défaut
+  (`({ db, n = 1 }) => …`), quel que soit le mode d'injection. Le défaut existe déjà en 13.0.7 : il n'est pas introduit
+  ici. Aucune des 428 entrées enregistrées n'a ce motif, mais trois fonctions du serveur l'ont
+  (`albert/tools/encart.ts`, `encartChantier.ts`, `socleValeursIndicateurs.ts`) : en enregistrer une dans un module
+  ferait tomber le boot du conteneur.
+
 **Écartés par le moteur** : `prisma` 8.1.0-dev.12 (préversion) et `evalite` 0.19.0 (rétrogradation).
 
 **`xlsx`** : 0.20.3 reste la dernière version servie par le CDN de SheetJS (0.20.4, 0.20.5, 0.21.0 et 0.21.1 en 404).
