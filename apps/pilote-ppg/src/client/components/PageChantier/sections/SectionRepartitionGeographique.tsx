@@ -6,10 +6,7 @@ export const SectionRepartitionGeographique = () => {
   const { chantier, mailleSelectionnee, mailleQuery, jalon, territoireCode } =
     pageChantier.useServerSidePropsContext();
 
-  const estVisible =
-    !!chantier.tauxAvancementDonnéeTerritorialisée[mailleSelectionnee] ||
-    !!chantier.météoDonnéeTerritorialisée[mailleSelectionnee] ||
-    chantier.estTerritorialisé;
+  const estVisible = chantier.maillesApplicables.includes(mailleSelectionnee);
 
   if (!estVisible) {
     return null;

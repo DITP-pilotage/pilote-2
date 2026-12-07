@@ -107,10 +107,6 @@ model chantier_identite {
   est_barometre                         Boolean?
   est_territorialise                    Boolean?
   ate                                   type_ate?
-  possede_taux_avancement_departemental Boolean?
-  possede_taux_avancement_regional      Boolean?
-  possede_meteo_departemental           Boolean?
-  possede_meteo_regional                Boolean?
   statut                                type_statut            @default(PUBLIE)
   cible_attendue                        Boolean                @default(true)
   conseiller_mail                       String?

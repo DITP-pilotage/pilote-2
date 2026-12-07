@@ -173,24 +173,13 @@ const RapportDétailléChantier: FunctionComponent<
             />
           </section>
         </div>
-        {!!chantier.tauxAvancementDonnéeTerritorialisée[mailleSelectionnee] ||
-        !!chantier.météoDonnéeTerritorialisée[mailleSelectionnee] ||
-        chantier.estTerritorialisé ? (
+        {chantier.maillesApplicables.includes(mailleSelectionnee) ? (
           <div className="my-4 print:break-inside-avoid">
             <section className="break-inside-avoid">
               <h2 className="text-h4 md:text-h4-md mb-4 mt-3 md:mt-0 mx-4 md:mx-0">
                 Répartition géographique
               </h2>
               <Cartes
-                afficheCarteAvancement={
-                  !!chantier.tauxAvancementDonnéeTerritorialisée[
-                    mailleSelectionnee
-                  ] || chantier.estTerritorialisé
-                }
-                afficheCarteMétéo={
-                  !!chantier.météoDonnéeTerritorialisée[mailleSelectionnee] ||
-                  chantier.estTerritorialisé
-                }
                 donnéesCartographieAvancement={donnéesCartographieAvancement}
                 donnéesCartographieMétéo={donnéesCartographieMétéo}
                 jalon={jalon}

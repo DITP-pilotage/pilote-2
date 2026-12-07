@@ -62,11 +62,6 @@ export interface ChantierAccueilContratV2 {
   estBaromètre: boolean;
   axe: string;
   ppg: string;
-  tauxAvancementDonnéeTerritorialisée: Record<
-    "regionale" | "departementale",
-    Boolean
-  >;
-  météoDonnéeTerritorialisée: Record<"regionale" | "departementale", Boolean>;
   maillesApplicables: Maille[];
   responsables: {
     porteur: MinisterePorteur | null;
@@ -257,14 +252,6 @@ export const presenterEnChantierAccueilContratV2 = (
           ({ id }) => ({ id }),
         ),
       },
-    },
-    tauxAvancementDonnéeTerritorialisée: {
-      departementale: !!chantier.possede_taux_avancement_departemental,
-      regionale: !!chantier.possede_taux_avancement_regional,
-    },
-    météoDonnéeTerritorialisée: {
-      departementale: !!chantier.possede_meteo_departemental,
-      regionale: !!chantier.possede_meteo_regional,
     },
     dateDeMàjDonnéesQuantitatives:
       territoireAffiche.dateDeMàjDonnéesQuantitatives,

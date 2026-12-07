@@ -1,4 +1,4 @@
-import { Maille, MailleInterne } from "@/shared/maille/Maille.interface";
+import { Maille } from "@/shared/maille/Maille.interface";
 import { TerritoiresDonnées } from "@/shared/territoire/Territoire.interface";
 import { Axe } from "@/shared/axe/Axe.interface";
 import { Ppg } from "@/shared/ppg/Ppg.interface";
@@ -48,8 +48,6 @@ export interface Chantier {
   };
   estBaromètre: boolean;
   estTerritorialisé: boolean;
-  tauxAvancementDonnéeTerritorialisée: Record<MailleInterne, Boolean>;
-  météoDonnéeTerritorialisée: Record<MailleInterne, Boolean>;
   ate: TypeAte;
   statut: TypeStatut;
   cibleAttendu: boolean;

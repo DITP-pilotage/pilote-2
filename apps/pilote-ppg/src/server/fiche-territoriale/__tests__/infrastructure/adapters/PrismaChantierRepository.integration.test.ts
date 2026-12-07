@@ -21,40 +21,24 @@ describe("PrismaChantierRepository", () => {
           const chantier1 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 001",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
             ministeres: ["1009"],
           });
           const chantier2 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 002",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
             ministeres: ["1010"],
           });
           const chantier4 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 004",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
             ministeres: ["1011"],
           });
           const chantier3 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 003",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
             ministeres: ["1012"],
           });
@@ -178,28 +162,16 @@ describe("PrismaChantierRepository", () => {
           const chantier1 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 001",
-            possede_taux_avancement_regional: false,
-            possede_meteo_regional: false,
-            possede_taux_avancement_departemental: false,
-            possede_meteo_departemental: false,
             est_territorialise: true,
           });
           const chantier2 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 002",
-            possede_taux_avancement_regional: false,
-            possede_meteo_regional: false,
-            possede_taux_avancement_departemental: false,
-            possede_meteo_departemental: false,
             est_territorialise: false,
           });
           const chantier3 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 003",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
           });
           await prisma.chantier_territoire.createMany({
@@ -288,28 +260,16 @@ describe("PrismaChantierRepository", () => {
           const chantier1 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 001",
-            possede_taux_avancement_regional: false,
-            possede_meteo_regional: false,
-            possede_taux_avancement_departemental: false,
-            possede_meteo_departemental: false,
             est_territorialise: true,
           });
           const chantier2 = await fixtures.chantierIdentite({
             est_barometre: false,
             nom: "Chantier 002",
-            possede_taux_avancement_regional: false,
-            possede_meteo_regional: false,
-            possede_taux_avancement_departemental: false,
-            possede_meteo_departemental: false,
             est_territorialise: true,
           });
           const chantier3 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 003",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
           });
           await prisma.chantier_territoire.createMany({
@@ -407,20 +367,12 @@ describe("PrismaChantierRepository", () => {
           const chantier1 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 001",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
           });
           const chantier2 = await fixtures.chantierIdentite({
             // est_applicable: false → doit être exclu
             est_barometre: true,
             nom: "Chantier 002",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
           });
           await prisma.chantier_territoire.createMany({
@@ -494,40 +446,24 @@ describe("PrismaChantierRepository", () => {
           const chantier1 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 001",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
             ministeres: ["1009"],
           });
           const chantier2 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 002",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
             ministeres: ["1010"],
           });
           const chantier4 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 004",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
             ministeres: ["1011"],
           });
           const chantier3 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 003",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
             ministeres: ["1012"],
           });
@@ -637,28 +573,16 @@ describe("PrismaChantierRepository", () => {
           const chantier1 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 001",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
           });
           const chantier2 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 002",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: false,
           });
           const chantier3 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 003",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
           });
           await prisma.chantier_territoire.createMany({
@@ -750,28 +674,16 @@ describe("PrismaChantierRepository", () => {
           const chantier1 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 001",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
           });
           const chantier2 = await fixtures.chantierIdentite({
             est_barometre: false,
             nom: "Chantier 002",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
           });
           const chantier3 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 003",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
           });
           await prisma.chantier_territoire.createMany({
@@ -863,20 +775,12 @@ describe("PrismaChantierRepository", () => {
           const chantier1 = await fixtures.chantierIdentite({
             est_barometre: true,
             nom: "Chantier 001",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
           });
           const chantier2 = await fixtures.chantierIdentite({
             // est_applicable: false → doit être exclu
             est_barometre: true,
             nom: "Chantier 002",
-            possede_taux_avancement_regional: true,
-            possede_meteo_regional: true,
-            possede_taux_avancement_departemental: true,
-            possede_meteo_departemental: true,
             est_territorialise: true,
           });
           await prisma.chantier_territoire.createMany({
