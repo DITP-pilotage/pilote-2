@@ -1,4 +1,4 @@
-import { type UniteIndicateurCode } from '@pilote/kpilote-shared/indicateur'
+import { type SensSouhaite, type UniteIndicateurCode } from '@pilote/kpilote-shared/indicateur'
 
 // Indicateurs de démonstration à axes (multifiltre, cf.
 // docs/superpowers/specs/2026-11-12-kpilote-multifiltre-axes-design.md). Les
@@ -19,6 +19,8 @@ export const indicateursAxesSeed: ReadonlyArray<{
   publicId: string
   nom: string
   unite: UniteIndicateurCode
+  // À la hausse par défaut.
+  sensSouhaite?: SensSouhaite
   description: string
   // Axes dans l'ordre de déclaration. Une valeur par combinaison de modalités
   // feuilles (une par axe), pondérée par le produit des poids.
@@ -54,8 +56,11 @@ export const indicateursAxesSeed: ReadonlyArray<{
     publicId: 'IND-102',
     nom: 'Montant des fraudes détectées, par type',
     unite: 'MILLIONS_EUROS',
+    // Le seul indicateur à axes à la baisse : son montant recule de 5 % par
+    // trimestre, vers une cible 30 % sous le niveau de départ.
+    sensSouhaite: 'BAISSE',
     description:
-      'Montant des fraudes détectées, saisi par département et par type de fraude. Les familles (fiscale, sociale) et « Toutes fraudes » sont des sommes.',
+      'Montant des fraudes détectées, saisi par département et par type de fraude. Les familles (fiscale, sociale) et « Toutes fraudes » sont des sommes. Indicateur à la baisse : on cherche à réduire ce montant.',
     axes: [
       {
         axe: 'AXE-FRAUDE',
@@ -70,7 +75,7 @@ export const indicateursAxesSeed: ReadonlyArray<{
     ],
     dates: ['2025-01-01', '2025-04-01', '2025-07-01', '2025-10-01'],
     base: (indexDepartement) => 2 + ((indexDepartement * 37) % 18),
-    croissanceParDate: 0.05,
+    croissanceParDate: -0.05,
     decimales: 2,
   },
   {
@@ -163,8 +168,14 @@ export const buildValeursAxes = ({
     ),
   )
 
-// Objectif de fin d'année par département, sur « Tous » : le total de l'année
-// précédente augmenté de 30 %. Les régions et la France le calculent.
+// Objectif de fin d'année par département, sur « Tous » : le niveau de départ
+// augmenté de 30 %, ou réduit de 30 % pour un indicateur à la baisse. Les
+// régions et la France le calculent.
+const AMBITION = 0.3
+
+const facteurCible = (sensSouhaite: SensSouhaite | undefined): number =>
+  sensSouhaite === 'BAISSE' ? 1 - AMBITION : 1 + AMBITION
+
 export const buildObjectifsAxes = ({
   indicateur,
   departementPublicIds,
@@ -175,5 +186,8 @@ export const buildObjectifsAxes = ({
   departementPublicIds.map((individuPublicId, indexDepartement) => ({
     individuPublicId,
     dateCible: '2025-12-01',
-    valeurCible: arrondir(indicateur.base(indexDepartement) * 1.3, indicateur.decimales),
+    valeurCible: arrondir(
+      indicateur.base(indexDepartement) * facteurCible(indicateur.sensSouhaite),
+      indicateur.decimales,
+    ),
   }))
