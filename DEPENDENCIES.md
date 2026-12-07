@@ -124,7 +124,6 @@ Définis dans `pnpm.overrides` du `package.json` racine. Tous ajoutés lors de l
 |---|---|---|---|---|
 | `effect@>=3 <4: >=3.22.1 <4` (ajouté le 2026-11-24) | **PORTEUR** — 3.20.0 sans lui | GHSA-7589-6fvf-x4pw (**high**, ReDoS dans `Schema.TemplateLiteral`, `<=3.22.0`) | `@prisma/config` relève son pin exact `effect: 3.20.0` : `npm view @prisma/config dependencies.effect`. Fait dans la 7.11.0-dev.4, pas encore dans une stable (7.10.1 au 2026-11-24) | **GARDER** jusque-là |
 | `cross-spawn@>=7 <8: 7.1.1` (ajouté le 2026-12-07) | **PORTEUR** par construction : c'est un **pin exact**, pas un plancher | GHSA-ghv9-86vm-4v8m (**critique**), GHSA-m6qr-m48x-3xhh et GHSA-w3gc-668g-rf8f (**high**) : injection de commande ou d'arguments **sous Windows**. Correctif en 7.1.1 | **Double, et datée.** La 7.1.1 (publiée le 2026-11-28) est installée par exception à la quarantaine : exclusion `cross-spawn` dans `minimumReleaseAgeExclude`, `# expire: 2026-12-12`. Le pin exact existe pour que cette exclusion par nom ne laisse passer que la 7.1.1. Les parents (`foreground-child`, `@ai-sdk/mcp`) déclarent `^7.0.6` : une fois la 7.1.1 mûre, rien n'empêche la résolution de la prendre seule | **À partir du 2026-12-12** : retirer l'exclusion, repasser en plancher `>=7.1.1 <8`, puis supprimer l'override dès que le banc d'essai le dit inerte. `pnpm deps:quarantaine` signale l'exclusion comme retirable |
-| `terser@>=5 <6: >=5.51.3 <6` (ajouté le 2026-12-07) | non passé au banc d'essai. Mesuré : `pnpm update terser -r --depth Infinity` laisse 5.50.0, l'override l'amène en 5.51.4 | GHSA-6jpm-p5cq-9q44 (moderate, `<5.51.3`) : le `sourcesContent` des sourcemaps d'entrée fuit dans la sortie | `terser-webpack-plugin` (`^5.31.1`, via `@tanstack/router-plugin` → `webpack`) et `vite` (peer `^5.16.0`) acceptent déjà la 5.51.3 : la condition est que le lockfile se résolve en `>=5.51.3` sans l'override | **GARDER** jusqu'au prochain banc d'essai, **SUPPRIMER** s'il le dit inerte. Outil de build uniquement |
 | `@hono/vite-dev-server>minimatch: >=11.0.8 <12` (ajouté le 2026-11-24, relevé de `>=11.0.1` le 2026-12-07) | **PORTEUR** — 9.0.9 sans lui | GHSA-g3hv-75wg-m249 (moderate, `<11.0.1`, aucun correctif en 9.x), puis GHSA-cf2h-pxjq-68xw (**high**, `<=11.0.6`), GHSA-c859-jr93-m5j4 et GHSA-hqmv-qgp3-jx75 (moderate, `<=11.0.7`). **Reste ouverte** : GHSA-3924-r96c-gp9w (low, `>=11.0.6 <=11.0.9`), corrigée en 11.0.10, mûre le **2026-12-14** | `@hono/vite-dev-server` (0.26.1, `minimatch ^9.0.3`) déclare une version `>=11.0.10` | **GARDER, et relever à `>=11.0.10 <12` à partir du 2026-12-14.** Deux majors forcés : `minimatch` n'est appelé que sur les motifs `exclude` de type chaîne, et ceux des trois apps (comme les défauts) sont tous des `RegExp`. **À revérifier si un motif chaîne est ajouté** |
 | `@hono/node-server@>=1.19.10 <2: >=2.1.3 <3` (ajouté le 2026-11-09) | **PORTEUR** — 1.19.17 sans lui | GHSA-rmxm-3fg6-px4f (`serveStatic` décode deux fois le chemin, bypass de middleware) : aucun correctif en 1.x, premier patch en 2.1.3 | `@hono/vite-dev-server` (devDep des 3 apps kpilote, `^1.19.11`) et `@ai-sdk/devtools` (ppg, `^1.13.7`) acceptent une 2.x, **ou** l'advisory reçoit un backport 1.x. **Non remplie au 2026-11-16** : `@hono/vite-dev-server` toujours en 0.26.1 (2026-07-11) ; la 1.19.18 backporte GHSA-jpvv-r467-5p4w mais **pas** GHSA-rmxm (range `>=1.19.10 <2.1.3`, aucun patch 1.x) | **GARDER.** Plafond de major forcé sur de l'outillage dev uniquement : `getRequestListener` et `getConnInfo`, seuls imports du plugin, existent en 2.x ; serveur de dev kpilote-api vérifié identique à `dev` |
 | `@hono/node-server: >=1.19.13` | **PORTEUR** — se résout en 1.19.11 sans lui | GHSA-92pp-h63x-v22m (bypass middleware, `<1.19.13`) — **réelle** | ~~« Quand `@prisma/dev` bumpera »~~ **visait le mauvais paquet.** `@prisma/dev@0.24.14` a *supprimé* la dep — mais `prisma@7.8.0` le pinne à `0.24.3` exact. Vraie condition : **quand `prisma` relèvera son pin `@prisma/dev`** (probablement 7.9.0). | **CIBLER** `"@prisma/dev>@hono/node-server": ">=1.19.13 <2"`. Ne **jamais** poser `<2` en global : les 3 apps kpilote sont en `^2.0.8` depuis `8c1d0b548`. |
@@ -1299,6 +1298,65 @@ sans la ligne qui le documente. À traiter à part.
 **Re-résolutions de passage.** Poser l'override `terser` a rafraîchi quelques transitives de build dans le
 lockfile (`browserslist`, `caniuse-lite`, `enhanced-resolve`, `schema-utils`, `webpack-sources`, `immutable`
 5.2.1, `source-map-js` 1.2.4…) : patchs in-range, aucune dans un manifeste.
+
+**In-range (39 paquets) et pin-minors (7), dans la deuxième PR.** `next` 16.5.0, `ai` 7.0.179, `@trpc/*` 11.29.7,
+`vite` 8.3.8, `vitest` 5.1.1, `jsdom` 31.0.1 avec `isomorphic-dompurify` 4.8.0 (le « reste à faire » du 2026-11-24),
+`prettier` 3.10.1, `oxlint` 1.94.0… Pin-minors : `@hono/node-server` 2.1.11, `@testing-library/user-event` 14.6.13,
+`playwright-core` 1.65.1, `@next/env` 16.5.0, `tiptap` 3.35.0 (bloc complet), `echarts-for-react` 3.1.0, `portless`
+0.18.1. Le moteur les a joués un par un : tsc et tests verts à chaque commit.
+
+**🔴 Seul rouge de la campagne : `prettier` 3.10.1 reformate un fichier de ppg.** Échec propre du lot in-range,
+hérité par tous les commits suivants : `format:check` refuse
+`src/client/components/PageAccueil/PageChantiers/ModaleRenseignerService/ModaleRenseignerService.tsx` (deux lignes de
+texte JSX autour de `<br />`, repliées autrement). La 3.9.10 l'accepte tel quel : c'est le formateur qui a changé, pas
+le fichier. Correctif : `pnpm exec prettier --write` sur ce fichier. Non fait par la campagne, qui ne touche pas au
+code applicatif.
+
+**`next` 16.5.0 : vérifié par un build de production**, puisque la CSP de prod est invisible sous `next dev`.
+`next build` puis démarrage du standalone : `/connexion` répond 200, son script inline porte le nonce de la CSP de la
+requête, les scripts externes viennent de `'self'`. Les 7 pages pré-rendues ont la même structure qu'en 16.4.6 (build
+de comparaison sur la branche des vulnérabilités) : aucun bootstrap Turbopack inline avec `turbopackSharedRuntime:
+false`, option toujours acceptée sans avertissement.
+
+**Constat à part, antérieur à la campagne : `404.html` vient de l'App Router.** Comme `src/app/` existe (pour
+`layout.tsx` et des routes `api`), `.next/server/pages/404.html` est le `_not-found` de l'App Router et non
+`src/pages/404.tsx`. Ses scripts inline (`self.__next_f.push`, 2 en 16.4.6, 5 en 16.5.0) n'ont pas de nonce. Non
+vérifié : ce que reçoit un utilisateur connecté sur une URL inconnue (un visiteur non connecté est redirigé vers
+`/connexion`).
+
+**`pnpm update` a désaligné tRPC.** Le lot in-range montait `@trpc/client`, `@trpc/next` et `@trpc/server` en 11.29.7
+mais laissait `@trpc/react-query` en 11.28.5, alors que sa 11.29.7 est mûre depuis le 2026-12-05 : `@trpc/next` exige
+la même version exacte en peer, et pnpm ne le signale que par un avertissement. Ni tsc ni les tests ne le voient.
+Aligné à la main en 11.29.7. **À contrôler à chaque campagne** : `pnpm install | grep "unmet peer"` après le lot
+in-range.
+
+**Override `terser` retiré aussitôt posé.** Le banc d'essai le dit inerte : sans lui, la résolution reste en 5.51.4.
+Il n'avait servi qu'à forcer la première re-résolution, que `pnpm update terser -r --depth Infinity` ne faisait pas.
+
+**`cross-spawn` : le pin a servi dès le premier jour.** Une 7.1.2 est sortie cinq heures après la 7.1.1 (correctif du
+lancement de fichiers batch sous Windows, sans objet ici). Sans le pin, l'exclusion par nom la laissait entrer : c'est
+ce que le banc d'essai constate (« sans l'override, cross-spawn se résout en 7.1.2 »).
+
+**🔴 Premier passage du moteur aveugle sur ppg.** La base de test locale de ppg (7433) n'avait pas les deux migrations
+mergées le 2026-12-02 (`utilisateur.date_acceptation_assistant`, `nouveaute.version_albert`) : 558 tests rouges sur
+114 fichiers, identiques sur les 12 commits, donc aucun signal sur aucun bump. La sonde du moteur vérifie que la base
+répond, pas qu'elle est à jour. Rejoué après `prisma migrate deploy` sur cette base : tests verts partout. **À ajouter
+au moteur** : refuser de démarrer si `prisma migrate status` annonce des migrations en attente sur la base de test de
+ppg. Second écart de la même base : `analytics_dimension` y portait 9 lignes au lieu des 11 de sa migration, appliquée
+localement avant d'être complétée ; un `pnpm test:database:init` la remet d'équerre.
+
+**Conditions de sortie des overrides porteurs, revérifiées en amont le 2026-12-07.** Aucune n'est remplie :
+`@prisma/config` (7.10.1, dernière stable) épingle toujours `effect` 3.20.0 ; `@hono/vite-dev-server` est toujours en
+0.26.1 (`@hono/node-server ^1.19.11`, `minimatch ^9.0.3`) ; `evalite` 1.0.0-beta.16 déclare toujours `@fastify/static
+^8.2.0` et `file-type ^19.6.0`. Les 14 inertes n'ont pas été revérifiés un par un.
+
+**Écartés par le moteur** : `prisma` 8.1.0-dev.12 (préversion) et `evalite` 0.19.0 (rétrogradation).
+
+**`xlsx`** : 0.20.3 reste la dernière version servie par le CDN de SheetJS (0.20.4, 0.20.5, 0.21.0 et 0.21.1 en 404).
+
+**Suivi du 2026-11-24.** `jsdom` 31.0.1 et `isomorphic-dompurify` 4.8.0 : faits ici. `server.deps.inline` du projet
+Vitest client de ppg : **toujours là**, configuration morte non supprimée. Le moteur ne propose toujours pas la
+dernière stable d'un paquet dont `latest` est une préversion.
 
 ### Novembre 2026 (2026-11-24) — Campagne centrée sécu
 

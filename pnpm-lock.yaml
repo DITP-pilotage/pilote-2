@@ -25,7 +25,6 @@ overrides:
   effect@>=3 <4: '>=3.22.1 <4'
   '@hono/vite-dev-server>minimatch': '>=11.0.8 <12'
   cross-spawn@>=7 <8: 7.1.1
-  terser@>=5 <6: '>=5.51.3 <6'
 
 importers:
 
@@ -265,7 +264,7 @@ importers:
         version: 7.10.1
       '@prisma/client':
         specifier: 7.10.1
-        version: 7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
+        version: 7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       ai:
         specifier: ^7.0.179
         version: 7.0.179(zod@4.6.7)
@@ -609,7 +608,7 @@ importers:
         version: 7.10.1
       '@prisma/client':
         specifier: 7.10.1
-        version: 7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
+        version: 7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       '@tanstack/react-query':
         specifier: ^5.108.3
         version: 5.108.3(@types/react@19.3.0)(react@19.3.1)
@@ -657,10 +656,10 @@ importers:
         version: 11.29.7(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(typescript@7.0.2)
       '@trpc/next':
         specifier: ^11.29.7
-        version: 11.29.7(3c42cb1a5fe106b4346b1559fa41a893)
+        version: 11.29.7(11cb64e2c0c79ed2caaa6a87f801755f)
       '@trpc/react-query':
-        specifier: ^11.28.5
-        version: 11.28.5(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@trpc/client@11.29.7(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2)
+        specifier: ^11.29.7
+        version: 11.29.7(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@trpc/client@11.29.7(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2)
       '@trpc/server':
         specifier: ^11.29.7
         version: 11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2)
@@ -3916,12 +3915,13 @@ packages:
       '@trpc/react-query':
         optional: true
 
-  '@trpc/react-query@11.28.5':
-    resolution: {integrity: sha512-ddf/Pu+TQU+CbTUaNr3aK1fCx8bcfWGw0TW9M36mni1fHWDQlrdaScMYzSbw/jBqMutOm0kzMsqvChTvILjKdg==}
+  '@trpc/react-query@11.29.7':
+    resolution: {integrity: sha512-PJTOKkfZhUesn0jYIiSC5wAu/Fix+acGQsgDwvPgqaA/3jb9LPySVJ8BiMAN3F3ZJ2tiyaX9Mycp8iLi4NZsUw==}
+    deprecated: '@trpc/react-query only gets bug fixes and will be removed in the next major version of tRPC. Use @trpc/tanstack-react-query instead: https://trpc.io/docs/client/tanstack-react-query/migrating'
     peerDependencies:
       '@tanstack/react-query': ^5.80.3
-      '@trpc/client': 11.28.5
-      '@trpc/server': 11.28.5
+      '@trpc/client': 11.29.7
+      '@trpc/server': 11.29.7
       react: '>=18.2.0'
       typescript: '>=5.7.2'
 
@@ -7062,7 +7062,7 @@ packages:
       sass-embedded: ^1.70.0
       stylus: '>=0.54.8'
       sugarss: ^5.0.0
-      terser: '>=5.51.3 <6'
+      terser: ^5.16.0
       tsx: ^4.8.1
       yaml: ^2.4.2
     peerDependenciesMeta:
@@ -8331,7 +8331,7 @@ snapshots:
 
   '@prisma/client-runtime-utils@7.10.1': {}
 
-  '@prisma/client@7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)':
+  '@prisma/client@7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)':
     dependencies:
       '@prisma/client-runtime-utils': 7.10.1
     optionalDependencies:
@@ -9862,7 +9862,7 @@ snapshots:
       '@trpc/server': 11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2)
       typescript: 7.0.2
 
-  '@trpc/next@11.29.7(3c42cb1a5fe106b4346b1559fa41a893)':
+  '@trpc/next@11.29.7(11cb64e2c0c79ed2caaa6a87f801755f)':
     dependencies:
       '@trpc/client': 11.29.7(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(typescript@7.0.2)
       '@trpc/server': 11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2)
@@ -9872,9 +9872,9 @@ snapshots:
       typescript: 7.0.2
     optionalDependencies:
       '@tanstack/react-query': 5.108.3(@types/react@19.3.0)(react@19.3.1)
-      '@trpc/react-query': 11.28.5(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@trpc/client@11.29.7(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2)
+      '@trpc/react-query': 11.29.7(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@trpc/client@11.29.7(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2)
 
-  '@trpc/react-query@11.28.5(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@trpc/client@11.29.7(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2)':
+  '@trpc/react-query@11.29.7(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@trpc/client@11.29.7(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(typescript@7.0.2))(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(react@19.3.1)(typescript@7.0.2)':
     dependencies:
       '@tanstack/react-query': 5.108.3(@types/react@19.3.0)(react@19.3.1)
       '@trpc/client': 11.29.7(@trpc/server@11.29.7(fastify@5.12.8)(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.104.0))(typescript@7.0.2))(typescript@7.0.2)
