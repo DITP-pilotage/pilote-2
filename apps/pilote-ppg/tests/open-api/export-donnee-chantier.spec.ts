@@ -1,6 +1,13 @@
 import { expect } from "@playwright/test";
 import { DonneeChantierContrat } from "@/server/chantiers/app/contrats/DonneeChantierContrat";
+import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
 import { test } from "../fixtures";
+
+const jalonParDefaut = getAnneeDateDeBascule(
+  new Date(),
+  process.env.NEXT_PUBLIC_DATE_BASCULE_AFFICHAGE_VALEURS_ANNEE_PRECEDENTE ??
+    "2000-03-31",
+);
 
 const EMPTY_PUBLICATION = {
   synthese_des_resultats: null,
@@ -26,6 +33,7 @@ test("Quand on a accès au chantier, doit remonter une réponse 200 OK avec les 
   expect(result.status()).toEqual(200);
   const donneeChantier = (await result.json()) as DonneeChantierContrat;
   expect(donneeChantier).toMatchObject({
+    jalon: jalonParDefaut,
     chantier_id: "CH-129",
     nom: "Moderniser la gestion des ressources",
     ministere: "MI",
@@ -51,10 +59,10 @@ test("Quand on a accès au chantier, doit remonter une réponse 200 OK avec les 
     meteo: null,
     responsables_locaux: "Non applicable",
     responsable_locaux_mails: "Non applicable",
-    taux_avancement_dept: "Non applicable",
-    taux_avancement_region: "Non applicable",
-    taux_avancement_nat: "Non applicable",
-    taux_avancement_annuel: "Non applicable",
+    taux_avancement_dept: null,
+    taux_avancement_region: null,
+    taux_avancement_nat: null,
+    taux_avancement_annuel: null,
     publication: EMPTY_PUBLICATION,
   });
 });

@@ -118,6 +118,7 @@ export class PrismaChantierRepository implements ChantierRepository {
   async récupérerDonneesChantier(
     chantierId: string,
     territoireCodesLecture: string[],
+    jalon: number,
   ): Promise<DonneeChantier[]> {
     const chantierIds = await this.prisma.chantier_identite.findMany({
       where: {
@@ -148,7 +149,7 @@ export class PrismaChantierRepository implements ChantierRepository {
               territoire: true,
               chantier_territoire_jalon: {
                 where: {
-                  jalon: 2025,
+                  jalon,
                 },
               },
             },
@@ -340,28 +341,28 @@ export class PrismaChantierRepository implements ChantierRepository {
           territoireCodesLecture.includes(chantierTerritoire.territoire_code),
         )
         .map((prismaChantierTerritoire) => {
-          let prismaChantierTerritoireReg = prismaChantierTerritoire;
-          let prismaChantierTerritoireNat = prismaChantierTerritoire;
-
-          if (prismaChantierTerritoire.maille === "DEPT") {
-            prismaChantierTerritoireReg =
-              prismaChantierIdentite.chantier_territoire.find(
-                (chantierTerritoire) =>
-                  chantierTerritoire.territoire_code ===
-                  prismaChantierTerritoire.territoire.code_parent,
-              )!;
-            prismaChantierTerritoireNat =
-              prismaChantierIdentite.chantier_territoire.find(
-                (chantierTerritoire) =>
-                  chantierTerritoire.territoire_code === "NAT-FR",
-              )!;
-          } else if (prismaChantierTerritoire.maille === "REG") {
-            prismaChantierTerritoireNat =
-              prismaChantierIdentite.chantier_territoire.find(
-                (chantierTerritoire) =>
-                  chantierTerritoire.territoire_code === "NAT-FR",
-              )!;
-          }
+          const prismaChantierTerritoireReg =
+            prismaChantierTerritoire.maille === "DEPT"
+              ? prismaChantierIdentite.chantier_territoire.find(
+                  (chantierTerritoire) =>
+                    chantierTerritoire.territoire_code ===
+                    prismaChantierTerritoire.territoire.code_parent,
+                )
+              : prismaChantierTerritoire;
+          const prismaChantierTerritoireNat =
+            prismaChantierTerritoire.maille === "NAT"
+              ? prismaChantierTerritoire
+              : prismaChantierIdentite.chantier_territoire.find(
+                  (chantierTerritoire) =>
+                    chantierTerritoire.territoire_code === "NAT-FR",
+                );
+          const tauxDAvancementDuJalon = (
+            chantierTerritoire: typeof prismaChantierTerritoire | undefined,
+          ) =>
+            verifyValeurIsNotNullOrUndefined(
+              chantierTerritoire?.chantier_territoire_jalon.at(0)
+                ?.taux_avancement,
+            );
 
           return {
             nom: prismaChantierIdentite.nom,
@@ -372,19 +373,17 @@ export class PrismaChantierRepository implements ChantierRepository {
               : null,
             axe: prismaChantierIdentite.axe,
             territoireCode: prismaChantierTerritoire.territoire_code,
-            tauxDAvancementAnnuel:
-              prismaChantierTerritoire.chantier_territoire_jalon.at(0)
-                ?.taux_avancement || null,
-            tauxDAvancementNational:
-              prismaChantierTerritoireNat.taux_avancement_mandat,
+            tauxDAvancementNational: tauxDAvancementDuJalon(
+              prismaChantierTerritoireNat,
+            ),
             tauxDAvancementRégional:
               prismaChantierTerritoire.maille === "REG" ||
               prismaChantierTerritoire.maille === "DEPT"
-                ? prismaChantierTerritoireReg.taux_avancement_mandat
+                ? tauxDAvancementDuJalon(prismaChantierTerritoireReg)
                 : null,
             tauxDAvancementDépartemental:
               prismaChantierTerritoire.maille === "DEPT"
-                ? prismaChantierTerritoire.taux_avancement_mandat
+                ? tauxDAvancementDuJalon(prismaChantierTerritoire)
                 : null,
             météo:
               ((mapMeteo.get(

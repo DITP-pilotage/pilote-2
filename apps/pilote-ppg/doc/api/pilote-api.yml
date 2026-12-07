@@ -819,6 +819,10 @@ components:
         id: d9ppgslqtmacp
       type: object
       properties:
+        jalon:
+          type: integer
+          example: 2026
+          description: "Année du jalon dont viennent les taux d'avancement : l'année en cours, ou l'année précédente avant la date de bascule."
         chantier_id:
           $ref: '#/components/schemas/ChantierId'
           x-stoplight:
@@ -914,35 +918,46 @@ components:
             id: 54xm2mzjr5qnb
           description: Liste des emails des responsables locaux (séparé par une virgule).
         taux_avancement_dept:
-          type: number
+          type:
+            - number
+            - 'null'
           x-stoplight:
             id: 4hf595gpa72a4
           minimum: 0
           maximum: 100
           example: 98.4
-          description: Taux d'avancement si la maille est DEPT
+          description: Taux d'avancement du département pour l'année `jalon`. `null` si la maille n'est pas DEPT ou si le taux n'est pas calculé.
         taux_avancement_region:
-          type: number
+          type:
+            - number
+            - 'null'
           x-stoplight:
             id: f6j4ntea7clae
           minimum: 0
           maximum: 100
           example: 98.4
-          description: Taux d'avancement de la région associée
+          description: Taux d'avancement de la région pour l'année `jalon` (la région elle-même en maille REG, sa région parente en maille DEPT). `null` en maille NAT, si la région n'est pas applicable au chantier ou si le taux n'est pas calculé.
         taux_avancement_nat:
-          type: number
+          type:
+            - number
+            - 'null'
           x-stoplight:
             id: rdxqvtz09643q
           minimum: 0
           maximum: 100
-          description: Taux avancement à la maille nationale
+          example: 98.4
+          description: Taux d'avancement national pour l'année `jalon`. `null` si le national n'est pas applicable au chantier ou si le taux n'est pas calculé.
         taux_avancement_annuel:
-          type: number
+          type:
+            - number
+            - 'null'
+          deprecated: true
           x-stoplight:
             id: rdxqvtz09643e
           minimum: 0
           maximum: 100
-          description: Taux avancement annuel du territoire
+          example: 98.4
+          description: "Ce champ est déprécié. Utilisez plutôt le champ 'taux_avancement_dept', 'taux_avancement_region' ou 'taux_avancement_nat', selon la maille."
         meteo:
           type: string
           x-stoplight:

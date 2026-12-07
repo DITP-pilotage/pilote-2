@@ -1,8 +1,5 @@
 import { DonneeChantier } from "@/server/chantiers/domain/DonneeChantier";
-import {
-  formaterNumériqueOuValeurNonApplicable,
-  NON_APPLICABLE,
-} from "@/server/framework/csv/valeurs";
+import { NON_APPLICABLE } from "@/server/framework/csv/valeurs";
 import { UtilisateurEnrichi } from "@/server/chantiers/domain/ports/UtilisateurRepository";
 import {
   resolveMails,
@@ -29,14 +26,15 @@ type DonneeTerritoireChantierContrat = {
   meteo: string;
   responsables_locaux: string;
   responsable_locaux_mails: string;
-  taux_avancement_dept: string;
-  taux_avancement_region: string;
-  taux_avancement_nat: string;
-  taux_avancement_annuel: string;
+  taux_avancement_dept: number | null;
+  taux_avancement_region: number | null;
+  taux_avancement_nat: number | null;
+  taux_avancement_annuel: number | null; // TODO: supprimer cette colonne
   publication: DonneeChantierPublication;
 };
 
 export type DonneeChantierContrat = {
+  jalon: number;
   chantier_id: string;
   nom: string;
   axe: string;
@@ -47,6 +45,21 @@ export type DonneeChantierContrat = {
   directeurs_projet: string;
   directeurs_projet_mails: string;
   donnees_territoires: DonneeTerritoireChantierContrat[];
+};
+
+const tauxDAvancementDuTerritoire = (
+  donneeChantier: DonneeChantier,
+): number | null => {
+  switch (donneeChantier.maille) {
+    case "DEPT":
+      return donneeChantier.tauxDAvancementDépartemental;
+    case "REG":
+      return donneeChantier.tauxDAvancementRégional;
+    case "NAT":
+      return donneeChantier.tauxDAvancementNational;
+    default:
+      return null;
+  }
 };
 
 export const presenterEnDonneeTerritoireChantierContrat = (
@@ -65,18 +78,10 @@ export const presenterEnDonneeTerritoireChantierContrat = (
       resolveMails(donneeChantier.responsablesLocauxIds, utilisateurParId).join(
         ",",
       ) || NON_APPLICABLE,
-    taux_avancement_dept: formaterNumériqueOuValeurNonApplicable(
-      donneeChantier.tauxDAvancementDépartemental,
-    ),
-    taux_avancement_region: formaterNumériqueOuValeurNonApplicable(
-      donneeChantier.tauxDAvancementRégional,
-    ),
-    taux_avancement_nat: formaterNumériqueOuValeurNonApplicable(
-      donneeChantier.tauxDAvancementNational,
-    ),
-    taux_avancement_annuel: formaterNumériqueOuValeurNonApplicable(
-      donneeChantier.tauxDAvancementAnnuel,
-    ),
+    taux_avancement_dept: donneeChantier.tauxDAvancementDépartemental,
+    taux_avancement_region: donneeChantier.tauxDAvancementRégional,
+    taux_avancement_nat: donneeChantier.tauxDAvancementNational,
+    taux_avancement_annuel: tauxDAvancementDuTerritoire(donneeChantier),
     publication: {
       synthese_des_resultats: donneeChantier.synthèseDesRésultats,
       notre_ambition: donneeChantier.objNotreAmbition,
@@ -98,9 +103,11 @@ export const presenterEnDonneeTerritoireChantierContrat = (
 export const presenterEnDonneeChantierContrat = (
   listeDonneesChantier: DonneeChantier[],
   utilisateurParId: Map<string, UtilisateurEnrichi>,
+  jalon: number,
 ): DonneeChantierContrat => {
   const chantier = listeDonneesChantier[0];
   return {
+    jalon,
     chantier_id: chantier.id,
     nom: chantier.nom,
     axe: chantier.axe,
