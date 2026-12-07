@@ -46,19 +46,14 @@ export type ListCollectionTauxProgressionQuery = z.infer<
 >
 
 export const raisonSansTauxSchema = z
-  .enum([
-    'COLLECTION_VIDE',
-    'AUCUN_INDICATEUR_PONDERE',
-    'INDICATEUR_A_LA_BAISSE',
-    'INDICATEUR_NON_CALCULABLE',
-  ])
+  .enum(['COLLECTION_VIDE', 'AUCUN_INDICATEUR_PONDERE', 'INDICATEUR_NON_CALCULABLE'])
   .nullable()
   .describe(
     'Pourquoi `tauxProgression` vaut null, ou null quand il est calculé. ' +
       'COLLECTION_VIDE : aucun indicateur. AUCUN_INDICATEUR_PONDERE : toutes les pondérations valent 0. ' +
-      'INDICATEUR_A_LA_BAISSE : au moins un indicateur pondéré est à la baisse, son taux ne se calcule pas ' +
-      '(prioritaire sur la raison suivante). INDICATEUR_NON_CALCULABLE : au moins un indicateur pondéré ' +
-      "n'a pas de taux (pas d'objectif, pas de valeur, dernier objectif à 0).",
+      'INDICATEUR_NON_CALCULABLE : au moins un indicateur pondéré ' +
+      "n'a pas de taux (pas d'objectif, pas de valeur ; à la hausse, dernier objectif à 0 ; à la " +
+      'baisse, dernier objectif supérieur ou égal à la valeur initiale).',
   )
 export type RaisonSansTaux = z.infer<typeof raisonSansTauxSchema>
 
@@ -69,8 +64,8 @@ export const collectionTauxProgressionSummaryApiModelSchema = z.object({
     .nullable()
     .describe(
       'Moyenne pondérée des taux de progression des indicateurs de la collection, tronquée à 2 décimales. ' +
-        "null si au moins un indicateur pondéré de la collection n'est pas calculable (règle tout-ou-rien, " +
-        'y compris un indicateur à la baisse) ou si la collection est vide.',
+        "null si au moins un indicateur pondéré de la collection n'est pas calculable (règle " +
+        'tout-ou-rien) ou si la collection est vide.',
     ),
   raisonSansTaux: raisonSansTauxSchema,
 })
@@ -133,8 +128,8 @@ export const collectionTauxProgressionApiModelSchema = z.object({
     .nullable()
     .describe(
       'Moyenne pondérée des taux de progression des indicateurs de la collection, tronquée à 2 décimales. ' +
-        "null si au moins un indicateur pondéré de la collection n'est pas calculable (règle tout-ou-rien, " +
-        'y compris un indicateur à la baisse) ou si la collection est vide.',
+        "null si au moins un indicateur pondéré de la collection n'est pas calculable (règle " +
+        'tout-ou-rien) ou si la collection est vide.',
     ),
   raisonSansTaux: raisonSansTauxSchema,
   contributions: z

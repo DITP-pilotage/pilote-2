@@ -8,7 +8,6 @@ import {
   formatPonderation,
   formatSens,
   formatTaux,
-  formatTauxCollection,
   formatTauxIndicateur,
   formatValeur,
 } from '@/assistant/tools/rapport/format'
@@ -29,11 +28,6 @@ describe('formats recopiés par le sous-agent', () => {
   it('ne présente pas l’absence de taux à la baisse comme une donnée manquante', () => {
     expect(formatTauxIndicateur(null, 'BAISSE')).toBe('sans objet (indicateur à la baisse)')
     expect(formatTauxIndicateur(null, 'HAUSSE')).toBe('non calculé')
-    expect(formatTauxCollection(null, 'INDICATEUR_A_LA_BAISSE')).toBe(
-      'non calculable (la collection contient un indicateur à la baisse)',
-    )
-    expect(formatTauxCollection(null, 'INDICATEUR_NON_CALCULABLE')).toBe('non calculé')
-    expect(formatTauxCollection(42.4, null)).toBe('42 %')
   })
 
   it('écrit le sens souhaité et la lecture d’un écart en mots', () => {

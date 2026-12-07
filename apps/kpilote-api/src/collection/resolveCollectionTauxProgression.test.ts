@@ -43,13 +43,22 @@ describe('resolveCollectionTauxProgression', () => {
     expect(result.contributions).toHaveLength(3)
   })
 
-  it('dit quand un indicateur pondéré à la baisse bloque le calcul, même à côté d’un indicateur non calculable', () => {
+  it('compte un indicateur à la baisse dans la moyenne pondérée', () => {
     const result = resolveCollectionTauxProgression([
-      c({ indicateurPublicId: 'IND-A', tauxProgression: null }),
+      c({ indicateurPublicId: 'IND-A', tauxProgression: 50 }),
+      c({ indicateurPublicId: 'IND-B', tauxProgression: 100, sensSouhaite: 'BAISSE' }),
+    ])
+    expect(result.tauxProgression).toBe(75)
+    expect(result.raisonSansTaux).toBeNull()
+  })
+
+  it('traite un indicateur à la baisse sans taux comme un indicateur non calculable', () => {
+    const result = resolveCollectionTauxProgression([
+      c({ indicateurPublicId: 'IND-A', tauxProgression: 50 }),
       c({ indicateurPublicId: 'IND-B', tauxProgression: null, sensSouhaite: 'BAISSE' }),
     ])
     expect(result.tauxProgression).toBeNull()
-    expect(result.raisonSansTaux).toBe('INDICATEUR_A_LA_BAISSE')
+    expect(result.raisonSansTaux).toBe('INDICATEUR_NON_CALCULABLE')
   })
 
   it('ignore un indicateur à la baisse de pondération 0', () => {

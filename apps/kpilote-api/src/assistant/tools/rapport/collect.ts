@@ -21,7 +21,7 @@ import {
   formatLectureEcart,
   formatPonderation,
   formatSens,
-  formatTauxCollection,
+  formatTaux,
   formatTauxIndicateur,
   formatValeur,
 } from '@/assistant/tools/rapport/format'
@@ -157,7 +157,7 @@ const collectSyntheseCollection = async (
       collection: named(synthese.collection),
       description: description(synthese.collection.description),
       individu: named(synthese.individu),
-      tauxProgression: formatTauxCollection(synthese.tauxProgression, synthese.raisonSansTaux),
+      tauxProgression: formatTaux(synthese.tauxProgression),
       indicateurs: contributions.map((contribution, index) => {
         const detail = details[index]
         const row = detail?.individus[0]
@@ -252,7 +252,7 @@ const collectComparaisonCollection = async (
       collection: named({ id: collection.id, nom: collection.nom }),
       individus: syntheses.map((synthese, index) => ({
         individu: named(synthese.individu ?? cible.individus[index] ?? { id: '', nom: '' }),
-        tauxProgression: formatTauxCollection(synthese.tauxProgression, synthese.raisonSansTaux),
+        tauxProgression: formatTaux(synthese.tauxProgression),
         indicateurs: heaviest(synthese.contributions).map((contribution) => ({
           indicateur: named(contribution.indicateur),
           tauxProgression: formatTauxIndicateur(
