@@ -7,16 +7,12 @@ import { DonnéesTableauChantiers } from "@/components/PageAccueil/PageChantiers
 import { IconeMinistere } from "@/client/utils/mapperIconeMinistereVersIcone";
 import { clsxm } from "@/utils/clsxm";
 import { BadgeTendance } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/BadgeTendance";
-import { valeursDerniereEvolution } from "@/components/_commons/DerniereEvolution/valeursDerniereEvolution";
 
 const TableauChantiersTuileChantier: FunctionComponent<{
   chantier: DonnéesTableauChantiers;
   afficherIcône: boolean;
   chantiersSontArchives: boolean;
 }> = ({ chantier, afficherIcône, chantiersSontArchives }) => {
-  const { derniereEvolution } = chantier;
-  const valeurs = valeursDerniereEvolution(derniereEvolution);
-
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start gap-2">
@@ -57,32 +53,20 @@ const TableauChantiersTuileChantier: FunctionComponent<{
       </div>
       <div
         className={clsxm(
-          "flex flex-col gap-1.5 border-t border-dsfr-grey-925 pt-3",
+          "flex items-center justify-between gap-2 border-t border-dsfr-grey-925 pt-3",
           afficherIcône && "ml-7",
         )}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-dsfr-mention-grey">
-            Dernière évolution
-          </span>
-          {derniereEvolution.tendance === null ? (
-            <span className="text-sm text-dsfr-mention-grey">
-              Non calculable
-            </span>
-          ) : (
-            <BadgeTendance
-              estArchive={chantiersSontArchives}
-              tendance={derniereEvolution.tendance}
-            />
-          )}
-        </div>
-        {derniereEvolution.tendance !== null && valeurs !== null && (
-          <p className="mb-0 text-sm">
-            {valeurs.tauxPrecedent} en {valeurs.datePrecedente}{" "}
-            <span aria-hidden="true">→</span>
-            <span className="sr-only">puis</span> {valeurs.taux} en{" "}
-            {valeurs.date} (taux {derniereEvolution.jalon})
-          </p>
+        <span className="text-xs text-dsfr-mention-grey">
+          Dernière évolution
+        </span>
+        {chantier.tendance === null ? (
+          <span className="text-sm text-dsfr-mention-grey">Non calculable</span>
+        ) : (
+          <BadgeTendance
+            estArchive={chantiersSontArchives}
+            tendance={chantier.tendance}
+          />
         )}
       </div>
     </div>

@@ -158,9 +158,9 @@ Dessiné sur le canevas. Les dates suivent le format actuel (MM/YYYY, avec `Pilo
 - **En-tête de colonne** : « Dernière évolution » au lieu de « Tendance ». Il garde son infobulle (`listeDesChantiersHeaderTendance`), réécrite avec le même texte.
 - **Badge** :
   - « En hausse », « En baisse » ou « Stable », avec l'icône et la couleur actuelles, sans le nombre de points ;
-  - tendance non calculable (pas de taux précédent, ou taux non calculable) : un tiret gris, lu « Non calculable » par les lecteurs d'écran, sans infobulle.
-- **Infobulle du badge** : « 45% (12/2025) → 51% (07/2026) » puis « Calculée sur les taux d'avancement 2026 des indicateurs. »
-- **Tuiles sur mobile** : comme il n'y a pas de survol, la ligne « 45% en 12/2025 → 51% en 07/2026 (taux 2026) » s'affiche sous le badge. Tendance non calculable : « Non calculable » à la place du badge, sans ligne.
+  - tendance non calculable (pas de taux précédent, ou taux non calculable) : un tiret gris, lu « Non calculable » par les lecteurs d'écran.
+- **Pas d'infobulle sur le badge** (décision de Triko du 2026-12-07). Les deux taux, leurs dates et la note ne s'affichent que sur la page chantier et dans le rapport détaillé. Sur l'accueil, l'infobulle de l'en-tête dit sur quel jalon la tendance est calculée.
+- **Tuiles sur mobile** : une ligne « Dernière évolution » avec le badge seul, sans les deux taux (décision de Triko du 2026-12-07). Tendance non calculable : « Non calculable » à la place du badge.
 
 ### Albert
 

@@ -70,8 +70,8 @@ export default function useRapportDétailléTableauChantiers(
       id: "tendance",
       cell: (cellContext) => (
         <CelluleDerniereEvolution
-          derniereEvolution={cellContext.row.original.derniereEvolution}
           estArchive={chantiersSontArchives}
+          tendance={cellContext.getValue()}
         />
       ),
       meta: {

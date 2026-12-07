@@ -1,8 +1,5 @@
 import { MinisterePorteur } from "@/shared/ministere/MinisterePorteur.interface";
-import {
-  DerniereEvolution,
-  TypeStatut,
-} from "@/shared/chantier/Chantier.interface";
+import { TypeStatut } from "@/shared/chantier/Chantier.interface";
 import { Meteo } from "@/shared/meteo/Meteo.interface";
 import { Ministère } from "@/shared/ministere/Ministere.interface";
 import { ProfilCode } from "@/shared/utilisateur/Utilisateur.interface";
@@ -14,7 +11,6 @@ import {
   EntreePrismaChantier,
   PrismaChantierPourTerritoire,
 } from "@/server/chantiers/domain/PrismaChantier";
-import { versDerniereEvolution } from "@/server/chantiers/domain/derniereEvolution";
 
 interface TerritoireAvancementAccueilContrat {
   annuel: number | null;
@@ -28,7 +24,6 @@ interface TerritoireDonnéeAccueilContrat {
     jalonParDefaut: number | null;
   };
   tendance: "BAISSE" | "HAUSSE" | "STAGNATION" | null;
-  derniereEvolution: DerniereEvolution;
   dateDeMàjDonnéesQualitatives: string | null;
   dateDeMàjDonnéesQuantitatives: string | null;
   avancement: TerritoireAvancementAccueilContrat;
@@ -75,7 +70,6 @@ export interface ChantierAccueilContratV2 {
   ecart: number | null;
   ecartJalonParDefaut: number | null;
   tendance: "BAISSE" | "HAUSSE" | "STAGNATION" | null;
-  derniereEvolution: DerniereEvolution;
   météo: Meteo;
   avancement: number | null;
   avancementJalonParDefaut: number | null;
@@ -83,13 +77,10 @@ export interface ChantierAccueilContratV2 {
   aUnTauxAvancementDepartemental: boolean;
 }
 
-const chantierTerritoireVide = (
-  jalonParDefaut: number,
-): TerritoireDonnéeAccueilContrat => ({
+const chantierTerritoireVide = (): TerritoireDonnéeAccueilContrat => ({
   estApplicable: null,
   ecart: { annuel: null, jalonParDefaut: null },
   tendance: null,
-  derniereEvolution: versDerniereEvolution(undefined, jalonParDefaut),
   dateDeMàjDonnéesQualitatives: null,
   dateDeMàjDonnéesQuantitatives: null,
   avancement: { annuel: null, jalonParDefaut: null },
@@ -115,15 +106,9 @@ const presenterTerritoireNational = (
     profil === ProfilEnum.DROM &&
     !chantier.perimetre_ids.includes("PER-018")
   ) {
-    // Les taux nationaux sont masqués : la dernière évolution ne garde que la tendance.
-    const tendance = jalonParDefautTrouve?.tendance ?? null;
     return {
-      ...chantierTerritoireVide(jalonParDefaut),
-      tendance,
-      derniereEvolution: {
-        ...versDerniereEvolution(undefined, jalonParDefaut),
-        tendance,
-      },
+      ...chantierTerritoireVide(),
+      tendance: jalonParDefautTrouve?.tendance ?? null,
       estApplicable: chantierTerritoire.est_applicable,
       aUnePropositionsValeurAvancement,
     };
@@ -145,10 +130,6 @@ const presenterTerritoireNational = (
       annuel: null,
     },
     tendance: jalonParDefautTrouve?.tendance ?? null,
-    derniereEvolution: versDerniereEvolution(
-      jalonParDefautTrouve,
-      jalonParDefaut,
-    ),
     dateDeMàjDonnéesQualitatives:
       chantierTerritoire.derniere_maj_date_qualitative?.toISOString() ?? null,
     dateDeMàjDonnéesQuantitatives:
@@ -178,10 +159,6 @@ const presenterTerritoireLocal = (
       jalonParDefaut: jalonParDefautTrouve?.ecart ?? null,
     },
     tendance: jalonParDefautTrouve?.tendance ?? null,
-    derniereEvolution: versDerniereEvolution(
-      jalonParDefautTrouve,
-      jalonParDefaut,
-    ),
     dateDeMàjDonnéesQualitatives:
       chantierTerritoire.derniere_maj_date_qualitative?.toISOString() || null,
     dateDeMàjDonnéesQuantitatives:
@@ -221,7 +198,7 @@ export const presenterEnChantierAccueilContratV2 = (
     (row) => row.territoire_code === territoireCode,
   );
   const territoireAffiche = !chantierTerritoire
-    ? chantierTerritoireVide(jalonParDefaut)
+    ? chantierTerritoireVide()
     : mailleChantier === "nationale"
       ? presenterTerritoireNational(
           chantierTerritoire,
@@ -278,7 +255,6 @@ export const presenterEnChantierAccueilContratV2 = (
     ecart: territoireAffiche.ecart.annuel,
     ecartJalonParDefaut: territoireAffiche.ecart.jalonParDefaut,
     tendance: territoireAffiche.tendance,
-    derniereEvolution: territoireAffiche.derniereEvolution,
     météo: territoireAffiche.météo,
     avancement: territoireAffiche.avancement.annuel,
     avancementJalonParDefaut: null,

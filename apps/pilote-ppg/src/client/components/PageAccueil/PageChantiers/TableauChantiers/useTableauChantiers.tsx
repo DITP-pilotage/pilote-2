@@ -202,8 +202,8 @@ export const useTableauChantiers = (
           id: "tendance",
           cell: (cellContext) => (
             <CelluleDerniereEvolution
-              derniereEvolution={cellContext.row.original.derniereEvolution}
               estArchive={chantiersSontArchives}
+              tendance={cellContext.getValue()}
             />
           ),
           enableGrouping: false,

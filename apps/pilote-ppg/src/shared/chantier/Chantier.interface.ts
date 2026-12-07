@@ -77,7 +77,6 @@ export type ChantierVueDEnsemble = {
   };
   porteur: MinisterePorteur | null;
   tendance: ChantierTendance | null;
-  derniereEvolution: DerniereEvolution;
   écart: number | null;
   dateDeMàjDonnéesQualitatives: string | null;
   dateDeMàjDonnéesQuantitatives: string | null;
