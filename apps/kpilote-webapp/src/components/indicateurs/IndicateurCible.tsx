@@ -49,31 +49,30 @@ export function IndicateurCible({
   )
 }
 
+// Le tiret est muet pour un lecteur d'écran : la barre ou la ligne du bas dit déjà
+// pourquoi il n'y a pas de taux.
 function CibleTaux({ cible }: { cible: Cible | null }) {
-  if (cible === null) return <span className={TAUX_CLASS_NAME}>-</span>
-  if (cible.tauxProgression === null) {
+  const taux = cible?.tauxProgression ?? null
+  if (taux === null) {
     return (
-      <span className={TAUX_CLASS_NAME}>
-        <span aria-hidden="true">-</span>
-        <span className="sr-only">Progression non disponible</span>
+      <span aria-hidden="true" className={TAUX_CLASS_NAME}>
+        -
       </span>
     )
   }
-  return <span className={TAUX_CLASS_NAME}>{formatNumberFr(cible.tauxProgression)} %</span>
+  return <span className={TAUX_CLASS_NAME}>{formatNumberFr(taux)} %</span>
 }
 
-// Sans taux, pas de barre : une barre vide se lirait « 0 % ».
+// Sans cible, une piste vide. Avec une cible mais sans taux, `ProgressBar` rend sa
+// piste hachurée : une barre vide se lirait « 0 % ».
 function CibleBarre({ cible }: { cible: Cible | null }) {
   if (cible === null) {
     return <div aria-hidden="true" className="mt-2 h-2 rounded-full bg-primary/20" />
   }
-  if (cible.tauxProgression === null) return null
-  return (
-    <ProgressBar
-      value={cible.tauxProgression}
-      tone="primary"
-      label={`Progression vers l'objectif : ${formatNumberFr(cible.tauxProgression)} %`}
-      className="mt-2"
-    />
-  )
+  const taux = cible.tauxProgression
+  const label =
+    taux === null
+      ? "Progression vers l'objectif non calculable"
+      : `Progression vers l'objectif : ${formatNumberFr(taux)} %`
+  return <ProgressBar value={taux} tone="primary" label={label} className="mt-2" />
 }
