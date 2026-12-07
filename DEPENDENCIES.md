@@ -1312,6 +1312,18 @@ texte JSX autour de `<br />`, repliées autrement). La 3.9.10 l'accepte tel quel
 le fichier. Correctif : `pnpm exec prettier --write` sur ce fichier. Non fait par la campagne, qui ne touche pas au
 code applicatif.
 
+**🟠 `portless` 0.18.1 exige un proxy 0.18 : relancer le sien après le merge.** Depuis la 0.18, le client écrit
+`routes.json` par fichier temporaire puis renommage. Les proxys antérieurs, 0.17.0 compris, surveillent le fichier
+lui-même (`fs.watch(routesPath)`) et perdent sa trace au premier renommage : leur table de routes se fige. Constaté le
+2026-12-07 avec un proxy 0.15.8 resté allumé depuis octobre : la première passe d'E2E est servie, les suivantes
+reçoivent un 502, le proxy routant encore vers le port de la première (prouvé par un témoin posé sur ce port, alors que
+`routes.json` ne contenait plus la route). Le proxy 0.18.1 surveille le dossier et n'a pas ce défaut : établi par
+lecture du code, non rejoué. Ni tsc, ni le lint, ni les tests ne voient rien, et la CI lance son propre proxy depuis le
+dépôt. En pratique : un proxy lancé avant le bump doit être arrêté puis relancé en 0.18.1, sinon tout serveur démarré
+ensuite répond 502, quel que soit le projet. Les deux passes d'E2E ainsi bloquées ont attendu le `globalTimeout` de
+Playwright (une heure chacune) au lieu des 120 s du `webServer`, et l'une a laissé son `next dev` orphelin : cause non
+établie.
+
 **`next` 16.5.0 : vérifié par un build de production**, puisque la CSP de prod est invisible sous `next dev`.
 `next build` puis démarrage du standalone : `/connexion` répond 200, son script inline porte le nonce de la CSP de la
 requête, les scripts externes viennent de `'self'`. Les 7 pages pré-rendues ont la même structure qu'en 16.4.6 (build
