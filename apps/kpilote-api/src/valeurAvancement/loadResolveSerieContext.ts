@@ -6,7 +6,10 @@ import { getEmptyCombinaisonId } from '@/axe/combinaison'
 import { type AxeCalcul, type ModaliteCalcul, type Selection } from '@/axe/modalites'
 import { type Bucket, parseBucket } from '@/framework/bucket'
 import { db } from '@/framework/persistence/dbStore'
-import { getValeursTronqueesForIndividus } from '@/generated/prisma/sql'
+import {
+  getPremieresValeursTronqueesForIndividus,
+  getValeursTronqueesForIndividus,
+} from '@/generated/prisma/sql'
 import { loadFonctionsAgregation, loadSousArbre } from '@/indicateur/loadIndicateurIndividuContext'
 import { getFonctionAgregationActive } from '@/indicateur/resolveAgregation'
 import { buildGrapheSerie } from '@/valeurAvancement/buildGrapheSerie'
@@ -24,6 +27,10 @@ export type SerieContext = {
   allNodes: Map<string, IndividuRef>
 }
 
+// Les points d'une série qu'une lecture demande : tous, les N derniers, ou le
+// premier. Seuls ceux-là sont chargés et gardés.
+type SerieWindow = { type: 'ALL' } | { type: 'LAST'; count: number } | { type: 'FIRST' }
+
 // Des cibles saisies demandées sans leur parent se chargent par lots : la
 // conversion des lignes d'un lot est le plus long calcul sans rendre la main.
 const CIBLE_BATCH_SIZE = 50
@@ -33,7 +40,7 @@ type Resolution = {
   indicateurId: string
   dateTrunc: DateTrunc
   selection: Selection
-  lastPointCount: number | null
+  window: SerieWindow
   cibleIds: ReadonlySet<string>
   hierarchy: {
     enfantsByParent: ReadonlyMap<string, ReadonlyArray<IndividuRef>>
@@ -51,8 +58,16 @@ type Resolution = {
   // valeur qu'il date, et un historique n'a que quelques dizaines de dates.
   dateByIso: Map<string, Bucket>
   // Séries résolues : celles des cibles, et celles des individus agrégés tant
-  // que leur parent ne les a pas lues.
+  // que leur parent ne les a pas lues. Réduites aux points demandés (`window`).
   serieByIndividu: Map<string, ReadonlyArray<PointInterne>>
+}
+
+type ResolveSeriesParams = {
+  indicateurId: string
+  individusCibles: ReadonlyArray<IndividuRef>
+  dateTrunc: DateTrunc
+  // Sans sélection, « Tous » sur chaque axe.
+  selection?: Selection
 }
 
 // Résout les séries d'un ensemble d'individus cibles, sur une sélection, avec
@@ -64,24 +79,19 @@ type Resolution = {
 // qui n'est pas une cible. La mémoire d'une requête est celle d'une fratrie et
 // des séries gardées, pas celle de tout le sous-arbre.
 //
-// `lastPointCount` : nombre de derniers points à rendre par cible, null pour
-// la série entière. Les N derniers points d'un nœud dérivé ne dépendent que des
-// N derniers points de ses enfants (le report prend la dernière valeur connue
-// de chaque enfant), donc on ne charge que les N dernières saisies par cellule.
-export const loadResolveSerieContext = async ({
+// `window` : les points demandés. Une lecture limitée reste juste parce que les
+// extrémités d'un nœud dérivé ne dépendent que des extrémités de ses enfants,
+// cf. `loadResolveSerieContext` et `loadFirstPoints`.
+const resolveSeries = async ({
   indicateurId,
   individusCibles,
   dateTrunc,
   selection = new Map(),
-  lastPointCount = null,
-}: {
-  indicateurId: string
-  individusCibles: ReadonlyArray<IndividuRef>
-  dateTrunc: DateTrunc
-  // Sans sélection, « Tous » sur chaque axe.
-  selection?: Selection
-  lastPointCount?: number | null
-}): Promise<SerieContext> => {
+  window,
+}: ResolveSeriesParams & { window: SerieWindow }): Promise<{
+  serieByIndividu: ReadonlyMap<string, ReadonlyArray<PointInterne>>
+  allNodes: Map<string, IndividuRef>
+}> => {
   const [{ allNodes, enfantsByParent }, fonctionAgregationByReferentiel, declarations] =
     await Promise.all([
       loadSousArbre(individusCibles),
@@ -95,7 +105,7 @@ export const loadResolveSerieContext = async ({
     indicateurId,
     dateTrunc,
     selection,
-    lastPointCount,
+    window,
     cibleIds: new Set(individusCibles.map((cible) => cible.id)),
     hierarchy: {
       enfantsByParent,
@@ -127,10 +137,44 @@ export const loadResolveSerieContext = async ({
     await resolveBatch({ resolution, individus: batch, saisis: batch, resolved: [], kept: batch })
   }
 
-  return {
-    serieOf: (individu) => resolution.serieByIndividu.get(individu.id) ?? [],
-    allNodes,
+  return { serieByIndividu: resolution.serieByIndividu, allNodes }
+}
+
+// Séries des individus cibles.
+//
+// `lastPointCount` : nombre de derniers points à rendre par cible, null pour
+// la série entière. Les N derniers points d'un nœud dérivé ne dépendent que des
+// N derniers points de ses enfants (le report prend la dernière valeur connue
+// de chaque enfant), donc on ne charge que les N dernières saisies par cellule.
+export const loadResolveSerieContext = async ({
+  lastPointCount = null,
+  ...params
+}: ResolveSeriesParams & { lastPointCount?: number | null }): Promise<SerieContext> => {
+  const { serieByIndividu, allNodes } = await resolveSeries({
+    ...params,
+    window: lastPointCount === null ? { type: 'ALL' } : { type: 'LAST', count: lastPointCount },
+  })
+  return { serieOf: (individu) => serieByIndividu.get(individu.id) ?? [], allNodes }
+}
+
+// Premier point de la série entière de chaque individu cible, par id d'individu ;
+// un individu sans valeur est absent.
+//
+// Une lecture à part de celle des derniers points : seul qui en a besoin la
+// paie, et les deux se lancent en parallèle. Le premier point d'un nœud dérivé ne
+// dépend que du premier point de ses enfants (le plus ancien bucket connu, et
+// les enfants renseignés à ce bucket), donc on ne charge que la première saisie
+// de chaque cellule.
+export const loadFirstPoints = async (
+  params: ResolveSeriesParams,
+): Promise<ReadonlyMap<string, PointInterne>> => {
+  const { serieByIndividu } = await resolveSeries({ ...params, window: { type: 'FIRST' } })
+  const firstPointByIndividu = new Map<string, PointInterne>()
+  for (const cible of params.individusCibles) {
+    const firstPoint = serieByIndividu.get(cible.id)?.at(0)
+    if (firstPoint) firstPointByIndividu.set(cible.id, firstPoint)
   }
+  return firstPointByIndividu
 }
 
 // Même décision que la règle 1 du graphe : l'individu se calcule à partir de
@@ -224,9 +268,24 @@ const resolveBatch = async ({
     const serie = await resolveSerieNoeud({ noeud: noeud({ individu, selection }), graphe, cache })
     resolution.serieByIndividu.set(
       individu.id,
-      keepLastPoints({ serie, lastPointCount: resolution.lastPointCount }),
+      keepWindowPoints({ serie, window: resolution.window }),
     )
   }
+}
+
+// Avec des saisies limitées, seuls les points demandés d'une série sont justes :
+// on ne garde que ceux-là, et c'est cette série que le moteur relit pour calculer
+// un parent.
+const keepWindowPoints = ({
+  serie,
+  window,
+}: {
+  serie: ReadonlyArray<PointInterne>
+  window: SerieWindow
+}): ReadonlyArray<PointInterne> => {
+  if (window.type === 'FIRST') return serie.slice(0, 1)
+  if (window.type === 'LAST') return keepLastPoints({ serie, lastPointCount: window.count })
+  return serie
 }
 
 // Avec des saisies limitées aux N dernières par cellule, seuls les N derniers
@@ -254,7 +313,7 @@ const loadCellules = async ({
     individuIds: individus.map((individu) => individu.id),
     dateTrunc: resolution.dateTrunc,
     combinaisonIds: resolution.combinaisonIds,
-    lastPointCount: resolution.lastPointCount,
+    window: resolution.window,
     dateByIso: resolution.dateByIso,
   })
   if (resolution.axes.length === 0) return cellules
@@ -276,33 +335,52 @@ const loadCellules = async ({
   return cellules
 }
 
-// Saisies tronquées, par cellule. `combinaisonIds` à null : toutes les
-// combinaisons de l'indicateur. `lastPointCount` à null : tout l'historique.
-const loadSaisiesTronquees = async ({
-  indicateurId,
-  individuIds,
-  dateTrunc,
-  combinaisonIds,
-  lastPointCount,
-  dateByIso,
-}: {
+type SaisiesTronqueesParams = {
   indicateurId: string
   individuIds: ReadonlyArray<string>
   dateTrunc: DateTrunc
   combinaisonIds: ReadonlyArray<string> | null
-  lastPointCount: number | null
-  dateByIso: Map<string, Bucket>
-}): Promise<SaisiesCellule[]> => {
-  if (individuIds.length === 0) return []
-  const rows = await db().$queryRawTyped(
+  window: SerieWindow
+}
+
+// La première saisie de chaque cellule, ou ses N dernières (toutes sans limite).
+const querySaisiesTronquees = ({
+  indicateurId,
+  individuIds,
+  dateTrunc,
+  combinaisonIds,
+  window,
+}: SaisiesTronqueesParams) => {
+  const combinaisons = combinaisonIds === null ? null : [...combinaisonIds]
+  if (window.type === 'FIRST') {
+    return db().$queryRawTyped(
+      getPremieresValeursTronqueesForIndividus(
+        indicateurId,
+        [...individuIds],
+        dateTrunc,
+        combinaisons,
+      ),
+    )
+  }
+  return db().$queryRawTyped(
     getValeursTronqueesForIndividus(
       indicateurId,
       [...individuIds],
       dateTrunc,
-      combinaisonIds === null ? null : [...combinaisonIds],
-      lastPointCount,
+      combinaisons,
+      window.type === 'LAST' ? window.count : null,
     ),
   )
+}
+
+// Saisies tronquées, par cellule. `combinaisonIds` à null : toutes les
+// combinaisons de l'indicateur.
+const loadSaisiesTronquees = async ({
+  dateByIso,
+  ...params
+}: SaisiesTronqueesParams & { dateByIso: Map<string, Bucket> }): Promise<SaisiesCellule[]> => {
+  if (params.individuIds.length === 0) return []
+  const rows = await querySaisiesTronquees(params)
   const cellules = new Map<string, SaisiesCellule & { saisies: SaisieTronquee[] }>()
   for (const row of rows) {
     if (!row.bucket) continue
