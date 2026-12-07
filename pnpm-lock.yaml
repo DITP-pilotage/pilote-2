@@ -62,8 +62,8 @@ importers:
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
       '@hono/node-server':
-        specifier: 2.1.6
-        version: 2.1.6(hono@4.13.21)
+        specifier: 2.1.11
+        version: 2.1.11(hono@4.13.21)
       '@hono/zod-validator':
         specifier: ^0.9.1
         version: 0.9.1(hono@4.13.21)(zod@4.6.7)
@@ -134,7 +134,7 @@ importers:
         specifier: ^1.53.2
         version: 1.53.2
       hono:
-        specifier: ^4.13.21
+        specifier: '>=4.13.5 <5'
         version: 4.13.21
       hono-rate-limiter:
         specifier: ^0.5.4
@@ -243,8 +243,8 @@ importers:
         specifier: ^4.0.122
         version: 4.0.122(zod@4.6.7)
       '@hono/node-server':
-        specifier: 2.1.6
-        version: 2.1.6(hono@4.13.21)
+        specifier: 2.1.11
+        version: 2.1.11(hono@4.13.21)
       '@hono/swagger-ui':
         specifier: ^0.6.2
         version: 0.6.2(hono@4.13.21)
@@ -265,7 +265,7 @@ importers:
         version: 7.10.1
       '@prisma/client':
         specifier: 7.10.1
-        version: 7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
+        version: 7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       ai:
         specifier: ^7.0.179
         version: 7.0.179(zod@4.6.7)
@@ -279,7 +279,7 @@ importers:
         specifier: ^1.53.2
         version: 1.53.2
       hono:
-        specifier: ^4.13.21
+        specifier: '>=4.13.5 <5'
         version: 4.13.21
       jose:
         specifier: ^6.2.18
@@ -358,8 +358,8 @@ importers:
         specifier: ^4.0.184
         version: 4.0.184(react@19.3.1)(zod@4.6.7)
       '@hono/node-server':
-        specifier: 2.1.6
-        version: 2.1.6(hono@4.13.21)
+        specifier: 2.1.11
+        version: 2.1.11(hono@4.13.21)
       '@hookform/resolvers':
         specifier: ^7.0.8
         version: 7.0.8(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(valibot@1.4.2(typescript@7.0.2))(zod@4.6.7)
@@ -436,7 +436,7 @@ importers:
         specifier: ^1.53.2
         version: 1.53.2
       hono:
-        specifier: ^4.13.21
+        specifier: '>=4.13.5 <5'
         version: 4.13.21
       hono-rate-limiter:
         specifier: ^0.5.4
@@ -609,7 +609,7 @@ importers:
         version: 7.10.1
       '@prisma/client':
         specifier: 7.10.1
-        version: 7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
+        version: 7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       '@tanstack/react-query':
         specifier: ^5.108.3
         version: 5.108.3(@types/react@19.3.0)(react@19.3.1)
@@ -797,7 +797,7 @@ importers:
         specifier: ^2.18.2
         version: 2.18.2
       sharp:
-        specifier: ^0.35.5
+        specifier: '>=0.35.5 <0.36'
         version: 0.35.5(@types/node@26.6.6)
       sonner:
         specifier: ^2.0.8
@@ -963,7 +963,7 @@ importers:
         specifier: ^0.9.1
         version: 0.9.1(hono@4.13.21)(zod@4.6.7)
       hono:
-        specifier: ^4.13.21
+        specifier: '>=4.13.5 <5'
         version: 4.13.21
       pino:
         specifier: ^10.4.0
@@ -1000,7 +1000,7 @@ importers:
   packages/kpilote-acme:
     devDependencies:
       hono:
-        specifier: ^4.13.21
+        specifier: '>=4.13.5 <5'
         version: 4.13.21
       oxlint:
         specifier: ^1.94.0
@@ -1582,12 +1582,6 @@ packages:
 
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      hono: '>=4.13.5 <5'
-
-  '@hono/node-server@2.1.6':
-    resolution: {integrity: sha512-p/KH9MnfNcsm3sR6x4lNgm5j+QN4Et8srKredl9DZfXiyZ1UQ3aQ2YVpFLbqktYN5JI+DB+VZFKM2PqE5hLKjQ==}
     engines: {node: '>=20'}
     peerDependencies:
       hono: '>=4.13.5 <5'
@@ -7772,10 +7766,6 @@ snapshots:
     dependencies:
       hono: 4.13.21
 
-  '@hono/node-server@2.1.6(hono@4.13.21)':
-    dependencies:
-      hono: 4.13.21
-
   '@hono/swagger-ui@0.6.2(hono@4.13.21)':
     dependencies:
       hono: 4.13.21
@@ -7786,7 +7776,7 @@ snapshots:
 
   '@hono/vite-dev-server@0.26.1(hono@4.13.21)':
     dependencies:
-      '@hono/node-server': 2.1.6(hono@4.13.21)
+      '@hono/node-server': 2.1.11(hono@4.13.21)
       hono: 4.13.21
       minimatch: 11.0.9
 
@@ -8357,7 +8347,7 @@ snapshots:
 
   '@prisma/client-runtime-utils@7.10.1': {}
 
-  '@prisma/client@7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)':
+  '@prisma/client@7.10.1(prisma@7.10.1(@types/node@26.6.6)(@types/react@19.3.0)(better-sqlite3@13.2.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)':
     dependencies:
       '@prisma/client-runtime-utils': 7.10.1
     optionalDependencies:
