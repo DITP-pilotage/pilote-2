@@ -62,6 +62,7 @@ test("Quand on a accès au chantier, doit remonter une réponse 200 OK avec les 
     taux_avancement_dept: null,
     taux_avancement_region: null,
     taux_avancement_nat: null,
+    taux_avancement_annuel: null,
     publication: EMPTY_PUBLICATION,
   });
 });

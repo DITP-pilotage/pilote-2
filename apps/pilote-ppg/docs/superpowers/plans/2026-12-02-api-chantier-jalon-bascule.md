@@ -4,6 +4,8 @@
 
 **Goal :** la route `GET /api/open-api/chantier/{id}/donnees` lit ses trois taux sur le jalon de bascule, renvoie ce jalon et des taux en nombre ou `null`, et ne renvoie plus `taux_avancement_annuel`.
 
+> **Révision du 2026-12-07** : `taux_avancement_annuel` n'est plus supprimé. Il est gardé en champ déprécié, qui reprend le taux de la maille (voir la spec). Les étapes ci-dessous décrivent la première version, qui le supprimait.
+
 **Architecture :** la route calcule l'année de bascule et la passe à `RecupererDonneesChantierQuery`, qui la transmet à `PrismaChantierRepository.récupérerDonneesChantier` et l'écrit à la racine du contrat. Le repository ne charge que les jalons de cette année et lit les taux comme `recupererPourExports`.
 
 **Tech Stack :** Next.js (routes `pages/api`), Prisma, Vitest (intégration sur base de test), Playwright (e2e).

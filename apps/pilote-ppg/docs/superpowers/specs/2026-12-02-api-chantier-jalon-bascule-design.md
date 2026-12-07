@@ -11,7 +11,7 @@ Les taux « fin de mandat » sont dépréciés au profit des jalons annuels. La 
 ## Objectifs
 
 - `taux_avancement_dept`, `taux_avancement_region` et `taux_avancement_nat` lisent `chantier_territoire_jalon` pour l'année de bascule : celui du territoire, celui de sa région parente et le national.
-- `taux_avancement_annuel` est supprimé (doublon).
+- `taux_avancement_annuel` est gardé mais déprécié, sur le modèle de `valeur_actuelle` dans la route indicateur : il reprend le taux du territoire de la ligne, c'est-à-dire `taux_avancement_dept`, `taux_avancement_region` ou `taux_avancement_nat` selon la maille. Révision du 2026-12-07 : la première version le supprimait.
 - Un champ `jalon` (l'année, un nombre) est ajouté à la racine de la réponse.
 - Les trois taux deviennent des nombres ou `null`, et non plus des chaînes au format français (`"45,3"`, `"Non applicable"`). Décision de l'utilisateur : le contrat casse de toute façon, et c'est ce qu'annoncent la doc et la route indicateur.
 
@@ -45,11 +45,11 @@ Les taux « fin de mandat » sont dépréciés au profit des jalons annuels. La 
   - les trois taux suivent la logique de `recupererPourExports` : le taux du jalon pour le territoire (DEPT), pour la région parente (REG et DEPT), et pour `NAT-FR` ;
   - un taux de 0 reste 0 (`verifyValeurIsNotNullOrUndefined`, sans `|| null`) ;
   - si la région parente ou `NAT-FR` n'est pas applicable pour le chantier, le taux vaut `null` au lieu de faire planter la route (aujourd'hui `find(...)!`, puis une erreur 500).
-- **Domaine** (`DonneeChantier`) : retrait de `tauxDAvancementAnnuel`.
-- **Contrat** (`DonneeChantierContrat.ts`) : `jalon: number` à la racine ; les trois taux en `number | null`, sans formatage ; `taux_avancement_annuel` retiré.
+- **Domaine** (`DonneeChantier`) : retrait de `tauxDAvancementAnnuel`. Le champ déprécié n'existe que dans le contrat.
+- **Contrat** (`DonneeChantierContrat.ts`) : `jalon: number` à la racine ; les trois taux en `number | null`, sans formatage ; `taux_avancement_annuel` en `number | null`, choisi par le présentateur selon la maille (DEPT, REG ou NAT).
 - **Doc** (`doc/api/pilote-api.yml`) :
   - `DonneeChantierContrat` : ajout de `jalon` (`type: integer`, `example: 2026`, description « Année du jalon dont sont tirés les taux d'avancement ») ;
-  - `DonneeTerritoireChantierContrat` : les trois taux en `type: [number, 'null']`, avec une description qui cite le jalon ; retrait de `taux_avancement_annuel`.
+  - `DonneeTerritoireChantierContrat` : les trois taux en `type: [number, 'null']`, avec une description qui cite le jalon ; `taux_avancement_annuel` en `type: [number, 'null']`, `deprecated: true` et « Ce champ est déprécié. Utilisez plutôt le champ 'taux_avancement_dept', 'taux_avancement_region' ou 'taux_avancement_nat', selon la maille. »
 
 ## Tests
 
@@ -58,7 +58,8 @@ Les taux « fin de mandat » sont dépréciés au profit des jalons annuels. La 
   - maille REG : taux départemental `null`, taux régional et national du jalon ;
   - aucun jalon pour l'année demandée : taux `null` ;
   - région parente non applicable : taux régional `null`, sans erreur.
-- **e2e** (`tests/open-api/export-donnee-chantier.spec.ts`) : `jalon` égal à l'année calculée dans le test avec `getAnneeDateDeBascule`, comme les e2e d'export CSV ; taux à `null` ; plus de `taux_avancement_annuel`. Le seed n'a aucun taux pour CH-129, donc le test ne dépend pas de la date d'exécution. Les valeurs sont couvertes par les tests d'intégration.
+- **e2e** (`tests/open-api/export-donnee-chantier.spec.ts`) : `jalon` égal à l'année calculée dans le test avec `getAnneeDateDeBascule`, comme les e2e d'export CSV ; taux à `null`, `taux_avancement_annuel` compris. Le seed n'a aucun taux pour CH-129, donc le test ne dépend pas de la date d'exécution. Les valeurs sont couvertes par les tests d'intégration.
+- **Unitaire** (`src/server/chantiers/__tests__/app/contrats/DonneeChantierContrat.unit.test.ts`) : en maille DEPT, REG et NAT, `taux_avancement_annuel` reprend le taux de la maille.
 
 ## Laissé à l'implémentation
 

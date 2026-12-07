@@ -947,6 +947,17 @@ components:
           maximum: 100
           example: 98.4
           description: Taux d'avancement national pour l'année `jalon`. `null` si le national n'est pas applicable au chantier ou si le taux n'est pas calculé.
+        taux_avancement_annuel:
+          type:
+            - number
+            - 'null'
+          deprecated: true
+          x-stoplight:
+            id: rdxqvtz09643e
+          minimum: 0
+          maximum: 100
+          example: 98.4
+          description: "Ce champ est déprécié. Utilisez plutôt le champ 'taux_avancement_dept', 'taux_avancement_region' ou 'taux_avancement_nat', selon la maille."
         meteo:
           type: string
           x-stoplight:

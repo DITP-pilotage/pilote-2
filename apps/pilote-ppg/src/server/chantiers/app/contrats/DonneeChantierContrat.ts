@@ -29,6 +29,7 @@ type DonneeTerritoireChantierContrat = {
   taux_avancement_dept: number | null;
   taux_avancement_region: number | null;
   taux_avancement_nat: number | null;
+  taux_avancement_annuel: number | null; // TODO: supprimer cette colonne
   publication: DonneeChantierPublication;
 };
 
@@ -44,6 +45,21 @@ export type DonneeChantierContrat = {
   directeurs_projet: string;
   directeurs_projet_mails: string;
   donnees_territoires: DonneeTerritoireChantierContrat[];
+};
+
+const tauxDAvancementDuTerritoire = (
+  donneeChantier: DonneeChantier,
+): number | null => {
+  switch (donneeChantier.maille) {
+    case "DEPT":
+      return donneeChantier.tauxDAvancementDépartemental;
+    case "REG":
+      return donneeChantier.tauxDAvancementRégional;
+    case "NAT":
+      return donneeChantier.tauxDAvancementNational;
+    default:
+      return null;
+  }
 };
 
 export const presenterEnDonneeTerritoireChantierContrat = (
@@ -65,6 +81,7 @@ export const presenterEnDonneeTerritoireChantierContrat = (
     taux_avancement_dept: donneeChantier.tauxDAvancementDépartemental,
     taux_avancement_region: donneeChantier.tauxDAvancementRégional,
     taux_avancement_nat: donneeChantier.tauxDAvancementNational,
+    taux_avancement_annuel: tauxDAvancementDuTerritoire(donneeChantier),
     publication: {
       synthese_des_resultats: donneeChantier.synthèseDesRésultats,
       notre_ambition: donneeChantier.objNotreAmbition,
