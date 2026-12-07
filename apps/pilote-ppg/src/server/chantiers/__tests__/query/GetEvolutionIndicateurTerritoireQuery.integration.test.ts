@@ -39,10 +39,7 @@ describe("GetEvolutionIndicateurTerritoireQuery", () => {
           {
             date: "2024-03-01",
             valeur: 20,
-            // taux_avancement_mandat est réellement présent dans la colonne JSON
-            // mais ne doit jamais fuiter dans la sortie de la query
             taux_avancement_jalon: 99,
-            taux_avancement_mandat: 88,
           },
         ],
       });

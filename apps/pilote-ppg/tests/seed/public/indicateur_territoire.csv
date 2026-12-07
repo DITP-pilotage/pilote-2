@@ -3,7 +3,7 @@ IND-005,CH-050,dept,DEPT-01,01,D01,,,Ain,false,0,0,,,,HAUSSE,,[],0,0
 IND-021,CH-129,dept,DEPT-01,01,D01,,,Ain,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-022,CH-129,dept,DEPT-01,01,D01,,,Ain,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,dept,DEPT-01,01,D01,,,Ain,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
-IND-024,CH-129,dept,DEPT-01,01,D01,,,Ain,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-024,CH-129,dept,DEPT-01,01,D01,,,Ain,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}]",0,0
 IND-034,CH-145,dept,DEPT-01,01,D01,,,Ain,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,[],40,100
 IND-588,CH-107,dept,DEPT-01,01,D01,,,Ain,false,0,0,,,,HAUSSE,,[],0,0
 IND-633,CH-129,dept,DEPT-01,01,D01,,,Ain,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],100,100
@@ -161,7 +161,7 @@ IND-023,CH-129,dept,DEPT-12,12,D12,,,Aveyron,true,0,0,true,2026-03-31,75,HAUSSE,
 IND-024,CH-129,dept,DEPT-12,12,D12,,,Aveyron,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,dept,DEPT-12,12,D12,,,Aveyron,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,[],40,100
 IND-588,CH-107,dept,DEPT-12,12,D12,,,Aveyron,false,0,0,,,,HAUSSE,,[],0,0
-IND-633,CH-129,dept,DEPT-12,12,D12,,,Aveyron,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,"[{""date"": ""2025-07-01"", ""valeur"": 2475, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",100,100
+IND-633,CH-129,dept,DEPT-12,12,D12,,,Aveyron,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,"[{""date"": ""2025-07-01"", ""valeur"": 2475, ""taux_avancement_jalon"": null}]",100,100
 IND-690,CH-155,dept,DEPT-12,12,D12,,,Aveyron,false,0,0,,,,HAUSSE,,[],0,0
 IND-691,CH-155,dept,DEPT-12,12,D12,,,Aveyron,false,0,0,,,,HAUSSE,,[],0,0
 IND-694,CH-155,dept,DEPT-12,12,D12,,,Aveyron,false,0,0,,,,HAUSSE,,[],0,0
@@ -354,7 +354,7 @@ IND-021,CH-129,dept,DEPT-27,27,D27,,,Eure,true,0,0,false,2025-10-31,-76,HAUSSE,2
 IND-022,CH-129,dept,DEPT-27,27,D27,,,Eure,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,dept,DEPT-27,27,D27,,,Eure,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,dept,DEPT-27,27,D27,,,Eure,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
-IND-034,CH-145,dept,DEPT-27,27,D27,,,Eure,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,"[{""date"": ""2025-01-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",40,100
+IND-034,CH-145,dept,DEPT-27,27,D27,,,Eure,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,"[{""date"": ""2025-01-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}]",40,100
 IND-588,CH-107,dept,DEPT-27,27,D27,,,Eure,false,0,0,,,,HAUSSE,,[],0,0
 IND-633,CH-129,dept,DEPT-27,27,D27,,,Eure,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],100,100
 IND-690,CH-155,dept,DEPT-27,27,D27,,,Eure,false,0,0,,,,HAUSSE,,[],0,0
@@ -379,7 +379,7 @@ IND-696,CH-155,dept,DEPT-28,28,D28,,,Eure-et-Loir,false,0,0,,,,HAUSSE,,[],0,0
 IND-838,CH-051,dept,DEPT-28,28,D28,,,Eure-et-Loir,true,0,0,,,,BAISSE,,[],0,0
 IND-005,CH-050,dept,DEPT-29,29,D29,,,Finistère,false,0,0,,,,HAUSSE,,[],0,0
 IND-021,CH-129,dept,DEPT-29,29,D29,,,Finistère,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
-IND-022,CH-129,dept,DEPT-29,29,D29,,,Finistère,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-11-01"", ""valeur"": 936, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-022,CH-129,dept,DEPT-29,29,D29,,,Finistère,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-11-01"", ""valeur"": 936, ""taux_avancement_jalon"": null}]",0,0
 IND-023,CH-129,dept,DEPT-29,29,D29,,,Finistère,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,dept,DEPT-29,29,D29,,,Finistère,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,dept,DEPT-29,29,D29,,,Finistère,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,[],40,100
@@ -422,7 +422,7 @@ IND-838,CH-051,dept,DEPT-2B,2B,D2B,,,Haute-Corse,true,0,0,,,,BAISSE,,[],0,0
 IND-005,CH-050,dept,DEPT-30,30,D30,,,Gard,false,0,0,,,,HAUSSE,,[],0,0
 IND-021,CH-129,dept,DEPT-30,30,D30,,,Gard,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-022,CH-129,dept,DEPT-30,30,D30,,,Gard,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
-IND-023,CH-129,dept,DEPT-30,30,D30,,,Gard,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-04-01"", ""valeur"": 13, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-023,CH-129,dept,DEPT-30,30,D30,,,Gard,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-04-01"", ""valeur"": 13, ""taux_avancement_jalon"": null}]",0,0
 IND-024,CH-129,dept,DEPT-30,30,D30,,,Gard,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,dept,DEPT-30,30,D30,,,Gard,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,[],40,100
 IND-588,CH-107,dept,DEPT-30,30,D30,,,Gard,false,0,0,,,,HAUSSE,,[],0,0
@@ -830,7 +830,7 @@ IND-005,CH-050,dept,DEPT-59,59,D59,,,Nord,false,0,0,,,,HAUSSE,,[],0,0
 IND-021,CH-129,dept,DEPT-59,59,D59,,,Nord,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-022,CH-129,dept,DEPT-59,59,D59,,,Nord,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,dept,DEPT-59,59,D59,,,Nord,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
-IND-024,CH-129,dept,DEPT-59,59,D59,,,Nord,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2024-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-024,CH-129,dept,DEPT-59,59,D59,,,Nord,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2024-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}]",0,0
 IND-034,CH-145,dept,DEPT-59,59,D59,,,Nord,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,[],40,100
 IND-588,CH-107,dept,DEPT-59,59,D59,,,Nord,false,0,0,,,,HAUSSE,,[],0,0
 IND-633,CH-129,dept,DEPT-59,59,D59,,,Nord,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],100,100
@@ -885,7 +885,7 @@ IND-838,CH-051,dept,DEPT-62,62,D62,,,Pas-de-Calais,true,0,0,,,,BAISSE,,[],0,0
 IND-005,CH-050,dept,DEPT-63,63,D63,,,Puy-de-Dôme,false,0,0,,,,HAUSSE,,[],0,0
 IND-021,CH-129,dept,DEPT-63,63,D63,,,Puy-de-Dôme,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-022,CH-129,dept,DEPT-63,63,D63,,,Puy-de-Dôme,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
-IND-023,CH-129,dept,DEPT-63,63,D63,,,Puy-de-Dôme,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2024-10-01"", ""valeur"": 39, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-023,CH-129,dept,DEPT-63,63,D63,,,Puy-de-Dôme,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2024-10-01"", ""valeur"": 39, ""taux_avancement_jalon"": null}]",0,0
 IND-024,CH-129,dept,DEPT-63,63,D63,,,Puy-de-Dôme,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,dept,DEPT-63,63,D63,,,Puy-de-Dôme,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,[],40,100
 IND-588,CH-107,dept,DEPT-63,63,D63,,,Puy-de-Dôme,false,0,0,,,,HAUSSE,,[],0,0
@@ -911,7 +911,7 @@ IND-695,CH-155,dept,DEPT-64,64,D64,,,Pyrénées-Atlantiques,false,0,0,,,,HAUSSE,
 IND-696,CH-155,dept,DEPT-64,64,D64,,,Pyrénées-Atlantiques,false,0,0,,,,HAUSSE,,[],0,0
 IND-838,CH-051,dept,DEPT-64,64,D64,,,Pyrénées-Atlantiques,true,0,0,,,,BAISSE,,[],0,0
 IND-005,CH-050,dept,DEPT-65,65,D65,,,Hautes-Pyrénées,false,0,0,,,,HAUSSE,,[],0,0
-IND-021,CH-129,dept,DEPT-65,65,D65,,,Hautes-Pyrénées,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-021,CH-129,dept,DEPT-65,65,D65,,,Hautes-Pyrénées,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}]",0,0
 IND-022,CH-129,dept,DEPT-65,65,D65,,,Hautes-Pyrénées,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,dept,DEPT-65,65,D65,,,Hautes-Pyrénées,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,dept,DEPT-65,65,D65,,,Hautes-Pyrénées,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
@@ -1024,7 +1024,7 @@ IND-838,CH-051,dept,DEPT-72,72,D72,,,Sarthe,true,0,0,,,,BAISSE,,[],0,0
 IND-005,CH-050,dept,DEPT-73,73,D73,,,Savoie,false,0,0,,,,HAUSSE,,[],0,0
 IND-021,CH-129,dept,DEPT-73,73,D73,,,Savoie,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-022,CH-129,dept,DEPT-73,73,D73,,,Savoie,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
-IND-023,CH-129,dept,DEPT-73,73,D73,,,Savoie,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-11-01"", ""valeur"": 34, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-023,CH-129,dept,DEPT-73,73,D73,,,Savoie,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-11-01"", ""valeur"": 34, ""taux_avancement_jalon"": null}]",0,0
 IND-024,CH-129,dept,DEPT-73,73,D73,,,Savoie,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,dept,DEPT-73,73,D73,,,Savoie,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,[],40,100
 IND-588,CH-107,dept,DEPT-73,73,D73,,,Savoie,false,0,0,,,,HAUSSE,,[],0,0
@@ -1162,7 +1162,7 @@ IND-695,CH-155,dept,DEPT-82,82,D82,,,Tarn-et-Garonne,false,0,0,,,,HAUSSE,,[],0,0
 IND-696,CH-155,dept,DEPT-82,82,D82,,,Tarn-et-Garonne,false,0,0,,,,HAUSSE,,[],0,0
 IND-838,CH-051,dept,DEPT-82,82,D82,,,Tarn-et-Garonne,true,0,0,,,,BAISSE,,[],0,0
 IND-005,CH-050,dept,DEPT-83,83,D83,,,Var,false,0,0,,,,HAUSSE,,[],0,0
-IND-021,CH-129,dept,DEPT-83,83,D83,,,Var,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2024-12-01"", ""valeur"": 793, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-021,CH-129,dept,DEPT-83,83,D83,,,Var,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2024-12-01"", ""valeur"": 793, ""taux_avancement_jalon"": null}]",0,0
 IND-022,CH-129,dept,DEPT-83,83,D83,,,Var,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,dept,DEPT-83,83,D83,,,Var,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,dept,DEPT-83,83,D83,,,Var,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
@@ -1176,7 +1176,7 @@ IND-695,CH-155,dept,DEPT-83,83,D83,,,Var,false,0,0,,,,HAUSSE,,[],0,0
 IND-696,CH-155,dept,DEPT-83,83,D83,,,Var,false,0,0,,,,HAUSSE,,[],0,0
 IND-838,CH-051,dept,DEPT-83,83,D83,,,Var,true,0,0,,,,BAISSE,,[],0,0
 IND-005,CH-050,dept,DEPT-84,84,D84,,,Vaucluse,false,0,0,,,,HAUSSE,,[],0,0
-IND-021,CH-129,dept,DEPT-84,84,D84,,,Vaucluse,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-021,CH-129,dept,DEPT-84,84,D84,,,Vaucluse,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}]",0,0
 IND-022,CH-129,dept,DEPT-84,84,D84,,,Vaucluse,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,dept,DEPT-84,84,D84,,,Vaucluse,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,dept,DEPT-84,84,D84,,,Vaucluse,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
@@ -1278,7 +1278,7 @@ IND-005,CH-050,dept,DEPT-91,91,D91,,,Essonne,false,0,0,,,,HAUSSE,,[],0,0
 IND-021,CH-129,dept,DEPT-91,91,D91,,,Essonne,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-022,CH-129,dept,DEPT-91,91,D91,,,Essonne,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,dept,DEPT-91,91,D91,,,Essonne,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
-IND-024,CH-129,dept,DEPT-91,91,D91,,,Essonne,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2023-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-024,CH-129,dept,DEPT-91,91,D91,,,Essonne,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2023-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}]",0,0
 IND-034,CH-145,dept,DEPT-91,91,D91,,,Essonne,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,[],40,100
 IND-588,CH-107,dept,DEPT-91,91,D91,,,Essonne,false,0,0,,,,HAUSSE,,[],0,0
 IND-633,CH-129,dept,DEPT-91,91,D91,,,Essonne,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],100,100
@@ -1345,7 +1345,7 @@ IND-695,CH-155,dept,DEPT-95,95,D95,,,Val-d'Oise,false,0,0,,,,HAUSSE,,[],0,0
 IND-696,CH-155,dept,DEPT-95,95,D95,,,Val-d'Oise,false,0,0,,,,HAUSSE,,[],0,0
 IND-838,CH-051,dept,DEPT-95,95,D95,,,Val-d'Oise,true,0,0,,,,BAISSE,,[],0,0
 IND-005,CH-050,dept,DEPT-971,971,D971,,,Guadeloupe,false,0,0,,,,HAUSSE,,[],0,0
-IND-021,CH-129,dept,DEPT-971,971,D971,,,Guadeloupe,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2023-11-01"", ""valeur"": 548, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-021,CH-129,dept,DEPT-971,971,D971,,,Guadeloupe,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2023-11-01"", ""valeur"": 548, ""taux_avancement_jalon"": null}]",0,0
 IND-022,CH-129,dept,DEPT-971,971,D971,,,Guadeloupe,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,dept,DEPT-971,971,D971,,,Guadeloupe,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,dept,DEPT-971,971,D971,,,Guadeloupe,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
@@ -1388,7 +1388,7 @@ IND-696,CH-155,dept,DEPT-973,973,D973,,,Guyane,false,0,0,,,,HAUSSE,,[],0,0
 IND-838,CH-051,dept,DEPT-973,973,D973,,,Guyane,true,0,0,,,,BAISSE,,[],0,0
 IND-005,CH-050,dept,DEPT-974,974,D974,,,La Réunion,false,0,0,,,,HAUSSE,,[],0,0
 IND-021,CH-129,dept,DEPT-974,974,D974,,,La Réunion,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
-IND-022,CH-129,dept,DEPT-974,974,D974,,,La Réunion,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2023-12-01"", ""valeur"": 8, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-022,CH-129,dept,DEPT-974,974,D974,,,La Réunion,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2023-12-01"", ""valeur"": 8, ""taux_avancement_jalon"": null}]",0,0
 IND-023,CH-129,dept,DEPT-974,974,D974,,,La Réunion,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,dept,DEPT-974,974,D974,,,La Réunion,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,dept,DEPT-974,974,D974,,,La Réunion,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,[],40,100
@@ -1402,8 +1402,8 @@ IND-696,CH-155,dept,DEPT-974,974,D974,,,La Réunion,false,0,0,,,,HAUSSE,,[],0,0
 IND-838,CH-051,dept,DEPT-974,974,D974,,,La Réunion,true,0,0,,,,BAISSE,,[],0,0
 IND-005,CH-050,dept,DEPT-976,976,D976,,,Mayotte,false,0,0,,,,HAUSSE,,[],0,0
 IND-021,CH-129,dept,DEPT-976,976,D976,,,Mayotte,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
-IND-022,CH-129,dept,DEPT-976,976,D976,,,Mayotte,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2024-10-01"", ""valeur"": 268, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
-IND-023,CH-129,dept,DEPT-976,976,D976,,,Mayotte,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2023-12-01"", ""valeur"": 101, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-022,CH-129,dept,DEPT-976,976,D976,,,Mayotte,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2024-10-01"", ""valeur"": 268, ""taux_avancement_jalon"": null}]",0,0
+IND-023,CH-129,dept,DEPT-976,976,D976,,,Mayotte,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2023-12-01"", ""valeur"": 101, ""taux_avancement_jalon"": null}]",0,0
 IND-024,CH-129,dept,DEPT-976,976,D976,,,Mayotte,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,dept,DEPT-976,976,D976,,,Mayotte,true,40,100,true,2026-07-31,197,HAUSSE,2026-01-01,[],40,100
 IND-588,CH-107,dept,DEPT-976,976,D976,,,Mayotte,false,0,0,,,,HAUSSE,,[],0,0
@@ -1415,26 +1415,26 @@ IND-695,CH-155,dept,DEPT-976,976,D976,,,Mayotte,false,0,0,,,,HAUSSE,,[],0,0
 IND-696,CH-155,dept,DEPT-976,976,D976,,,Mayotte,false,0,0,,,,HAUSSE,,[],0,0
 IND-838,CH-051,dept,DEPT-976,976,D976,,,Mayotte,true,0,0,,,,BAISSE,,[],0,0
 IND-005,CH-050,nat,NAT-FR,FR,FRANCE,2023-12-01,0,France,true,20,100,false,,,HAUSSE,,[],20,100
-IND-021,CH-129,nat,NAT-FR,FR,FRANCE,,,France,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2024-12-01"", ""valeur"": 793, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}, {""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}, {""date"": ""2023-11-01"", ""valeur"": 548, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
-IND-022,CH-129,nat,NAT-FR,FR,FRANCE,,,France,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-11-01"", ""valeur"": 936, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}, {""date"": ""2023-12-01"", ""valeur"": 8, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}, {""date"": ""2024-10-01"", ""valeur"": 268, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
-IND-023,CH-129,nat,NAT-FR,FR,FRANCE,,,France,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2024-10-01"", ""valeur"": 39, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}, {""date"": ""2025-04-01"", ""valeur"": 13, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}, {""date"": ""2025-11-01"", ""valeur"": 47, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}, {""date"": ""2023-12-01"", ""valeur"": 101, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
-IND-024,CH-129,nat,NAT-FR,FR,FRANCE,,,France,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2023-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}, {""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}, {""date"": ""2024-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-021,CH-129,nat,NAT-FR,FR,FRANCE,,,France,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2024-12-01"", ""valeur"": 793, ""taux_avancement_jalon"": null}, {""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}, {""date"": ""2023-11-01"", ""valeur"": 548, ""taux_avancement_jalon"": null}]",0,0
+IND-022,CH-129,nat,NAT-FR,FR,FRANCE,,,France,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-11-01"", ""valeur"": 936, ""taux_avancement_jalon"": null}, {""date"": ""2023-12-01"", ""valeur"": 8, ""taux_avancement_jalon"": null}, {""date"": ""2024-10-01"", ""valeur"": 268, ""taux_avancement_jalon"": null}]",0,0
+IND-023,CH-129,nat,NAT-FR,FR,FRANCE,,,France,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2024-10-01"", ""valeur"": 39, ""taux_avancement_jalon"": null}, {""date"": ""2025-04-01"", ""valeur"": 13, ""taux_avancement_jalon"": null}, {""date"": ""2025-11-01"", ""valeur"": 47, ""taux_avancement_jalon"": null}, {""date"": ""2023-12-01"", ""valeur"": 101, ""taux_avancement_jalon"": null}]",0,0
+IND-024,CH-129,nat,NAT-FR,FR,FRANCE,,,France,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2023-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}, {""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}, {""date"": ""2024-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}]",0,0
 IND-034,CH-145,nat,NAT-FR,FR,FRANCE,,,France,true,0,0,false,,,HAUSSE,,[],0,0
-IND-588,CH-107,nat,NAT-FR,FR,FRANCE,2022-12-01,0,France,true,25,100,false,2024-07-31,-533,HAUSSE,2024-06-01,"[{""date"": ""2023-08-01"", ""valeur"": 1, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": 0.20}, {""date"": ""2024-05-01"", ""valeur"": 10, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": 2.01}, {""date"": ""2023-01-01"", ""valeur"": 218, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": 43.86}, {""date"": ""2023-07-01"", ""valeur"": 480, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": 96.58}]",25,100
-IND-633,CH-129,nat,NAT-FR,FR,FRANCE,,,France,true,25,100,true,2027-01-31,381,HAUSSE,2025-10-01,"[{""date"": ""2025-07-01"", ""valeur"": 2475, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",30,100
+IND-588,CH-107,nat,NAT-FR,FR,FRANCE,2022-12-01,0,France,true,25,100,false,2024-07-31,-533,HAUSSE,2024-06-01,"[{""date"": ""2023-08-01"", ""valeur"": 1, ""taux_avancement_jalon"": null}, {""date"": ""2024-05-01"", ""valeur"": 10, ""taux_avancement_jalon"": null}, {""date"": ""2023-01-01"", ""valeur"": 218, ""taux_avancement_jalon"": null}, {""date"": ""2023-07-01"", ""valeur"": 480, ""taux_avancement_jalon"": null}]",25,100
+IND-633,CH-129,nat,NAT-FR,FR,FRANCE,,,France,true,25,100,true,2027-01-31,381,HAUSSE,2025-10-01,"[{""date"": ""2025-07-01"", ""valeur"": 2475, ""taux_avancement_jalon"": null}]",30,100
 IND-690,CH-155,nat,NAT-FR,FR,FRANCE,,,France,true,20,20,false,,,HAUSSE,,[],20,20
-IND-691,CH-155,nat,NAT-FR,FR,FRANCE,,,France,true,20,20,true,2026-10-31,289,HAUSSE,2025-10-01,"[{""date"": ""2024-10-01"", ""valeur"": 44.5, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",20,20
+IND-691,CH-155,nat,NAT-FR,FR,FRANCE,,,France,true,20,20,true,2026-10-31,289,HAUSSE,2025-10-01,"[{""date"": ""2024-10-01"", ""valeur"": 44.5, ""taux_avancement_jalon"": null}]",20,20
 IND-694,CH-155,nat,NAT-FR,FR,FRANCE,,,France,true,20,20,false,,,HAUSSE,,[],20,20
-IND-695,CH-155,nat,NAT-FR,FR,FRANCE,,,France,true,20,20,true,2027-01-31,381,HAUSSE,2026-01-01,"[{""date"": ""2025-01-01"", ""valeur"": 41, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",20,20
+IND-695,CH-155,nat,NAT-FR,FR,FRANCE,,,France,true,20,20,true,2027-01-31,381,HAUSSE,2026-01-01,"[{""date"": ""2025-01-01"", ""valeur"": 41, ""taux_avancement_jalon"": null}]",20,20
 IND-696,CH-155,nat,NAT-FR,FR,FRANCE,,,France,true,20,20,false,,,HAUSSE,,[],20,20
 IND-838,CH-051,nat,NAT-FR,FR,FRANCE,,,France,true,33,100,false,,,BAISSE,,[],33,100
 IND-005,CH-050,reg,REG-01,01,R01,,,Guadeloupe,true,33,100,false,,,HAUSSE,,[],33,100
-IND-021,CH-129,reg,REG-01,01,R01,,,Guadeloupe,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2023-11-01"", ""valeur"": 548, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-021,CH-129,reg,REG-01,01,R01,,,Guadeloupe,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2023-11-01"", ""valeur"": 548, ""taux_avancement_jalon"": null}]",0,0
 IND-022,CH-129,reg,REG-01,01,R01,,,Guadeloupe,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,reg,REG-01,01,R01,,,Guadeloupe,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,reg,REG-01,01,R01,,,Guadeloupe,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,reg,REG-01,01,R01,,,Guadeloupe,true,0,0,false,,,HAUSSE,,[],0,0
-IND-588,CH-107,reg,REG-01,01,R01,,,Guadeloupe,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,"[{""date"": ""2023-08-01"", ""valeur"": 1, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",100,100
+IND-588,CH-107,reg,REG-01,01,R01,,,Guadeloupe,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,"[{""date"": ""2023-08-01"", ""valeur"": 1, ""taux_avancement_jalon"": null}]",100,100
 IND-633,CH-129,reg,REG-01,01,R01,,,Guadeloupe,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],75,100
 IND-690,CH-155,reg,REG-01,01,R01,,,Guadeloupe,true,20,20,true,2027-01-31,381,HAUSSE,2026-01-01,[],20,20
 IND-691,CH-155,reg,REG-01,01,R01,,,Guadeloupe,true,20,20,false,,,HAUSSE,,[],20,20
@@ -1448,7 +1448,7 @@ IND-022,CH-129,reg,REG-02,02,R02,,,Martinique,true,0,0,true,2026-03-31,75,HAUSSE
 IND-023,CH-129,reg,REG-02,02,R02,,,Martinique,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,reg,REG-02,02,R02,,,Martinique,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,reg,REG-02,02,R02,,,Martinique,true,0,0,false,,,HAUSSE,,[],0,0
-IND-588,CH-107,reg,REG-02,02,R02,,,Martinique,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,"[{""date"": ""2024-05-01"", ""valeur"": 10, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",100,100
+IND-588,CH-107,reg,REG-02,02,R02,,,Martinique,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,"[{""date"": ""2024-05-01"", ""valeur"": 10, ""taux_avancement_jalon"": null}]",100,100
 IND-633,CH-129,reg,REG-02,02,R02,,,Martinique,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],75,100
 IND-690,CH-155,reg,REG-02,02,R02,,,Martinique,true,20,20,true,2027-01-31,381,HAUSSE,2026-01-01,[],20,20
 IND-694,CH-155,reg,REG-02,02,R02,,,Martinique,true,20,20,true,2026-11-30,319,HAUSSE,2025-11-01,[],20,20
@@ -1471,7 +1471,7 @@ IND-696,CH-155,reg,REG-03,03,R03,,,Guyane,true,20,20,true,2026-10-31,289,HAUSSE,
 IND-838,CH-051,reg,REG-03,03,R03,,,Guyane,true,33,100,false,,,BAISSE,,[],33,100
 IND-005,CH-050,reg,REG-04,04,R04,,,La Réunion,true,33,100,false,,,HAUSSE,,[],33,100
 IND-021,CH-129,reg,REG-04,04,R04,,,La Réunion,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
-IND-022,CH-129,reg,REG-04,04,R04,,,La Réunion,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2023-12-01"", ""valeur"": 8, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-022,CH-129,reg,REG-04,04,R04,,,La Réunion,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2023-12-01"", ""valeur"": 8, ""taux_avancement_jalon"": null}]",0,0
 IND-023,CH-129,reg,REG-04,04,R04,,,La Réunion,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,reg,REG-04,04,R04,,,La Réunion,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,reg,REG-04,04,R04,,,La Réunion,true,0,0,false,,,HAUSSE,,[],0,0
@@ -1485,8 +1485,8 @@ IND-696,CH-155,reg,REG-04,04,R04,,,La Réunion,true,20,20,true,2026-10-31,289,HA
 IND-838,CH-051,reg,REG-04,04,R04,,,La Réunion,true,33,100,false,,,BAISSE,,[],33,100
 IND-005,CH-050,reg,REG-06,06,R06,,,Mayotte,true,33,100,false,,,HAUSSE,,[],33,100
 IND-021,CH-129,reg,REG-06,06,R06,,,Mayotte,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
-IND-022,CH-129,reg,REG-06,06,R06,,,Mayotte,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2024-10-01"", ""valeur"": 268, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
-IND-023,CH-129,reg,REG-06,06,R06,,,Mayotte,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2023-12-01"", ""valeur"": 101, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-022,CH-129,reg,REG-06,06,R06,,,Mayotte,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2024-10-01"", ""valeur"": 268, ""taux_avancement_jalon"": null}]",0,0
+IND-023,CH-129,reg,REG-06,06,R06,,,Mayotte,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2023-12-01"", ""valeur"": 101, ""taux_avancement_jalon"": null}]",0,0
 IND-024,CH-129,reg,REG-06,06,R06,,,Mayotte,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,reg,REG-06,06,R06,,,Mayotte,true,0,0,false,,,HAUSSE,,[],0,0
 IND-588,CH-107,reg,REG-06,06,R06,,,Mayotte,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,[],100,100
@@ -1501,7 +1501,7 @@ IND-005,CH-050,reg,REG-11,11,R11,,,Île-de-France,true,33,100,false,,,HAUSSE,,[]
 IND-021,CH-129,reg,REG-11,11,R11,,,Île-de-France,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-022,CH-129,reg,REG-11,11,R11,,,Île-de-France,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,reg,REG-11,11,R11,,,Île-de-France,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
-IND-024,CH-129,reg,REG-11,11,R11,,,Île-de-France,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2023-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-024,CH-129,reg,REG-11,11,R11,,,Île-de-France,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2023-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}]",0,0
 IND-034,CH-145,reg,REG-11,11,R11,,,Île-de-France,true,0,0,false,,,HAUSSE,,[],0,0
 IND-588,CH-107,reg,REG-11,11,R11,,,Île-de-France,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,[],100,100
 IND-633,CH-129,reg,REG-11,11,R11,,,Île-de-France,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],75,100
@@ -1531,11 +1531,11 @@ IND-022,CH-129,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,0,0,true,2026-0
 IND-023,CH-129,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,0,0,false,,,HAUSSE,,[],0,0
-IND-588,CH-107,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,"[{""date"": ""2023-01-01"", ""valeur"": 218, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",100,100
+IND-588,CH-107,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,"[{""date"": ""2023-01-01"", ""valeur"": 218, ""taux_avancement_jalon"": null}]",100,100
 IND-633,CH-129,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],75,100
 IND-690,CH-155,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,20,20,true,2027-01-31,381,HAUSSE,2026-01-01,[],20,20
 IND-691,CH-155,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,20,20,false,,,HAUSSE,,[],20,20
-IND-694,CH-155,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,20,20,true,2026-11-30,319,HAUSSE,2025-11-01,"[{""date"": ""2024-11-01"", ""valeur"": 33, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",20,20
+IND-694,CH-155,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,20,20,true,2026-11-30,319,HAUSSE,2025-11-01,"[{""date"": ""2024-11-01"", ""valeur"": 33, ""taux_avancement_jalon"": null}]",20,20
 IND-695,CH-155,reg,REG-27,27,R27,2022-02-01,0,Bourgogne-Franche-Comté,true,20,20,false,2025-10-31,-76,HAUSSE,2024-10-01,[],20,20
 IND-696,CH-155,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,20,20,true,2026-10-31,289,HAUSSE,2025-10-01,[],20,20
 IND-838,CH-051,reg,REG-27,27,R27,,,Bourgogne-Franche-Comté,true,33,100,false,,,BAISSE,,[],33,100
@@ -1550,14 +1550,14 @@ IND-633,CH-129,reg,REG-28,28,R28,,,Normandie,true,50,100,true,2027-01-31,381,HAU
 IND-690,CH-155,reg,REG-28,28,R28,,,Normandie,true,20,20,true,2027-01-31,381,HAUSSE,2026-01-01,[],20,20
 IND-691,CH-155,reg,REG-28,28,R28,2022-11-01,0,Normandie,true,20,20,false,,,HAUSSE,,[],20,20
 IND-694,CH-155,reg,REG-28,28,R28,,,Normandie,true,20,20,true,2026-11-30,319,HAUSSE,2025-11-01,[],20,20
-IND-695,CH-155,reg,REG-28,28,R28,,,Normandie,true,20,20,false,2025-10-31,-76,HAUSSE,2024-10-01,"[{""date"": ""2023-10-01"", ""valeur"": 85, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",20,20
-IND-696,CH-155,reg,REG-28,28,R28,,,Normandie,true,20,20,true,2026-10-31,289,HAUSSE,2025-10-01,"[{""date"": ""2024-10-01"", ""valeur"": 53.2, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",20,20
+IND-695,CH-155,reg,REG-28,28,R28,,,Normandie,true,20,20,false,2025-10-31,-76,HAUSSE,2024-10-01,"[{""date"": ""2023-10-01"", ""valeur"": 85, ""taux_avancement_jalon"": null}]",20,20
+IND-696,CH-155,reg,REG-28,28,R28,,,Normandie,true,20,20,true,2026-10-31,289,HAUSSE,2025-10-01,"[{""date"": ""2024-10-01"", ""valeur"": 53.2, ""taux_avancement_jalon"": null}]",20,20
 IND-838,CH-051,reg,REG-28,28,R28,,,Normandie,true,33,100,false,,,BAISSE,,[],33,100
 IND-005,CH-050,reg,REG-32,32,R32,,,Hauts-de-France,true,33,100,false,,,HAUSSE,,[],33,100
 IND-021,CH-129,reg,REG-32,32,R32,,,Hauts-de-France,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-022,CH-129,reg,REG-32,32,R32,,,Hauts-de-France,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,reg,REG-32,32,R32,,,Hauts-de-France,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
-IND-024,CH-129,reg,REG-32,32,R32,,,Hauts-de-France,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2024-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-024,CH-129,reg,REG-32,32,R32,,,Hauts-de-France,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2024-10-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}]",0,0
 IND-034,CH-145,reg,REG-32,32,R32,,,Hauts-de-France,true,0,0,false,,,HAUSSE,,[],0,0
 IND-588,CH-107,reg,REG-32,32,R32,,,Hauts-de-France,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,[],100,100
 IND-633,CH-129,reg,REG-32,32,R32,,,Hauts-de-France,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],75,100
@@ -1575,7 +1575,7 @@ IND-024,CH-129,reg,REG-44,44,R44,,,Grand-Est,true,0,0,false,2025-10-31,-76,HAUSS
 IND-034,CH-145,reg,REG-44,44,R44,,,Grand-Est,true,0,0,false,,,HAUSSE,,[],0,0
 IND-588,CH-107,reg,REG-44,44,R44,,,Grand-Est,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,[],100,100
 IND-633,CH-129,reg,REG-44,44,R44,,,Grand-Est,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],75,100
-IND-690,CH-155,reg,REG-44,44,R44,,,Grand-Est,true,20,20,true,2027-01-31,381,HAUSSE,2026-01-01,"[{""date"": ""2025-01-01"", ""valeur"": 112, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",20,20
+IND-690,CH-155,reg,REG-44,44,R44,,,Grand-Est,true,20,20,true,2027-01-31,381,HAUSSE,2026-01-01,"[{""date"": ""2025-01-01"", ""valeur"": 112, ""taux_avancement_jalon"": null}]",20,20
 IND-691,CH-155,reg,REG-44,44,R44,,,Grand-Est,true,20,20,false,,,HAUSSE,,[],20,20
 IND-694,CH-155,reg,REG-44,44,R44,,,Grand-Est,true,20,20,true,2026-11-30,319,HAUSSE,2025-11-01,[],20,20
 IND-695,CH-155,reg,REG-44,44,R44,,,Grand-Est,true,20,20,false,2025-10-31,-76,HAUSSE,2024-10-01,[],20,20
@@ -1597,7 +1597,7 @@ IND-696,CH-155,reg,REG-52,52,R52,,,Pays de la Loire,true,20,20,true,2026-10-31,2
 IND-838,CH-051,reg,REG-52,52,R52,,,Pays de la Loire,true,33,100,false,,,BAISSE,,[],33,100
 IND-005,CH-050,reg,REG-53,53,R53,,,Bretagne,true,33,100,false,,,HAUSSE,,[],33,100
 IND-021,CH-129,reg,REG-53,53,R53,,,Bretagne,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
-IND-022,CH-129,reg,REG-53,53,R53,,,Bretagne,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-11-01"", ""valeur"": 936, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-022,CH-129,reg,REG-53,53,R53,,,Bretagne,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-11-01"", ""valeur"": 936, ""taux_avancement_jalon"": null}]",0,0
 IND-023,CH-129,reg,REG-53,53,R53,,,Bretagne,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,reg,REG-53,53,R53,,,Bretagne,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,reg,REG-53,53,R53,,,Bretagne,true,0,0,false,,,HAUSSE,,[],0,0
@@ -1624,13 +1624,13 @@ IND-695,CH-155,reg,REG-75,75,R75,,,Nouvelle Aquitaine,true,20,20,false,2025-10-3
 IND-696,CH-155,reg,REG-75,75,R75,,,Nouvelle Aquitaine,true,20,20,true,2026-10-31,289,HAUSSE,2025-10-01,[],20,20
 IND-838,CH-051,reg,REG-75,75,R75,,,Nouvelle Aquitaine,true,33,100,false,,,BAISSE,,[],33,100
 IND-005,CH-050,reg,REG-76,76,R76,,,Occitanie,true,33,100,false,,,HAUSSE,,[],33,100
-IND-021,CH-129,reg,REG-76,76,R76,,,Occitanie,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-021,CH-129,reg,REG-76,76,R76,,,Occitanie,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}]",0,0
 IND-022,CH-129,reg,REG-76,76,R76,,,Occitanie,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
-IND-023,CH-129,reg,REG-76,76,R76,,,Occitanie,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-04-01"", ""valeur"": 13, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-023,CH-129,reg,REG-76,76,R76,,,Occitanie,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2025-04-01"", ""valeur"": 13, ""taux_avancement_jalon"": null}]",0,0
 IND-024,CH-129,reg,REG-76,76,R76,,,Occitanie,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,reg,REG-76,76,R76,,,Occitanie,true,0,0,false,,,HAUSSE,,[],0,0
 IND-588,CH-107,reg,REG-76,76,R76,,,Occitanie,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,[],100,100
-IND-633,CH-129,reg,REG-76,76,R76,,,Occitanie,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,"[{""date"": ""2025-07-01"", ""valeur"": 2475, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",75,100
+IND-633,CH-129,reg,REG-76,76,R76,,,Occitanie,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,"[{""date"": ""2025-07-01"", ""valeur"": 2475, ""taux_avancement_jalon"": null}]",75,100
 IND-690,CH-155,reg,REG-76,76,R76,,,Occitanie,true,20,20,true,2027-01-31,381,HAUSSE,2026-01-01,[],20,20
 IND-691,CH-155,reg,REG-76,76,R76,,,Occitanie,true,20,20,false,,,HAUSSE,,[],20,20
 IND-694,CH-155,reg,REG-76,76,R76,,,Occitanie,true,20,20,true,2026-11-30,319,HAUSSE,2025-11-01,[],20,20
@@ -1640,8 +1640,8 @@ IND-838,CH-051,reg,REG-76,76,R76,,,Occitanie,true,33,100,false,,,BAISSE,,[],33,1
 IND-005,CH-050,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,33,100,false,,,HAUSSE,,[],33,100
 IND-021,CH-129,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-022,CH-129,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
-IND-023,CH-129,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2024-10-01"", ""valeur"": 39, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}, {""date"": ""2025-11-01"", ""valeur"": 34, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
-IND-024,CH-129,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-023,CH-129,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,"[{""date"": ""2024-10-01"", ""valeur"": 39, ""taux_avancement_jalon"": null}, {""date"": ""2025-11-01"", ""valeur"": 34, ""taux_avancement_jalon"": null}]",0,0
+IND-024,CH-129,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}]",0,0
 IND-034,CH-145,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,0,0,false,,,HAUSSE,,[],0,0
 IND-588,CH-107,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,[],100,100
 IND-633,CH-129,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],75,100
@@ -1652,12 +1652,12 @@ IND-695,CH-155,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,20,20,false,2025-1
 IND-696,CH-155,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,20,20,true,2026-10-31,289,HAUSSE,2025-10-01,[],20,20
 IND-838,CH-051,reg,REG-84,84,R84,,,Auvergne-Rhône-Alpes,true,33,100,false,,,BAISSE,,[],33,100
 IND-005,CH-050,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,33,100,false,,,HAUSSE,,[],33,100
-IND-021,CH-129,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}, {""date"": ""2024-12-01"", ""valeur"": 793, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",0,0
+IND-021,CH-129,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,"[{""date"": ""2025-06-01"", ""valeur"": 0, ""taux_avancement_jalon"": null}, {""date"": ""2024-12-01"", ""valeur"": 793, ""taux_avancement_jalon"": null}]",0,0
 IND-022,CH-129,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-023,CH-129,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,0,0,true,2026-03-31,75,HAUSSE,2026-02-01,[],0,0
 IND-024,CH-129,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,0,0,false,2025-10-31,-76,HAUSSE,2025-09-01,[],0,0
 IND-034,CH-145,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,0,0,false,,,HAUSSE,,[],0,0
-IND-588,CH-107,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,"[{""date"": ""2023-07-01"", ""valeur"": 480, ""taux_avancement_jalon"": null, ""taux_avancement_mandat"": null}]",100,100
+IND-588,CH-107,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,100,100,false,2024-07-31,-533,HAUSSE,2024-06-01,"[{""date"": ""2023-07-01"", ""valeur"": 480, ""taux_avancement_jalon"": null}]",100,100
 IND-633,CH-129,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,50,100,true,2027-01-31,381,HAUSSE,2025-10-01,[],75,100
 IND-690,CH-155,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,20,20,true,2027-01-31,381,HAUSSE,2026-01-01,[],20,20
 IND-691,CH-155,reg,REG-93,93,R93,,,Provence - Alpes - Côte d'Azur,true,20,20,false,,,HAUSSE,,[],20,20
