@@ -11,7 +11,6 @@ import { PublicationsGroupéesParChantier } from "@/components/PageRapportDétai
 import { Habilitation } from "@/shared/utilisateur/habilitation/Habilitation";
 import { DécisionStratégique } from "@/shared/chantier/decisionStrategique/DecisionStrategique.interface";
 import { Ministère } from "@/shared/ministere/Ministere.interface";
-import { Alerte } from "@/shared/alerte/Alerte";
 import {
   AvancementsGlobauxTerritoriauxMoyensContrat,
   AvancementsStatistiquesAccueilContrat,
@@ -173,44 +172,12 @@ export const getServerSideProps: GetServerSideProps<
       jalonParDefaut,
     );
 
-  const chantiersAvecAlertes =
-    filtresAlertes.estEnAlerteÉcart ||
-    filtresAlertes.estEnAlerteBaisse ||
-    filtresAlertes.estEnAlerteTauxAvancementNonCalculé ||
-    filtresAlertes.estEnAlerteMétéoNonRenseignée ||
-    filtresAlertes.estEnAlerteAbscenceTauxAvancementDepartemental ||
-    filtresAlertes.estEnAlertePossedePropositionsValeurAvancement
-      ? chantiers.filter((chantier) => {
-          const chantierDonnéesTerritoires =
-            chantier.mailles[mailleChantier][territoireCode];
-          return (
-            (filtresAlertes.estEnAlerteÉcart &&
-              Alerte.estEnAlerteÉcart(
-                chantierDonnéesTerritoires.ecart.jalonParDefaut,
-              )) ||
-            (filtresAlertes.estEnAlerteBaisse &&
-              Alerte.estEnAlerteBaisse(chantierDonnéesTerritoires.tendance)) ||
-            (filtresAlertes.estEnAlerteTauxAvancementNonCalculé &&
-              Alerte.estEnAlerteTauxAvancementNonCalculé(
-                chantierDonnéesTerritoires.avancement.global,
-                chantier.cibleAttendu,
-              )) ||
-            (filtresAlertes.estEnAlerteAbscenceTauxAvancementDepartemental &&
-              Alerte.estEnAlerteAbscenceTauxAvancementDepartemental(
-                chantier.aUnTauxAvancementDepartemental,
-                chantier.cibleAttendu,
-              )) ||
-            (filtresAlertes.estEnAlerteMétéoNonRenseignée &&
-              Alerte.estEnAlerteMétéoNonRenseignée(
-                chantierDonnéesTerritoires.météo,
-              )) ||
-            (filtresAlertes.estEnAlertePossedePropositionsValeurAvancement &&
-              Alerte.estEnAlertePossedePropositionsValeurAvancement(
-                chantierDonnéesTerritoires.aUnePropositionsValeurAvancement,
-              ))
-          );
-        })
-      : chantiers;
+  const chantiersAvecAlertes = Chantier.filterByAlertes(
+    chantiers,
+    filtresAlertes,
+    mailleChantier,
+    territoireCode,
+  );
 
   const repartitionMeteosChantiers = await getContainer("chantiers")
     .resolve("getRepartitionMeteoChantiersQuery")
@@ -412,7 +379,6 @@ export const getServerSideProps: GetServerSideProps<
     donneesTerritoiresAgregees[mailleSelectionnee || "departementale"]
       .territoires,
   ).map(([territoireCodeSelectionne, territoire]) => ({
-    valeur: territoire.repartition.avancements.global.moyenne,
     valeurAnnuelle: territoire.repartition.avancements.annuel.moyenne,
     territoireCode: territoireCodeSelectionne,
     estApplicable: null,
@@ -424,7 +390,6 @@ export const getServerSideProps: GetServerSideProps<
       donnéesCartographieAvancement: objectEntries(
         chantier.mailles[mailleSelectionnee],
       ).map(([territoireCodeDonnee, territoire]) => ({
-        valeur: territoire.avancement.global,
         valeurAnnuelle: territoire.avancement.annuel,
         territoireCode: territoireCodeDonnee,
         estApplicable: territoire.estApplicable,
