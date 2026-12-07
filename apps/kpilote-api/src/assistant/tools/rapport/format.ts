@@ -38,12 +38,6 @@ export const formatValeur = (valeur: number | null, unite: string | null): strin
 export const formatTaux = (taux: number | null): string =>
   taux === null ? 'non calculé' : `${Math.round(taux)} %`
 
-// Sans taux à la baisse par construction : ce n'est pas une donnée manquante.
-export const formatTauxIndicateur = (taux: number | null, sensSouhaite: SensSouhaite): string =>
-  taux === null && sensSouhaite === 'BAISSE'
-    ? 'sans objet (indicateur à la baisse)'
-    : formatTaux(taux)
-
 export const formatSens = (sensSouhaite: SensSouhaite): string =>
   sensSouhaite === 'BAISSE'
     ? 'à la baisse : une valeur plus basse est meilleure'

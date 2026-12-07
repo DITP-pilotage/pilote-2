@@ -38,8 +38,15 @@ describe('buildSystemPrompt', () => {
   it('fait lire les écarts et les classements selon le sens souhaité de l’indicateur', () => {
     const prompt = buildSystemPrompt({ now, pageContext: null })
     expect(prompt).toContain('à la baisse, une valeur plus basse est meilleure')
-    expect(prompt).toContain("Il n'est pas calculé pour un indicateur à la baisse")
     expect(prompt).toContain('la plus basse pour un indicateur à la baisse')
+  })
+
+  it('explique le taux de progression à la baisse au lieu de dire qu’il n’existe pas', () => {
+    const prompt = buildSystemPrompt({ now, pageContext: null })
+    expect(prompt).toContain('À la baisse, il mesure le chemin parcouru depuis la valeur initiale')
+    expect(prompt).toContain('parti de 100, à 60, pour un objectif de 0, le taux est de 40 %')
+    expect(prompt).not.toContain("Il n'est pas calculé pour un indicateur à la baisse")
+    expect(prompt).not.toContain('notamment un indicateur à la baisse')
   })
 
   it('ne suppose pas que les individus sont des territoires', () => {

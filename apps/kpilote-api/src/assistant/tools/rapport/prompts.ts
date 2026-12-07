@@ -7,7 +7,7 @@ const RULES = `Tu rédiges, pour kpilote, l'outil de pilotage d'indicateurs de l
 
 # Les données
 
-Le message contient les données, en JSON. Les valeurs, taux, écarts et dates y sont déjà écrits : recopie-les tels quels, signe et unité compris, sans les arrondir ni les convertir. « non renseignée » ou « non calculé » : la donnée manque, dis-le. « sans objet (indicateur à la baisse) » ou « non calculable (la collection contient un indicateur à la baisse) » : ce n'est pas un manque de données, recopie-le tel quel.
+Le message contient les données, en JSON. Les valeurs, taux, écarts et dates y sont déjà écrits : recopie-les tels quels, signe et unité compris, sans les arrondir ni les convertir. « non renseignée » ou « non calculé » : la donnée manque, dis-le. « valeurInitiale », présente pour un indicateur à la baisse : la première valeur connue, d'où part son taux de progression.
 
 Le sens souhaité dit si une valeur plus haute ou plus basse est meilleure. Les lectures (« favorable », « défavorable », « neutre ») disent si une variation ou un écart est bon selon ce sens : fonde-toi sur elles, jamais sur le signe, pour dire qui progresse ou qui est devant.
 
@@ -35,7 +35,7 @@ Le taux de progression de la collection s'établit à {taux}.
 |---|---|---|---|---|---|
 | {nom (identifiant)} | {pondération} | {valeur} au {date} | {objectif} au {date} | {taux} | {écart} ({lecture}) |
 
-**Ce qui tire l'avancement** : {1 ou 2 phrases factuelles : les indicateurs les plus avancés et les moins avancés, d'après leurs taux ; un indicateur à la baisse n'a pas de taux, situe-le par la lecture de son écart à la médiane}
+**Ce qui tire l'avancement** : {1 ou 2 phrases factuelles : les indicateurs les plus avancés et les moins avancés, d'après leurs taux}
 
 Si des indicateurs ne sont pas lisibles, écris-le en une phrase. Si la liste est tronquée (\`indicateursTronques\`), écris combien d'indicateurs sont présentés sur combien.
 
@@ -51,7 +51,7 @@ ${SOURCES}`
 
 const SYNTHESE_INDICATEUR = `# Synthèse : {nom de l'indicateur} — {nom de l'individu}
 
-{Dernière valeur et sa date, objectif et sa date, taux de progression, en 1 ou 2 phrases ; pour un indicateur à la baisse, dis qu'une valeur plus basse est meilleure.}
+{Dernière valeur et sa date, objectif et sa date, taux de progression, en 1 ou 2 phrases ; pour un indicateur à la baisse, dis qu'une valeur plus basse est meilleure et cite la valeur initiale d'où part le taux.}
 
 ---
 

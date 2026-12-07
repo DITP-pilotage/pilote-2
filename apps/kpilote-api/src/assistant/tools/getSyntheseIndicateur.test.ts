@@ -136,6 +136,7 @@ describe('get_synthese_indicateur', () => {
               // L'objectif se lit à l'année, le taux au mois.
               objectif: { valeur: 30, date: '2027-01-01' },
               tauxProgression: 60,
+              valeurInitiale: null,
               variation: 1,
               lectureVariation: 'favorable',
               ecartMediane: 0,
@@ -147,6 +148,7 @@ describe('get_synthese_indicateur', () => {
               // L'objectif affiché est le plus lointain ; le taux lit le prochain à échoir.
               objectif: { valeur: 20, date: '2027-01-01' },
               tauxProgression: 80,
+              valeurInitiale: null,
               variation: 2,
               lectureVariation: 'favorable',
               ecartMediane: 0,
@@ -158,6 +160,7 @@ describe('get_synthese_indicateur', () => {
               derniereValeur: { valeur: 9, date: '2026-02-01' },
               objectif: null,
               tauxProgression: null,
+              valeurInitiale: null,
               variation: 2,
               lectureVariation: 'favorable',
               ecartMediane: 0,
@@ -252,6 +255,7 @@ describe('get_synthese_indicateur', () => {
           individus: [
             expect.objectContaining({
               tauxProgression: 30,
+              valeurInitiale: { valeur: 10, date: '2025-12-01' },
               lectureVariation: 'favorable',
               lectureEcartMediane: 'neutral',
             }),

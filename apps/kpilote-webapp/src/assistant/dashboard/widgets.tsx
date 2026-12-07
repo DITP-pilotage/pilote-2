@@ -48,19 +48,6 @@ const taux = (value: number | null | undefined): string =>
 const valeur = (value: number | null | undefined, unite: UniteIndicateurApiModel | null) =>
   value === null || value === undefined ? '—' : formatNumberFr(value, unite)
 
-// Un indicateur à la baisse n'a pas de taux par construction : on le dit plutôt qu'un « - » muet.
-const formatTauxForSens = ({
-  value,
-  sensSouhaite,
-}: {
-  value: number | null | undefined
-  sensSouhaite: SensSouhaite
-}): string => {
-  const hasTaux = value !== null && value !== undefined
-  if (!hasTaux && sensSouhaite === 'BAISSE') return 'Sans objet (indicateur à la baisse)'
-  return taux(value)
-}
-
 const formatDifferenceForSens = ({
   value,
   unite,
@@ -135,11 +122,6 @@ function KpiIndicateur({ widget, labels }: { widget: WidgetOf<'kpi_indicateur'>;
           .join(' · ')}
         progress={point?.tauxProgression}
       />
-      {indicateur.sensSouhaite === 'BAISSE' && (
-        <p className="m-0 text-xs text-text-muted">
-          Indicateur à la baisse : pas de taux de progression
-        </p>
-      )}
     </Panel>
   )
 }
@@ -267,7 +249,7 @@ function TableauIndividus({
           {
             key: 'taux',
             header: 'Taux de progression',
-            cell: (row) => formatTauxForSens({ value: row.point?.tauxProgression, sensSouhaite }),
+            cell: (row) => taux(row.point?.tauxProgression),
           },
           {
             key: 'ecart',
@@ -323,8 +305,7 @@ function ContributionsCollection({
           {
             key: 'taux',
             header: 'Taux de progression',
-            cell: (row) =>
-              formatTauxForSens({ value: row.tauxProgression, sensSouhaite: row.sensSouhaite }),
+            cell: (row) => taux(row.tauxProgression),
           },
         ]}
       />
