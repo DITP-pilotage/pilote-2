@@ -16,3 +16,10 @@ minimumReleaseAgeExclude:
   # next et @next/* relèvent d'une politique permanente, pas d'un contournement daté.
   - next
   - "@next/*"
+  # expire: 2026-12-12
+  # Correctif de trois advisories cross-spawn (injection de commande sous Windows, dont une
+  # critique) : 7.1.1, publié le 2026-11-28. Exclusion par nom car pnpm 10.28 ignore la forme
+  # `cross-spawn@7.1.1` pour une dépendance transitive ; l'override épingle 7.1.1 pour que
+  # l'exclusion ne laisse passer qu'elle. À l'échéance : retirer l'exclusion et repasser
+  # l'override en plancher (`>=7.1.1 <8`).
+  - cross-spawn
