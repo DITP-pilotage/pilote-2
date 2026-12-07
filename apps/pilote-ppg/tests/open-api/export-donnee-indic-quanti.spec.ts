@@ -40,10 +40,15 @@ test("Quand on a accès au chantier, doit remonter une réponse 200 OK avec les 
     zone_id: "FRANCE",
     valeur_initiale: null,
     date_valeur_initiale: null,
+    valeur_actuelle: 0,
+    date_valeur_actuelle: "2025-06-01T00:00:00.000Z",
     valeur_avancement: 0,
     date_valeur_avancement: "2025-06-01T00:00:00.000Z",
     valeur_cible: null,
     date_valeur_cible: null,
     taux_avancement: null,
+    valeur_cible_annuelle: null,
+    date_valeur_cible_annuelle: null,
+    taux_avancement_annuel: null,
   });
 });

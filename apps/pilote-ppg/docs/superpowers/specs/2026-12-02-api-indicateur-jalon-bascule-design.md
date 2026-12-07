@@ -11,7 +11,7 @@ La route `GET /api/open-api/chantier/{chantierId}/indicateur/{indicateurId}/donn
 ## Objectifs
 
 - `taux_avancement`, `valeur_cible` et `date_valeur_cible` lisent le jalon de bascule.
-- Suppression de `valeur_actuelle`, `date_valeur_actuelle`, `valeur_cible_annuelle`, `date_valeur_cible_annuelle` et `taux_avancement_annuel`.
+- `valeur_actuelle`, `date_valeur_actuelle`, `valeur_cible_annuelle`, `date_valeur_cible_annuelle` et `taux_avancement_annuel` sont gardés mais dépréciés, sur le modèle de `valeur_actuelle` (PIL-595) : chacun reprend la valeur de son remplaçant (`valeur_avancement`, `date_valeur_avancement`, `valeur_cible`, `date_valeur_cible`, `taux_avancement`). Leurs valeurs ne changent donc pas pour un client. Révision du 2026-12-07 : la première version les supprimait.
 - Ajout de `jalon` (un nombre, l'année) à la racine de la réponse. La PR 4 (API chantier) ajoute le même champ, avec le même nom et le même type.
 
 ## Hors périmètre
@@ -37,17 +37,17 @@ La route `GET /api/open-api/chantier/{chantierId}/indicateur/{indicateurId}/donn
 - **Domaine** : `DonneeIndicateur` remplace les six champs `*Annuel*` et `*Globale` par `valeurCible`, `dateValeurCible` et `tauxAvancement`, lus sur le jalon chargé par `listerParIndicId`. `DonneeIndicateurBuilder` suit.
 - **Repository** : seul `convertirEnDonneeIndicateur` change. La requête charge déjà le jalon demandé.
 - **Handler** : `presenterEnDonneeIndicateurContrat(chantierId, jalon, listeDonneesIndicateurs)`.
-- **Contrat TS** : `jalon: number` à la racine de `DonneeIndicateurContrat`, cinq champs retirés de `DonneeTerritoireContrat`.
+- **Contrat TS** : `jalon: number` à la racine de `DonneeIndicateurContrat`, les cinq champs dépréciés restent dans `DonneeTerritoireContrat` (`// TODO: supprimer cette colonne`), et le presenter les remplit avec les valeurs de leurs remplaçants.
 - **Doc `doc/api/pilote-api.yml`** :
   - `DonneeIndicateurContrat` : ajout de `jalon` (`type: integer`, exemple `2026`) ;
-  - `DonneeTerritoireIndicateurContrat` : retrait des cinq champs, descriptions qui disent que les valeurs viennent du jalon ;
+  - `DonneeTerritoireIndicateurContrat` : descriptions qui disent que les valeurs viennent du jalon ; les cinq champs dépréciés ont le type nullable de leur remplaçant, `deprecated: true` et « Ce champ est déprécié. Utilisez plutôt le champ '…' » ;
   - correction de `valeur_initiale` (documentée comme une date, c'est un nombre) et ajout de `date_valeur_initiale` (renvoyée, non documentée).
 
 ## Tests
 
 - `ListerDonneesIndicateurParIndicIdUseCase.unit.test.ts` : nouveaux champs, et vérification que le jalon est transmis au repository.
 - `PrismaIndicateurRepository.integration.test.ts`, `#listerParIndicId` : des valeurs mandat différentes de celles du jalon, pour prouver qu'on lit le jalon.
-- e2e `tests/open-api/export-donnee-indic-quanti.spec.ts` : réponse sans les cinq champs, `jalon` attendu calculé avec `getAnneeDateDeBascule`, comme les e2e d'export CSV.
+- e2e `tests/open-api/export-donnee-indic-quanti.spec.ts` : les cinq champs dépréciés égaux à leurs remplaçants, `jalon` attendu calculé avec `getAnneeDateDeBascule`, comme les e2e d'export CSV.
 
 ## Limite connue
 

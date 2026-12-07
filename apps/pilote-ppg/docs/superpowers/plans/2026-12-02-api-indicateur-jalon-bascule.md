@@ -4,6 +4,8 @@
 
 **Goal:** la route `GET /api/open-api/chantier/{chantierId}/indicateur/{indicateurId}/donnees` lit le jalon de bascule au lieu du mandat, perd cinq champs et expose `jalon`.
 
+> **Révision du 2026-12-07** : les cinq champs ne sont plus supprimés. Ils sont gardés en champs dépréciés, qui reprennent la valeur de leurs remplaçants (voir la spec). Les étapes ci-dessous décrivent la première version, qui les supprimait.
+
 **Architecture:** `listerParIndicId` charge déjà le jalon de bascule ; on change le mapping (`convertirEnDonneeIndicateur`), le domaine `DonneeIndicateur` et le presenter. Le handler, qui calcule le jalon, le passe au presenter.
 
 **Tech Stack:** Next.js API routes, Prisma, Vitest (unitaire et intégration), Playwright (e2e open-api).

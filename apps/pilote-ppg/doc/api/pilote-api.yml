@@ -697,6 +697,25 @@ components:
           format: date
           example: '2022-12-01'
           description: Date de la VI. `null` si elle n'est pas renseignée.
+        valeur_actuelle:
+          type:
+            - number
+            - 'null'
+          deprecated: true
+          x-stoplight:
+            id: monbziy7nf30t
+          example: 15.45
+          description: "Ce champ est déprécié. Utilisez plutôt le champ 'valeur_avancement'"
+        date_valeur_actuelle:
+          type:
+            - string
+            - 'null'
+          deprecated: true
+          x-stoplight:
+            id: sijpmsct93j94
+          format: date
+          example: '2026-07-01'
+          description: "Ce champ est déprécié. Utilisez plutôt le champ 'date_valeur_avancement'"
         valeur_avancement:
           type:
             - number
@@ -741,6 +760,36 @@ components:
           minimum: 0
           example: 95.4
           description: Taux d'avancement de l'indicateur sur le jalon, entre 0 et 100. `null` s'il n'est pas calculé pour ce jalon.
+        valeur_cible_annuelle:
+          type:
+            - number
+            - 'null'
+          deprecated: true
+          x-stoplight:
+            id: mfbtf6soss579
+          example: 45
+          description: "Ce champ est déprécié. Utilisez plutôt le champ 'valeur_cible'"
+        date_valeur_cible_annuelle:
+          type:
+            - string
+            - 'null'
+          deprecated: true
+          x-stoplight:
+            id: p2wgw7lzh6uxt
+          format: date
+          example: '2026-12-31'
+          description: "Ce champ est déprécié. Utilisez plutôt le champ 'date_valeur_cible'"
+        taux_avancement_annuel:
+          type:
+            - number
+            - 'null'
+          deprecated: true
+          x-stoplight:
+            id: n9q3xioxavyqc
+          minimum: 0
+          maximum: 100
+          example: 95.4
+          description: "Ce champ est déprécié. Utilisez plutôt le champ 'taux_avancement'"
     DataImportDonneeIndicateurAPIContrat:
       title: DataImportDonneeIndicateurAPIContrat
       x-stoplight:
