@@ -5,6 +5,24 @@ import { indicateurPublicIdSchema } from './publicIds'
 import { individuPublicIdSchema } from './individu'
 import { individusCsvSchema, MAX_INDIVIDUS_PAR_REQUETE } from './individusCsv'
 
+// Champs communs aux lectures de taux : la courbe d'un indicateur et le dernier
+// taux par lot. Ils permettent à un client d'expliquer un taux à la baisse.
+export const valeurInitialeSchema = z
+  .number()
+  .nullable()
+  .describe(
+    "Valeur initiale de l'individu : le premier point de sa série, saisi ou agrégé (même " +
+      "partiellement), au découpage des valeurs. Point de départ du taux d'un indicateur à la " +
+      "baisse. null pour un indicateur à la hausse, dont le taux ne s'appuie pas dessus.",
+  )
+
+export const dateValeurInitialeSchema = dateSchema
+  .nullable()
+  .describe(
+    'Borne inférieure du bucket de la valeur initiale (YYYY-MM-DD). ' +
+      'null pour un indicateur à la hausse.',
+  )
+
 export const listTauxProgressionQuerySchema = z
   .object({
     individus: individusCsvSchema.describe(
@@ -74,9 +92,16 @@ export const tauxProgressionPointApiModelSchema = z.object({
     .number()
     .nullable()
     .describe(
-      'Taux de progression en pourcentage : min(100, valeur / valeurCible × 100). ' +
-        "null si valeurCible vaut 0 ou si l'indicateur est à la baisse (sensSouhaite = BAISSE).",
+      'Taux de progression en pourcentage, tronqué à 2 décimales. ' +
+        'Indicateur à la hausse : min(100, valeur / valeurCible × 100), null si valeurCible vaut 0. ' +
+        'Plafonné à 100 mais sans plancher : la règle suppose une valeur et une cible positives, ' +
+        'et rend un taux négatif quand elles sont de signes opposés. ' +
+        'Indicateur à la baisse (sensSouhaite = BAISSE) : ' +
+        '(valeur − valeurInitiale) / (valeurCible − valeurInitiale) × 100, borné entre 0 et 100, ' +
+        'null si valeurCible est supérieure ou égale à valeurInitiale.',
     ),
+  valeurInitiale: valeurInitialeSchema,
+  dateValeurInitiale: dateValeurInitialeSchema,
 })
 export type TauxProgressionPointApiModel = z.infer<typeof tauxProgressionPointApiModelSchema>
 

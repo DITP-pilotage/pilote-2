@@ -2,6 +2,7 @@ import { IndicateurPermissionAction } from '@/generated/prisma/enums'
 import { describe, expect, it } from 'vitest'
 
 import { listTauxProgressionForIndicateur } from '@/valeurAvancement/queries/listTauxProgressionForIndicateur'
+import { db } from '@/framework/persistence/dbStore'
 import { fixtures } from '@/test/fixtures'
 import { integrationTest } from '@/test/integrationTest'
 import {
@@ -12,6 +13,53 @@ import {
   testReferentielId,
 } from '@/test/randomIds'
 import { runAsPrincipal } from '@/test/runAsPrincipal'
+
+// Un indicateur à la baisse lu sur un département : 100 en janvier puis 60 en juin
+// par défaut, et une cible en décembre.
+const indicateurBaisse = async ({
+  valeurCible,
+  valeurs = [
+    { date: '2024-01-01', valeur: 100 },
+    { date: '2024-06-01', valeur: 60 },
+  ],
+}: {
+  valeurCible: number
+  valeurs?: ReadonlyArray<{ date: string; valeur: number }>
+}) => {
+  const indId = testIndicateurId()
+  const refId = testReferentielId()
+  const deptId = testDeptId()
+  await fixtures.indicateurReferentiel({
+    indicateur: { publicId: indId, sensSouhaite: 'BAISSE' },
+    referentiel: { publicId: refId },
+  })
+  await fixtures.individu({ publicId: deptId, referentiel: { publicId: refId } })
+  for (const { date, valeur } of valeurs) {
+    await fixtures.valeurAvancement({
+      indicateur: { publicId: indId },
+      individu: { publicId: deptId },
+      date,
+      valeur,
+    })
+  }
+  await fixtures.objectifIndicateurIndividu({
+    indicateur: { publicId: indId },
+    individu: { publicId: deptId },
+    dateCible: '2024-12-31',
+    valeurCible,
+  })
+  const apiKey = await fixtures.apiKey({
+    permissions: [{ indicateur: { publicId: indId }, action: IndicateurPermissionAction.READ }],
+  })
+  const list = (query: { dateDebut?: string } = {}) =>
+    runAsPrincipal(apiKey.id, () =>
+      listTauxProgressionForIndicateur({
+        indicateurPublicId: indId,
+        query: { individus: [deptId], ...query },
+      }),
+    )
+  return { indId, deptId, list }
+}
 
 describe.concurrent('listTauxProgressionForIndicateur', () => {
   // ---------------------------------------------------------------------------
@@ -107,57 +155,111 @@ describe.concurrent('listTauxProgressionForIndicateur', () => {
             valeurCible: 100,
             dateCible: '2024-12-01',
             tauxProgression: 75,
+            valeurInitiale: null,
+            dateValeurInitiale: null,
           },
         ],
       })
     }),
   )
 
+  // ---------------------------------------------------------------------------
+  // Indicateur à la baisse : le taux part de la première valeur de l'individu
+  // ---------------------------------------------------------------------------
+
   it(
-    'renvoie un taux null mais garde valeur et cible pour un indicateur à la baisse',
+    'calcule le taux d’un indicateur à la baisse depuis sa première valeur',
     integrationTest(async () => {
-      const indId = testIndicateurId()
-      const refId = testReferentielId()
-      const deptId = testDeptId()
-      await fixtures.indicateurReferentiel({
-        indicateur: { publicId: indId, sensSouhaite: 'BAISSE' },
-        referentiel: { publicId: refId },
-      })
-      await fixtures.valeurAvancement({
-        indicateur: { publicId: indId },
-        individu: { publicId: deptId, referentiel: { publicId: refId } },
-        date: '2024-06-01',
-        valeur: 8,
-      })
-      await fixtures.objectifIndicateurIndividu({
-        indicateur: { publicId: indId },
-        individu: { publicId: deptId },
-        dateCible: '2024-12-31',
-        valeurCible: 7,
-      })
-      const apiKey = await fixtures.apiKey({
-        permissions: [{ indicateur: { publicId: indId }, action: IndicateurPermissionAction.READ }],
-      })
+      const { indId, deptId, list } = await indicateurBaisse({ valeurCible: 0 })
 
-      const result = await runAsPrincipal(apiKey.id, () =>
-        listTauxProgressionForIndicateur({
-          indicateurPublicId: indId,
-          query: { individus: [deptId] },
-        }),
-      )
+      const result = await list()
 
+      const point = { indicateur: indId, individu: deptId, valeurCible: 0, dateCible: '2024-12-01' }
+      const valeurInitiale = { valeurInitiale: 100, dateValeurInitiale: '2024-01-01' }
       expect(result._unsafeUnwrap()).toEqual({
         items: [
-          {
-            indicateur: indId,
-            individu: deptId,
-            date: '2024-06-01',
-            valeur: 8,
-            valeurCible: 7,
-            dateCible: '2024-12-01',
-            tauxProgression: null,
-          },
+          { ...point, date: '2024-01-01', valeur: 100, tauxProgression: 0, ...valeurInitiale },
+          { ...point, date: '2024-06-01', valeur: 60, tauxProgression: 40, ...valeurInitiale },
         ],
+      })
+    }),
+  )
+
+  it(
+    'prend pour référence une valeur antérieure saisie après coup',
+    integrationTest(async () => {
+      const { indId, deptId, list } = await indicateurBaisse({ valeurCible: 0 })
+      await fixtures.valeurAvancement({
+        indicateur: { publicId: indId },
+        individu: { publicId: deptId },
+        date: '2023-12-01',
+        valeur: 120,
+      })
+
+      const result = await list()
+
+      expect(result._unsafeUnwrap().items.at(-1)).toMatchObject({
+        date: '2024-06-01',
+        tauxProgression: 50,
+        valeurInitiale: 120,
+        dateValeurInitiale: '2023-12-01',
+      })
+    }),
+  )
+
+  it(
+    'prend la valeur suivante pour référence quand la première est supprimée',
+    integrationTest(async () => {
+      const { indId, list } = await indicateurBaisse({
+        valeurCible: 0,
+        valeurs: [
+          { date: '2024-01-01', valeur: 100 },
+          { date: '2024-03-01', valeur: 80 },
+          { date: '2024-06-01', valeur: 60 },
+        ],
+      })
+      await db().valeurAvancement.deleteMany({
+        where: { indicateur: { publicId: indId }, date: '2024-01-01' },
+      })
+
+      const result = await list()
+
+      expect(result._unsafeUnwrap().items.at(-1)).toMatchObject({
+        date: '2024-06-01',
+        tauxProgression: 25,
+        valeurInitiale: 80,
+        dateValeurInitiale: '2024-03-01',
+      })
+    }),
+  )
+
+  it(
+    'garde la première valeur pour référence quand dateDebut l’écarte de la réponse',
+    integrationTest(async () => {
+      const { list } = await indicateurBaisse({ valeurCible: 0 })
+
+      const result = await list({ dateDebut: '2024-06-01' })
+
+      expect(result._unsafeUnwrap().items).toMatchObject([
+        { date: '2024-06-01', tauxProgression: 40, valeurInitiale: 100 },
+      ])
+    }),
+  )
+
+  it(
+    'ne calcule pas de taux quand la cible dépasse la première valeur, et garde valeur et cible',
+    integrationTest(async () => {
+      const { list } = await indicateurBaisse({ valeurCible: 110 })
+
+      const result = await list()
+
+      expect(result._unsafeUnwrap().items.at(-1)).toMatchObject({
+        date: '2024-06-01',
+        valeur: 60,
+        valeurCible: 110,
+        tauxProgression: null,
+        valeurInitiale: 100,
+        dateValeurInitiale: '2024-01-01',
       })
     }),
   )
@@ -642,6 +744,8 @@ describe.concurrent('listTauxProgressionForIndicateur', () => {
             valeurCible: 60,
             dateCible: '2025-12-01',
             tauxProgression: 50,
+            valeurInitiale: null,
+            dateValeurInitiale: null,
           },
         ],
       })
@@ -729,6 +833,8 @@ describe.concurrent('listTauxProgressionForIndicateur', () => {
             valeurCible: 100, // SUM(50, 50)
             dateCible: '2025-12-01',
             tauxProgression: 75,
+            valeurInitiale: null,
+            dateValeurInitiale: null,
           },
         ],
       })
@@ -867,6 +973,8 @@ describe.concurrent('listTauxProgressionForIndicateur', () => {
             valeurCible: 100,
             dateCible: '2025-12-01',
             tauxProgression: 10,
+            valeurInitiale: null,
+            dateValeurInitiale: null,
           },
           {
             indicateur: indId,
@@ -876,6 +984,8 @@ describe.concurrent('listTauxProgressionForIndicateur', () => {
             valeurCible: 100,
             dateCible: '2025-12-01',
             tauxProgression: 50,
+            valeurInitiale: null,
+            dateValeurInitiale: null,
           },
         ],
       })

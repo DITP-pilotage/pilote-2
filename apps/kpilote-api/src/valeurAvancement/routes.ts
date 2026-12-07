@@ -379,11 +379,14 @@ const getDerniersTauxProgressionRoute = createRoute({
   summary: "Lister le taux de progression d'un lot d'indicateurs",
   description:
     'Retourne, pour chaque indicateur demandé accessible en lecture, le taux de progression ' +
-    'calculé sur la dernière valeur connue de son individu lu (`min(100, valeur / valeurCible × 100)`, ' +
-    "tronqué à 2 décimales). L'individu lu se choisit comme pour `GET /dernieres-valeurs` et " +
-    'chaque item le précise. Un individu sélectionné inconnu renvoie une 404. Les indicateurs ' +
-    'sans individu lu, sans objectif défini ou sans valeur connue sont omis. Les indicateurs ' +
-    'dont la valeurCible est zéro, ou à la baisse (`sensSouhaite = BAISSE`), sont inclus avec ' +
+    'calculé sur la dernière valeur connue de son individu lu, tronqué à 2 décimales : ' +
+    '`min(100, valeur / valeurCible × 100)` pour un indicateur à la hausse, le chemin parcouru de ' +
+    'la valeur initiale vers la cible pour un indicateur à la baisse (`sensSouhaite = BAISSE`), ' +
+    "dont l'item porte `valeurInitiale` et `dateValeurInitiale`. L'individu lu se choisit comme " +
+    'pour `GET /dernieres-valeurs` et chaque item le précise. Un individu sélectionné inconnu ' +
+    'renvoie une 404. Les indicateurs sans individu lu, sans objectif défini ou sans valeur ' +
+    'connue sont omis. Les indicateurs dont le taux ne se calcule pas (à la hausse, valeurCible ' +
+    'à zéro ; à la baisse, valeurCible supérieure ou égale à la valeur initiale) sont inclus avec ' +
     '`tauxProgression: null`. Endpoint pensé pour des appels batch côté client en parallèle de ' +
     '`dernieres-valeurs`.',
   middleware: [requireAuthentication],
@@ -440,7 +443,11 @@ const getTauxProgressionRoute = createRoute({
     'Retourne, pour chaque bucket de valeur des individus demandés, le taux de progression ' +
     'calculé comme `min(100, valeur / valeurCible × 100)`, tronqué à 2 décimales (jamais ' +
     '100 % avant atteinte stricte de la cible). Pour un indicateur à la baisse (`sensSouhaite = BAISSE`), ' +
-    'les points sont renvoyés avec `tauxProgression: null`. La valeur et la valeurCible sont résolues par ' +
+    'le taux mesure le chemin parcouru depuis la valeur initiale, premier point de la série de ' +
+    "l'individu : `(valeur − valeurInitiale) / (valeurCible − valeurInitiale) × 100`, borné entre 0 " +
+    'et 100, et `null` si la valeurCible est supérieure ou égale à la valeur initiale. Chaque point ' +
+    'porte alors `valeurInitiale` et `dateValeurInitiale`, qui ne dépendent pas de `dateDebut` ni de ' +
+    '`dateFin`. La valeur et la valeurCible sont résolues par ' +
     'agrégation hiérarchique (cf. doc `indicateur-derives.md` / `objectifs-derives.md`) ' +
     "lorsque l'individu est un nœud parent. La granularité des buckets est paramétrable " +
     'indépendamment pour les valeurs (`dateTruncValeur`) et les objectifs (`dateTruncObjectif`), ' +

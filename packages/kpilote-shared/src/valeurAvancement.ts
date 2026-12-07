@@ -13,6 +13,7 @@ import { individuApiModelSchema, individuPublicIdSchema } from './individu'
 import { individusCsvSchema, MAX_INDIVIDUS_PAR_REQUETE } from './individusCsv'
 import { createPaginatedApiListSchema, pageSizeSchema, paginationCursorSchema } from './pagination'
 import { referentielPublicIdSchema } from './referentiel'
+import { dateValeurInitialeSchema, valeurInitialeSchema } from './tauxProgression'
 
 export const valeurSchema = z.number().describe('Valeur observée.')
 
@@ -574,8 +575,10 @@ export const dernierTauxProgressionApiModelSchema = z.object({
     .number()
     .nullable()
     .describe(
-      "Taux de progression vers l'objectif courant (0–100). null si la valeur cible est zéro " +
-        "ou si l'indicateur est à la baisse (sensSouhaite = BAISSE).",
+      "Taux de progression vers l'objectif courant (0–100). Indicateur à la hausse : null si la " +
+        'valeur cible est zéro. Indicateur à la baisse (sensSouhaite = BAISSE) : chemin parcouru ' +
+        'de la valeur initiale vers la cible, null si la cible est supérieure ou égale à la ' +
+        'valeur initiale.',
     ),
   valeurCible: z
     .number()
@@ -583,6 +586,8 @@ export const dernierTauxProgressionApiModelSchema = z.object({
   dateCible: dateSchema.describe(
     "Date cible de l'objectif courant (YYYY-MM-DD) pour cet indicateur × individu.",
   ),
+  valeurInitiale: valeurInitialeSchema,
+  dateValeurInitiale: dateValeurInitialeSchema,
 })
 export type DernierTauxProgressionApiModel = z.infer<typeof dernierTauxProgressionApiModelSchema>
 
@@ -591,8 +596,9 @@ export const derniersTauxProgressionListApiModelSchema = z.object({
     .array(dernierTauxProgressionApiModelSchema)
     .describe(
       'Taux de progression de chaque indicateur demandé, sur son individu lu. Les indicateurs sans ' +
-        'individu lu, sans objectif ou sans valeur sont omis. Les indicateurs dont la valeurCible ' +
-        'est zéro, ou à la baisse (sensSouhaite = BAISSE), sont inclus avec tauxProgression: null.',
+        'individu lu, sans objectif ou sans valeur sont omis. Les indicateurs dont le taux ne se ' +
+        'calcule pas (à la hausse, valeurCible à zéro ; à la baisse, valeurCible supérieure ou ' +
+        'égale à la valeur initiale) sont inclus avec tauxProgression: null.',
     ),
 })
 export type DerniersTauxProgressionListApiModel = z.infer<
