@@ -1305,12 +1305,12 @@ lockfile (`browserslist`, `caniuse-lite`, `enhanced-resolve`, `schema-utils`, `w
 `playwright-core` 1.65.1, `@next/env` 16.5.0, `tiptap` 3.35.0 (bloc complet), `echarts-for-react` 3.1.0, `portless`
 0.18.1. Le moteur les a joués un par un : tsc et tests verts à chaque commit.
 
-**🔴 Seul rouge de la campagne : `prettier` 3.10.1 reformate un fichier de ppg.** Échec propre du lot in-range,
+**Seul rouge de la campagne, corrigé en fin de PR : `prettier` 3.10.1 reformate un fichier de ppg.** Échec propre du lot in-range,
 hérité par tous les commits suivants : `format:check` refuse
 `src/client/components/PageAccueil/PageChantiers/ModaleRenseignerService/ModaleRenseignerService.tsx` (deux lignes de
 texte JSX autour de `<br />`, repliées autrement). La 3.9.10 l'accepte tel quel : c'est le formateur qui a changé, pas
-le fichier. Correctif : `pnpm exec prettier --write` sur ce fichier. Non fait par la campagne, qui ne touche pas au
-code applicatif.
+le fichier. Le moteur ne touche pas au code applicatif : ses commits restent rouges sur ce lint. Le correctif,
+`prettier --write` sur ce seul fichier, a été passé à la main dans un commit à part en fin de PR (rendu identique).
 
 **🟠 `portless` 0.18.1 exige un proxy 0.18 : relancer le sien après le merge.** Depuis la 0.18, le client écrit
 `routes.json` par fichier temporaire puis renommage. Les proxys antérieurs, 0.17.0 compris, surveillent le fichier
