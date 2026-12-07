@@ -16,6 +16,7 @@ import {
 } from "@/server/chantiers/app/contrats/ChantierAccueilContratV2";
 import type { Inject } from "@/server/chantiers/module";
 import { PrismaChantier } from "@/server/chantiers/domain/PrismaChantier";
+import { CODES_MAILLES } from "@/shared/maille/mailleSQLParser";
 
 const masquerPourDROM = (
   sessionProfil: string,
@@ -37,14 +38,10 @@ const appliquerFiltreTerritorialise = (
   chantier: PrismaChantier,
   mailleChantier: MailleChantierContrat,
 ): boolean => {
-  return mailleChantier !== "nationale"
-    ? chantier.est_territorialise ||
-        (mailleChantier === "departementale"
-          ? !!chantier.possede_taux_avancement_departemental ||
-            !!chantier.possede_meteo_departemental
-          : !!chantier.possede_taux_avancement_regional ||
-            !!chantier.possede_meteo_regional)
-    : true;
+  return (
+    mailleChantier === "nationale" ||
+    chantier.mailles_applicables.includes(CODES_MAILLES[mailleChantier])
+  );
 };
 
 const appliquerFiltre = (

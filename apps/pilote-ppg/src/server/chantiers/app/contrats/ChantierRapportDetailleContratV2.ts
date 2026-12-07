@@ -1,5 +1,5 @@
 import { MinisterePorteur } from "@/shared/ministere/MinisterePorteur.interface";
-import { Maille, MailleInterne } from "@/shared/maille/Maille.interface";
+import { Maille } from "@/shared/maille/Maille.interface";
 import { resolveResponsables } from "@/server/chantiers/app/contrats/resolveResponsables";
 import { TypeStatut } from "@/shared/chantier/Chantier.interface";
 import { Ministère } from "@/shared/ministere/Ministere.interface";
@@ -104,8 +104,6 @@ export interface ChantierRapportDetailleContrat {
   estBaromètre: boolean;
   axe: string;
   ppg: string;
-  tauxAvancementDonnéeTerritorialisée: Record<MailleInterne, Boolean>;
-  météoDonnéeTerritorialisée: Record<MailleInterne, Boolean>;
   responsables: ResponsableRapportDetailleContrat;
   dateDeMàjDonnéesQuantitatives: string | null;
   dateDeMàjDonnéesQualitatives: string | null;
@@ -407,14 +405,6 @@ export const presenterEnChantierRapportDetaille = (
         chantierIdentite.directeurs_projet_ids || [],
         utilisateurParId,
       ),
-    },
-    tauxAvancementDonnéeTerritorialisée: {
-      departementale: !!chantierIdentite.possede_taux_avancement_departemental,
-      regionale: !!chantierIdentite.possede_taux_avancement_regional,
-    },
-    météoDonnéeTerritorialisée: {
-      departementale: !!chantierIdentite.possede_meteo_departemental,
-      regionale: !!chantierIdentite.possede_meteo_regional,
     },
     dateDeMàjDonnéesQuantitatives:
       newMaille[mailleChantier][territoireCode].dateDeMàjDonnéesQuantitatives,

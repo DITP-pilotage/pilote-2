@@ -12,8 +12,6 @@ import { CartographieDonnéesMétéo } from "@/components/_commons/Cartographie/
 import { MailleInterne } from "@/shared/maille/Maille.interface";
 
 interface CartesProps {
-  afficheCarteAvancement: boolean;
-  afficheCarteMétéo: boolean;
   donnéesCartographieAvancement: AvancementsGlobauxTerritoriauxMoyensContrat;
   donnéesCartographieMétéo: CartographieDonnéesMétéo;
   territoireCode: string;
@@ -24,65 +22,57 @@ interface CartesProps {
 const Cartes: FunctionComponent<CartesProps> = ({
   donnéesCartographieAvancement,
   donnéesCartographieMétéo,
-  afficheCarteAvancement,
-  afficheCarteMétéo,
   territoireCode,
   jalon,
   mailleSelectionnee,
 }) => {
   return (
     <div className="grid gap-6 md:grid-cols-2 print:grid-cols-2">
-      {afficheCarteAvancement ? (
-        <div className="print:break-inside-avoid">
-          <Bloc>
-            <section>
-              <TitreInfobulleConteneur>
-                <h3 className="text-lg mb-0 py-1 inline">
-                  {`Taux d'avancement ${jalon}`}
-                </h3>
-                <Infobulle>
-                  {
-                    INFOBULLE_CONTENUS.chantier
-                      .répartitionGéographiqueTauxAvancement
-                  }
-                </Infobulle>
-              </TitreInfobulleConteneur>
-              <CartographieAvancement
-                données={donnéesCartographieAvancement}
-                jalon={jalon}
-                mailleSelectionnee={mailleSelectionnee}
-                territoireCode={territoireCode}
-                élémentsDeLégende={ÉLÉMENTS_LÉGENDE_AVANCEMENT_CHANTIERS}
-              />
-            </section>
-          </Bloc>
-        </div>
-      ) : null}
-      {afficheCarteMétéo ? (
-        <div className="print:break-inside-avoid">
-          <Bloc>
-            <section>
-              <TitreInfobulleConteneur>
-                <h3 className="text-lg mb-0 py-1 inline">
-                  Niveau de confiance
-                </h3>
-                <Infobulle>
-                  {
-                    INFOBULLE_CONTENUS.chantier
-                      .répartitionGéographiqueNiveauDeConfiance
-                  }
-                </Infobulle>
-              </TitreInfobulleConteneur>
-              <CartographieMétéo
-                données={donnéesCartographieMétéo}
-                mailleSelectionnee={mailleSelectionnee}
-                territoireCode={territoireCode}
-                élémentsDeLégende={ÉLÉMENTS_LÉGENDE_MÉTÉO_CHANTIERS}
-              />
-            </section>
-          </Bloc>
-        </div>
-      ) : null}
+      <div className="print:break-inside-avoid">
+        <Bloc>
+          <section>
+            <TitreInfobulleConteneur>
+              <h3 className="text-lg mb-0 py-1 inline">
+                {`Taux d'avancement ${jalon}`}
+              </h3>
+              <Infobulle>
+                {
+                  INFOBULLE_CONTENUS.chantier
+                    .répartitionGéographiqueTauxAvancement
+                }
+              </Infobulle>
+            </TitreInfobulleConteneur>
+            <CartographieAvancement
+              données={donnéesCartographieAvancement}
+              jalon={jalon}
+              mailleSelectionnee={mailleSelectionnee}
+              territoireCode={territoireCode}
+              élémentsDeLégende={ÉLÉMENTS_LÉGENDE_AVANCEMENT_CHANTIERS}
+            />
+          </section>
+        </Bloc>
+      </div>
+      <div className="print:break-inside-avoid">
+        <Bloc>
+          <section>
+            <TitreInfobulleConteneur>
+              <h3 className="text-lg mb-0 py-1 inline">Niveau de confiance</h3>
+              <Infobulle>
+                {
+                  INFOBULLE_CONTENUS.chantier
+                    .répartitionGéographiqueNiveauDeConfiance
+                }
+              </Infobulle>
+            </TitreInfobulleConteneur>
+            <CartographieMétéo
+              données={donnéesCartographieMétéo}
+              mailleSelectionnee={mailleSelectionnee}
+              territoireCode={territoireCode}
+              élémentsDeLégende={ÉLÉMENTS_LÉGENDE_MÉTÉO_CHANTIERS}
+            />
+          </section>
+        </Bloc>
+      </div>
     </div>
   );
 };

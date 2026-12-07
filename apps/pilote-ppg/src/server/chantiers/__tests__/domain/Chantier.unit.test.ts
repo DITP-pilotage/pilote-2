@@ -54,11 +54,6 @@ const buildChantier = ({
   estBaromètre: false,
   axe: "Axe",
   ppg: "PPG",
-  tauxAvancementDonnéeTerritorialisée: {
-    departementale: true,
-    regionale: true,
-  },
-  météoDonnéeTerritorialisée: { departementale: true, regionale: true },
   responsables: {
     porteur: null,
     coporteurs: [],
