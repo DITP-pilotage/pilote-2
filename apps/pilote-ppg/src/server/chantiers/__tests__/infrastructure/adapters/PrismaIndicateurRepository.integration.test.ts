@@ -18,92 +18,104 @@ describe("PrismaIndicateurRepository", () => {
   });
 
   describe("#listerParIndicId", () => {
+    const creerIndicateurAvecMandatEtJalons = async () => {
+      const chantier = await fixtures.chantierIdentite();
+
+      await fixtures.chantierTerritoire({
+        id: chantier.id,
+        territoire_code: "NAT-FR",
+        code_insee: "FR",
+        maille: "NAT",
+        zone_id: "FRANCE",
+      });
+      await fixtures.chantierTerritoire({
+        id: chantier.id,
+        territoire_code: "REG-01",
+        code_insee: "FR",
+        maille: "REG",
+        zone_id: "R51",
+      });
+
+      const indicateur = await fixtures.indicateurIdentite({
+        chantier_id: chantier.id,
+      });
+
+      // Valeurs mandat différentes de celles de tous les jalons
+      await fixtures.indicateurTerritoire({
+        id: indicateur.id,
+        chantier_id: chantier.id,
+        territoire_code: "NAT-FR",
+        code_insee: "FR",
+        maille: "NAT",
+        zone_id: "FRANCE",
+        ponderation_zone_reel: 20,
+        valeur_cible_mandat: 99,
+        date_valeur_cible_mandat: new Date("2026-12-31"),
+        taux_avancement_mandat: 88,
+      });
+      await fixtures.indicateurTerritoire({
+        id: indicateur.id,
+        chantier_id: chantier.id,
+        territoire_code: "REG-01",
+        code_insee: "01",
+        maille: "REG",
+        zone_id: "R51",
+        ponderation_zone_reel: 20,
+        valeur_cible_mandat: 99,
+        date_valeur_cible_mandat: new Date("2026-12-31"),
+        taux_avancement_mandat: 88,
+      });
+
+      // Jalon 2024 pour NAT-FR uniquement
+      await fixtures.indicateurTerritoireJalon({
+        id: indicateur.id,
+        territoire_code: "NAT-FR",
+        code_insee: "FR",
+        maille: "NAT",
+        zone_id: "FRANCE",
+        valeur_cible: 20,
+        date_valeur_cible: new Date("2024-12-06"),
+        taux_avancement: 10,
+        valeur_actuelle: 20,
+        date_valeur_actuelle: new Date("2024-12-06"),
+        jalon: 2024,
+      });
+      // Taux à 0 : il ne doit pas devenir null
+      await fixtures.indicateurTerritoireJalon({
+        id: indicateur.id,
+        territoire_code: "NAT-FR",
+        code_insee: "FR",
+        maille: "NAT",
+        zone_id: "FRANCE",
+        valeur_cible: 22,
+        date_valeur_cible: new Date("2025-12-06"),
+        taux_avancement: 0,
+        valeur_actuelle: 25,
+        date_valeur_actuelle: new Date("2025-12-06"),
+        jalon: 2025,
+      });
+      await fixtures.indicateurTerritoireJalon({
+        id: indicateur.id,
+        territoire_code: "REG-01",
+        code_insee: "01",
+        maille: "REG",
+        zone_id: "D51",
+        valeur_cible: 22,
+        date_valeur_cible: new Date("2025-12-06"),
+        taux_avancement: 13,
+        valeur_actuelle: 30,
+        date_valeur_actuelle: new Date("2025-12-06"),
+        jalon: 2025,
+      });
+
+      return indicateur;
+    };
+
     it(
-      "doit récupérer les données associés à l'indicateur",
+      "doit récupérer les valeurs du jalon demandé, et non celles du mandat",
       createIntegrationTest(async () => {
         // Given
-        const chantier = await fixtures.chantierIdentite();
-
-        await fixtures.chantierTerritoire({
-          id: chantier.id,
-          territoire_code: "NAT-FR",
-          code_insee: "FR",
-          maille: "NAT",
-          zone_id: "FRANCE",
-        });
-        await fixtures.chantierTerritoire({
-          id: chantier.id,
-          territoire_code: "REG-01",
-          code_insee: "FR",
-          maille: "REG",
-          zone_id: "R51",
-        });
-
-        const indicateur = await fixtures.indicateurIdentite({
-          chantier_id: chantier.id,
-        });
-
-        await fixtures.indicateurTerritoire({
-          id: indicateur.id,
-          chantier_id: chantier.id,
-          territoire_code: "NAT-FR",
-          code_insee: "FR",
-          maille: "NAT",
-          zone_id: "FRANCE",
-          ponderation_zone_reel: 20,
-        });
-        await fixtures.indicateurTerritoire({
-          id: indicateur.id,
-          chantier_id: chantier.id,
-          territoire_code: "REG-01",
-          code_insee: "01",
-          maille: "REG",
-          zone_id: "R51",
-          ponderation_zone_reel: 20,
-        });
-
-        // Jalon 2024 pour NAT-FR uniquement
-        await fixtures.indicateurTerritoireJalon({
-          id: indicateur.id,
-          territoire_code: "NAT-FR",
-          code_insee: "FR",
-          maille: "NAT",
-          zone_id: "FRANCE",
-          valeur_cible: 20,
-          date_valeur_cible: new Date("2024-12-06"),
-          taux_avancement: 13,
-          valeur_actuelle: 20,
-          date_valeur_actuelle: new Date("2024-12-06"),
-          jalon: 2024,
-        });
-        // Jalon 2025 pour NAT-FR
-        await fixtures.indicateurTerritoireJalon({
-          id: indicateur.id,
-          territoire_code: "NAT-FR",
-          code_insee: "FR",
-          maille: "NAT",
-          zone_id: "FRANCE",
-          valeur_cible: 22,
-          date_valeur_cible: new Date("2025-12-06"),
-          taux_avancement: 13,
-          valeur_actuelle: 25,
-          date_valeur_actuelle: new Date("2025-12-06"),
-          jalon: 2025,
-        });
-        // Jalon 2025 pour REG-01
-        await fixtures.indicateurTerritoireJalon({
-          id: indicateur.id,
-          territoire_code: "REG-01",
-          code_insee: "01",
-          maille: "REG",
-          zone_id: "D51",
-          valeur_cible: 22,
-          date_valeur_cible: new Date("2025-12-06"),
-          taux_avancement: 13,
-          valeur_actuelle: 30,
-          date_valeur_actuelle: new Date("2025-12-06"),
-          jalon: 2025,
-        });
+        const indicateur = await creerIndicateurAvecMandatEtJalons();
 
         // When
         const result = await prismaIndicateurRepository.listerParIndicId({
@@ -116,15 +128,18 @@ describe("PrismaIndicateurRepository", () => {
           expect.objectContaining({
             indicId: indicateur.id,
             territoireCode: "NAT-FR",
-            valeurCibleAnnuelle: 22,
-            dateValeurCibleAnnuelle: new Date("2025-12-06"),
-            tauxAvancementAnnuel: 13,
+            valeurCible: 22,
+            dateValeurCible: new Date("2025-12-06"),
+            tauxAvancement: 0,
             valeurAvancement: 25,
             dateValeurAvancement: new Date("2025-12-06"),
           }),
           expect.objectContaining({
             indicId: indicateur.id,
             territoireCode: "REG-01",
+            valeurCible: 22,
+            dateValeurCible: new Date("2025-12-06"),
+            tauxAvancement: 13,
             valeurAvancement: 30,
             dateValeurAvancement: new Date("2025-12-06"),
           }),
@@ -133,91 +148,10 @@ describe("PrismaIndicateurRepository", () => {
     );
 
     it(
-      "quand on donne un jalon, doit récupérer les données associés à l'indicateur",
+      "quand un territoire n'a pas le jalon demandé, doit renvoyer des valeurs vides sans se rabattre sur le mandat",
       createIntegrationTest(async () => {
         // Given
-        const chantier = await fixtures.chantierIdentite();
-
-        await fixtures.chantierTerritoire({
-          id: chantier.id,
-          territoire_code: "NAT-FR",
-          code_insee: "FR",
-          maille: "NAT",
-          zone_id: "FRANCE",
-        });
-        await fixtures.chantierTerritoire({
-          id: chantier.id,
-          territoire_code: "REG-01",
-          code_insee: "FR",
-          maille: "REG",
-          zone_id: "R51",
-        });
-
-        const indicateur = await fixtures.indicateurIdentite({
-          chantier_id: chantier.id,
-        });
-
-        await fixtures.indicateurTerritoire({
-          id: indicateur.id,
-          chantier_id: chantier.id,
-          territoire_code: "NAT-FR",
-          code_insee: "FR",
-          maille: "NAT",
-          zone_id: "FRANCE",
-          ponderation_zone_reel: 20,
-        });
-        await fixtures.indicateurTerritoire({
-          id: indicateur.id,
-          chantier_id: chantier.id,
-          territoire_code: "REG-01",
-          code_insee: "01",
-          maille: "REG",
-          zone_id: "R51",
-          ponderation_zone_reel: 20,
-        });
-
-        // Jalon 2024 pour NAT-FR uniquement
-        await fixtures.indicateurTerritoireJalon({
-          id: indicateur.id,
-          territoire_code: "NAT-FR",
-          code_insee: "FR",
-          maille: "NAT",
-          zone_id: "FRANCE",
-          valeur_cible: 20,
-          date_valeur_cible: new Date("2024-12-06"),
-          taux_avancement: 13,
-          valeur_actuelle: 20,
-          date_valeur_actuelle: new Date("2024-12-06"),
-          jalon: 2024,
-        });
-        // Jalon 2025 pour NAT-FR
-        await fixtures.indicateurTerritoireJalon({
-          id: indicateur.id,
-          territoire_code: "NAT-FR",
-          code_insee: "FR",
-          maille: "NAT",
-          zone_id: "FRANCE",
-          valeur_cible: 22,
-          date_valeur_cible: new Date("2025-12-06"),
-          taux_avancement: 13,
-          valeur_actuelle: 25,
-          date_valeur_actuelle: new Date("2025-12-06"),
-          jalon: 2025,
-        });
-        // Jalon 2025 pour REG-01
-        await fixtures.indicateurTerritoireJalon({
-          id: indicateur.id,
-          territoire_code: "REG-01",
-          code_insee: "01",
-          maille: "REG",
-          zone_id: "D51",
-          valeur_cible: 22,
-          date_valeur_cible: new Date("2025-12-06"),
-          taux_avancement: 13,
-          valeur_actuelle: 30,
-          date_valeur_actuelle: new Date("2025-12-06"),
-          jalon: 2025,
-        });
+        const indicateur = await creerIndicateurAvecMandatEtJalons();
 
         // When
         const result = await prismaIndicateurRepository.listerParIndicId({
@@ -230,15 +164,18 @@ describe("PrismaIndicateurRepository", () => {
           expect.objectContaining({
             indicId: indicateur.id,
             territoireCode: "NAT-FR",
-            valeurCibleAnnuelle: 20,
-            dateValeurCibleAnnuelle: new Date("2024-12-06"),
-            tauxAvancementAnnuel: 13,
+            valeurCible: 20,
+            dateValeurCible: new Date("2024-12-06"),
+            tauxAvancement: 10,
             valeurAvancement: 20,
             dateValeurAvancement: new Date("2024-12-06"),
           }),
           expect.objectContaining({
             indicId: indicateur.id,
             territoireCode: "REG-01",
+            valeurCible: null,
+            dateValeurCible: null,
+            tauxAvancement: null,
             valeurAvancement: null,
             dateValeurAvancement: null,
           }),

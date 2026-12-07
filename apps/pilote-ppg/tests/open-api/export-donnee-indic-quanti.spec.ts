@@ -1,6 +1,13 @@
 import { expect } from "@playwright/test";
 import { DonneeIndicateurContrat } from "@/server/chantiers/app/contrats/DonneeIndicateurContrat";
+import { configuration } from "@/config";
 import { test } from "../fixtures";
+import { getAnneeDateDeBascule } from "../../src/client/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+
+const jalonDeBascule = getAnneeDateDeBascule(
+  new Date(),
+  configuration().dateBasculeAffichageValeursAnneePrecedente,
+);
 
 test("Quand on a accès au chantier, doit remonter une réponse 200 OK avec les données de l'indicateur", async ({
   openApi,
@@ -13,6 +20,7 @@ test("Quand on a accès au chantier, doit remonter une réponse 200 OK avec les 
   const donneeIndicateur = (await result.json()) as DonneeIndicateurContrat;
   expect(donneeIndicateur.chantier_id).toEqual("CH-129");
   expect(donneeIndicateur.indic_id).toEqual("IND-021");
+  expect(donneeIndicateur.jalon).toEqual(jalonDeBascule);
 
   const mailles = donneeIndicateur.donnees_territoires.map(
     (donneeTerritoire) => donneeTerritoire.maille,
