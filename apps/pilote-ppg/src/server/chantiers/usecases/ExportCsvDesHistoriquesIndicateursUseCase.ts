@@ -103,6 +103,7 @@ export class ExportCsvDesHistoriquesIndicateursUseCase {
     indicateurChunkSize,
     optionsExport,
     jalon,
+    jalonParDefaut,
   }: {
     chantierIds: string[];
     territoireCodes: string[];
@@ -110,13 +111,19 @@ export class ExportCsvDesHistoriquesIndicateursUseCase {
     indicateurChunkSize: number;
     optionsExport: OptionsExport;
     jalon: number;
+    jalonParDefaut: number;
   }): AsyncGenerator<string[][]> {
     for (let i = 0; i < chantierIds.length; i += indicateurChunkSize) {
       const partialChantierIds = chantierIds.slice(i, i + indicateurChunkSize);
 
       const input = partialChantierIds.map((id) =>
         this.indicateurRepository
-          .récupérerHistoriquePourExports(id, territoireCodes, jalon)
+          .récupérerHistoriquePourExports(
+            id,
+            territoireCodes,
+            jalon,
+            jalonParDefaut,
+          )
           .then((listeIndicateurTerritoireExport) =>
             (listeIndicateurTerritoireExport || []).reduce(
               (acc, historiqueIndicateursPourExport) => {
@@ -151,7 +158,7 @@ export class ExportCsvDesHistoriquesIndicateursUseCase {
                     optionsExport,
                     historiqueIndicateursPourExport.chantierEcart,
                     historiqueIndicateursPourExport.chantierTendance,
-                    historiqueIndicateursPourExport.chantierAvancementGlobal,
+                    historiqueIndicateursPourExport.chantierAvancementJalonParDefaut,
                     historiqueIndicateursPourExport.chantierCibleAttendue,
                     historiqueIndicateursPourExport.chantierAUnTauxAvancementDepartemental,
                     historiqueIndicateursPourExport.météo ?? "NON_RENSEIGNEE",

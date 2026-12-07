@@ -27,6 +27,7 @@ export interface IndicateurRepository {
     chantierIdsLecture: string,
     territoireCodesLecture: string[],
     jalon: number,
+    jalonParDefaut: number,
   ): Promise<HistoriqueIndicateurPourExport[]>;
   recupererDetailsParChantierIdEtTerritoire(
     chantierId: string,
