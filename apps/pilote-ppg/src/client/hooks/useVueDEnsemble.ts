@@ -15,7 +15,6 @@ type ChantierPourVueDEnsemble = Pick<
   | "statut"
   | "responsables"
   | "tendance"
-  | "derniereEvolution"
   | "ecart"
   | "dateDeMàjDonnéesQualitatives"
   | "dateDeMàjDonnéesQuantitatives"
@@ -41,7 +40,6 @@ export default function useVueDEnsemble(
       },
       porteur: chantier.responsables.porteur,
       tendance: chantier.tendance,
-      derniereEvolution: chantier.derniereEvolution,
       écart: chantier.ecart,
       dateDeMàjDonnéesQualitatives: chantier.dateDeMàjDonnéesQualitatives,
       dateDeMàjDonnéesQuantitatives: chantier.dateDeMàjDonnéesQuantitatives,

@@ -105,10 +105,7 @@ const semerChantierNationalAvecDeuxTendances = async (id: string) => {
     code_insee: "FR",
     jalon: JALON_PAR_DEFAUT,
     taux_avancement: 51,
-    date_taux_avancement: new Date("2026-07-01"),
     tendance: "HAUSSE",
-    taux_avancement_precedent: 45,
-    date_taux_avancement_precedent: new Date("2025-12-01"),
   });
 };
 
@@ -217,7 +214,7 @@ describe("RecupererChantiersAccessiblesEnLectureUseCaseV2", () => {
   );
 
   it(
-    "renvoie une dernière évolution vide sans ligne pour le jalon par défaut",
+    "renvoie une tendance nulle sans ligne pour le jalon par défaut",
     createIntegrationTest(async () => {
       // Given
       await semerChantier("CH-A", { [JALON_SELECTIONNE]: "BAISSE" });
@@ -226,29 +223,12 @@ describe("RecupererChantiersAccessiblesEnLectureUseCaseV2", () => {
       const result = await run(["CH-A"]);
 
       // Then
-      expect(
-        result.map((chantier) => ({
-          tendance: chantier.tendance,
-          derniereEvolution: chantier.derniereEvolution,
-        })),
-      ).toEqual([
-        {
-          tendance: null,
-          derniereEvolution: {
-            jalon: JALON_PAR_DEFAUT,
-            tendance: null,
-            tauxAvancement: null,
-            dateTauxAvancement: null,
-            tauxAvancementPrecedent: null,
-            dateTauxAvancementPrecedent: null,
-          },
-        },
-      ]);
+      expect(result.map((chantier) => chantier.tendance)).toEqual([null]);
     }),
   );
 
   it(
-    "lit la tendance et la dernière évolution sur le jalon par défaut en NAT-FR",
+    "lit la tendance sur le jalon par défaut en NAT-FR",
     createIntegrationTest(async () => {
       // Given
       await semerChantierNationalAvecDeuxTendances("CH-A");
@@ -257,24 +237,7 @@ describe("RecupererChantiersAccessiblesEnLectureUseCaseV2", () => {
       const result = await run(["CH-A"], "NAT-FR", "nationale");
 
       // Then
-      expect(
-        result.map((chantier) => ({
-          tendance: chantier.tendance,
-          derniereEvolution: chantier.derniereEvolution,
-        })),
-      ).toEqual([
-        {
-          tendance: "HAUSSE",
-          derniereEvolution: {
-            jalon: JALON_PAR_DEFAUT,
-            tendance: "HAUSSE",
-            tauxAvancement: 51,
-            dateTauxAvancement: "2026-07-01T00:00:00.000Z",
-            tauxAvancementPrecedent: 45,
-            dateTauxAvancementPrecedent: "2025-12-01T00:00:00.000Z",
-          },
-        },
-      ]);
+      expect(result.map((chantier) => chantier.tendance)).toEqual(["HAUSSE"]);
     }),
   );
 });
