@@ -219,8 +219,8 @@ importers:
         specifier: ^13.2.0
         version: 13.2.0
       portless:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.1
+        version: 0.18.1
       prettier:
         specifier: ^3.10.1
         version: 3.10.1
@@ -331,8 +331,8 @@ importers:
         specifier: ^13.2.0
         version: 13.2.0
       portless:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.1
+        version: 0.18.1
       prettier:
         specifier: ^3.10.1
         version: 3.10.1
@@ -542,8 +542,8 @@ importers:
         specifier: ^13.2.0
         version: 13.2.0
       portless:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.1
+        version: 0.18.1
       prettier:
         specifier: ^3.10.1
         version: 3.10.1
@@ -933,8 +933,8 @@ importers:
         specifier: 1.65.1
         version: 1.65.1
       portless:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.1
+        version: 0.18.1
       prettier:
         specifier: ^3.10.1
         version: 3.10.1
@@ -6185,8 +6185,8 @@ packages:
     resolution: {integrity: sha512-4cXXV2NPgaYdSpa/HrA3bdB9/eJrJppUW2kCYpQkmWOY9/J0B2tKa0EsDymImaDZidoV7hnp8Qx6W6vqodDXwg==}
     engines: {node: '>=18'}
 
-  portless@0.17.0:
-    resolution: {integrity: sha512-UJdy5sGmNSwi8ETvVniUTqULJht16qvBR9rvsFqsVekEyabMH2xJ5mwIEYBmSSHVCUmQvAmaYAhBcCs8PA7IBA==}
+  portless@0.18.1:
+    resolution: {integrity: sha512-3gfeicAvS5kwFUbZrsZpt1oU1MUBvfiy2S0MT/n8mwWEp/ZjQsWI0mC353GEi/q8JUVgdx7lBGDzCcMI9O1MXg==}
     engines: {node: '>=24'}
     os: [darwin, linux, win32]
     hasBin: true
@@ -12344,7 +12344,7 @@ snapshots:
     dependencies:
       fflate: 0.8.3
 
-  portless@0.17.0: {}
+  portless@0.18.1: {}
 
   postcss@8.5.33:
     dependencies:

@@ -88,7 +88,7 @@
     "oxlint": "^1.94.0",
     "oxlint-tsgolint": "~7.0.2008",
     "pino-pretty": "^13.2.0",
-    "portless": "^0.17.0",
+    "portless": "^0.18.1",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
     "typescript": "7.0.2",

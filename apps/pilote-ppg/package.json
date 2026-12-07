@@ -183,7 +183,7 @@
     "oxlint-tsgolint": "~7.0.2008",
     "pino-pretty": "^13.2.0",
     "playwright-core": "1.65.1",
-    "portless": "^0.17.0",
+    "portless": "^0.18.1",
     "prettier": "^3.10.1",
     "prisma": "7.10.1",
     "tailwindcss": "^4.3.5",
