@@ -124,11 +124,18 @@ dbt écrit par `MERGE` sur les colonnes de la table cible (`incremental_strategy
 
 D'où, dans cette PR :
 - `chantier_territoire_jalon.sql` produit les trois nouvelles colonnes, et la migration les ajoute à la table ;
-- la migration supprime les quatre colonnes de `chantier_territoire`, mais le modèle `chantier_territoire.sql` les produit encore. Elles sont alors ignorées, comme à la PR 11. La PR 12 (déjà prévue) les retire du modèle.
+- la migration supprime les quatre colonnes de `chantier_territoire`, et `chantier_territoire.sql` ne les produit plus, avec les CTE `ta_ch_today` et `ta_ch_prev_month` (révision du 2026-12-08, ci-dessous).
 
-Risque accepté au déploiement : l'app applique la migration à la fin de son build, et le projet dbt est redéployé de son côté. Si un run dbt horaire (à :00) part entre la migration et le redéploiement de dbt, l'ancien modèle ne produit pas les trois colonnes et ce run échoue. Le run suivant passe. On déploie donc loin de :00, comme pour la PR 11.
+Risque accepté au déploiement : l'app applique la migration à la fin de son build, et le projet dbt est redéployé de son côté. Entre les deux, chaque run échoue, quel que soit l'ordre : l'ancien modèle ne produit pas les trois colonnes de `chantier_territoire_jalon`, et le nouveau ne produit plus les quatre colonnes que `chantier_territoire` a encore avant la migration. On déploie donc l'appli puis le datajob dans la même heure, loin de :00. Si un run tombe entre les deux, le suivant passe.
 
 Entre la migration et le premier run dbt réussi, les trois colonnes sont vides : toutes les tendances s'affichent « Non calculable », une heure au plus. Pour l'éviter, on peut lancer le run dbt à la main juste après le déploiement.
+
+### Révision du 2026-12-08 : le dbt suit la migration dans la même PR
+
+Décision de Triko : la PR qui supprime une colonne en base la retire aussi du dbt. `chantier_territoire.sql` ne produit donc plus `tendance`, `tendance_int_index`, `taux_avancement_mandat_valeur_precedente` ni sa date, et perd les CTE `ta_ch_today` et `ta_ch_prev_month` avec leurs jointures. Il ne lit plus `compute_ta_ch`, que seul `chantier_identite` lit encore (jusqu'à #2882). Les descriptions de `models/df3/schema.yml` le disent. Ce retrait était prévu dans la PR 12 (#2871), découpée puis fermée, puis dans #2882.
+
+- Aucune autre colonne ne change : l'ancien et le nouveau `chantier_territoire`, compilés puis exécutés en lecture seule sur `pilote_demo`, donnent 20 280 lignes de chaque côté et un `EXCEPT ALL` vide dans les deux sens, sur les colonnes gardées.
+- Ordre de déploiement : avant, le datajob pouvait partir le premier. Il ne le peut plus, puisque le nouveau modèle ne produit plus des colonnes que la table a encore avant la migration. C'est le même ordre que la PR 11 : l'appli (migration), puis le datajob, dans la même heure.
 
 ## Affichage
 

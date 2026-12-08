@@ -380,3 +380,17 @@ Sauf mention contraire, les commandes se lancent depuis `apps/pilote-ppg` du wor
     ```
   - **l'avertissement à l'équipe copilot** (spec, section « Description de la PR ») ;
   - la fin de description d'usage du dépôt.
+
+---
+
+### Révision du 2026-12-08 : `chantier_territoire.sql` change dans cette PR
+
+Décision de Triko : les colonnes que la migration supprime sortent du dbt dans la même PR, et non plus dans la PR 12 (#2871, fermée) ni dans #2882. Les points « le modèle `chantier_territoire.sql` ne change pas » et « laissé à la PR 12 » ci-dessus ne valent plus.
+
+- `chantier_territoire.sql` : retrait de `tendance`, `tendance_int_index`, `taux_avancement_mandat_valeur_precedente` et sa date, des CTE `ta_ch_today` et `ta_ch_prev_month` et de leurs jointures. Le code est celui de #2871 pour ce modèle ;
+- `models/df3/schema.yml` : `compute_ta_ch`, `tag_ch`, `valid_on`, `get_max_date_vaca_ch` et `get_vcg` n'alimentent plus, côté appli, que `possede_taux_avancement_*` de `chantier_identite` (textes de #2871) ;
+- commentaire de la migration : le dbt ne produit plus ces colonnes ;
+- déploiement : l'appli, puis le datajob, dans la même heure et loin de :00, puis le run dbt à la main.
+
+Vérification : `dbt parse` et `sqlfluff lint` du modèle ; SQL compilé identique à la version finale de #2882, comparée à l'ancienne sur `pilote_demo` en lecture seule (20 280 lignes, 0 écart sur les colonnes gardées).
+
