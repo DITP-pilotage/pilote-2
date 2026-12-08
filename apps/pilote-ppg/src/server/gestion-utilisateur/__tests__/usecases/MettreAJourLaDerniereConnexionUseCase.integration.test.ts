@@ -85,4 +85,117 @@ describe("MettreAJourLaDerniereConnexionUseCase", () => {
       ]);
     }),
   );
+
+  const lireDatePremiereConnexionProConnect = (email: string) =>
+    prismaPilote.getInstance().utilisateur.findMany({
+      where: { email },
+      select: { date_premiere_connexion_proconnect: true },
+    });
+
+  it(
+    "date la première connexion ProConnect",
+    createIntegrationTest(async () => {
+      // Given
+      await fixtures.utilisateur({ email: "agent.premiere@exemple.gouv.fr" });
+
+      // When
+      await useCase.execute({
+        // Casse et espaces telles que transmises par le fournisseur d'identité
+        email: " Agent.Premiere@Exemple.gouv.fr ",
+        date: new Date("2026-12-10T09:00:00Z"),
+        provider: "proconnect",
+      });
+
+      // Then
+      expect(
+        await lireDatePremiereConnexionProConnect(
+          "agent.premiere@exemple.gouv.fr",
+        ),
+      ).toEqual([
+        {
+          date_premiere_connexion_proconnect: new Date("2026-12-10T09:00:00Z"),
+        },
+      ]);
+    }),
+  );
+
+  it(
+    "conserve la date de la première connexion ProConnect",
+    createIntegrationTest(async () => {
+      // Given
+      await fixtures.utilisateur({
+        email: "agent.fidele@exemple.gouv.fr",
+        date_premiere_connexion_proconnect: new Date("2026-12-10T09:00:00Z"),
+      });
+
+      // When
+      await useCase.execute({
+        email: "agent.fidele@exemple.gouv.fr",
+        date: new Date("2026-12-11T09:00:00Z"),
+        provider: "proconnect",
+      });
+
+      // Then
+      expect(
+        await lireDatePremiereConnexionProConnect(
+          "agent.fidele@exemple.gouv.fr",
+        ),
+      ).toEqual([
+        {
+          date_premiere_connexion_proconnect: new Date("2026-12-10T09:00:00Z"),
+        },
+      ]);
+    }),
+  );
+
+  it(
+    "une connexion Keycloak ne date pas de connexion ProConnect",
+    createIntegrationTest(async () => {
+      // Given
+      await fixtures.utilisateur({ email: "agent.keycloak@exemple.gouv.fr" });
+
+      // When
+      await useCase.execute({
+        email: "agent.keycloak@exemple.gouv.fr",
+        date: new Date("2026-12-10T09:00:00Z"),
+        provider: "keycloak",
+      });
+
+      // Then
+      expect(
+        await lireDatePremiereConnexionProConnect(
+          "agent.keycloak@exemple.gouv.fr",
+        ),
+      ).toEqual([{ date_premiere_connexion_proconnect: null }]);
+    }),
+  );
+
+  it(
+    "une connexion Keycloak conserve la date de connexion ProConnect",
+    createIntegrationTest(async () => {
+      // Given
+      await fixtures.utilisateur({
+        email: "agent.retour@exemple.gouv.fr",
+        date_premiere_connexion_proconnect: new Date("2026-12-10T09:00:00Z"),
+      });
+
+      // When
+      await useCase.execute({
+        email: "agent.retour@exemple.gouv.fr",
+        date: new Date("2026-12-11T09:00:00Z"),
+        provider: "keycloak",
+      });
+
+      // Then
+      expect(
+        await lireDatePremiereConnexionProConnect(
+          "agent.retour@exemple.gouv.fr",
+        ),
+      ).toEqual([
+        {
+          date_premiere_connexion_proconnect: new Date("2026-12-10T09:00:00Z"),
+        },
+      ]);
+    }),
+  );
 });

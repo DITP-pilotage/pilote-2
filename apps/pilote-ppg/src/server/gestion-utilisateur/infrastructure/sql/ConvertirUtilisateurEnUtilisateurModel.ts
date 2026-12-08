@@ -29,6 +29,7 @@ export const convertirEnModel = (utilisateurAConvertir: {
   | "date_desactivation_programee"
   | "date_derniere_connexion"
   | "dernier_provider_connexion"
+  | "date_premiere_connexion_proconnect"
 > => {
   return {
     email: utilisateurAConvertir.email,
