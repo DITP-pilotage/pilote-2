@@ -125,7 +125,7 @@ Définis dans `pnpm.overrides` du `package.json` racine. Tous ajoutés lors de l
 | `effect@>=3 <4: >=3.22.1 <4` (ajouté le 2026-11-24) | **PORTEUR** — 3.20.0 sans lui | GHSA-7589-6fvf-x4pw (**high**, ReDoS dans `Schema.TemplateLiteral`, `<=3.22.0`) | `@prisma/config` relève son pin exact `effect: 3.20.0` : `npm view @prisma/config dependencies.effect`. Fait dans la 7.11.0-dev.4, pas encore dans une stable (7.10.1 au 2026-11-24) | **GARDER** jusque-là |
 | `cross-spawn@>=7 <8: 7.1.1` (ajouté le 2026-12-07) | **PORTEUR** par construction : c'est un **pin exact**, pas un plancher | GHSA-ghv9-86vm-4v8m (**critique**), GHSA-m6qr-m48x-3xhh et GHSA-w3gc-668g-rf8f (**high**) : injection de commande ou d'arguments **sous Windows**. Correctif en 7.1.1 | **Double, et datée.** La 7.1.1 (publiée le 2026-11-28) est installée par exception à la quarantaine : exclusion `cross-spawn` dans `minimumReleaseAgeExclude`, `# expire: 2026-12-12`. Le pin exact existe pour que cette exclusion par nom ne laisse passer que la 7.1.1. Les parents (`foreground-child`, `@ai-sdk/mcp`) déclarent `^7.0.6` : une fois la 7.1.1 mûre, rien n'empêche la résolution de la prendre seule | **À partir du 2026-12-12** : retirer l'exclusion, repasser en plancher `>=7.1.1 <8`, puis supprimer l'override dès que le banc d'essai le dit inerte. `pnpm deps:quarantaine` signale l'exclusion comme retirable |
 | `sharp: 0.35.6` (plancher `>=0.35.5 <0.36` passé en pin exact le 2026-12-08) | **PORTEUR** par construction : c'est un **pin exact**, lié à une exclusion de quarantaine | `next` 16.5.0 déclare `sharp: ^0.35.6` en dépendance optionnelle ; le plancher précédent réécrivait ce range et laissait le lockfile en 0.35.5, sous le plancher de `next`. Aucun avis ne vise la 0.35.5 : c'est un alignement, pas un correctif de sécurité | **Datée.** La 0.35.6 et ses binaires `@img/*` (publiés le 2026-11-28) sont installés par exception à la quarantaine : exclusions `sharp` et `@img/*` dans `minimumReleaseAgeExclude`, `# expire: 2026-12-12`. Le pin exact existe pour que ces exclusions ne laissent passer que la 0.35.6, qui déclare ses binaires en versions exactes | **À partir du 2026-12-12** : retirer les deux exclusions et repasser en plancher `>=0.35.6 <0.36` |
-| `@hono/vite-dev-server>minimatch: >=11.0.8 <12` (ajouté le 2026-11-24, relevé de `>=11.0.1` le 2026-12-07) | **PORTEUR** — 9.0.9 sans lui | GHSA-g3hv-75wg-m249 (moderate, `<11.0.1`, aucun correctif en 9.x), puis GHSA-cf2h-pxjq-68xw (**high**, `<=11.0.6`), GHSA-c859-jr93-m5j4 et GHSA-hqmv-qgp3-jx75 (moderate, `<=11.0.7`). **Reste ouverte** : GHSA-3924-r96c-gp9w (low, `>=11.0.6 <=11.0.9`), corrigée en 11.0.10, mûre le **2026-12-14** | `@hono/vite-dev-server` (0.26.1, `minimatch ^9.0.3`) déclare une version `>=11.0.10` | **GARDER, et relever à `>=11.0.10 <12` à partir du 2026-12-14.** Deux majors forcés : `minimatch` n'est appelé que sur les motifs `exclude` de type chaîne, et ceux des trois apps (comme les défauts) sont tous des `RegExp`. **À revérifier si un motif chaîne est ajouté** |
+| `@hono/vite-dev-server>minimatch: 11.0.10` et `minimatch@>=11 <12: 11.0.10` (premier ajouté le 2026-11-24, relevé le 2026-12-07 ; les deux en **pin exact** depuis le 2026-12-08) | **PORTEUR** — 9.0.9 sans lui | GHSA-g3hv-75wg-m249 (moderate, `<11.0.1`, aucun correctif en 9.x), puis GHSA-cf2h-pxjq-68xw (**high**, `<=11.0.6`), GHSA-c859-jr93-m5j4 et GHSA-hqmv-qgp3-jx75 (moderate, `<=11.0.7`). GHSA-3924-r96c-gp9w (low, `>=11.0.6 <=11.0.9`) est fermée par la 11.0.10, installée par exception à la quarantaine (exclusion `minimatch@11.0.10`, `# expire: 2026-12-14`). Le second override couvre le `minimatch` de `glob` (`evalite` → `@fastify/static`), que la quarantaine laissait en 11.0.9. Pins exacts parce qu'une 11.0.11 existe depuis le 2026-12-07 | `@hono/vite-dev-server` (0.26.1, `minimatch ^9.0.3`) déclare une version `>=11.0.10` | **GARDER. À partir du 2026-12-14 : retirer l'exclusion, repasser le premier en plancher `>=11.0.10 <12` et supprimer le second si le banc d'essai le dit inerte.** Deux majors forcés : `minimatch` n'est appelé que sur les motifs `exclude` de type chaîne, et ceux des trois apps (comme les défauts) sont tous des `RegExp`. **À revérifier si un motif chaîne est ajouté** |
 | `@hono/node-server@>=1.19.10 <2: >=2.1.3 <3` (ajouté le 2026-11-09) | **PORTEUR** — 1.19.17 sans lui | GHSA-rmxm-3fg6-px4f (`serveStatic` décode deux fois le chemin, bypass de middleware) : aucun correctif en 1.x, premier patch en 2.1.3 | `@hono/vite-dev-server` (devDep des 3 apps kpilote, `^1.19.11`) et `@ai-sdk/devtools` (ppg, `^1.13.7`) acceptent une 2.x, **ou** l'advisory reçoit un backport 1.x. **Non remplie au 2026-11-16** : `@hono/vite-dev-server` toujours en 0.26.1 (2026-07-11) ; la 1.19.18 backporte GHSA-jpvv-r467-5p4w mais **pas** GHSA-rmxm (range `>=1.19.10 <2.1.3`, aucun patch 1.x) | **GARDER.** Plafond de major forcé sur de l'outillage dev uniquement : `getRequestListener` et `getConnInfo`, seuls imports du plugin, existent en 2.x ; serveur de dev kpilote-api vérifié identique à `dev` |
 | `@hono/node-server: >=1.19.13` | **PORTEUR** — se résout en 1.19.11 sans lui | GHSA-92pp-h63x-v22m (bypass middleware, `<1.19.13`) — **réelle** | ~~« Quand `@prisma/dev` bumpera »~~ **visait le mauvais paquet.** `@prisma/dev@0.24.14` a *supprimé* la dep — mais `prisma@7.8.0` le pinne à `0.24.3` exact. Vraie condition : **quand `prisma` relèvera son pin `@prisma/dev`** (probablement 7.9.0). | **CIBLER** `"@prisma/dev>@hono/node-server": ">=1.19.13 <2"`. Ne **jamais** poser `<2` en global : les 3 apps kpilote sont en `^2.0.8` depuis `8c1d0b548`. |
 | `@xmldom/xmldom: >=0.9.10` | **PORTEUR** — 0.9.9 sans lui | 4× **HIGH** (GHSA-2v35-w6hq-6mfw, -f6ww-3ggp-fr8h, -x6wf-f3px-wcqx, -j759-j44w-7fr8) — **réelles** | ~~« stable 5.x de `speech-rule-engine` »~~ **incomplète.** `mathjax-full@3.2.2` déclare `^4.0.6` : même une 5.0.0 stable ne serait pas prise. Vraie condition : **stable 5.x de speech-rule-engine ET bump de `mathjax-full`.** (`latest` = `5.0.0-rc.4`) | **GARDER**, borner `">=0.9.10 <0.10"` |
@@ -1270,7 +1270,7 @@ sert une CSP permissive (`'unsafe-inline'`). Après tout bump de `next` ou `reac
 
 Livrée en PR empilées, les vulnérabilités d'abord. Départ : **62 deps périmées, 4 majors, 13 advisories**
 (1 critique, 5 high, 7 moderate) sur 7 paquets, toutes apparues depuis le 2026-11-24. La première PR ramène
-l'audit à **1** (low).
+l'audit à **1** (low), la troisième à **0**.
 
 | Advisory | Exposition constatée dans le code | Fermée par |
 |---|---|---|
@@ -1289,7 +1289,8 @@ exact, pour que l'exclusion ne laisse passer que la 7.1.1. À défaire à partir
 
 **Un correctif peut ouvrir un avis.** Monter `minimatch` de 11.0.5 à 11.0.9 ferme une high et deux moderate,
 et fait entrer GHSA-3924-r96c-gp9w (low, `>=11.0.6 <=11.0.9`) : aucune version mûre n'est indemne des quatre.
-La 11.0.10 l'est, mûre le **2026-12-14**. Pas de seconde exception pour une low sur de l'outillage de dev.
+La 11.0.10 l'est, mûre le **2026-12-14**. Pas de seconde exception pour une low sur de l'outillage de dev : c'était la
+position du 2026-12-07, revue le lendemain (voir « Exceptions à la quarantaine du 2026-12-08 »).
 
 **🔴 Hors de la vue de l'audit : le bundle `swagger-ui` de ppg.** `apps/pilote-ppg/public/swagger-ui/swagger-ui-bundle.js`
 est une copie à la main (voir plus haut, `swagger-ui-react`), qui embarque **DOMPurify 3.2.6**. Ni `pnpm audit`,
@@ -1379,6 +1380,43 @@ localement avant d'être complétée ; un `pnpm test:database:init` la remet d'�
 `@prisma/config` (7.10.1, dernière stable) épingle toujours `effect` 3.20.0 ; `@hono/vite-dev-server` est toujours en
 0.26.1 (`@hono/node-server ^1.19.11`, `minimatch ^9.0.3`) ; `evalite` 1.0.0-beta.16 déclare toujours `@fastify/static
 ^8.2.0` et `file-type ^19.6.0`. Les 14 inertes n'ont pas été revérifiés un par un.
+
+**Majors, dans la troisième PR.** Oracle vert sur les deux (tsc, lint et tests).
+
+- **`@testing-library/jest-dom` 7.0.1 → 8.0.0.** `dist/` est identique octet pour octet à la 7.0.1 (diff des
+  tarballs) : aucun matcher ne change, donc aucun vert faux possible. Le major ne porte que la peer `vitest >=5 <6`
+  (5.1.1 ici) et la signature de l'augmentation de types `Assertion<R, T>`, dans le périmètre de tsc.
+- **`awilix` 13.0.7 → 14.0.0.** Le major refond le disposal (ordre inverse, `AggregateError`, gardes d'état) : ppg
+  n'appelle ni `dispose` ni `disposer`. `engines` et `exports` sont identiques à la 13.0.7 dans l'artefact publié,
+  quoi qu'annonce la PR amont. Deux hypothèses portaient sur ce que ni tsc ni Vitest ne voient : le nouveau tokenizer
+  de signatures face au bundle de production, et le passage de la nouvelle chaîne de build par Turbopack (awilix est
+  bundlé, `bundlePagesRouterDependencies`). **Écartées par `next build` puis démarrage du standalone** : aucun
+  avertissement de build nouveau, `/connexion` répond 200 (bundle de `proxy.ts`), et la route tRPC publique
+  `gestionContenu.recupererMessageInformation`, qui résout son use case par le conteneur, répond 200 — donc les 395
+  classes et 33 fonctions enregistrées au boot ont passé le parseur.
+- **`awilix` 14.0.1, prise par exception à la quarantaine.** Elle corrige le parseur de signatures, qui lève
+  `SyntaxError` à l'enregistrement quand la dernière propriété d'un paramètre déstructuré a une valeur par défaut
+  (`({ db, n = 1 }) => …`), quel que soit le mode d'injection. Le major ne l'introduisait pas : le défaut est entré
+  avec la 13.0.7 du lot in-range, `dev` étant en 13.0.5, indemne. Aucune des 428 entrées enregistrées n'a ce motif, mais
+  trois fonctions du serveur l'ont (`albert/tools/encart.ts`, `encartChantier.ts`, `socleValeursIndicateurs.ts`) : en
+  enregistrer une aurait fait tomber le boot du conteneur. Rejoué : la 14.0.1 accepte le motif, comme la 13.0.5.
+
+**Exceptions à la quarantaine du 2026-12-08.** Décision : merger la pile tout de suite et correctement, plutôt
+qu'attendre la maturité des correctifs. Trois exceptions s'ajoutent à celle de `cross-spawn`, chacune datée et bornée à
+une version :
+
+| Paquet | Pourquoi | Borne | Échéance |
+|---|---|---|---|
+| `sharp` 0.35.6 et ses binaires `@img/*` (deuxième PR) | plancher de `next` 16.5.0 | exclusions par nom, override en pin exact | 2026-12-12 |
+| `awilix` 14.0.1 | parseur de signatures, défaut entré avec la 13.0.7 | exclusion `awilix@14.0.1` | 2026-12-10 |
+| `minimatch` 11.0.10 | GHSA-3924-r96c-gp9w (low), dernier avis ouvert | exclusion `minimatch@11.0.10`, deux overrides en pin exact | 2026-12-14 |
+
+`pnpm audit` est à **0**. `pnpm deps:quarantaine` dit toutes les exclusions justifiées et signalera chaque échéance.
+
+**La forme `paquet@version` fonctionne dans `minimumReleaseAgeExclude`**, pour une dépendance directe (`awilix`) comme
+pour une transitive épinglée par override (`minimatch`), en pnpm 10.28.2. Le constat du 2026-10-29 (« ignorée pour une
+transitive ») ne s'est pas reproduit : à revérifier avant de poser une nouvelle exclusion par nom, plus large.
+`cross-spawn` et `sharp` sont restés en exclusion par nom, non retestés.
 
 **Écartés par le moteur** : `prisma` 8.1.0-dev.12 (préversion) et `evalite` 0.19.0 (rétrogradation).
 

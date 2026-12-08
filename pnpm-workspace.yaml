@@ -32,3 +32,16 @@ minimumReleaseAgeExclude:
   # plancher (`>=0.35.6 <0.36`).
   - sharp
   - "@img/*"
+  # expire: 2026-12-10
+  # `awilix` 14.0.1, publiée le 2026-11-26, corrige le parseur de signatures : les 13.0.7 et 14.0.0
+  # lèvent `SyntaxError` à l'enregistrement d'une fonction dont le paramètre déstructuré finit par
+  # une valeur par défaut, ce que la 13.0.5 de `dev` acceptait. Dépendance directe de ppg : la
+  # forme `paquet@version` suffit, aucune autre version ne passe. À l'échéance : retirer la ligne.
+  - awilix@14.0.1
+  # expire: 2026-12-14
+  # `minimatch` 11.0.10, publiée le 2026-11-30, ferme GHSA-3924-r96c-gp9w (low, `>=11.0.6
+  # <=11.0.9`), dernier avis ouvert de l'audit. Deux overrides l'épinglent en version exacte
+  # (`@hono/vite-dev-server>minimatch` et `minimatch@>=11 <12`) : une 11.0.11 existe depuis le
+  # 2026-12-07 et ne doit pas entrer. À l'échéance : retirer la ligne et repasser les deux
+  # overrides en plancher (`>=11.0.10 <12`).
+  - minimatch@11.0.10
