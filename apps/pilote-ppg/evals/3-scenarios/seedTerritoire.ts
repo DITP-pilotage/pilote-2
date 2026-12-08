@@ -57,8 +57,6 @@ export async function seedTerritoire({
       id: chantier.chantierId,
       ...territoire,
       meteo: chantier.meteo,
-      ecart: chantier.ecart,
-      taux_avancement_mandat: chantier.taux,
       est_applicable: true,
     });
 

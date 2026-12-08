@@ -184,8 +184,6 @@ describe("IndicateurSQLRepository", () => {
           maille: "DEPT",
           zone_id: "D01",
           ponderation_zone_reel: 22,
-          date_valeur_actuelle_mandat: new Date("2025-01-13"),
-          date_valeur_cible_mandat: new Date("2025-01-13"),
           date_valeur_initiale: new Date("2025-01-13"),
           est_a_jour: false,
           est_applicable: true,
@@ -196,8 +194,6 @@ describe("IndicateurSQLRepository", () => {
           prochaine_date_maj: new Date("2025-08-31"),
           prochaine_date_valeur_actuelle: new Date("2025-09-31"),
           tendance: "HAUSSE",
-          valeur_actuelle_mandat: 10,
-          valeur_cible_mandat: 11,
           valeur_initiale: 12,
         });
         await fixtures.indicateurTerritoire({
@@ -207,8 +203,6 @@ describe("IndicateurSQLRepository", () => {
           code_insee: "01",
           maille: "DEPT",
           zone_id: "D01",
-          date_valeur_actuelle_mandat: new Date("2025-01-13"),
-          date_valeur_cible_mandat: new Date("2025-01-13"),
           date_valeur_initiale: new Date("2025-01-13"),
           est_a_jour: false,
           est_applicable: true,
@@ -219,8 +213,6 @@ describe("IndicateurSQLRepository", () => {
           prochaine_date_maj: new Date("2025-08-31"),
           prochaine_date_valeur_actuelle: new Date("2025-09-31"),
           tendance: "HAUSSE",
-          valeur_actuelle_mandat: 10,
-          valeur_cible_mandat: 11,
           valeur_initiale: 12,
         });
         await fixtures.indicateurTerritoire({
@@ -230,8 +222,6 @@ describe("IndicateurSQLRepository", () => {
           code_insee: "01",
           maille: "DEPT",
           zone_id: "D01",
-          date_valeur_actuelle_mandat: new Date("2025-01-13"),
-          date_valeur_cible_mandat: new Date("2025-01-13"),
           date_valeur_initiale: new Date("2025-01-13"),
           est_a_jour: false,
           est_applicable: true,
@@ -242,8 +232,6 @@ describe("IndicateurSQLRepository", () => {
           prochaine_date_maj: new Date("2025-08-31"),
           prochaine_date_valeur_actuelle: new Date("2025-09-31"),
           tendance: "HAUSSE",
-          valeur_actuelle_mandat: 10,
-          valeur_cible_mandat: 11,
           valeur_initiale: 12,
         });
 

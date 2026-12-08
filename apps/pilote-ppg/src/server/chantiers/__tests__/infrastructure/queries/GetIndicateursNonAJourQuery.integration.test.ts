@@ -83,8 +83,6 @@ describe("GetIndicateursNonAJourQuery", () => {
         ...FINISTERE,
         est_applicable: true,
         est_a_jour: false,
-        // déprécié : ignoré au profit de la date du dernier jalon
-        date_valeur_actuelle_mandat: new Date("2024-01-01"),
         prochaine_date_maj: new Date("2026-05-31"),
       });
       for (const [jalon, date] of [

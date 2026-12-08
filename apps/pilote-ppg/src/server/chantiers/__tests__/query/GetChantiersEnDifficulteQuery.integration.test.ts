@@ -7,10 +7,8 @@ describe("GetChantiersQuery — view en_difficulte", () => {
   const query = new GetChantiersQuery({ prisma: new PrismaPilote() });
 
   const semerChantierOrageux = async ({
-    ecartMandat,
     ecartJalon,
   }: {
-    ecartMandat: number | null;
     ecartJalon: number | null;
   }) => {
     const chantier = await fixtures.chantierIdentite({
@@ -25,7 +23,6 @@ describe("GetChantiersQuery — view en_difficulte", () => {
       zone_id: "DEPT-29",
       est_applicable: true,
       meteo: "ORAGE",
-      ecart: ecartMandat,
     });
     await fixtures.chantierTerritoireJalon({
       id: chantier.id,
@@ -40,11 +37,10 @@ describe("GetChantiersQuery — view en_difficulte", () => {
   };
 
   it(
-    "remonte un chantier en difficulté dont seul l'écart mandat est <= -10",
+    "remonte un chantier en difficulté qui n'est pas en retard au jalon",
     createIntegrationTest(async () => {
       // Given
       const chantier = await semerChantierOrageux({
-        ecartMandat: -20,
         ecartJalon: -5,
       });
 
@@ -72,7 +68,6 @@ describe("GetChantiersQuery — view en_difficulte", () => {
     createIntegrationTest(async () => {
       // Given
       const chantier = await semerChantierOrageux({
-        ecartMandat: -20,
         ecartJalon: null,
       });
 
@@ -100,7 +95,6 @@ describe("GetChantiersQuery — view en_difficulte", () => {
     createIntegrationTest(async () => {
       // Given
       const chantier = await semerChantierOrageux({
-        ecartMandat: -5,
         ecartJalon: -15,
       });
 

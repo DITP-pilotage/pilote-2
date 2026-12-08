@@ -52,18 +52,17 @@ async function seedChantierTerritoire({
     taux_avancement: taux,
   });
 
-  // Un indicateur chiffré sur le même territoire. Les scénarios de l'interface
-  // demandent systématiquement « et les valeurs de leurs indicateurs » ; sans
-  // lui, l'agent produit une section « Aucun indicateur disponible » que le
-  // juge note — à juste titre — comme du remplissage.
+  // Un indicateur sur le même territoire, avec sa seule valeur initiale. Les
+  // scénarios de l'interface demandent systématiquement « et les valeurs de
+  // leurs indicateurs » ; sans lui, l'agent produit une section « Aucun
+  // indicateur disponible » que le juge note — à juste titre — comme du
+  // remplissage.
   await fixtures.indicateurTerritoire({
     id: indicateurDuChantier(chantierId),
     chantier_id: chantierId,
     ...territoire,
     est_applicable: true,
     valeur_initiale: 20,
-    valeur_actuelle_mandat: taux,
-    valeur_cible_mandat: 100,
   });
 }
 

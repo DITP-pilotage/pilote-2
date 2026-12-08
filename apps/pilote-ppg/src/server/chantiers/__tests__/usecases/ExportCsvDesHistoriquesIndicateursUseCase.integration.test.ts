@@ -1,4 +1,3 @@
-import { Prisma } from "@prisma/client";
 import { ExportCsvDesHistoriquesIndicateursUseCase } from "@/server/chantiers/usecases/ExportCsvDesHistoriquesIndicateursUseCase";
 import { OptionsExport } from "@/server/chantiers/usecases/OptionsExport";
 import { PrismaIndicateurRepository } from "@/server/chantiers/infrastructure/adapters/PrismaIndicateurRepository";
@@ -21,9 +20,7 @@ describe("ExportCsvDesHistoriquesIndicateursUseCase", () => {
       });
   });
 
-  async function creerChantierAvecIndicateurNational(
-    chantierTerritoire: Partial<Prisma.chantier_territoireUncheckedCreateInput> = {},
-  ) {
+  async function creerChantierAvecIndicateurNational() {
     const chantier = await fixtures.chantierIdentite({
       ministeres: ["MINEDU"],
     });
@@ -34,7 +31,6 @@ describe("ExportCsvDesHistoriquesIndicateursUseCase", () => {
       maille: "NAT",
       zone_id: "FRANCE",
       est_applicable: true,
-      ...chantierTerritoire,
     });
     const indicateur = await fixtures.indicateurIdentite({
       chantier_id: chantier.id,
@@ -92,13 +88,9 @@ describe("ExportCsvDesHistoriquesIndicateursUseCase", () => {
     it(
       "« en écart » ne garde que les chantiers en écart sur le jalon par défaut",
       createIntegrationTest(async () => {
-        // Given : chaque chantier est en écart sur une seule source, le mandat et le jalon sélectionné contredisant le jalon par défaut
-        const chantierEnAlerte = await creerChantierAvecIndicateurNational({
-          ecart: 0,
-        });
-        const chantierHorsAlerte = await creerChantierAvecIndicateurNational({
-          ecart: -15,
-        });
+        // Given : chaque chantier est en écart sur un seul jalon, le jalon sélectionné contredisant le jalon par défaut
+        const chantierEnAlerte = await creerChantierAvecIndicateurNational();
+        const chantierHorsAlerte = await creerChantierAvecIndicateurNational();
         for (const [chantier, ecartJalonParDefaut, ecartJalonSelectionne] of [
           [chantierEnAlerte, -15, 0],
           [chantierHorsAlerte, 0, -15],
@@ -138,9 +130,7 @@ describe("ExportCsvDesHistoriquesIndicateursUseCase", () => {
       "« taux non calculé » ne garde que les chantiers sans taux sur le jalon par défaut",
       createIntegrationTest(async () => {
         // Given : le chantier en alerte n'a aucune ligne pour le jalon par défaut
-        const chantierEnAlerte = await creerChantierAvecIndicateurNational({
-          taux_avancement_mandat: 50,
-        });
+        const chantierEnAlerte = await creerChantierAvecIndicateurNational();
         await fixtures.chantierTerritoireJalon({
           id: chantierEnAlerte.id,
           territoire_code: "NAT-FR",
@@ -150,9 +140,7 @@ describe("ExportCsvDesHistoriquesIndicateursUseCase", () => {
           jalon: jalonSelectionne,
           taux_avancement: 50,
         });
-        const chantierHorsAlerte = await creerChantierAvecIndicateurNational({
-          taux_avancement_mandat: null,
-        });
+        const chantierHorsAlerte = await creerChantierAvecIndicateurNational();
         await fixtures.chantierTerritoireJalon({
           id: chantierHorsAlerte.id,
           territoire_code: "NAT-FR",
@@ -189,14 +177,9 @@ describe("ExportCsvDesHistoriquesIndicateursUseCase", () => {
         // Given : chaque chantier a un territoire départemental applicable, dont le taux ne dépend que de la source lue
         const chantierEnAlerte = await creerChantierAvecIndicateurNational();
         const chantierHorsAlerte = await creerChantierAvecIndicateurNational();
-        for (const [
-          chantier,
-          tauxMandat,
-          tauxJalonParDefaut,
-          tauxJalonSelectionne,
-        ] of [
-          [chantierEnAlerte, 50, null, 50],
-          [chantierHorsAlerte, null, 40, null],
+        for (const [chantier, tauxJalonParDefaut, tauxJalonSelectionne] of [
+          [chantierEnAlerte, null, 50],
+          [chantierHorsAlerte, 40, null],
         ] as const) {
           await fixtures.chantierTerritoire({
             id: chantier.id,
@@ -205,7 +188,6 @@ describe("ExportCsvDesHistoriquesIndicateursUseCase", () => {
             maille: "DEPT",
             zone_id: "D01",
             est_applicable: true,
-            taux_avancement_mandat: tauxMandat,
           });
           await fixtures.chantierTerritoireJalon({
             id: chantier.id,

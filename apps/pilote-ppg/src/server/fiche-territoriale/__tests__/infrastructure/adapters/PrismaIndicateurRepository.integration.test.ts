@@ -403,7 +403,6 @@ describe("PrismaIndicateurRepository", () => {
               maille: "REG",
               territoire_code: "REG-01",
               ponderation_zone_reel: null,
-              date_valeur_actuelle_mandat: new Date("2021-01-01"),
             },
             {
               id: indicateur2.id,
@@ -413,7 +412,6 @@ describe("PrismaIndicateurRepository", () => {
               zone_id: "R01",
               territoire_code: "REG-01",
               ponderation_zone_reel: 20,
-              date_valeur_actuelle_mandat: new Date("2023-02-04"),
             },
             {
               id: indicateur3.id,
@@ -423,7 +421,6 @@ describe("PrismaIndicateurRepository", () => {
               zone_id: "R01",
               territoire_code: "REG-01",
               ponderation_zone_reel: 20,
-              date_valeur_actuelle_mandat: new Date("2022-08-02"),
             },
             {
               id: indicateur4.id,
@@ -433,7 +430,6 @@ describe("PrismaIndicateurRepository", () => {
               maille: "DEPT",
               territoire_code: "DEPT-01",
               ponderation_zone_reel: 20,
-              date_valeur_actuelle_mandat: new Date("2022-08-02"),
             },
             {
               id: indicateur5.id,
@@ -443,7 +439,6 @@ describe("PrismaIndicateurRepository", () => {
               zone_id: "R01",
               territoire_code: "REG-01",
               ponderation_zone_reel: 20,
-              date_valeur_actuelle_mandat: new Date("2022-08-02"),
             },
             {
               id: indicateur6.id,
@@ -453,7 +448,6 @@ describe("PrismaIndicateurRepository", () => {
               zone_id: "R01",
               territoire_code: "REG-01",
               ponderation_zone_reel: null,
-              date_valeur_actuelle_mandat: new Date("2022-08-02"),
             },
             {
               id: indicateur7.id,
@@ -463,7 +457,6 @@ describe("PrismaIndicateurRepository", () => {
               zone_id: "R01",
               territoire_code: "REG-01",
               ponderation_zone_reel: 0,
-              date_valeur_actuelle_mandat: new Date("2022-08-02"),
             },
           ],
         });
@@ -643,7 +636,6 @@ describe("PrismaIndicateurRepository", () => {
               maille: "DEPT",
               zone_id: "D01",
               territoire_code: "DEPT-01",
-              taux_avancement_mandat: 9.2,
             },
             {
               id: indicateur1.id,
@@ -652,7 +644,6 @@ describe("PrismaIndicateurRepository", () => {
               maille: "NAT",
               zone_id: "FRANCE",
               territoire_code: "NAT-FR",
-              taux_avancement_mandat: 10.2,
             },
             {
               id: indicateur2.id,
@@ -661,7 +652,6 @@ describe("PrismaIndicateurRepository", () => {
               maille: "NAT",
               zone_id: "FRANCE",
               territoire_code: "NAT-FR",
-              taux_avancement_mandat: 11.2,
             },
             {
               id: indicateur3.id,
@@ -670,7 +660,6 @@ describe("PrismaIndicateurRepository", () => {
               maille: "NAT",
               zone_id: "FRANCE",
               territoire_code: "NAT-FR",
-              taux_avancement_mandat: 13.2,
             },
           ],
         });

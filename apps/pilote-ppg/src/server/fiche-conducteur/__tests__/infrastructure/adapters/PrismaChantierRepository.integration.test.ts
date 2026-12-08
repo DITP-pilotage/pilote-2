@@ -128,7 +128,6 @@ describe("PrismaChantierRepository", () => {
           zone_id: "FRANCE",
           code_insee: "FR",
           maille: $Enums.Maille.NAT,
-          taux_avancement_mandat: 10.2,
           meteo: "SOLEIL",
           est_applicable: true,
         });
@@ -138,7 +137,6 @@ describe("PrismaChantierRepository", () => {
           zone_id: "D01",
           code_insee: "01",
           maille: $Enums.Maille.DEPT,
-          taux_avancement_mandat: 15.3,
           meteo: "COUVERT",
           est_applicable: true,
         });
@@ -148,7 +146,6 @@ describe("PrismaChantierRepository", () => {
           zone_id: "D02",
           code_insee: "02",
           maille: $Enums.Maille.DEPT,
-          taux_avancement_mandat: null,
           meteo: "SOLEIL",
           est_applicable: false,
         });
@@ -159,7 +156,6 @@ describe("PrismaChantierRepository", () => {
           zone_id: "R01",
           code_insee: "02",
           maille: $Enums.Maille.REG,
-          taux_avancement_mandat: 10,
           meteo: "SOLEIL",
           est_applicable: false,
         });
@@ -170,7 +166,6 @@ describe("PrismaChantierRepository", () => {
           zone_id: "FRANCE",
           code_insee: "FR",
           maille: $Enums.Maille.NAT,
-          taux_avancement_mandat: 10,
           meteo: "SOLEIL",
           est_applicable: false,
         });

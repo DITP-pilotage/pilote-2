@@ -74,16 +74,12 @@ describe("PrismaIndicateurRepository", () => {
           chantier_id: chantier.id,
           territoire_code: "NAT-FR",
           ponderation_zone_reel: 20,
-          valeur_cible_mandat: 10,
-          taux_avancement_mandat: 30,
         });
         await fixtures.indicateurTerritoire({
           id: ind002.id,
           chantier_id: chantier.id,
           territoire_code: "NAT-FR",
           ponderation_zone_reel: 20,
-          valeur_cible_mandat: 11,
-          taux_avancement_mandat: 31,
         });
         await fixtures.indicateurTerritoire({
           id: ind003.id,
@@ -93,32 +89,24 @@ describe("PrismaIndicateurRepository", () => {
           code_insee: "01",
           maille: $Enums.Maille.DEPT,
           ponderation_zone_reel: 20,
-          valeur_cible_mandat: 12,
-          taux_avancement_mandat: 32,
         });
         await fixtures.indicateurTerritoire({
           id: ind004.id,
           chantier_id: chantier.id,
           territoire_code: "NAT-FR",
           ponderation_zone_reel: 20,
-          valeur_cible_mandat: 13,
-          taux_avancement_mandat: 33,
         });
         await fixtures.indicateurTerritoire({
           id: ind005.id,
           chantier_id: chantier.id,
           territoire_code: "NAT-FR",
           ponderation_zone_reel: 0,
-          valeur_cible_mandat: 14,
-          taux_avancement_mandat: 34,
         });
         await fixtures.indicateurTerritoire({
           id: ind006.id,
           chantier_id: chantier.id,
           territoire_code: "NAT-FR",
           ponderation_zone_reel: 0,
-          valeur_cible_mandat: 15,
-          taux_avancement_mandat: 35,
         });
 
         await fixtures.indicateurTerritoireJalon({
