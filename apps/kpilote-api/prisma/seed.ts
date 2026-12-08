@@ -29,6 +29,11 @@ import {
   referentielsSeed,
   relationsSeed,
 } from './seedData/geo.js'
+import {
+  applyScenariosToObjectifs,
+  applyScenariosToValeurs,
+  applyScenariosToValeursAxes,
+} from './seedData/scenarios.js'
 import { widgetsSeed } from './seedData/widgets.js'
 
 const databaseUrl = process.env['DATABASE_URL']
@@ -123,7 +128,12 @@ const indicateursSeed: ReadonlyArray<{
     delaiMiseADispositionNombre: 2,
     delaiMiseADispositionUnite: 'MOIS',
   },
-  { publicId: 'IND-009', nom: 'Délai moyen de prise en charge urgences', unite: 'MINUTES' },
+  {
+    publicId: 'IND-009',
+    nom: 'Délai moyen de prise en charge urgences',
+    unite: 'MINUTES',
+    sensSouhaite: 'BAISSE',
+  },
   {
     publicId: 'IND-010',
     nom: 'Taux de vaccination infantile',
@@ -142,23 +152,48 @@ const indicateursSeed: ReadonlyArray<{
   { publicId: 'IND-016', nom: 'Nombre de places en crèche', unite: 'VALEUR_UNITAIRE' },
   { publicId: 'IND-017', nom: 'Logements rénovés énergétiquement', unite: 'VALEUR_UNITAIRE' },
   { publicId: 'IND-018', nom: "Production d'énergies renouvelables", unite: 'TERAWATT' },
-  { publicId: 'IND-019', nom: 'Émissions de gaz à effet de serre', unite: 'TONNES_CO2' },
+  {
+    publicId: 'IND-019',
+    nom: 'Émissions de gaz à effet de serre',
+    unite: 'TONNES_CO2',
+    sensSouhaite: 'BAISSE',
+  },
   { publicId: 'IND-020', nom: "Qualité de l'air en zones urbaines" },
   { publicId: 'IND-021', nom: 'Aires protégées (terre et mer)', unite: 'HECTARES' },
   { publicId: 'IND-022', nom: 'Tri et valorisation des déchets', unite: 'POURCENTAGE' },
   { publicId: 'IND-023', nom: 'Délai de traitement CAF', unite: 'JOURS', sensSouhaite: 'BAISSE' },
-  { publicId: 'IND-024', nom: 'Délai de traitement Pôle emploi', unite: 'JOURS' },
-  { publicId: 'IND-025', nom: "Délai de délivrance des titres d'identité", unite: 'JOURS' },
+  {
+    publicId: 'IND-024',
+    nom: 'Délai de traitement Pôle emploi',
+    unite: 'JOURS',
+    sensSouhaite: 'BAISSE',
+  },
+  {
+    publicId: 'IND-025',
+    nom: "Délai de délivrance des titres d'identité",
+    unite: 'JOURS',
+    sensSouhaite: 'BAISSE',
+  },
   { publicId: 'IND-026', nom: 'Présence postale en zone rurale' },
   { publicId: 'IND-027', nom: 'Maisons France Services ouvertes', unite: 'VALEUR_UNITAIRE' },
-  { publicId: 'IND-028', nom: 'Désertification médicale' },
+  { publicId: 'IND-028', nom: 'Désertification médicale', sensSouhaite: 'BAISSE' },
   { publicId: 'IND-029', nom: 'Effectifs gendarmerie nationale', unite: 'ETP' },
   { publicId: 'IND-030', nom: 'Élucidation des cambriolages', unite: 'POURCENTAGE' },
-  { publicId: 'IND-031', nom: 'Sécurité routière — accidents mortels', unite: 'VALEUR_UNITAIRE' },
-  { publicId: 'IND-032', nom: 'Délai de jugement civil', unite: 'MOIS' },
+  {
+    publicId: 'IND-031',
+    nom: 'Sécurité routière — accidents mortels',
+    unite: 'VALEUR_UNITAIRE',
+    sensSouhaite: 'BAISSE',
+  },
+  { publicId: 'IND-032', nom: 'Délai de jugement civil', unite: 'MOIS', sensSouhaite: 'BAISSE' },
   { publicId: 'IND-033', nom: 'Délai de jugement pénal', unite: 'MOIS', sensSouhaite: 'BAISSE' },
   { publicId: 'IND-034', nom: 'Recettes fiscales nettes', unite: 'MILLIARDS_EUROS' },
-  { publicId: 'IND-035', nom: 'Dette publique / PIB', unite: 'POURCENTAGE' },
+  {
+    publicId: 'IND-035',
+    nom: 'Dette publique / PIB',
+    unite: 'POURCENTAGE',
+    sensSouhaite: 'BAISSE',
+  },
   { publicId: 'IND-036', nom: 'Croissance du PIB', unite: 'POURCENTAGE' },
   { publicId: 'IND-037', nom: 'Inflation (IPC)', unite: 'POURCENTAGE' },
   { publicId: 'IND-038', nom: "Taux d'emploi des seniors", unite: 'POURCENTAGE' },
@@ -296,6 +331,11 @@ const INDICATEURS_EN_MOYENNE = new Set<string>([
   'IND-050', // Accès à internet haut débit (couverture)
 ])
 
+// Indicateurs à la baisse que ditp.admin lit en plus des huit premiers : IND-023
+// a des objectifs et une série qui descend (taux intermédiaires), IND-033 n'a
+// aucun objectif.
+const INDICATEURS_BAISSE_VISIBLES = new Set<string>(['IND-023', 'IND-033'])
+
 const fonctionAgregationGenerique = (publicId: string): FonctionAgregation =>
   INDICATEURS_EN_MOYENNE.has(publicId) ? 'AVG' : 'SUM'
 
@@ -330,37 +370,68 @@ const parLots = <T>(rows: ReadonlyArray<T>): Array<ReadonlyArray<T>> => {
 // progression — la dégradation silencieuse que l'upsert corrige pour les
 // valeurs reviendrait par les dates.
 //
-// La condition est exacte parce que les générateurs produisent le produit
-// cartésien complet individus × dates (cf. seedData/geo.ts) : appartenir au jeu
-// équivaut à être dans les deux listes à la fois. Les indicateurs hors seed ne
-// sont jamais concernés, la clause portant sur un seul indicateur_id.
+// La comparaison se fait ligne à ligne, sur (individu, date) : les scénarios de
+// seedData/scenarios.ts ont des séries à trous, qu'un produit individus × dates
+// laisserait se reboucher avec les lignes d'un seed précédent. Les indicateurs
+// hors seed ne sont jamais concernés, la clause portant sur un seul
+// indicateur_id.
 const supprimerHorsJeu = async ({
   table,
   colonneDate,
   indicateurId,
-  dates,
-  individuIds,
+  lignes,
   combinaisonId,
 }: {
   table: 'valeur_avancement' | 'objectif_indicateur_individu'
   colonneDate: 'date' | 'date_cible'
   indicateurId: string
-  dates: ReadonlyArray<string>
-  individuIds: ReadonlyArray<string>
+  // Les lignes du jeu : tout ce qui n'y est pas est supprimé.
+  lignes: ReadonlyArray<{ individuId: string; date: string }>
   // Valeurs seulement : le jeu du seed ne couvre que cette combinaison, les
   // valeurs des autres combinaisons ne sont pas « hors jeu ».
   combinaisonId?: string
 }): Promise<number> => {
-  // Garde-fou : sur des listes vides la condition serait vraie partout et
+  // Garde-fou : sur une liste vide la condition serait vraie partout et
   // viderait l'indicateur.
-  if (dates.length === 0 || individuIds.length === 0) return 0
+  if (lignes.length === 0) return 0
+  const individuIds = lignes.map((ligne) => ligne.individuId)
+  const dates = lignes.map((ligne) => ligne.date)
   return prisma.$executeRaw`
-    DELETE FROM ${Prisma.raw(table)}
-    WHERE indicateur_id = ${indicateurId}::uuid
-      ${combinaisonId === undefined ? Prisma.empty : Prisma.sql`AND combinaison_id = ${combinaisonId}::uuid`}
-      AND NOT (
-        ${Prisma.raw(`"${colonneDate}"`)} = ANY(${dates as string[]}::text[])
-        AND individu_id = ANY(${individuIds as string[]}::uuid[])
+    DELETE FROM ${Prisma.raw(table)} AS ligne
+    WHERE ligne.indicateur_id = ${indicateurId}::uuid
+      ${combinaisonId === undefined ? Prisma.empty : Prisma.sql`AND ligne.combinaison_id = ${combinaisonId}::uuid`}
+      AND NOT EXISTS (
+        SELECT 1
+        FROM unnest(${individuIds}::uuid[], ${dates}::text[]) AS jeu(individu_id, date_jeu)
+        WHERE jeu.individu_id = ligne.individu_id
+          AND jeu.date_jeu = ligne.${Prisma.raw(`"${colonneDate}"`)}
+      )
+  `
+}
+
+// Même règle pour un indicateur à axes, où une ligne du jeu est une cellule
+// (individu, combinaison) à une date.
+const supprimerValeursAxesHorsJeu = async ({
+  indicateurId,
+  lignes,
+}: {
+  indicateurId: string
+  lignes: ReadonlyArray<{ individuId: string; combinaisonId: string; date: string }>
+}): Promise<number> => {
+  if (lignes.length === 0) return 0
+  const individuIds = lignes.map((ligne) => ligne.individuId)
+  const combinaisonIds = lignes.map((ligne) => ligne.combinaisonId)
+  const dates = lignes.map((ligne) => ligne.date)
+  return prisma.$executeRaw`
+    DELETE FROM valeur_avancement AS ligne
+    WHERE ligne.indicateur_id = ${indicateurId}::uuid
+      AND NOT EXISTS (
+        SELECT 1
+        FROM unnest(${individuIds}::uuid[], ${combinaisonIds}::uuid[], ${dates}::text[])
+          AS jeu(individu_id, combinaison_id, date_jeu)
+        WHERE jeu.individu_id = ligne.individu_id
+          AND jeu.combinaison_id = ligne.combinaison_id
+          AND jeu.date_jeu = ligne."date"
       )
   `
 }
@@ -397,15 +468,15 @@ const upsertValeurs = async (
     table: 'valeur_avancement',
     colonneDate: 'date',
     indicateurId: rows[0]!.indicateurId,
-    dates: [...new Set(rows.map((row) => row.date))],
-    individuIds: [...new Set(rows.map((row) => row.individuId))],
+    lignes: rows.map((row) => ({ individuId: row.individuId, date: row.date })),
     combinaisonId: combinaisonVide.id,
   })
   return { ecrites, supprimees }
 }
 
 // Valeurs des indicateurs à axes : une combinaison par ligne (cf.
-// seedData/indicateursAxes.ts). Seules les lignes qui changent sont réécrites.
+// seedData/indicateursAxes.ts). Seules les lignes qui changent sont réécrites,
+// et les cellules hors jeu sont supprimées comme pour les autres indicateurs.
 const upsertValeursAxes = async (
   rows: ReadonlyArray<{
     id: string
@@ -429,6 +500,9 @@ const upsertValeursAxes = async (
         SET valeur = EXCLUDED.valeur, updated_at = NOW()
         WHERE valeur_avancement.valeur IS DISTINCT FROM EXCLUDED.valeur
     `
+  }
+  if (rows.length > 0) {
+    await supprimerValeursAxesHorsJeu({ indicateurId: rows[0]!.indicateurId, lignes: rows })
   }
   return ecrites
 }
@@ -461,8 +535,7 @@ const upsertObjectifs = async (
     table: 'objectif_indicateur_individu',
     colonneDate: 'date_cible',
     indicateurId: rows[0]!.indicateurId,
-    dates: [...new Set(rows.map((row) => row.dateCible))],
-    individuIds: [...new Set(rows.map((row) => row.individuId))],
+    lignes: rows.map((row) => ({ individuId: row.individuId, date: row.dateCible })),
   })
   return { ecrites, supprimees }
 }
@@ -534,7 +607,11 @@ const main = async () => {
     select: { id: true },
   })
   let permissionsCount = 0
-  for (const item of indicateursSeed.slice(0, 8)) {
+  const indicateursDitpAdmin = [
+    ...indicateursSeed.slice(0, 8),
+    ...indicateursSeed.filter((item) => INDICATEURS_BAISSE_VISIBLES.has(item.publicId)),
+  ]
+  for (const item of indicateursDitpAdmin) {
     const indicateur = await prisma.indicateur.findUniqueOrThrow({
       where: { publicId: item.publicId },
       select: { id: true },
@@ -858,6 +935,9 @@ const main = async () => {
   }
 
   const unitePourIndicateur = new Map(indicateursSeed.map((i) => [i.publicId, i.unite ?? null]))
+  const sensPourIndicateur = new Map(
+    indicateursSeed.map((i) => [i.publicId, i.sensSouhaite ?? 'HAUSSE']),
+  )
 
   let valeursCount = 0
   let valeursHorsJeuCount = 0
@@ -871,10 +951,13 @@ const main = async () => {
     const indicateurId = indicateursParPublicId.get(lien.indicateurPublicId)
     if (!indicateurId) continue
 
-    const generated = buildValeursPourIndicateur({
+    const generated = applyScenariosToValeurs({
       indicateurPublicId: lien.indicateurPublicId,
-      individuPublicIds: individusPublicIds,
-      estPourcentage: unitePourIndicateur.get(lien.indicateurPublicId) === 'POURCENTAGE',
+      valeurs: buildValeursPourIndicateur({
+        indicateurPublicId: lien.indicateurPublicId,
+        individuPublicIds: individusPublicIds,
+        estPourcentage: unitePourIndicateur.get(lien.indicateurPublicId) === 'POURCENTAGE',
+      }),
     })
     const rows = generated
       .map((g) => {
@@ -901,12 +984,16 @@ const main = async () => {
   // - IND-046..050 : indicateurs PUBLIC, indispensables pour que les collections
   //   publics (COL-001..004) exposent un taux de progression calculable à tout
   //   utilisateur authentifié.
+  // - IND-023 : indicateur à la baisse dont la série descend. C'est lui qui montre
+  //   un taux intermédiaire calculé depuis la valeur initiale ; les séries de
+  //   IND-001 et IND-004, à la baisse eux aussi, montent : leur taux reste bas.
   const INDICATEURS_OBJECTIFS = [
     'IND-001',
     'IND-002',
     'IND-003',
     'IND-004',
     'IND-005',
+    'IND-023',
     'IND-046',
     'IND-047',
     'IND-048',
@@ -927,10 +1014,14 @@ const main = async () => {
     const indicateurId = indicateursParPublicId.get(indicateurPublicId)
     if (!indicateurId) continue
 
-    const generated = buildObjectifsPourIndicateur({
+    const generated = applyScenariosToObjectifs({
       indicateurPublicId,
-      individuPublicIds: individusPublicIds,
-      estPourcentage: unitePourIndicateur.get(indicateurPublicId) === 'POURCENTAGE',
+      objectifs: buildObjectifsPourIndicateur({
+        indicateurPublicId,
+        individuPublicIds: individusPublicIds,
+        estPourcentage: unitePourIndicateur.get(indicateurPublicId) === 'POURCENTAGE',
+        isBaisse: sensPourIndicateur.get(indicateurPublicId) === 'BAISSE',
+      }),
     })
     const rows = generated
       .map((g) => {
@@ -962,7 +1053,12 @@ const main = async () => {
     const { createdAt, updatedAt } = indicateurDates(indicateursSeed.length + index)
     const indicateur = await prisma.indicateur.upsert({
       where: { publicId: item.publicId },
-      update: { nom: item.nom, unite: item.unite, description: item.description },
+      update: {
+        nom: item.nom,
+        unite: item.unite,
+        description: item.description,
+        sensSouhaite: item.sensSouhaite ?? 'HAUSSE',
+      },
       create: {
         id: uuidv7(),
         publicId: item.publicId,
@@ -970,6 +1066,7 @@ const main = async () => {
         visibilite: 'PRIVE',
         unite: item.unite,
         description: item.description,
+        sensSouhaite: item.sensSouhaite ?? 'HAUSSE',
         createdAt,
         updatedAt,
       },
@@ -1012,7 +1109,10 @@ const main = async () => {
 
     // Une combinaison par jeu de modalités feuilles, une par axe (cf.
     // src/axe/combinaison.ts pour la clé).
-    const valeursSeed = buildValeursAxes({ indicateur: item, departementPublicIds })
+    const valeursSeed = applyScenariosToValeursAxes({
+      indicateurPublicId: item.publicId,
+      valeurs: buildValeursAxes({ indicateur: item, departementPublicIds }),
+    })
     const modaliteParPublicId = new Map(
       (
         await prisma.modalite.findMany({
@@ -1065,21 +1165,22 @@ const main = async () => {
     })
     valeursAxesCount += await upsertValeursAxes(valeurs)
 
-    const objectifs = buildObjectifsAxes({ indicateur: item, departementPublicIds }).flatMap(
-      (o) => {
-        const individu = individusParPublicId.get(o.individuPublicId)
-        if (!individu) return []
-        return [
-          {
-            id: uuidv7(),
-            indicateurId: indicateur.id,
-            individuId: individu.id,
-            dateCible: o.dateCible,
-            valeurCible: new Prisma.Decimal(o.valeurCible),
-          },
-        ]
-      },
-    )
+    const objectifs = applyScenariosToObjectifs({
+      indicateurPublicId: item.publicId,
+      objectifs: buildObjectifsAxes({ indicateur: item, departementPublicIds }),
+    }).flatMap((o) => {
+      const individu = individusParPublicId.get(o.individuPublicId)
+      if (!individu) return []
+      return [
+        {
+          id: uuidv7(),
+          indicateurId: indicateur.id,
+          individuId: individu.id,
+          dateCible: o.dateCible,
+          valeurCible: new Prisma.Decimal(o.valeurCible),
+        },
+      ]
+    })
     objectifsCount += (await upsertObjectifs(objectifs)).ecrites
   }
 
