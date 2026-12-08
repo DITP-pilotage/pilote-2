@@ -2,7 +2,7 @@ import {
   type CommentaireApiModel,
   indicateurIndividuCommentaireTypeSchema,
 } from '@pilote/kpilote-shared/commentaire'
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQueries } from '@tanstack/react-query'
 import { Gauge, Pencil } from 'lucide-react'
 import { useState } from 'react'
 
@@ -69,15 +69,21 @@ export function IndicateurHistorique({
 }) {
   const config = useCommentaireConfig()
   const canWrite = config.useCanWrite()
-  const { data: individus } = useSuspenseQuery(referentielIndividusQueryOptions(referentielId))
-  const { data: publiesConfiance } = useSuspenseQuery(
-    config.commentairesPubliesQueryOptions('CONFIANCE'),
-  )
-  const { data: publiesCommentaire } = useSuspenseQuery(
-    config.commentairesPubliesQueryOptions('DEFAUT'),
-  )
-  const { data: brouillonConfiance } = useSuspenseQuery(config.brouillonQueryOptions('CONFIANCE'))
-  const { data: brouillonCommentaire } = useSuspenseQuery(config.brouillonQueryOptions('DEFAUT'))
+  const [
+    { data: individus },
+    { data: publiesConfiance },
+    { data: publiesCommentaire },
+    { data: brouillonConfiance },
+    { data: brouillonCommentaire },
+  ] = useSuspenseQueries({
+    queries: [
+      referentielIndividusQueryOptions(referentielId),
+      config.commentairesPubliesQueryOptions('CONFIANCE'),
+      config.commentairesPubliesQueryOptions('DEFAUT'),
+      config.brouillonQueryOptions('CONFIANCE'),
+      config.brouillonQueryOptions('DEFAUT'),
+    ],
+  })
   const [filtre, setFiltre] = useState<FiltreFil>(FILTRE_TOUS)
   const [cible, setCible] = useState<CibleModale | null>(null)
 
