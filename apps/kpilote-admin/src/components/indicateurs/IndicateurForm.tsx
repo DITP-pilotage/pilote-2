@@ -69,92 +69,95 @@ export function IndicateurForm({
     <FormProvider {...form}>
       <form onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
         <div className="rounded-xl border border-border bg-surface p-6">
-          <div className="mb-5">
-            {mode === 'edit' ? (
-              <Field label="Identifiant">
-                <span className="inline-flex items-center gap-2 rounded-md border border-primary/20 bg-surface-tinted px-3 py-2 font-mono text-sm text-primary">
-                  {initial.id}{' '}
-                  <span className="font-sans text-xs text-text-subtle">🔒 non modifiable</span>
-                </span>
-              </Field>
-            ) : (
-              <FieldInput
-                label="Identifiant"
-                placeholder="IND-001"
-                className="w-48 font-mono"
-                error={form.formState.errors.id?.message}
-                {...form.register('id')}
-                onChange={(event) =>
-                  form.setValue('id', event.target.value.toUpperCase(), {
-                    shouldValidate: true,
-                    shouldDirty: true,
-                  })
-                }
-              />
-            )}
-          </div>
-
-          <div className="mb-5">
-            <FieldInput
-              label="Nom"
-              required
-              error={form.formState.errors.nom?.message}
-              {...form.register('nom')}
-            />
-          </div>
-
-          <div className="mb-6 flex gap-4">
-            <div className="flex-1">
-              <Controller
-                control={form.control}
-                name="visibilite"
-                render={({ field, fieldState }) => (
-                  <SegmentedField
-                    label="Visibilité"
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    error={fieldState.error?.message}
-                    options={VISIBILITE_OPTIONS}
+          <div className="mb-6 space-y-5">
+            <div className="flex flex-wrap items-start gap-4">
+              <div className="shrink-0">
+                {mode === 'edit' ? (
+                  <Field label="Identifiant">
+                    <span className="inline-flex h-8 items-center gap-2 rounded-md border border-primary/20 bg-surface-tinted px-2.5 font-mono text-ui text-primary">
+                      {initial.id}{' '}
+                      <span className="font-sans text-xs text-text-subtle">🔒 non modifiable</span>
+                    </span>
+                  </Field>
+                ) : (
+                  <FieldInput
+                    label="Identifiant"
+                    placeholder="IND-001"
+                    className="w-48 font-mono"
+                    error={form.formState.errors.id?.message}
+                    {...form.register('id')}
+                    onChange={(event) =>
+                      form.setValue('id', event.target.value.toUpperCase(), {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      })
+                    }
                   />
                 )}
-              />
-            </div>
-            <div className="flex-1">
-              <Controller
-                control={form.control}
-                name="unite"
-                render={({ field }) => (
-                  <UnitePicker label="Unité" value={field.value ?? ''} onChange={field.onChange} />
-                )}
-              />
-            </div>
-          </div>
-
-          <div className="mb-6">
-            <Controller
-              control={form.control}
-              name="sensSouhaite"
-              render={({ field, fieldState }) => (
-                <SegmentedField
-                  label="Sens souhaité"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  error={fieldState.error?.message}
-                  options={SENS_SOUHAITE_OPTIONS}
-                  description={`${SENS_SOUHAITE_HINTS[field.value]}. Changer le sens ne modifie ni les valeurs d'avancement ni les cibles.`}
+              </div>
+              <div className="min-w-64 flex-1">
+                <FieldInput
+                  label="Nom"
+                  required
+                  error={form.formState.errors.nom?.message}
+                  {...form.register('nom')}
                 />
-              )}
-            />
-          </div>
-
-          <div className="mb-6 border-t border-border pt-5">
-            <span className="mb-4 block text-sm font-bold">Métadonnées</span>
-
-            <div className="mb-5">
-              <FieldTextarea label="Description" rows={3} {...form.register('description')} />
+              </div>
+              <div className="w-64">
+                <Controller
+                  control={form.control}
+                  name="unite"
+                  render={({ field }) => (
+                    <UnitePicker
+                      label="Unité"
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
+              </div>
             </div>
 
-            <div className="mb-5">
+            <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
+              <div className="shrink-0">
+                <Controller
+                  control={form.control}
+                  name="visibilite"
+                  render={({ field, fieldState }) => (
+                    <SegmentedField
+                      label="Visibilité"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      error={fieldState.error?.message}
+                      options={VISIBILITE_OPTIONS}
+                    />
+                  )}
+                />
+              </div>
+              <div className="min-w-64 flex-1">
+                <Controller
+                  control={form.control}
+                  name="sensSouhaite"
+                  render={({ field, fieldState }) => (
+                    <SegmentedField
+                      label="Sens souhaité"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      error={fieldState.error?.message}
+                      options={SENS_SOUHAITE_OPTIONS}
+                      description={`${SENS_SOUHAITE_HINTS[field.value]}. Changer le sens ne modifie ni les valeurs d'avancement ni les cibles.`}
+                    />
+                  )}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="mb-6 space-y-5 border-t border-border pt-5">
+            <span className="block text-sm font-bold">Métadonnées</span>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FieldTextarea label="Description" rows={3} {...form.register('description')} />
               <FieldTextarea
                 label="Méthode de calcul"
                 rows={3}
@@ -162,94 +165,79 @@ export function IndicateurForm({
               />
             </div>
 
-            <div className="mb-5 flex gap-4">
-              <div className="flex-1">
-                <FieldInput
-                  label="Source des données"
-                  error={form.formState.errors.sourceDonnees?.message}
-                  {...form.register('sourceDonnees')}
-                />
-              </div>
-              <div className="flex-1">
-                <FieldInput
-                  label="URL de la source"
-                  type="url"
-                  placeholder="https://…"
-                  error={form.formState.errors.sourceUrl?.message}
-                  {...form.register('sourceUrl')}
-                />
-              </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FieldInput
+                label="Source des données"
+                error={form.formState.errors.sourceDonnees?.message}
+                {...form.register('sourceDonnees')}
+              />
+              <FieldInput
+                label="URL de la source"
+                type="url"
+                placeholder="https://…"
+                error={form.formState.errors.sourceUrl?.message}
+                {...form.register('sourceUrl')}
+              />
             </div>
 
-            <div className="flex gap-4">
-              <div className="flex-1">
-                <Controller
-                  control={form.control}
-                  name="periodeMiseAJour"
-                  render={({ field, fieldState }) => (
-                    <FieldSelect
-                      label="Période de mise à jour"
-                      value={field.value ?? ''}
-                      onValueChange={field.onChange}
-                      onBlur={field.onBlur}
-                      error={fieldState.error?.message}
-                      options={[
-                        { value: '', label: 'Non renseignée' },
-                        ...PERIODES_MISE_A_JOUR.map((periode) => ({
-                          value: periode,
-                          label: PERIODE_MISE_A_JOUR_LABELS[periode],
-                        })),
-                      ]}
-                    />
-                  )}
-                />
-              </div>
-              <div className="flex-1">
-                <FieldInput
-                  label="Jour de mise à jour"
-                  type="number"
-                  min={1}
-                  max={31}
-                  placeholder="1–31"
-                  error={form.formState.errors.jourMiseAJour?.message}
-                  {...form.register('jourMiseAJour')}
-                />
-              </div>
-            </div>
-
-            <div className="mt-5 flex gap-4">
-              <div className="flex-1">
-                <FieldInput
-                  label="Délai de mise à disposition"
-                  type="number"
-                  min={1}
-                  placeholder="ex. 6"
-                  error={form.formState.errors.delaiNombre?.message}
-                  {...form.register('delaiNombre')}
-                />
-              </div>
-              <div className="flex-1">
-                <Controller
-                  control={form.control}
-                  name="delaiUnite"
-                  render={({ field, fieldState }) => (
-                    <FieldSelect
-                      label="Unité du délai"
-                      value={field.value ?? ''}
-                      onValueChange={field.onChange}
-                      onBlur={field.onBlur}
-                      error={fieldState.error?.message}
-                      options={[
-                        { value: '', label: 'Aucune' },
-                        ...UNITES_DUREE.map((unite) => ({
-                          value: unite,
-                          label: UNITE_DUREE_LABELS[unite],
-                        })),
-                      ]}
-                    />
-                  )}
-                />
-              </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Controller
+                control={form.control}
+                name="periodeMiseAJour"
+                render={({ field, fieldState }) => (
+                  <FieldSelect
+                    label="Période de mise à jour"
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    onBlur={field.onBlur}
+                    error={fieldState.error?.message}
+                    options={[
+                      { value: '', label: 'Non renseignée' },
+                      ...PERIODES_MISE_A_JOUR.map((periode) => ({
+                        value: periode,
+                        label: PERIODE_MISE_A_JOUR_LABELS[periode],
+                      })),
+                    ]}
+                  />
+                )}
+              />
+              <FieldInput
+                label="Jour de mise à jour"
+                type="number"
+                min={1}
+                max={31}
+                placeholder="1–31"
+                error={form.formState.errors.jourMiseAJour?.message}
+                {...form.register('jourMiseAJour')}
+              />
+              <FieldInput
+                label="Délai de mise à disposition"
+                type="number"
+                min={1}
+                placeholder="ex. 6"
+                error={form.formState.errors.delaiNombre?.message}
+                {...form.register('delaiNombre')}
+              />
+              <Controller
+                control={form.control}
+                name="delaiUnite"
+                render={({ field, fieldState }) => (
+                  <FieldSelect
+                    label="Unité du délai"
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    onBlur={field.onBlur}
+                    error={fieldState.error?.message}
+                    options={[
+                      { value: '', label: 'Aucune' },
+                      ...UNITES_DUREE.map((unite) => ({
+                        value: unite,
+                        label: UNITE_DUREE_LABELS[unite],
+                      })),
+                    ]}
+                  />
+                )}
+              />
             </div>
           </div>
 

@@ -50,7 +50,9 @@ export function SegmentedField<T extends string>({
         value={value}
         onValueChange={onValueChange}
         options={options}
-        className="w-full"
+        // À la largeur de ses options : étirée sur tout le champ, la piste grise se
+        // lirait comme un champ de saisie désactivé.
+        className="flex w-fit"
       />
     </Field>
   )
