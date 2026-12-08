@@ -86,8 +86,8 @@ Il permet aussi, comme le pin précédent, ESLint 10 (qui requiert Node ≥ 20.1
 
 | Package | Version | Raison | Revue |
 |---|---|---|---|
-| `@keycloak/keycloak-admin-client` | `26.5.6` | La 26.6.0 a un `prepare` script cassé qui appelle `pnpm wireit`. À re-tester maintenant qu'on est sur pnpm (le blocage d'origine venait de `npm install`). | Check `pnpm outdated` à chaque campagne |
-| `@tiptap/*` (core, extensions, react, pm, starter-kit, etc.) | `3.22.3` | Les packages `@tiptap/*` **doivent tous être à la même version** au runtime sinon l'éditeur plante (multiple `@tiptap/core` instances). On pin à l'exact pour éviter qu'un seul paquet dérive. | Bumper tout le bloc ensemble |
+| `@keycloak/keycloak-admin-client` | `26.8.2` | Raison d'origine dépassée (le pin est au-delà de la 26.6.0) : pin à réévaluer. Pour mémoire : la 26.6.0 a un `prepare` script cassé qui appelle `pnpm wireit`. À re-tester maintenant qu'on est sur pnpm (le blocage d'origine venait de `npm install`). | Check `pnpm outdated` à chaque campagne |
+| `@tiptap/*` (core, extensions, react, pm, starter-kit, etc.) | `3.35.0` | Les packages `@tiptap/*` **doivent tous être à la même version** au runtime sinon l'éditeur plante (multiple `@tiptap/core` instances). On pin à l'exact pour éviter qu'un seul paquet dérive. | Bumper tout le bloc ensemble |
 | `evalite` (ppg, devDep) | `1.0.0-beta.16` | Outillage local des evals d'Albert. Seule version qui fournit `trialCount`, `evalite.each()` et les scorers : la `0.19.0` (`latest`) n'en a aucun. Les deux sont figées depuis le 2026-02-20. `better-sqlite3` est en `^13` alors que sa peer demande `^11` : la v11 n'a pas de binaire précompilé pour Node 24. | À chaque campagne : `npm view evalite dist-tags`. Passer en `^1` dès la 1.0 stable, et réaligner `better-sqlite3` sur sa peer. Le 2026-11-16, le moteur l'a « bumpé » en `0.19.0`, une rétrogradation classée major : il écarte désormais toute cible inférieure à la version courante (`retrogradationsEcartees`) |
 | `fast-xml-parser` | `5.12.1` | Bumpé en mai 2026 pour CVEs. Pinné car la 5.7.1 introduit `@nodable/entities` v2.1.0 avec breaking changes sur les entités — on fige tant qu'on n'a pas vérifié l'impact. | À évaluer pour passer en `^5.7.3` |
 | `@next/env`, `next-auth`, `convict*`, `dotenv`, `dotenv-expand`, `next-router-mock`, `jest-extended`, `sanitize-html`, `sass`, `swagger-ui-react`, `ws`, `zustand`, etc. | divers | Pins historiques par prudence. Chaque ligne pourrait être remplacée par `^` lors d'une campagne si on valide que le bump mineur est safe. | À réévaluer ponctuellement |
@@ -1323,6 +1323,20 @@ dépôt. En pratique : un proxy lancé avant le bump doit être arrêté puis re
 ensuite répond 502, quel que soit le projet. Les deux passes d'E2E ainsi bloquées ont attendu le `globalTimeout` de
 Playwright (une heure chacune) au lieu des 120 s du `webServer`, et l'une a laissé son `next dev` orphelin : cause non
 établie.
+
+**`next` 16.5.0 demande `sharp` `^0.35.6`, le lockfile reste en 0.35.5.** `next` déclare `sharp: ^0.35.6` en dépendance
+optionnelle (`^0.35.5` en 16.4.6). L'override racine `sharp: >=0.35.5 <0.36` réécrit ce range, et la 0.35.6, publiée le
+2026-11-28, est sous quarantaine jusqu'au 2026-12-12 : ppg tourne avec un `sharp` sous le plancher de `next`, sans
+avertissement de pnpm. La 0.35.6 corrige des fuites mémoire et monte libvips (notes de version) ; aucun avis ne vise la
+0.35.5 (`pnpm audit`). À partir du 2026-12-12 : `sharp` en `^0.35.6` dans ppg et override en `>=0.35.6 <0.36`. Trouvé
+par la revue de code de la pile, pas par le moteur.
+
+**Le lot in-range fait entrer un défaut d'`awilix`.** `dev` verrouillait `awilix` 13.0.5 (`^13.0.5`) ; `pnpm update` l'a monté en
+13.0.7, bump in-range noyé parmi les 39. Le parseur de signatures de la 13.0.7 lève `SyntaxError` à l'enregistrement d'une
+fonction ou d'une classe dont le paramètre déstructuré finit par une propriété à valeur par défaut
+(`({ db, n = 1 }) => …`) ; la 13.0.5 l'accepte (rejoué sur les versions 13.0.5, 13.0.7 et 14.0.0). Aucune des 428
+entrées enregistrées n'a ce motif : le risque est latent, il se déclarerait au boot du conteneur. Corrigé par la 14.0.1,
+mûre le 2026-12-10 (voir les majors). Trouvé par la revue de code de la pile, pas par le moteur.
 
 **`next` 16.5.0 : vérifié par un build de production**, puisque la CSP de prod est invisible sous `next dev`.
 `next build` puis démarrage du standalone : `/connexion` répond 200, son script inline porte le nonce de la CSP de la
