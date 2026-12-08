@@ -94,7 +94,7 @@
     "@trpc/server": "^11.29.7",
     "@yornaath/batshit": "0.14.0",
     "ai": "^7.0.179",
-    "awilix": "^14.0.0",
+    "awilix": "^14.0.1",
     "axios": "^1.21.1",
     "chroma-js": "^3.3.0",
     "clsx": "^2.1.1",
