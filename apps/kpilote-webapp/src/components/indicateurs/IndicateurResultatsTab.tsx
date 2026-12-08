@@ -134,13 +134,7 @@ export function IndicateurResultatsTab({
     // Les sections se séparent par l'espace et leur titre ; un cadre signale un objet
     // (la synthèse, une carte, un tableau, un graphique), pas une zone de la page.
     <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
-      {/* La clé repart d'un état neuf pour un autre individu : aucune modale ne reste
-          ouverte sur le précédent. */}
-      <ModalesEcritureProvider
-        key={individuId}
-        referentielId={referentielId}
-        individuId={individuId}
-      >
+      <ModalesEcritureProvider referentielId={referentielId} individuId={individuId}>
         <div className="space-y-10">
           <IndicateurSynthesePanel
             indicateurId={indicateurId}

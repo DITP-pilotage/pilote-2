@@ -25,12 +25,20 @@ export function ModalesEcritureProvider({
   children: ReactNode
 }) {
   const { data: individus } = useSuspenseQuery(referentielIndividusQueryOptions(referentielId))
-  const [modale, setModale] = useState<ModaleEcriture | null>(null)
+  // La modale est rattachée à l'individu pour lequel elle a été ouverte : sur un autre
+  // individu, elle ne s'affiche plus. La synthèse reste ainsi montée d'un individu à
+  // l'autre, sans clé qui la remonterait.
+  const [ouverte, setOuverte] = useState<{ modale: ModaleEcriture; individuId: string } | null>(
+    null,
+  )
+  const modale = ouverte?.individuId === individuId ? ouverte.modale : null
   const individuNom = individus.find((candidate) => candidate.id === individuId)?.nom ?? ''
-  const fermer = () => setModale(null)
+  const fermer = () => setOuverte(null)
 
   return (
-    <OuvrirModaleEcritureContext.Provider value={setModale}>
+    <OuvrirModaleEcritureContext.Provider
+      value={(nouvelle) => setOuverte({ modale: nouvelle, individuId })}
+    >
       {children}
       {/* La clé remonte la modale sur une autre cible : son formulaire repart à neuf. */}
       {modale?.kind === 'niveau' ? (
