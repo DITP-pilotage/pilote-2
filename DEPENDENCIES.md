@@ -1380,8 +1380,7 @@ localement avant d'être complétée ; un `pnpm test:database:init` la remet d'�
 0.26.1 (`@hono/node-server ^1.19.11`, `minimatch ^9.0.3`) ; `evalite` 1.0.0-beta.16 déclare toujours `@fastify/static
 ^8.2.0` et `file-type ^19.6.0`. Les 14 inertes n'ont pas été revérifiés un par un.
 
-**Majors, dans la troisième PR.** Oracle vert sur les deux (tsc et tests ; le lint ppg reste rouge du seul fait de
-`prettier`).
+**Majors, dans la troisième PR.** Oracle vert sur les deux (tsc, lint et tests).
 
 - **`@testing-library/jest-dom` 7.0.1 → 8.0.0.** `dist/` est identique octet pour octet à la 7.0.1 (diff des
   tarballs) : aucun matcher ne change, donc aucun vert faux possible. Le major ne porte que la peer `vitest >=5 <6`
@@ -1396,8 +1395,8 @@ localement avant d'être complétée ; un `pnpm test:database:init` la remet d'�
   classes et 33 fonctions enregistrées au boot ont passé le parseur.
 - **`awilix` 14.0.1 à prendre dès sa maturité (2026-12-10).** Elle corrige le parseur de signatures, qui lève
   `SyntaxError` à l'enregistrement quand la dernière propriété d'un paramètre déstructuré a une valeur par défaut
-  (`({ db, n = 1 }) => …`), quel que soit le mode d'injection. Le défaut existe déjà en 13.0.7 : il n'est pas introduit
-  ici. Aucune des 428 entrées enregistrées n'a ce motif, mais trois fonctions du serveur l'ont
+  (`({ db, n = 1 }) => …`), quel que soit le mode d'injection. Le major ne l'introduit pas : le défaut est entré avec la
+  13.0.7 du lot in-range, `dev` étant en 13.0.5, indemne. Par rapport à `dev`, c'est donc bien la pile qui l'apporte. Aucune des 428 entrées enregistrées n'a ce motif, mais trois fonctions du serveur l'ont
   (`albert/tools/encart.ts`, `encartChantier.ts`, `socleValeursIndicateurs.ts`) : en enregistrer une dans un module
   ferait tomber le boot du conteneur.
 
