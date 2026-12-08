@@ -52,15 +52,28 @@ Le `≥` (et non `>`) est volontaire : sans cette inclusivité, une valeur et un
 | `valeurCible = 0` | `tauxProgression = null` |
 | `valeur > valeurCible` | Plafonné à `100` |
 | Individu sans aucun objectif | Exclu des `items` |
-| Indicateur à la baisse (`sensSouhaite = BAISSE`) | `tauxProgression = null` |
+| Indicateur à la baisse, `valeurCible ≥ valeurInitiale` | `tauxProgression = null` |
+| Indicateur à la baisse, valeur au-dessus de la valeur initiale | Ramené à `0` |
+| Indicateur à la baisse, valeur sous la cible | Plafonné à `100` |
 
 ### Indicateurs à la baisse
 
-Le rapport `valeur / valeurCible` n'a de sens que pour un indicateur à la hausse. Pour un indicateur à la baisse (`sensSouhaite = BAISSE`, PIL-1776), un chômage à 10 % visé à 7 % donnerait 100 %. Le taux n'est donc pas calculé :
+Le rapport `valeur / valeurCible` n'a de sens que pour un indicateur à la hausse. Pour un indicateur à la baisse (`sensSouhaite = BAISSE`, PIL-1776), un chômage à 10 % visé à 7 % donnerait 100 %. Le taux mesure donc le chemin parcouru depuis une **valeur initiale** (PIL-1777) :
 
-- `resolveTauxProgression` construit les points comme pour un indicateur à la hausse (même objectif applicable, même `valeurCible` et même `dateCible`), avec `tauxProgression = null` ;
-- les points restent renvoyés : la courbe garde sa série « Objectif », et la webapp affiche le bloc « Progression » avec « — » et l'objectif ;
-- côté collection, la règle tout-ou-rien s'applique : un indicateur à la baisse avec une pondération > 0 rend le taux de la collection `null`. Avec une pondération à 0, il est ignoré. Le champ `raisonSansTaux` vaut alors `INDICATEUR_A_LA_BAISSE`, prioritaire sur `INDICATEUR_NON_CALCULABLE` : le client peut expliquer l'absence de taux au lieu d'afficher un manque de données.
+```
+taux = (valeur − valeurInitiale) / (valeurCible − valeurInitiale) × 100
+```
+
+borné entre 0 et 100, puis tronqué à 2 décimales comme à la hausse. Avec une première valeur de 100, une valeur de 60 et une cible de 0, le taux est de 40 %.
+
+- **La valeur initiale est le premier point de la série de l'individu**, au découpage des valeurs (`dateTruncValeur`). Elle suit la date des valeurs, pas leur ordre de saisie : ajouter, corriger ou supprimer la première valeur change la référence à la lecture suivante, puisque rien n'est stocké.
+- **Pour un individu agrégé, c'est le premier point de sa série agrégée, même partiel** : la série est résolue par report permissif (`resolveSerieNoeud`), donc un seul enfant renseigné à la première date suffit. Tant que d'autres enfants entrent dans une somme plus tard, la valeur agrégée peut dépasser sa référence et le taux reste à 0 %.
+- **Pas de taux si `valeurCible ≥ valeurInitiale`** : aucun chemin à parcourir. La règle se lit point par point, avec la cible de l'objectif applicable. Le point reste renvoyé avec sa valeur et sa cible.
+- **Chaque point porte `valeurInitiale` et `dateValeurInitiale`**, à `null` pour un indicateur à la hausse. Elles ne dépendent pas des filtres `dateDebut` et `dateFin`, appliqués en sortie.
+
+Chargement. Les lectures par lot ne chargent que les N derniers points d'une série (`lastPointCount`). Pour un indicateur à la baisse, `computeTauxProgressionPoints` charge aussi le premier, à part et en parallèle (`loadValeursInitiales`, décidé par `needsValeurInitiale`) : `loadFirstPoints` passe par le même moteur que les séries, avec la requête `getPremieresValeursTronqueesForIndividus`, qui ne rend que la première saisie de chaque cellule. Le premier point d'un nœud dérivé ne dépend que du premier point de ses enfants, comme ses N derniers points ne dépendent que de leurs N derniers. Une lecture de la série entière porte déjà son premier point et ne le recharge pas. Les indicateurs à la hausse ne chargent rien de plus.
+
+Côté collection, la règle tout-ou-rien traite encore le sens à part : un indicateur à la baisse avec une pondération > 0 rend le taux de la collection `null`, avec `raisonSansTaux = INDICATEUR_A_LA_BAISSE`. Avec une pondération à 0, il est ignoré.
 
 Le sens arrive à `computeTauxProgressionPoints` par ses appelants, qui le lisent dans leur `select` d'indicateur.
 
@@ -101,7 +114,10 @@ Les filtres `dateDebut`/`dateFin` sont appliqués **en sortie** pour ne pas pert
     valeur: number           // valeur d'avancement (saisie directe ou agrégée)
     valeurCible: number      // valeurCible de l'objectif applicable (saisie ou agrégée)
     dateCible: string        // bucket mensuel de la dateCible de l'objectif applicable
-    tauxProgression: number | null  // min(100, valeur/valeurCible×100), null si valeurCible=0 ou sensSouhaite=BAISSE
+    tauxProgression: number | null  // hausse : min(100, valeur/valeurCible×100), null si valeurCible=0
+                                    // baisse : chemin parcouru depuis valeurInitiale, null si valeurCible ≥ valeurInitiale
+    valeurInitiale: number | null   // premier point de la série de l'individu ; null à la hausse
+    dateValeurInitiale: string | null // bucket de la valeur initiale ; null à la hausse
   }>
 }
 ```
@@ -130,13 +146,17 @@ computeTauxProgressionPoints, appelé par la query :
    b. Trouver l'objectif applicable :
       - Premier objectif avec dateCible ≥ date
       - Si aucun (D > tous les dateCible) → dernier objectif
-   c. Si valeurCible = 0, ou si l'indicateur est à la baisse (sensSouhaite = BAISSE) → tauxProgression = null
-      Sinon → tauxProgression = Math.min(100, (valeur / valeurCible) × 100)
+   c. Indicateur à la hausse :
+      - Si valeurCible = 0 → tauxProgression = null
+      - Sinon → tauxProgression = Math.min(100, (valeur / valeurCible) × 100)
+      Indicateur à la baisse (sensSouhaite = BAISSE), avec valeurInitiale = premier point de la série :
+      - Si valeurCible ≥ valeurInitiale → tauxProgression = null
+      - Sinon → tauxProgression = (valeur − valeurInitiale) / (valeurCible − valeurInitiale) × 100, borné entre 0 et 100
 6. Appliquer les filtres dateDebut / dateFin **en sortie** (pas en DB)
 7. Trier par individu publicId asc, puis date asc
 ```
 
-`resolveTauxProgression({ valeurs, objectifsByIndividu, sensSouhaite })` reste pur et n'est jamais conscient
+`resolveTauxProgression({ valeurs, objectifsByIndividu, sensSouhaite, valeurInitialeByIndividu })` reste pur et n'est jamais conscient
 du fait que les valeurs ou les objectifs proviennent d'une saisie directe ou d'une agrégation.
 Les deux contextes partagent `dateTrunc='month'` pour aligner les buckets de valeurs et
 d'objectifs sur une grille mensuelle commune.
@@ -174,10 +194,12 @@ d'objectifs sur une grille mensuelle commune.
    │                              │                                                                  │     dateCible ≥ date
    │                              │                                                                  │   sinon dernier objectif
    │                              │                                                                  │     (carry-forward)
-   │                              │                                                                  │   si valeurCible = 0 ou
-   │                              │                                                                  │     sensSouhaite = BAISSE → null
-   │                              │                                                                  │   sinon taux = min(100,
+   │                              │                                                                  │   hausse : null si cible = 0,
+   │                              │                                                                  │     sinon min(100,
    │                              │                                                                  │     valeur / cible × 100)
+   │                              │                                                                  │   baisse : null si cible ≥
+   │                              │                                                                  │     valeur initiale, sinon
+   │                              │                                                                  │     chemin parcouru (0 à 100)
    │                              │                                                                  │   tronqué à 2 décimales
    │                              │◀────────────────────────────────────────────  TauxProgressionPoint[]
    │                              │                                                                  │
@@ -236,7 +258,7 @@ sequenceDiagram
     loop chaque valeur
         T->>T: obj = 1er objectif tel que dateCible ≥ date
         Note over T: sinon dernier objectif (carry-forward)
-        T->>T: si valeurCible = 0 ou sensSouhaite = BAISSE → null<br/>sinon taux = min(100, valeur / valeurCible × 100)<br/>tronqué à 2 décimales
+        T->>T: hausse : null si valeurCible = 0, sinon min(100, valeur / valeurCible × 100)<br/>baisse : null si valeurCible ≥ valeurInitiale, sinon chemin parcouru (0 à 100)<br/>tronqué à 2 décimales
     end
     T-->>Q: TauxProgressionPoint[]
 
@@ -521,7 +543,7 @@ sequenceDiagram
 
 **Fichier** : `apps/mb-api/src/tauxProgression/resolveTauxProgression.ts` (nouveau)
 
-- Fonction pure `resolveTauxProgression({ valeurs, objectifsByIndividu, sensSouhaite })` → `TauxProgressionPoint[]`
+- Fonction pure `resolveTauxProgression({ valeurs, objectifsByIndividu, sensSouhaite, valeurInitialeByIndividu })` → `TauxProgressionPoint[]`
 - Implémenter la recherche d'objectif applicable (`findObjectifApplicable`)
 - Implémenter le calcul du taux avec cap à 100 et gestion de la division par zéro
 - Couvrir par des tests unitaires

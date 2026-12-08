@@ -90,6 +90,8 @@ const buildList = async ({
     valeurCible: point.valeurCible.toNumber(),
     dateCible: formatBucket(point.dateCible),
     tauxProgression: point.tauxProgression,
+    valeurInitiale: point.valeurInitiale?.toNumber() ?? null,
+    dateValeurInitiale: point.dateValeurInitiale ? formatBucket(point.dateValeurInitiale) : null,
   }))
 
   logger.info(

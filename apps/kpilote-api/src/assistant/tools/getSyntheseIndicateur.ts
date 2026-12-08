@@ -29,7 +29,10 @@ import { computeEcartMediane } from '@/valeurAvancement/computeEcartMediane'
 import { computeMax } from '@/valeurAvancement/computeMax'
 import { computeMediane } from '@/valeurAvancement/computeMediane'
 import { computeMin } from '@/valeurAvancement/computeMin'
-import { buildTauxProgressionPoints } from '@/valeurAvancement/computeTauxProgressionPoints'
+import {
+  buildTauxProgressionPoints,
+  loadValeursInitiales,
+} from '@/valeurAvancement/computeTauxProgressionPoints'
 import { computeVariation } from '@/valeurAvancement/computeVariation'
 import {
   loadReferentielsWithIndividus,
@@ -192,11 +195,14 @@ const buildIndividus = ({
   individus,
   sensSouhaite,
   series,
+  firstPointByIndividu,
   objectifContexts,
 }: {
   individus: ReadonlyArray<RequestedIndividu>
   sensSouhaite: SensSouhaite
   series: Series
+  // Valeur initiale des individus demandés ; null pour un indicateur à la hausse.
+  firstPointByIndividu: ReadonlyMap<string, PointInterne> | null
   objectifContexts: ObjectifContexts
 }): SyntheseIndicateurOutput['individus'] => {
   const refs = individus.map(({ ref }) => ref)
@@ -206,6 +212,7 @@ const buildIndividus = ({
     buildTauxProgressionPoints({
       individusCibles: refs,
       serieOf: series.serieOf,
+      firstPointByIndividu,
       objectifCtx: objectifContexts.taux,
       sensSouhaite,
     }).map((point) => [point.individuId, point.tauxProgression]),
@@ -288,9 +295,18 @@ ${PERIMETRE_DESCRIPTION}`,
       return ref ? [{ entity, ref }] : []
     })
 
-    const [series, objectifContexts] = await Promise.all([
+    const refs = individus.map(({ ref }) => ref)
+    // La valeur initiale ne se lit que sur les individus demandés, pas sur la
+    // population qui sert à la médiane.
+    const [series, objectifContexts, firstPointByIndividu] = await Promise.all([
       readSeries({ indicateurId: id, referentiels }),
-      loadObjectifContexts({ indicateurId: id, refs: individus.map(({ ref }) => ref) }),
+      loadObjectifContexts({ indicateurId: id, refs }),
+      loadValeursInitiales({
+        indicateurId: id,
+        sensSouhaite: indicateur.sensSouhaite,
+        individusCibles: refs,
+        dateTrunc: DATE_TRUNC,
+      }),
     ])
     const valeursRemarquables = readValeursRemarquables({
       referentiels,
@@ -315,6 +331,7 @@ ${PERIMETRE_DESCRIPTION}`,
             individus,
             sensSouhaite: indicateur.sensSouhaite,
             series,
+            firstPointByIndividu,
             objectifContexts,
           })
         : [],
