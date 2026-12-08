@@ -89,7 +89,7 @@ Il permet aussi, comme le pin précédent, ESLint 10 (qui requiert Node ≥ 20.1
 | `@keycloak/keycloak-admin-client` | `26.5.6` | La 26.6.0 a un `prepare` script cassé qui appelle `pnpm wireit`. À re-tester maintenant qu'on est sur pnpm (le blocage d'origine venait de `npm install`). | Check `pnpm outdated` à chaque campagne |
 | `@tiptap/*` (core, extensions, react, pm, starter-kit, etc.) | `3.22.3` | Les packages `@tiptap/*` **doivent tous être à la même version** au runtime sinon l'éditeur plante (multiple `@tiptap/core` instances). On pin à l'exact pour éviter qu'un seul paquet dérive. | Bumper tout le bloc ensemble |
 | `evalite` (ppg, devDep) | `1.0.0-beta.16` | Outillage local des evals d'Albert. Seule version qui fournit `trialCount`, `evalite.each()` et les scorers : la `0.19.0` (`latest`) n'en a aucun. Les deux sont figées depuis le 2026-02-20. `better-sqlite3` est en `^13` alors que sa peer demande `^11` : la v11 n'a pas de binaire précompilé pour Node 24. | À chaque campagne : `npm view evalite dist-tags`. Passer en `^1` dès la 1.0 stable, et réaligner `better-sqlite3` sur sa peer. Le 2026-11-16, le moteur l'a « bumpé » en `0.19.0`, une rétrogradation classée major : il écarte désormais toute cible inférieure à la version courante (`retrogradationsEcartees`) |
-| `fast-xml-parser` | `5.12.0` | Bumpé en mai 2026 pour CVEs. Pinné car la 5.7.1 introduit `@nodable/entities` v2.1.0 avec breaking changes sur les entités — on fige tant qu'on n'a pas vérifié l'impact. | À évaluer pour passer en `^5.7.3` |
+| `fast-xml-parser` | `5.12.1` | Bumpé en mai 2026 pour CVEs. Pinné car la 5.7.1 introduit `@nodable/entities` v2.1.0 avec breaking changes sur les entités — on fige tant qu'on n'a pas vérifié l'impact. | À évaluer pour passer en `^5.7.3` |
 | `@next/env`, `next-auth`, `convict*`, `dotenv`, `dotenv-expand`, `next-router-mock`, `jest-extended`, `sanitize-html`, `sass`, `swagger-ui-react`, `ws`, `zustand`, etc. | divers | Pins historiques par prudence. Chaque ligne pourrait être remplacée par `^` lors d'une campagne si on valide que le bump mineur est safe. | À réévaluer ponctuellement |
 
 ## Dépendances hors registre
@@ -123,7 +123,9 @@ Définis dans `pnpm.overrides` du `package.json` racine. Tous ajoutés lors de l
 | Override | Verdict | Cible CVE | Condition de sortie (corrigée) | Action |
 |---|---|---|---|---|
 | `effect@>=3 <4: >=3.22.1 <4` (ajouté le 2026-11-24) | **PORTEUR** — 3.20.0 sans lui | GHSA-7589-6fvf-x4pw (**high**, ReDoS dans `Schema.TemplateLiteral`, `<=3.22.0`) | `@prisma/config` relève son pin exact `effect: 3.20.0` : `npm view @prisma/config dependencies.effect`. Fait dans la 7.11.0-dev.4, pas encore dans une stable (7.10.1 au 2026-11-24) | **GARDER** jusque-là |
-| `@hono/vite-dev-server>minimatch: >=11.0.1 <12` (ajouté le 2026-11-24) | **PORTEUR** — 9.0.9 sans lui | GHSA-g3hv-75wg-m249 (moderate, `<11.0.1`, aucun correctif en 9.x) | `@hono/vite-dev-server` (0.26.1, `minimatch ^9.0.3`) déclare une version `>=11.0.1` | **GARDER.** Deux majors forcés : `minimatch` n'est appelé que sur les motifs `exclude` de type chaîne, et ceux des trois apps (comme les défauts) sont tous des `RegExp`. **À revérifier si un motif chaîne est ajouté** |
+| `cross-spawn@>=7 <8: 7.1.1` (ajouté le 2026-12-07) | **PORTEUR** par construction : c'est un **pin exact**, pas un plancher | GHSA-ghv9-86vm-4v8m (**critique**), GHSA-m6qr-m48x-3xhh et GHSA-w3gc-668g-rf8f (**high**) : injection de commande ou d'arguments **sous Windows**. Correctif en 7.1.1 | **Double, et datée.** La 7.1.1 (publiée le 2026-11-28) est installée par exception à la quarantaine : exclusion `cross-spawn` dans `minimumReleaseAgeExclude`, `# expire: 2026-12-12`. Le pin exact existe pour que cette exclusion par nom ne laisse passer que la 7.1.1. Les parents (`foreground-child`, `@ai-sdk/mcp`) déclarent `^7.0.6` : une fois la 7.1.1 mûre, rien n'empêche la résolution de la prendre seule | **À partir du 2026-12-12** : retirer l'exclusion, repasser en plancher `>=7.1.1 <8`, puis supprimer l'override dès que le banc d'essai le dit inerte. `pnpm deps:quarantaine` signale l'exclusion comme retirable |
+| `terser@>=5 <6: >=5.51.3 <6` (ajouté le 2026-12-07) | non passé au banc d'essai. Mesuré : `pnpm update terser -r --depth Infinity` laisse 5.50.0, l'override l'amène en 5.51.4 | GHSA-6jpm-p5cq-9q44 (moderate, `<5.51.3`) : le `sourcesContent` des sourcemaps d'entrée fuit dans la sortie | `terser-webpack-plugin` (`^5.31.1`, via `@tanstack/router-plugin` → `webpack`) et `vite` (peer `^5.16.0`) acceptent déjà la 5.51.3 : la condition est que le lockfile se résolve en `>=5.51.3` sans l'override | **GARDER** jusqu'au prochain banc d'essai, **SUPPRIMER** s'il le dit inerte. Outil de build uniquement |
+| `@hono/vite-dev-server>minimatch: >=11.0.8 <12` (ajouté le 2026-11-24, relevé de `>=11.0.1` le 2026-12-07) | **PORTEUR** — 9.0.9 sans lui | GHSA-g3hv-75wg-m249 (moderate, `<11.0.1`, aucun correctif en 9.x), puis GHSA-cf2h-pxjq-68xw (**high**, `<=11.0.6`), GHSA-c859-jr93-m5j4 et GHSA-hqmv-qgp3-jx75 (moderate, `<=11.0.7`). **Reste ouverte** : GHSA-3924-r96c-gp9w (low, `>=11.0.6 <=11.0.9`), corrigée en 11.0.10, mûre le **2026-12-14** | `@hono/vite-dev-server` (0.26.1, `minimatch ^9.0.3`) déclare une version `>=11.0.10` | **GARDER, et relever à `>=11.0.10 <12` à partir du 2026-12-14.** Deux majors forcés : `minimatch` n'est appelé que sur les motifs `exclude` de type chaîne, et ceux des trois apps (comme les défauts) sont tous des `RegExp`. **À revérifier si un motif chaîne est ajouté** |
 | `@hono/node-server@>=1.19.10 <2: >=2.1.3 <3` (ajouté le 2026-11-09) | **PORTEUR** — 1.19.17 sans lui | GHSA-rmxm-3fg6-px4f (`serveStatic` décode deux fois le chemin, bypass de middleware) : aucun correctif en 1.x, premier patch en 2.1.3 | `@hono/vite-dev-server` (devDep des 3 apps kpilote, `^1.19.11`) et `@ai-sdk/devtools` (ppg, `^1.13.7`) acceptent une 2.x, **ou** l'advisory reçoit un backport 1.x. **Non remplie au 2026-11-16** : `@hono/vite-dev-server` toujours en 0.26.1 (2026-07-11) ; la 1.19.18 backporte GHSA-jpvv-r467-5p4w mais **pas** GHSA-rmxm (range `>=1.19.10 <2.1.3`, aucun patch 1.x) | **GARDER.** Plafond de major forcé sur de l'outillage dev uniquement : `getRequestListener` et `getConnInfo`, seuls imports du plugin, existent en 2.x ; serveur de dev kpilote-api vérifié identique à `dev` |
 | `@hono/node-server: >=1.19.13` | **PORTEUR** — se résout en 1.19.11 sans lui | GHSA-92pp-h63x-v22m (bypass middleware, `<1.19.13`) — **réelle** | ~~« Quand `@prisma/dev` bumpera »~~ **visait le mauvais paquet.** `@prisma/dev@0.24.14` a *supprimé* la dep — mais `prisma@7.8.0` le pinne à `0.24.3` exact. Vraie condition : **quand `prisma` relèvera son pin `@prisma/dev`** (probablement 7.9.0). | **CIBLER** `"@prisma/dev>@hono/node-server": ">=1.19.13 <2"`. Ne **jamais** poser `<2` en global : les 3 apps kpilote sont en `^2.0.8` depuis `8c1d0b548`. |
 | `@xmldom/xmldom: >=0.9.10` | **PORTEUR** — 0.9.9 sans lui | 4× **HIGH** (GHSA-2v35-w6hq-6mfw, -f6ww-3ggp-fr8h, -x6wf-f3px-wcqx, -j759-j44w-7fr8) — **réelles** | ~~« stable 5.x de `speech-rule-engine` »~~ **incomplète.** `mathjax-full@3.2.2` déclare `^4.0.6` : même une 5.0.0 stable ne serait pas prise. Vraie condition : **stable 5.x de speech-rule-engine ET bump de `mathjax-full`.** (`latest` = `5.0.0-rc.4`) | **GARDER**, borner `">=0.9.10 <0.10"` |
@@ -1263,6 +1265,40 @@ sert une CSP permissive (`'unsafe-inline'`). Après tout bump de `next` ou `reac
 - **Attendre** : `@hono/node-server` v2 (retirer l'override d'abord, cf. « Overrides »)
 
 ## Historique des campagnes
+
+### Décembre 2026 (2026-12-07) — Campagne centrée sécu (PIL-2126)
+
+Livrée en PR empilées, les vulnérabilités d'abord. Départ : **62 deps périmées, 4 majors, 13 advisories**
+(1 critique, 5 high, 7 moderate) sur 7 paquets, toutes apparues depuis le 2026-11-24. La première PR ramène
+l'audit à **1** (low).
+
+| Advisory | Exposition constatée dans le code | Fermée par |
+|---|---|---|
+| `cross-spawn` 7.0.6 (**critique** + 2 high), via `prisma` → `@prisma/dev` → `foreground-child` et `@ai-sdk/mcp` | Windows uniquement : la prod (Scalingo) et la CI sont sous Linux | pin 7.1.1 **par exception à la quarantaine**, échéance 2026-12-12 |
+| `dompurify` 3.4.17 (high + moderate) | aucun des 3 appels à `sanitize` n'active `SAFE_FOR_TEMPLATES` | 3.5.0 (bump direct kpilote ; ppg par `isomorphic-dompurify`, resté en 4.7.0) |
+| `ws` 8.22.2 (high) | aucun import de `ws` dans le code applicatif | 8.23.0 (pin ppg) |
+| `minimatch` 11.0.5 (high + 2 moderate) | outillage de dev (`@hono/vite-dev-server`, evals) | plancher relevé → 11.0.9 |
+| `glob` 14.0.4 (2 moderate), via `evalite` → `@fastify/static` | outillage des evals | 14.0.6 (re-résolution, `@fastify/static` déclare `^14.0.0`) |
+| `terser` 5.50.0 (moderate) | outil de build | override → 5.51.4 |
+| `fast-xml-parser` 5.12.0 (moderate) | `XMLValidator` jamais appelé ; seul `XMLParser`, dans `scripts/generer-cartographie.js` | 5.12.1 (pin ppg) |
+
+**Exception à la quarantaine pour `cross-spawn`.** Décidée le 2026-12-07 : un avis critique ne reste pas
+ouvert cinq jours pour attendre la maturité du correctif. Même mécanisme que `fast-uri` et `seroval` le
+2026-10-29 : exclusion par nom (pnpm 10.28 ignore `paquet@version` pour une transitive) et override en pin
+exact, pour que l'exclusion ne laisse passer que la 7.1.1. À défaire à partir du 2026-12-12.
+
+**Un correctif peut ouvrir un avis.** Monter `minimatch` de 11.0.5 à 11.0.9 ferme une high et deux moderate,
+et fait entrer GHSA-3924-r96c-gp9w (low, `>=11.0.6 <=11.0.9`) : aucune version mûre n'est indemne des quatre.
+La 11.0.10 l'est, mûre le **2026-12-14**. Pas de seconde exception pour une low sur de l'outillage de dev.
+
+**🔴 Hors de la vue de l'audit : le bundle `swagger-ui` de ppg.** `apps/pilote-ppg/public/swagger-ui/swagger-ui-bundle.js`
+est une copie à la main (voir plus haut, `swagger-ui-react`), qui embarque **DOMPurify 3.2.6**. Ni `pnpm audit`,
+ni `pnpm outdated`, ni la quarantaine ne le voient : c'est le même angle mort qu'une dépendance hors registre,
+sans la ligne qui le documente. À traiter à part.
+
+**Re-résolutions de passage.** Poser l'override `terser` a rafraîchi quelques transitives de build dans le
+lockfile (`browserslist`, `caniuse-lite`, `enhanced-resolve`, `schema-utils`, `webpack-sources`, `immutable`
+5.2.1, `source-map-js` 1.2.4…) : patchs in-range, aucune dans un manifeste.
 
 ### Novembre 2026 (2026-11-24) — Campagne centrée sécu
 
