@@ -1,5 +1,5 @@
 import { type CommentaireApiModel } from '@pilote/kpilote-shared/commentaire'
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { typeAvecNiveauConfiance } from '@/api/commentaires'
@@ -50,14 +50,19 @@ function CommentaireDuFil({
 // brouillons de l'utilisateur restent en tête, hors filtre : ils sont en cours.
 export function IndicateurFilCommentaires() {
   const config = useCommentaireConfig()
-  const { data: publiesConfiance } = useSuspenseQuery(
-    config.commentairesPubliesQueryOptions('CONFIANCE'),
-  )
-  const { data: publiesCommentaire } = useSuspenseQuery(
-    config.commentairesPubliesQueryOptions('DEFAUT'),
-  )
-  const { data: brouillonConfiance } = useSuspenseQuery(config.brouillonQueryOptions('CONFIANCE'))
-  const { data: brouillonCommentaire } = useSuspenseQuery(config.brouillonQueryOptions('DEFAUT'))
+  const [
+    { data: publiesConfiance },
+    { data: publiesCommentaire },
+    { data: brouillonConfiance },
+    { data: brouillonCommentaire },
+  ] = useSuspenseQueries({
+    queries: [
+      config.commentairesPubliesQueryOptions('CONFIANCE'),
+      config.commentairesPubliesQueryOptions('DEFAUT'),
+      config.brouillonQueryOptions('CONFIANCE'),
+      config.brouillonQueryOptions('DEFAUT'),
+    ],
+  })
   const [filtre, setFiltre] = useState<FiltreFil>(FILTRE_TOUS)
   const [editionId, setEditionId] = useState<string | null>(null)
 
