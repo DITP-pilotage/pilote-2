@@ -31,9 +31,8 @@ export function CollectionAvancement({
 
   if (data == null) return null
   const taux = data.tauxProgression
-  // Un manque de données masque le bloc ; un indicateur à la baisse n'est pas un
-  // manque : on garde le bloc et on dit pourquoi il n'y a pas de taux.
-  if (taux == null && data.raisonSansTaux !== 'INDICATEUR_A_LA_BAISSE') return null
+  // Sans taux, il manque une donnée à la collection : le bloc est masqué.
+  if (taux == null) return null
 
   return (
     <div>
@@ -42,21 +41,15 @@ export function CollectionAvancement({
           Progression
         </Text>
         <span className="text-sm font-bold tabular-nums text-text-muted">
-          {taux == null ? '-' : `${formatNumberFr(taux)} %`}
+          {formatNumberFr(taux)} %
         </span>
       </div>
-      {taux == null ? (
-        <Text variant="body" tone="muted" className="mt-1 text-sm">
-          Non calculable : la collection contient un indicateur à la baisse
-        </Text>
-      ) : (
-        <ProgressBar
-          value={taux}
-          tone="neutral"
-          label={`Progression de la collection : ${formatNumberFr(taux)} %`}
-          className="mt-2"
-        />
-      )}
+      <ProgressBar
+        value={taux}
+        tone="neutral"
+        label={`Progression de la collection : ${formatNumberFr(taux)} %`}
+        className="mt-2"
+      />
     </div>
   )
 }

@@ -66,9 +66,23 @@ describe('get_synthese_collection', () => {
   )
 
   it(
-    'dit qu’un indicateur à la baisse empêche le taux de la collection',
+    'compte un indicateur à la baisse dans le taux de la collection',
     integrationTest(async () => {
-      const { collection, individu } = await givenCollection(Visibilite.PUBLIC, 'BAISSE')
+      const { indicateur, collection, individu } = await givenCollection(
+        Visibilite.PUBLIC,
+        'BAISSE',
+      )
+      // Parti de 10, à 7, visé à 6 : 75 % du chemin parcouru.
+      await fixtures.valeurAvancement(
+        { indicateur, individu, date: '2026-01-01', valeur: 10 },
+        { indicateur, individu, date: '2026-06-01', valeur: 7 },
+      )
+      await fixtures.objectifIndicateurIndividu({
+        indicateur,
+        individu,
+        dateCible: '2026-12-01',
+        valeurCible: 6,
+      })
 
       const output = await runToolAs(
         randomUUID(),
@@ -82,9 +96,9 @@ describe('get_synthese_collection', () => {
 
       expect(output).toEqual(
         expect.objectContaining({
-          tauxProgression: null,
-          raisonSansTaux: 'INDICATEUR_A_LA_BAISSE',
-          contributions: [expect.objectContaining({ sensSouhaite: 'BAISSE' })],
+          tauxProgression: 75,
+          raisonSansTaux: null,
+          contributions: [expect.objectContaining({ sensSouhaite: 'BAISSE', tauxProgression: 75 })],
         }),
       )
     }),

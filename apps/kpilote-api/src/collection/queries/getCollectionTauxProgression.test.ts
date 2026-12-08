@@ -448,7 +448,7 @@ describe.concurrent('getCollectionTauxProgression', () => {
   )
 
   // Indicateur A à la hausse : 50 / 100 → 50 %. Indicateur B à la baisse :
-  // 8 visé à 7, son taux ne se calcule pas.
+  // parti de 10, à 7, visé à 6 → 75 % du chemin parcouru.
   const creerCollectionHausseEtBaisse = async () => {
     const refId = testReferentielId()
     const deptId = testDeptId()
@@ -457,7 +457,7 @@ describe.concurrent('getCollectionTauxProgression', () => {
     const colId = testCollectionId()
     const indicateurs = [
       { publicId: indA, sensSouhaite: 'HAUSSE' as const, valeur: 50, valeurCible: 100 },
-      { publicId: indB, sensSouhaite: 'BAISSE' as const, valeur: 8, valeurCible: 7 },
+      { publicId: indB, sensSouhaite: 'BAISSE' as const, valeur: 7, valeurCible: 6 },
     ]
     for (const { publicId, sensSouhaite, valeur, valeurCible } of indicateurs) {
       await fixtures.indicateurReferentiel({
@@ -477,6 +477,12 @@ describe.concurrent('getCollectionTauxProgression', () => {
         valeurCible,
       })
     }
+    await fixtures.valeurAvancement({
+      indicateur: { publicId: indB },
+      individu: { publicId: deptId },
+      date: '2024-01-01',
+      valeur: 10,
+    })
     await fixtures.collection({
       publicId: colId,
       visibilite: 'PUBLIC',
@@ -486,7 +492,7 @@ describe.concurrent('getCollectionTauxProgression', () => {
   }
 
   it(
-    'retourne null si un indicateur à la baisse est pondéré (tout-ou-rien)',
+    'compte un indicateur à la baisse dans la moyenne pondérée',
     integrationTest(async () => {
       const { deptId, indA, indB, colId } = await creerCollectionHausseEtBaisse()
       const apiKey = await fixtures.apiKey()
@@ -496,8 +502,8 @@ describe.concurrent('getCollectionTauxProgression', () => {
       )
 
       const data = result._unsafeUnwrap()
-      expect(data.tauxProgression).toBeNull()
-      expect(data.raisonSansTaux).toBe('INDICATEUR_A_LA_BAISSE')
+      expect(data.tauxProgression).toBe(62.5)
+      expect(data.raisonSansTaux).toBeNull()
       expect(data.contributions).toEqual([
         {
           indicateur: indA,
@@ -506,15 +512,41 @@ describe.concurrent('getCollectionTauxProgression', () => {
           ponderation: 1,
           sensSouhaite: 'HAUSSE',
         },
-        // Une seule valeur : elle est sa propre valeur initiale, aucun chemin parcouru.
         {
           indicateur: indB,
-          tauxProgression: 0,
+          tauxProgression: 75,
           date: '2024-06-01',
           ponderation: 1,
           sensSouhaite: 'BAISSE',
         },
       ])
+    }),
+  )
+
+  it(
+    'reste sans taux quand l’indicateur à la baisse n’en a pas, comme pour tout indicateur non calculable',
+    integrationTest(async () => {
+      const { deptId, indB, colId } = await creerCollectionHausseEtBaisse()
+      // Une cible au-dessus de la valeur initiale (10) : aucun chemin à parcourir.
+      await fixtures.objectifIndicateurIndividu({
+        indicateur: { publicId: indB },
+        individu: { publicId: deptId },
+        dateCible: '2024-12-31',
+        valeurCible: 12,
+      })
+      const apiKey = await fixtures.apiKey()
+
+      const result = await runAsPrincipal(apiKey.id, () =>
+        getCollectionTauxProgression({ collectionPublicId: colId, query: { individu: deptId } }),
+      )
+
+      const data = result._unsafeUnwrap()
+      expect(data.tauxProgression).toBeNull()
+      expect(data.raisonSansTaux).toBe('INDICATEUR_NON_CALCULABLE')
+      expect(data.contributions.find(({ indicateur }) => indicateur === indB)).toMatchObject({
+        tauxProgression: null,
+        sensSouhaite: 'BAISSE',
+      })
     }),
   )
 
