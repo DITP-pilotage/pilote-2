@@ -241,12 +241,12 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "ai": "^7.0.166",
-    "oxlint": "^1.93.0",
-    "oxlint-tsgolint": "~7.0.2006",
-    "prettier": "^3.9.10",
+    "ai": "^7.0.179",
+    "oxlint": "^1.94.0",
+    "oxlint-tsgolint": "~7.0.2008",
+    "prettier": "^3.10.1",
     "typescript": "7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1"
   },
   "dependencies": {
     "es-toolkit": "^1.53.2"

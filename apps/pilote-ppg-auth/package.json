@@ -17,20 +17,20 @@
     "lint": "oxlint --type-aware acme-proxy && tsc --noEmit && prettier --check ."
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.6",
+    "@hono/node-server": "^2.1.11",
     "@hono/zod-validator": "^0.9.1",
-    "hono": "^4.13.17",
+    "hono": "^4.13.21",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "esbuild": "^0.28.2",
-    "oxlint": "^1.93.0",
-    "oxlint-tsgolint": "~7.0.2006",
-    "prettier": "^3.9.10",
+    "oxlint": "^1.94.0",
+    "oxlint-tsgolint": "~7.0.2008",
+    "prettier": "^3.10.1",
     "tsx": "^4.23.15",
     "typescript": "7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1"
   }
 }

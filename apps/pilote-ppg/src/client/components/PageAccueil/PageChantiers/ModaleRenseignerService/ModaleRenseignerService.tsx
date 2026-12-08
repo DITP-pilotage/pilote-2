@@ -28,8 +28,8 @@ export const ModaleRenseignerService: FunctionComponent<
               Pour personnaliser votre expérience et fournir des informations
               utiles au pilotage de vos chantiers, nous vous invitons à
               compléter ou à actualiser les deux informations suivantes dans
-              votre compte : <br />
-              - votre fonction <br />- votre service d'appartenance
+              votre compte : <br />- votre fonction <br />- votre service
+              d'appartenance
             </>
           }
         />
