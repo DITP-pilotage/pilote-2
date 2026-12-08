@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { formatBucket, parseBucket } from '@/framework/bucket'
 import { Decimal } from '@/framework/decimal'
 import { db } from '@/framework/persistence/dbStore'
-import { getValeursTronqueesForIndividus } from '@/generated/prisma/sql'
+import {
+  getPremieresValeursTronqueesForIndividus,
+  getValeursTronqueesForIndividus,
+} from '@/generated/prisma/sql'
 import { loadIndividusByPublicId } from '@/indicateur/loadIndicateurIndividuContext'
 import { fixtures } from '@/test/fixtures'
 import { integrationTest } from '@/test/integrationTest'
@@ -13,39 +16,63 @@ import {
   testDeptId,
   testDeptIds,
   testIndicateurId,
+  testIndividuId,
   testModaliteId,
   testReferentielId,
   testReferentielIds,
   testRegId,
+  testRegIds,
 } from '@/test/randomIds'
-import { keepLastPoints, loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
+import {
+  keepLastPoints,
+  loadFirstPoints,
+  loadResolveSerieContext,
+} from '@/valeurAvancement/loadResolveSerieContext'
 import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
 
-// Résout les séries des cibles et rend un accès par publicId.
-const resolveSeries = async ({
-  indicateur,
-  cibles,
-  lastPointCount = null,
-}: {
-  indicateur: string
-  cibles: ReadonlyArray<string>
-  lastPointCount?: number | null
-}): Promise<(publicId: string) => ReadonlyArray<PointInterne>> => {
+type Cibles = { indicateur: string; cibles: ReadonlyArray<string> }
+
+const loadCibles = async ({ indicateur, cibles }: Cibles) => {
   const { id: indicateurId } = await db().indicateur.findUniqueOrThrow({
     where: { publicId: indicateur },
   })
   const individusCibles = await loadIndividusByPublicId(cibles)
+  const cibleOf = (publicId: string) => {
+    const cible = individusCibles.find((individu) => individu.publicId === publicId)
+    if (!cible) throw new Error(`Cible inconnue : ${publicId}`)
+    return cible
+  }
+  return { indicateurId, individusCibles, cibleOf }
+}
+
+// Résout les séries des cibles et rend un accès par publicId.
+const resolveSeries = async ({
+  lastPointCount = null,
+  ...params
+}: Cibles & { lastPointCount?: number | null }): Promise<
+  (publicId: string) => ReadonlyArray<PointInterne>
+> => {
+  const { indicateurId, individusCibles, cibleOf } = await loadCibles(params)
   const { serieOf } = await loadResolveSerieContext({
     indicateurId,
     individusCibles,
     dateTrunc: 'month',
     lastPointCount,
   })
-  return (publicId) => {
-    const cible = individusCibles.find((individu) => individu.publicId === publicId)
-    if (!cible) throw new Error(`Cible inconnue : ${publicId}`)
-    return serieOf(cible)
-  }
+  return (publicId) => serieOf(cibleOf(publicId))
+}
+
+// Charge le premier point des cibles et rend un accès par publicId.
+const resolveFirstPoints = async (
+  params: Cibles,
+): Promise<(publicId: string) => PointInterne | null> => {
+  const { indicateurId, individusCibles, cibleOf } = await loadCibles(params)
+  const firstPointByIndividu = await loadFirstPoints({
+    indicateurId,
+    individusCibles,
+    dateTrunc: 'month',
+  })
+  return (publicId) => firstPointByIndividu.get(cibleOf(publicId).id) ?? null
 }
 
 const summarize = (serie: ReadonlyArray<PointInterne>) =>
@@ -270,6 +297,298 @@ describe.concurrent('loadResolveSerieContext', () => {
       expect(bucketsByIndividu).toEqual({
         [deptA]: ['2025-02-01', '2025-04-01'],
         [deptB]: ['2025-01-01', '2025-03-01'],
+      })
+    }),
+  )
+})
+
+describe.concurrent('loadFirstPoints', () => {
+  it(
+    'rend le premier point d’un individu saisi',
+    integrationTest(async () => {
+      const { indicateur, deptA } = await regionAuxSaisiesDecalees()
+
+      const firstPointOf = await resolveFirstPoints({ indicateur, cibles: [deptA] })
+
+      expect(firstPointOf(deptA)).toMatchObject({ type: 'saisie', valeur: new Decimal(10) })
+      expect(formatBucket(firstPointOf(deptA)!.bucket)).toBe('2025-01-01')
+    }),
+  )
+
+  it(
+    'rend le premier point d’un agrégat, même quand un seul enfant est renseigné à cette date',
+    integrationTest(async () => {
+      const indicateur = testIndicateurId()
+      const [refReg, refDept] = testReferentielIds(2)
+      const region = testRegId()
+      const [deptA, deptB] = testDeptIds(2)
+      await fixtures.indicateurReferentiel(
+        {
+          indicateur: { publicId: indicateur },
+          referentiel: { publicId: refReg },
+          fonctionAgregation: 'SUM',
+        },
+        {
+          indicateur: { publicId: indicateur },
+          referentiel: { publicId: refDept },
+          fonctionAgregation: 'NONE',
+        },
+      )
+      await fixtures.relation(
+        {
+          parent: { publicId: region, referentiel: { publicId: refReg } },
+          child: { publicId: deptA, referentiel: { publicId: refDept } },
+        },
+        {
+          parent: { publicId: region },
+          child: { publicId: deptB, referentiel: { publicId: refDept } },
+        },
+      )
+      const saisie = ({
+        individu,
+        date,
+        valeur,
+      }: {
+        individu: string
+        date: string
+        valeur: number
+      }) => ({
+        indicateur: { publicId: indicateur },
+        individu: { publicId: individu },
+        date,
+        valeur,
+      })
+      await fixtures.valeurAvancement(
+        saisie({ individu: deptA, date: '2025-01-01', valeur: 100 }),
+        saisie({ individu: deptA, date: '2025-06-01', valeur: 80 }),
+        saisie({ individu: deptA, date: '2025-09-01', valeur: 60 }),
+        saisie({ individu: deptB, date: '2025-06-01', valeur: 120 }),
+        saisie({ individu: deptB, date: '2025-09-01', valeur: 100 }),
+      )
+      const fullSerie = (await resolveSeries({ indicateur, cibles: [region] }))(region)
+
+      const firstPointOf = await resolveFirstPoints({ indicateur, cibles: [region] })
+
+      expect(summarize(fullSerie)).toEqual([
+        { date: '2025-01-01', valeur: 100, type: 'derivee' },
+        { date: '2025-06-01', valeur: 200, type: 'derivee' },
+        { date: '2025-09-01', valeur: 160, type: 'derivee' },
+      ])
+      // Contributions et couverture comprises.
+      expect(firstPointOf(region)).toEqual(fullSerie[0])
+    }),
+  )
+
+  it(
+    'rend le premier point d’un agrégat d’agrégats',
+    integrationTest(async () => {
+      const indicateur = testIndicateurId()
+      const [refNat, refReg, refDept] = testReferentielIds(3)
+      const national = testIndividuId()
+      const [regionA, regionB] = testRegIds(2)
+      const [deptA, deptB] = testDeptIds(2)
+      await fixtures.indicateurReferentiel(
+        {
+          indicateur: { publicId: indicateur },
+          referentiel: { publicId: refNat },
+          fonctionAgregation: 'SUM',
+        },
+        {
+          indicateur: { publicId: indicateur },
+          referentiel: { publicId: refReg },
+          fonctionAgregation: 'SUM',
+        },
+        {
+          indicateur: { publicId: indicateur },
+          referentiel: { publicId: refDept },
+          fonctionAgregation: 'NONE',
+        },
+      )
+      await fixtures.relation(
+        {
+          parent: { publicId: national, referentiel: { publicId: refNat } },
+          child: { publicId: regionA, referentiel: { publicId: refReg } },
+        },
+        {
+          parent: { publicId: national },
+          child: { publicId: regionB, referentiel: { publicId: refReg } },
+        },
+        {
+          parent: { publicId: regionA },
+          child: { publicId: deptA, referentiel: { publicId: refDept } },
+        },
+        {
+          parent: { publicId: regionB },
+          child: { publicId: deptB, referentiel: { publicId: refDept } },
+        },
+      )
+      const saisie = ({
+        individu,
+        date,
+        valeur,
+      }: {
+        individu: string
+        date: string
+        valeur: number
+      }) => ({
+        indicateur: { publicId: indicateur },
+        individu: { publicId: individu },
+        date,
+        valeur,
+      })
+      // Chaque département a une saisie du milieu, que la lecture limitée ne charge
+      // pas : les points intermédiaires des régions et du national seraient faux.
+      await fixtures.valeurAvancement(
+        saisie({ individu: deptA, date: '2025-01-01', valeur: 100 }),
+        saisie({ individu: deptA, date: '2025-02-01', valeur: 95 }),
+        saisie({ individu: deptA, date: '2025-04-01', valeur: 90 }),
+        saisie({ individu: deptB, date: '2025-02-01', valeur: 50 }),
+        saisie({ individu: deptB, date: '2025-03-01', valeur: 45 }),
+        saisie({ individu: deptB, date: '2025-04-01', valeur: 40 }),
+      )
+      const fullSerie = (await resolveSeries({ indicateur, cibles: [national] }))(national)
+
+      const firstPointOf = await resolveFirstPoints({ indicateur, cibles: [national] })
+
+      expect(summarize(fullSerie)).toEqual([
+        { date: '2025-01-01', valeur: 100, type: 'derivee' },
+        { date: '2025-02-01', valeur: 145, type: 'derivee' },
+        { date: '2025-03-01', valeur: 140, type: 'derivee' },
+        { date: '2025-04-01', valeur: 130, type: 'derivee' },
+      ])
+      expect(firstPointOf(national)).toEqual(fullSerie[0])
+    }),
+  )
+
+  it(
+    'rend le premier point d’un indicateur à axes',
+    integrationTest(async () => {
+      const indicateur = testIndicateurId()
+      const dept = testDeptId()
+      const axe = { publicId: testAxeId() }
+      const [ft, caf] = [testModaliteId(), testModaliteId()]
+      await fixtures.modalite(
+        { publicId: ft, nom: 'France Travail', niveau: { axe } },
+        { publicId: caf, nom: 'CAF', niveau: { axe } },
+      )
+      await fixtures.indicateurAxe({ indicateur: { publicId: indicateur }, axe, fonction: 'SUM' })
+      await fixtures.individu({
+        publicId: dept,
+        referentiel: { publicId: testReferentielId(), nom: 'Départements' },
+      })
+      const saisie = ({
+        modalite,
+        date,
+        valeur,
+      }: {
+        modalite: string
+        date: string
+        valeur: number
+      }) => ({
+        indicateur: { publicId: indicateur },
+        individu: { publicId: dept },
+        date,
+        valeur,
+        combinaison: { modalites: [{ publicId: modalite }] },
+      })
+      // Chaque modalité a une saisie du milieu, que la lecture limitée ne charge pas.
+      await fixtures.valeurAvancement(
+        saisie({ modalite: ft, date: '2025-01-01', valeur: 1 }),
+        saisie({ modalite: ft, date: '2025-02-01', valeur: 5 }),
+        saisie({ modalite: ft, date: '2025-03-01', valeur: 3 }),
+        saisie({ modalite: caf, date: '2025-02-01', valeur: 2 }),
+        saisie({ modalite: caf, date: '2025-03-01', valeur: 6 }),
+        saisie({ modalite: caf, date: '2025-04-01', valeur: 4 }),
+      )
+      const fullSerie = (await resolveSeries({ indicateur, cibles: [dept] }))(dept)
+
+      const firstPointOf = await resolveFirstPoints({ indicateur, cibles: [dept] })
+
+      expect(summarize(fullSerie)).toEqual([
+        { date: '2025-01-01', valeur: 1, type: 'derivee' },
+        { date: '2025-02-01', valeur: 7, type: 'derivee' },
+        { date: '2025-03-01', valeur: 9, type: 'derivee' },
+        { date: '2025-04-01', valeur: 7, type: 'derivee' },
+      ])
+      expect(firstPointOf(dept)).toEqual(fullSerie[0])
+    }),
+  )
+
+  it(
+    'rend la seule valeur d’un individu qui n’en a qu’une',
+    integrationTest(async () => {
+      const indicateur = testIndicateurId()
+      const dept = testDeptId()
+      await fixtures.valeurAvancement({
+        indicateur: { publicId: indicateur },
+        individu: { publicId: dept, referentiel: { publicId: testReferentielId() } },
+        date: '2025-01-01',
+        valeur: 7,
+      })
+
+      const fullSerie = (await resolveSeries({ indicateur, cibles: [dept] }))(dept)
+
+      const firstPointOf = await resolveFirstPoints({ indicateur, cibles: [dept] })
+
+      expect(summarize(fullSerie)).toEqual([{ date: '2025-01-01', valeur: 7, type: 'saisie' }])
+      expect(firstPointOf(dept)).toEqual(fullSerie[0])
+    }),
+  )
+
+  it(
+    'ne rend pas de premier point pour un individu sans valeur',
+    integrationTest(async () => {
+      const indicateur = testIndicateurId()
+      const dept = testDeptId()
+      const referentiel = { publicId: testReferentielId() }
+      await fixtures.indicateurReferentiel({
+        indicateur: { publicId: indicateur },
+        referentiel,
+        fonctionAgregation: 'NONE',
+      })
+      await fixtures.individu({ publicId: dept, referentiel })
+
+      const firstPointOf = await resolveFirstPoints({ indicateur, cibles: [dept] })
+
+      expect(firstPointOf(dept)).toBeNull()
+    }),
+  )
+
+  it(
+    'charge la première saisie de chaque cellule, et la plus récente de son bucket',
+    integrationTest(async () => {
+      const { indicateur, deptA, deptB } = await regionAuxSaisiesDecalees()
+      const seul = testDeptId()
+      const saisieDeSeul = { indicateur: { publicId: indicateur }, individu: { publicId: seul } }
+      await fixtures.individu({ publicId: seul, referentiel: { publicId: testReferentielId() } })
+      await fixtures.valeurAvancement(
+        { ...saisieDeSeul, date: '2025-05-01', valeur: 5 },
+        { ...saisieDeSeul, date: '2025-05-20', valeur: 6 },
+        { ...saisieDeSeul, date: '2025-07-01', valeur: 7 },
+      )
+      const { id: indicateurId } = await db().indicateur.findUniqueOrThrow({
+        where: { publicId: indicateur },
+      })
+      const individus = await loadIndividusByPublicId([deptA, deptB, seul])
+      const publicIdById = new Map(individus.map((individu) => [individu.id, individu.publicId]))
+
+      const rows = await db().$queryRawTyped(
+        getPremieresValeursTronqueesForIndividus(
+          indicateurId,
+          individus.map((individu) => individu.id),
+          'month',
+          null,
+        ),
+      )
+
+      const saisiesByIndividu = mapValues(
+        groupBy(rows, (row) => publicIdById.get(row.individuId) ?? ''),
+        (saisies) => saisies.map((row) => ({ bucket: row.bucket, dateOrigine: row.dateOrigine })),
+      )
+      expect(saisiesByIndividu).toEqual({
+        [deptA]: [{ bucket: '2025-01-01', dateOrigine: '2025-01-01' }],
+        [deptB]: [{ bucket: '2025-01-01', dateOrigine: '2025-01-01' }],
+        [seul]: [{ bucket: '2025-05-01', dateOrigine: '2025-05-20' }],
       })
     }),
   )
