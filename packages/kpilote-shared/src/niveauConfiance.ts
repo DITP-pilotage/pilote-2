@@ -4,7 +4,11 @@ import { auteurApiModelSchema } from './auteur'
 import { commentaireApiModelSchema } from './commentaire'
 import { indicateursCsvSchema, MAX_INDICATEURS_PAR_REQUETE } from './indicateursCsv'
 import { createPaginatedApiListSchema } from './pagination'
-import { indicateurPublicIdSchema } from './publicIds'
+import {
+  indicateurPublicIdSchema,
+  individuPublicIdSchema,
+  referentielPublicIdSchema,
+} from './publicIds'
 import { individuLuSchema, individusSelectionnesSchema } from './valeurAvancement'
 
 export const indiceConfianceSchema = z
@@ -94,4 +98,38 @@ export const derniersNiveauxConfianceListApiModelSchema = z.object({
 })
 export type DerniersNiveauxConfianceListApiModel = z.infer<
   typeof derniersNiveauxConfianceListApiModelSchema
+>
+
+// --- Lecture sur les individus d'un référentiel -----------------------------
+
+export const listDerniersNiveauxConfianceForIndicateurQuerySchema = z.object({
+  referentiel: referentielPublicIdSchema.describe(
+    'Référentiel dont on lit les individus (ex. REF-REG).',
+  ),
+})
+export type ListDerniersNiveauxConfianceForIndicateurQuery = z.infer<
+  typeof listDerniersNiveauxConfianceForIndicateurQuerySchema
+>
+
+export const dernierNiveauConfianceIndividuApiModelSchema = z.object({
+  individu: individuPublicIdSchema,
+  indice: indiceConfianceSchema.describe(
+    "Indice du dernier commentaire CONFIANCE publié sur l'individu.",
+  ),
+})
+export type DernierNiveauConfianceIndividuApiModel = z.infer<
+  typeof dernierNiveauConfianceIndividuApiModelSchema
+>
+
+export const derniersNiveauxConfianceIndividusListApiModelSchema = z.object({
+  items: z
+    .array(dernierNiveauConfianceIndividuApiModelSchema)
+    .describe(
+      'Niveau de confiance de chaque individu du référentiel. Les individus sans commentaire ' +
+        'CONFIANCE publié, ou dont le dernier commentaire CONFIANCE publié ne porte pas de ' +
+        'niveau, sont omis.',
+    ),
+})
+export type DerniersNiveauxConfianceIndividusListApiModel = z.infer<
+  typeof derniersNiveauxConfianceIndividusListApiModelSchema
 >

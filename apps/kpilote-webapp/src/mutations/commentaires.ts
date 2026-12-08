@@ -17,6 +17,7 @@ import { useToast } from '@pilote/kpilote-ui/Toast'
 import { commentairesKeys, commentairesCollectionKeys } from '@/queries/commentaires'
 import {
   dernierNiveauConfianceKeys,
+  derniersNiveauxConfianceIndividusKeys,
   isDernierNiveauConfianceQueryFor,
 } from '@/queries/derniersNiveauxConfiance'
 import { niveauConfianceKeys, niveauConfianceCollectionKeys } from '@/queries/niveauConfiance'
@@ -86,6 +87,9 @@ export function useModifierCommentaire(
         void queryClient.invalidateQueries({
           queryKey: dernierNiveauConfianceKeys.all,
           predicate: (query) => isDernierNiveauConfianceQueryFor(query.queryKey, indicateurId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: derniersNiveauxConfianceIndividusKeys.parIndicateur(indicateurId),
         })
       }
       toast({
