@@ -8,7 +8,6 @@ ta_zone_indic AS (
         ta_indic_jalon.jalon,
         ta_indic_jalon.zone_id,
         ta_indic_jalon.vig,
-        ta_indic_jalon.vcg,
         ta_indic_jalon.vca_date AS date_valeur_cible,
         ta_indic_jalon.taa AS taux_avancement,
         ta_indic_jalon.vca AS valeur_cible,
@@ -30,7 +29,6 @@ ta_zone_indic_pond AS (
         ta_zone_indic.jalon,
         ta_zone_indic.zone_id,
         ta_zone_indic.vig,
-        ta_zone_indic.vcg,
         ta_zone_indic.date_valeur_cible,
         ta_zone_indic.taux_avancement,
         ta_zone_indic.valeur_cible,
@@ -74,7 +72,6 @@ ta_ch_int AS (
         ARRAY_AGG(vig) AS vig_agg,
         ARRAY_AGG(valeur_cible) AS valeur_cible_agg,
         ARRAY_AGG(date_valeur_cible) AS date_valeur_cible_agg,
-        ARRAY_AGG(vcg) AS vcg_agg,
         ARRAY_AGG(taux_avancement) AS taux_avancement_agg,
         ARRAY_AGG(taux_avancement_pond) AS taux_avancement_pond_agg,
         -- Calcul du TA par somme des TA pondérés et bornage dans [0,100]

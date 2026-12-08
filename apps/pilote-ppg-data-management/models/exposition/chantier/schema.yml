@@ -60,14 +60,6 @@ models:
           - `ate` (=Administration Territoriale de l'Etat) : saisie par les responsables locaux sous l'autorité des préfets
           - `hors_ate_centralise` : saisie par l'administration centrale
           - `hors_ate_deconcentre` : saisie par les responsables locaux sous l'autorité de l'administration centrale
-      - name: possede_taux_avancement_departemental
-        description: "Indicateur booléen précisant si le chantier possède un taux d'avancement au niveau départemental."
-      - name: possede_taux_avancement_regional
-        description: "Indicateur booléen précisant si le chantier possède un taux d'avancement au niveau régional."
-      - name: possede_meteo_departemental
-        description: "Indicateur booléen précisant si le chantier possède une météo (indicateur de suivi) au niveau départemental."
-      - name: possede_meteo_regional
-        description: "Indicateur booléen précisant si le chantier possède une météo (indicateurs de suivi) au niveau régional."
       - name: statut
         description: "Statut du chantier, par défaut 'PUBLIE' si non renseigné."
       - name: cible_attendue
