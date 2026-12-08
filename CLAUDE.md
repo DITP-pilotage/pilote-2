@@ -19,6 +19,14 @@ Les conventions de code font foi pour toute tâche qui touche du code. Elles viv
 
 Quand une règle contredit un document plus ancien (`.github/copilot-instructions.md`, un doc de `docs/architecture/`), la règle l'emporte.
 
+## Valeurs et taux de progression (kpilote)
+
+Le calcul des valeurs d'avancement, des objectifs, des taux de progression et du taux des collections est décrit dans `docs/architecture/decisions/0002-valeurs-et-taux-de-progression-kpilote.md`.
+
+- **Avant de répondre à une question ou de modifier ce domaine**, lis cet ADR : agrégation par la hiérarchie et par les axes, report des valeurs, objectif applicable, taux à la hausse et à la baisse, valeur initiale, collections, lectures par lot. Il dit aussi où vit chaque règle dans le code.
+- **Toute modification d'une de ces règles met l'ADR à jour dans la même PR**, ainsi que le document détaillé concerné de `apps/kpilote-api/docs/architecture/`. Sa section « Quand on modifie » liste ce qu'un tel changement touche (lectures par lot, contrats, collections, assistant, webapp, seed).
+- Si le code et l'ADR se contredisent, signale-le au lieu de choisir en silence.
+
 ## Langue
 
 Commits, PR, commentaires, messages d'erreur et textes affichés en français. Identifiants : voir `kpilote-common.md`.
