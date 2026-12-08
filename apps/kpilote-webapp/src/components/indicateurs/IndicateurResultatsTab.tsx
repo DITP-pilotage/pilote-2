@@ -4,8 +4,7 @@ import { Suspense, useState } from 'react'
 
 import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurConfianceRepartition } from '@/components/indicateurs/IndicateurConfianceRepartition'
-import { IndicateurFilCommentaires } from '@/components/indicateurs/commentaires/IndicateurFilCommentaires'
-import { IndicateurHistoriqueEntete } from '@/components/indicateurs/commentaires/IndicateurHistoriqueEntete'
+import { IndicateurHistorique } from '@/components/indicateurs/commentaires/IndicateurHistorique'
 import { IndicateurCommentaireConfigProvider } from '@/components/indicateurs/commentaires/IndicateurCommentaireConfigProvider'
 import { IndicateurSynthesePanel } from '@/components/indicateurs/IndicateurSynthesePanel'
 import { IndicateurValeursChart } from '@/components/indicateurs/IndicateurValeursChart'
@@ -206,9 +205,8 @@ export function IndicateurResultatsTab({
       <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
         <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
           {/* Marge de défilement : l'ancre ne glisse pas sous l'en-tête collant. */}
-          <section id={INDICATEUR_SECTION_IDS.commentaires} className="scroll-mt-32 space-y-6">
-            <IndicateurHistoriqueEntete referentielId={referentielId} individuId={individuId} />
-            <IndicateurFilCommentaires />
+          <section id={INDICATEUR_SECTION_IDS.commentaires} className="scroll-mt-32">
+            <IndicateurHistorique referentielId={referentielId} individuId={individuId} />
           </section>
         </Suspense>
       </IndicateurCommentaireConfigProvider>

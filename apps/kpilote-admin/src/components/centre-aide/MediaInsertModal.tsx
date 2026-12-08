@@ -48,8 +48,7 @@ export function MediaInsertModal({
       titre={TITLES[kind]}
       description={`Hébergement accepté : ${MEDIA_ORIGINS[kind].join(', ')}.`}
       form={form}
-      onSubmit={insert}
-      submitLabel="Insérer"
+      actions={[{ label: 'Insérer', onSubmit: insert }]}
     >
       <div className="space-y-4">
         <FieldInput
