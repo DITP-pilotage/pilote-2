@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQueries } from '@tanstack/react-query'
 import { Gauge, Pencil } from 'lucide-react'
 
 import { type IndicateurIndividuCommentaireType } from '@/api/commentaires'
@@ -15,12 +15,12 @@ export function IndicateurCommentairesActions() {
   const canWrite = config.useCanWrite()
   const creerCommentaire = config.useCreerCommentaire(TYPE_COMMENTAIRE)
   const creerConfiance = config.useCreerCommentaire(TYPE_CONFIANCE)
-  const { data: brouillonCommentaire } = useSuspenseQuery(
-    config.brouillonQueryOptions(TYPE_COMMENTAIRE),
-  )
-  const { data: brouillonConfiance } = useSuspenseQuery(
-    config.brouillonQueryOptions(TYPE_CONFIANCE),
-  )
+  const [{ data: brouillonCommentaire }, { data: brouillonConfiance }] = useSuspenseQueries({
+    queries: [
+      config.brouillonQueryOptions(TYPE_COMMENTAIRE),
+      config.brouillonQueryOptions(TYPE_CONFIANCE),
+    ],
+  })
   if (!canWrite) return null
 
   return (
