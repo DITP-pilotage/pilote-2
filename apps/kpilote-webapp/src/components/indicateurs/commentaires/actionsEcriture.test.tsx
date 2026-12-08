@@ -32,4 +32,14 @@ describe('buildActionsEcriture', () => {
 
     expect(actions.map((action) => action.disabled === true)).toEqual([false, true])
   })
+
+  it("bloque l'enregistrement d'un élément publié qui ne pourrait plus l'être", () => {
+    const actions = buildActionsEcriture({
+      publie: true,
+      publicationBloquee: true,
+      enregistrer: vi.fn(),
+    })
+
+    expect(actions.map((action) => action.disabled === true)).toEqual([true])
+  })
 })

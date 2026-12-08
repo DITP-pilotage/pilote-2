@@ -5,6 +5,7 @@ import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurConfianceRepartition } from '@/components/indicateurs/IndicateurConfianceRepartition'
 import { IndicateurHistorique } from '@/components/indicateurs/commentaires/IndicateurHistorique'
 import { IndicateurCommentaireConfigProvider } from '@/components/indicateurs/commentaires/IndicateurCommentaireConfigProvider'
+import { ModalesEcritureProvider } from '@/components/indicateurs/commentaires/ModalesEcritureProvider'
 import { IndicateurSynthesePanel } from '@/components/indicateurs/IndicateurSynthesePanel'
 import { IndicateurValeursChart } from '@/components/indicateurs/IndicateurValeursChart'
 import { IndicateurValeursDecomposeesChart } from '@/components/indicateurs/IndicateurValeursDecomposeesChart'
@@ -132,64 +133,76 @@ export function IndicateurResultatsTab({
   return (
     // Les sections se séparent par l'espace et leur titre ; un cadre signale un objet
     // (la synthèse, une carte, un tableau, un graphique), pas une zone de la page.
-    <div className="space-y-10">
-      <IndicateurSynthesePanel
-        indicateurId={indicateurId}
+    <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
+      {/* La clé repart d'un état neuf pour un autre individu : aucune modale ne reste
+          ouverte sur le précédent. */}
+      <ModalesEcritureProvider
+        key={individuId}
         referentielId={referentielId}
         individuId={individuId}
-        unite={unite}
-        sensSouhaite={sensSouhaite}
-        referentielNom={referentielNom}
-        modalites={modalites}
-        legend={legend}
-      />
+      >
+        <div className="space-y-10">
+          <IndicateurSynthesePanel
+            indicateurId={indicateurId}
+            referentielId={referentielId}
+            individuId={individuId}
+            unite={unite}
+            sensSouhaite={sensSouhaite}
+            referentielNom={referentielNom}
+            modalites={modalites}
+            legend={legend}
+          />
 
-      <Section id={INDICATEUR_SECTION_IDS.evolution} tone="plain" title="Évolution et répartition">
-        <div className="space-y-3.5">
-          {/* Données (referentiel, individus, valeurs remarquables) déjà
+          <Section
+            id={INDICATEUR_SECTION_IDS.evolution}
+            tone="plain"
+            title="Évolution et répartition"
+          >
+            <div className="space-y-3.5">
+              {/* Données (referentiel, individus, valeurs remarquables) déjà
               préfetchées par le loader de la route, et la carte est un import
               statique : aucune suspension ici, donc pas de boundary. */}
-          <IndicateurRepartition
-            indicateurId={indicateurId}
-            individuId={individuId}
-            referentielId={referentielId}
-            modalites={modalites}
-            unite={unite}
-          />
-          <Card title="Évolution de la valeur" className="min-w-0 pb-2">
-            <EvolutionChart
+              <IndicateurRepartition
+                indicateurId={indicateurId}
+                individuId={individuId}
+                referentielId={referentielId}
+                modalites={modalites}
+                unite={unite}
+              />
+              <Card title="Évolution de la valeur" className="min-w-0 pb-2">
+                <EvolutionChart
+                  indicateurId={indicateurId}
+                  individuId={individuId}
+                  unite={unite}
+                  modalites={modalites}
+                  legend={legend}
+                  axes={axes}
+                  selection={selection}
+                  decomposer={decomposer}
+                  onDecomposerChange={onDecomposerChange}
+                />
+              </Card>
+            </div>
+          </Section>
+
+          <Suspense fallback={<RouteLoading message="Chargement des niveaux de confiance…" />}>
+            <IndicateurConfianceRepartition
+              id={INDICATEUR_SECTION_IDS.confiance}
               indicateurId={indicateurId}
+              referentielId={referentielId}
               individuId={individuId}
-              unite={unite}
-              modalites={modalites}
-              legend={legend}
-              axes={axes}
-              selection={selection}
-              decomposer={decomposer}
-              onDecomposerChange={onDecomposerChange}
             />
-          </Card>
+          </Suspense>
+
+          <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
+            <IndicateurHistorique
+              id={INDICATEUR_SECTION_IDS.commentaires}
+              referentielId={referentielId}
+              individuId={individuId}
+            />
+          </Suspense>
         </div>
-      </Section>
-
-      <Suspense fallback={<RouteLoading message="Chargement des niveaux de confiance…" />}>
-        <IndicateurConfianceRepartition
-          id={INDICATEUR_SECTION_IDS.confiance}
-          indicateurId={indicateurId}
-          referentielId={referentielId}
-          individuId={individuId}
-        />
-      </Suspense>
-
-      <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
-        <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-          <IndicateurHistorique
-            id={INDICATEUR_SECTION_IDS.commentaires}
-            referentielId={referentielId}
-            individuId={individuId}
-          />
-        </Suspense>
-      </IndicateurCommentaireConfigProvider>
-    </div>
+      </ModalesEcritureProvider>
+    </IndicateurCommentaireConfigProvider>
   )
 }

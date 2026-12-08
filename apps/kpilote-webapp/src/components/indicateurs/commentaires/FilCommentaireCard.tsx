@@ -3,11 +3,11 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Pencil } from 'lucide-react'
 import { Suspense } from 'react'
 
-import { auth } from '@/auth'
 import { typeAvecNiveauConfiance } from '@/api/commentaires'
 import { useCommentaireConfig } from '@/components/commentaires/CommentaireConfigContext'
 import { ContenuRepliable } from '@/components/commentaires/ContenuRepliable'
 import { libelleAuteur } from '@/components/commentaires/libelleAuteur'
+import { usePeutModifierCommentaire } from '@/components/indicateurs/commentaires/usePeutModifierCommentaire'
 import { CategorieConfiancePill } from '@/components/indicateurs/CategorieConfiancePill'
 import { formatDateHeureFr } from '@/lib/format'
 import { Button } from '@pilote/kpilote-ui/Button'
@@ -27,9 +27,7 @@ export function FilCommentaireCard({
   commentaire: CommentaireApiModel
   onModifier: () => void
 }) {
-  const canWrite = useCommentaireConfig().useCanWrite()
-  // L'édition est réservée à l'auteur, qui doit aussi avoir le droit d'écriture.
-  const peutModifier = canWrite && commentaire.auteurCreation.id === auth.user?.userId
+  const peutModifier = usePeutModifierCommentaire(commentaire)
   const avecNiveau = typeAvecNiveauConfiance(commentaire.type)
 
   return (

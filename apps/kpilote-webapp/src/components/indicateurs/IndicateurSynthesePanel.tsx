@@ -1,8 +1,10 @@
 import { type SensSouhaite, type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
 import { useSuspenseQueries } from '@tanstack/react-query'
+import { Suspense } from 'react'
 
 import { IndicateurCible } from '@/components/indicateurs/IndicateurCible'
 import { IndicateurEvolution } from '@/components/indicateurs/IndicateurEvolution'
+import { IndicateurSyntheseConfiance } from '@/components/indicateurs/IndicateurSyntheseConfiance'
 import { IndicateurValeur } from '@/components/indicateurs/IndicateurValeur'
 import { MedianeView } from '@/components/indicateurs/MedianeView'
 import { SyntheseLabel } from '@/components/indicateurs/SyntheseLabel'
@@ -31,9 +33,9 @@ type IndicateurSynthesePanelProps = {
   legend: string | null
 }
 
-// Synthèse de la fiche : un seul chiffre en grand (la valeur d'avancement), les autres
-// en noir et à la taille du texte. De haut en bas : la valeur et son évolution, la
-// cible, puis la place de l'individu parmi ses pairs.
+// Synthèse de la fiche. À gauche, le chiffré : un seul chiffre en grand (la valeur
+// d'avancement), puis de haut en bas son évolution, la cible et la place de l'individu
+// parmi ses pairs. À droite, le qualitatif : le dernier niveau de confiance publié.
 export function IndicateurSynthesePanel({
   indicateurId,
   referentielId,
@@ -67,31 +69,41 @@ export function IndicateurSynthesePanel({
   const cible = tauxProgression.items.at(-1) ?? null
 
   return (
-    <section className="space-y-4.5 rounded-lg border border-border bg-surface px-6 py-5">
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
-        <div>
-          <SyntheseLabel details={[legend]}>Valeur d&apos;avancement</SyntheseLabel>
-          <IndicateurValeur valeur={latest} unite={unite} size="lg" className="mt-1.5" />
+    <section className="grid rounded-lg border border-border bg-surface lg:grid-cols-2">
+      <div className="space-y-4.5 px-6 py-5">
+        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+          <div>
+            <SyntheseLabel details={[legend]}>Valeur d&apos;avancement</SyntheseLabel>
+            <IndicateurValeur valeur={latest} unite={unite} size="lg" className="mt-1.5" />
+          </div>
+          {showEvolution && (
+            <IndicateurEvolution
+              variation={variation}
+              previous={previous}
+              unite={unite}
+              sensSouhaite={sensSouhaite}
+            />
+          )}
         </div>
-        {showEvolution && (
-          <IndicateurEvolution
-            variation={variation}
-            previous={previous}
-            unite={unite}
-            sensSouhaite={sensSouhaite}
-          />
-        )}
+
+        {showCible && <IndicateurCible cible={cible} unite={unite} />}
+
+        <MedianeView
+          indicateurId={indicateurId}
+          referentielId={referentielId}
+          individuId={individuId}
+          modalites={modalites}
+          details={[referentielNom, legend, unite?.abbreviation ?? null]}
+        />
       </div>
 
-      {showCible && <IndicateurCible cible={cible} unite={unite} />}
-
-      <MedianeView
-        indicateurId={indicateurId}
-        referentielId={referentielId}
-        individuId={individuId}
-        modalites={modalites}
-        details={[referentielNom, legend, unite?.abbreviation ?? null]}
-      />
+      {/* Le niveau de confiance se charge à part : changer d'individu ne fait pas
+          clignoter la partie chiffrée. */}
+      <div className="border-t border-border px-6 py-5 lg:border-l lg:border-t-0">
+        <Suspense fallback={null}>
+          <IndicateurSyntheseConfiance />
+        </Suspense>
+      </div>
     </section>
   )
 }
