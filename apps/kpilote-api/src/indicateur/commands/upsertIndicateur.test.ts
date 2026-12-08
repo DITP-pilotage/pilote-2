@@ -45,6 +45,7 @@ const BODY_BASE = {
   nom: 'Données fiscales',
   visibilite: 'PRIVE' as const,
   sensSouhaite: 'HAUSSE' as const,
+  cibleAttendue: true,
   unite: null,
   ...METADONNEES_VIDES,
   referentiels: [],
@@ -107,6 +108,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'Nouvel indicateur',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [
@@ -145,6 +147,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PUBLIC',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [],
@@ -167,6 +170,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: 'POURCENTAGE',
           ...METADONNEES_VIDES,
           referentiels: [],
@@ -180,6 +184,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: 'ANNEES',
           ...METADONNEES_VIDES,
           referentiels: [],
@@ -193,6 +198,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [],
@@ -224,6 +230,30 @@ describe.concurrent('upsertIndicateur', () => {
   )
 
   it(
+    'persiste la cible attendue fournie à la création et la met à jour, sans toucher aux objectifs',
+    integrationTest(async () => {
+      const indId = testIndicateurId()
+      const apiKey = await fixtures.apiKey()
+
+      await runAsAdmin(apiKey.id, () =>
+        upsertIndicateur(indId, { ...BODY_BASE, cibleAttendue: false }),
+      )
+      const apresCreation = await db().indicateur.findUniqueOrThrow({ where: { publicId: indId } })
+      expect(apresCreation.cibleAttendue).toBe(false)
+      await fixtures.objectifIndicateurIndividu({ indicateur: { publicId: indId }, individu: {} })
+
+      await runAsAdmin(apiKey.id, () =>
+        upsertIndicateur(indId, { ...BODY_BASE, cibleAttendue: true }),
+      )
+      const apresMaj = await db().indicateur.findUniqueOrThrow({ where: { publicId: indId } })
+      expect(apresMaj.cibleAttendue).toBe(true)
+      expect(
+        await db().objectifIndicateurIndividu.count({ where: { indicateurId: apresMaj.id } }),
+      ).toBe(1)
+    }),
+  )
+
+  it(
     'persiste les métadonnées (description, méthode, sources, période/jour) à la création et à la mise à jour',
     integrationTest(async () => {
       const indId = testIndicateurId()
@@ -234,6 +264,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           description: 'Description initiale',
           methodeCalcul: 'Moyenne',
@@ -258,6 +289,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           description: null,
           methodeCalcul: null,
@@ -295,6 +327,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PUBLIC',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [],
@@ -324,6 +357,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [
@@ -338,6 +372,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [
@@ -367,6 +402,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [{ id: refEmptyA, fonctionAgregation: 'SUM' }],
@@ -378,6 +414,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [],
@@ -401,6 +438,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [
@@ -432,6 +470,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [
@@ -466,6 +505,7 @@ describe.concurrent('upsertIndicateur', () => {
             nom: 'X',
             visibilite: 'PRIVE',
             sensSouhaite: 'HAUSSE',
+            cibleAttendue: true,
             unite: null,
             ...METADONNEES_VIDES,
             referentiels: [],
@@ -488,6 +528,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [{ id: refUpdateA, fonctionAgregation: 'SUM' }],
@@ -499,6 +540,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [{ id: refUpdateA, fonctionAgregation: 'NONE' }],
@@ -524,6 +566,7 @@ describe.concurrent('upsertIndicateur', () => {
           nom: 'I',
           visibilite: 'PRIVE',
           sensSouhaite: 'HAUSSE',
+          cibleAttendue: true,
           unite: null,
           ...METADONNEES_VIDES,
           referentiels: [
@@ -684,6 +727,7 @@ describe.concurrent('upsertIndicateur — garde ADMIN', () => {
     nom: 'Nouveau nom',
     visibilite: 'PRIVE' as const,
     sensSouhaite: 'HAUSSE' as const,
+    cibleAttendue: true,
     unite: null,
     ...METADONNEES_VIDES,
     referentiels: [],

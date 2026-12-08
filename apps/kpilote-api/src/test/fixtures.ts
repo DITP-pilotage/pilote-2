@@ -68,6 +68,7 @@ type IndicateurOverrides = Partial<{
   visibilite: Visibilite
   unite: UniteIndicateur | null
   sensSouhaite: SensSouhaite
+  cibleAttendue: boolean
   description: string | null
   methodeCalcul: string | null
   sourceDonnees: string | null

@@ -38,6 +38,16 @@ const SENS_SOUHAITE_OPTIONS = SENS_SOUHAITES.map((sens) => ({
   label: SENS_SOUHAITE_LABELS[sens],
 }))
 
+const CIBLE_ATTENDUE_OPTIONS = [
+  { value: 'OUI', label: 'Oui' },
+  { value: 'NON', label: 'Non' },
+] as const
+
+const CIBLE_ATTENDUE_HINTS: Record<(typeof CIBLE_ATTENDUE_OPTIONS)[number]['value'], string> = {
+  OUI: 'Un individu sans cible est signalé « cible non renseignée ».',
+  NON: "L'absence de cible est normale et n'est pas signalée.",
+}
+
 const submitLabel = ({ pending, isProd }: { pending: boolean; isProd: boolean }): string => {
   if (pending) return 'Enregistrement…'
   if (isProd) return '🚨 Enregistrer en Prod'
@@ -146,6 +156,22 @@ export function IndicateurForm({
                       error={fieldState.error?.message}
                       options={SENS_SOUHAITE_OPTIONS}
                       description={`${SENS_SOUHAITE_HINTS[field.value]}. Changer le sens ne modifie ni les valeurs d'avancement ni les cibles.`}
+                    />
+                  )}
+                />
+              </div>
+              <div className="min-w-64 flex-1">
+                <Controller
+                  control={form.control}
+                  name="cibleAttendue"
+                  render={({ field, fieldState }) => (
+                    <SegmentedField
+                      label="Cible attendue"
+                      value={field.value ? 'OUI' : 'NON'}
+                      onValueChange={(value) => field.onChange(value === 'OUI')}
+                      error={fieldState.error?.message}
+                      options={CIBLE_ATTENDUE_OPTIONS}
+                      description={`${CIBLE_ATTENDUE_HINTS[field.value ? 'OUI' : 'NON']} Les cibles déjà saisies sont conservées.`}
                     />
                   )}
                 />

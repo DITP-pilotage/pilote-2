@@ -104,6 +104,7 @@ export const toIndicateurApiModel = ({
     visibilite: indicateur.visibilite,
     unite: toUniteIndicateurApiModel(indicateur.unite),
     sensSouhaite: indicateur.sensSouhaite,
+    cibleAttendue: indicateur.cibleAttendue,
     description: indicateur.description,
     methodeCalcul: indicateur.methodeCalcul,
     sourceDonnees: indicateur.sourceDonnees,

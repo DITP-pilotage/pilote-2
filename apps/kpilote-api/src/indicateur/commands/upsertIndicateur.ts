@@ -244,6 +244,7 @@ const performUpsert = async (
     visibilite: body.visibilite,
     unite: body.unite,
     sensSouhaite: body.sensSouhaite,
+    cibleAttendue: body.cibleAttendue,
     ...metadonneesData(body),
   }
   const indicateur = await db().indicateur.upsert({
