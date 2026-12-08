@@ -18,12 +18,5 @@ sort_mesures_vaca_last AS (
 SELECT
     indic_id,
     zone_id,
-    metric_date AS date_valeur_actuelle,
-    vaca,
-    tag,
-    taa_courant,
-    vacp,
-    tap_global,
-    tap_courant,
-    date_valeur_proposition
+    metric_date AS date_valeur_actuelle
 FROM sort_mesures_vaca_last

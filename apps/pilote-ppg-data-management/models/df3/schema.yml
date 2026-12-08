@@ -85,18 +85,10 @@ models:
 
         - Pour chaque [indicateur, zone, jalon] il s'agit de la VC ayant la `metric_date` la plus tardive dans l'année.
   - name: get_last_vaca
-    description: "Pour chaque {indic_id, zone_id}, retourne la ligne avec la VACA la plus récente."
+    description: "Pour chaque {indic_id, zone_id}, retourne la date de la VACA la plus récente. Seul `get_date_pro_maj_indic` le lit (`est_a_jour`, `prochaine_date_maj`)."
     columns:
       - name: date_valeur_actuelle
         description: "Date de la dernière VA disponible."
-  - name: get_vcg
-    description: |
-        Réalise les calculs pour déterminer la *VCG* (ie *Valeur Cible globale*). Règles:
-
-        - Pour chaque [indicateur, zone] il s'agit de la VC ayant la `metric_date` la plus tardive saisie
-        - **Attention**, il existe une **date maximum** dans le projet dbt, et qui assure qu'aucune VCG ne sera plus tardive que celle-ci. Sa valeur est **{{ var('vcg_max_date') }}**
-
-        La VCG (cible mandat) n'alimente plus aucune colonne exposée à l'appli, sauf `possede_taux_avancement_departemental` et `possede_taux_avancement_regional` de `chantier_identite` (via `compute_ta_ch.tag_ch`). copilot la lit encore, dans `df3.compute_ta_indic` (`vcg`, `tag`) et `df3.merge_computed_values` (`vacg`). À retirer quand ces deux drapeaux passeront sur le jalon et que copilot ne la lira plus.
   - name: get_vig
     description: |
         Réalise les calculs pour déterminer la *VIG* (ie *Valeur Initiale globale*). Règles:
@@ -118,15 +110,6 @@ models:
           - sur les 12 derniers mois glissants `from_previous_month::12`
           - depuis le début de l'année `from_year_start`
           - sur tout l'historique `from_beginning`
-  - name: compute_vacp
-    description: |
-        Récupère les VACP (*Valeur Actuelle comparable proposée*) depuis la table proposition_valeur_actuelle. Cette valeur est celle qui sera comparée à la VC pour le calcul des TA proposés.
-        Pour une date de valeur actuelle plusieurs propositions peuvent avoir été faites. On prend uniquement la dernière, c'est à dire celle avec la date de proposition la plus récente.
-  - name: compute_vacg
-    description: |
-        Calcule les VACG (*Valeur Actuelle comparable globale*) pour chaque mesure. Cette valeur est celle qui sera comparée à la VC pour le calcul du TA. Règles:
-
-        - Les règles sont identiques à celles de `compute_vacg` mais en prenant en compte les paramètres globaux et non annuels
   - name: merge_computed_values
     columns:
       - name: vca_courant
@@ -137,14 +120,13 @@ models:
         description: Valeur Cible Annuelle (VCA) **à date**. C'est la VC annuelle dont l'année correspond à **l'année en cours**
       - name: vca_adate_date
         description: "Date de la **VCA à date**"
-    description: Jointure des VACA, VACG, VCA, VCG, VIG dans une table unqie avant de calculer les TA.
+    description: Jointure des VACA, VCA et VIG dans une table unique avant de calculer les TA annuels.
   - name: compute_ta_indic
     description: |
-        Calcule les *TAA* et *TAG* (*Taux d'avancement annuels et globaux*) indicateur pour chaque mesure. Règles:
+        Calcule les *TAA* (*Taux d'avancement annuels*) indicateur pour chaque mesure. Règles:
 
-        - Les formules utilisées sont `(vacg-vig)/(vcg-vig)` pour le TAG et `100*(vaca-vig)/(vca-vig)` pour le TAA
+        - La formule utilisée est `100*(vaca-vig)/(vca-vig)`
         - Si `vig=vca` alors le TAA vaut `NULL`
-        - Si `vig=vcg` alors le TAG vaut `NULL`
         - Les TA sont paramétrés pour renvoyer **{{ var('ta_decimales') }} décimales** (paramètres global dbt `ta_decimales`)
         - *Règle 620:* La **VCA** (VC annuelle) est la **VC de l'année courante** et non pas la VC de l'année de la dernière VA. Exemple: Si VC22 est la dernière dispo, alors la VCA sera VC23 et non pas VC22 car on est en 2023.
         - Ajout de règles de calcul du TA indicateur (depuis ce [pad](https://pad.numerique.gouv.fr/nLWF47SnTASKbBKrTFebBQ) pour l'ensemble des règles). Règles en vigueur ici:
@@ -169,8 +151,6 @@ models:
           La VC prise en compte pour ce calcul est la `vca_courant`. 
 
           *Exemple d'utilisation:* Utile lorsque l'on veut mettre à jour le calcul de TA retrospectivement. Par exemple, nous sommes en 2024, et une VA de déc-2023 est mise à jour. Pour connaitre le TAA tel qu'il aurait été en déc-23, il faut regarder ce TAA (TAA *à date*).
-      - name: tag
-        description: Taux d'Avancement Global (TAG, taux mandat). Indique l'avancement sur la période complète, utilise la VCG (déterminée dans `get_vcg`). N'est plus exposé à l'appli, sauf à travers `compute_ta_ch.tag_ch`. copilot le lit encore (`df3.compute_ta_indic.tag`).
   - name: get_n_indic_in_ta_expected
     description: |
       Pour chaque couple {chantier, zone}, indique **le nombre d'indicateurs ayant une pondération réelle > 0**. Règles:
@@ -179,41 +159,6 @@ models:
     columns:
       - name: n_indic_in_ta_expected
         description: "Nombre de TA indicateurs attendus dans le chantier pour calculer le TA chantier"
-  - name: compute_ta_ch
-    description: |
-      Pour chaque zone et chaque chantier, donne le **TA** en vigueur actuellement et le **TA précédent**. Règles:
-
-      - on se base sur la table `compute_ta_indic`
-      - si un TA indicateur qui est pris en compte de la pondération du TA chantier vaut `NULL`, alors le TA chantier vaudra `NULL`  (*PIL-106*)
-      - pour le calcul du *TA actuel*: on utilise la *valeur la plus récente de l'indicateur*, peu importe sa date. Ex: on est en 11-23, on pourra utiliser des données de *11-23* ou antérieures.
-      - pour le calcul du *TA précédent*: on utilise la *valeur la plus récente **mais antérieure au mois actuel** de l'indicateur*, peu importe sa date. Ex: on est en 11-23, on ne pourra utiliser que des données de *10-23* ou antérieures.
-      - le *TA chantier* est la somme des TA pondérés de chaque indicateur du chantier **DONT la pondération est > 0** (`redmine::721`). On fait cela car si un TA pondéré d'indicateur de valeur `NULL` était pris en compte dans le calcul du TA chantier, le **résultat vaudrait toujours `NULL`**. Or si un indicateur est pondéré à 0, ce ne doit pas être un problème d'avoir un TA qui vaut `NULL`.
-      - on compte le nombre de TA indicateurs pris en compte dans le calcul du TA chantier intermédiaire (`taa_courant_ch_int` et `ta_ch_int`) pour chaque {chantier-zone}. Si ce nombre n'est pas celui attendu (`n_indic_in_ta != n_indic_in_ta_expected`), alors **les deux TA chantiers sont mis à `NULL`**: `taa_courant_ch` et `tag_ch`. Sinon, on conserve bien les valeurs des calculs intermédiaires. (*PIL-227*)
-      - pour le TA de l'année précédente, il s'agit du TA le plus récent **avant** le 31 décembre de l'année précédente. Si pas de valeur dans cette année, on prend la dernière dispo. Ex: Si nous sommes en 2025, on recherche le dernier TA de 2024. Cela peut se faire avec une VA de 2023 si c'est la dernière dispo.
-
-      Depuis la suppression du mandat, ce modèle n'alimente plus que `possede_taux_avancement_departemental` et `possede_taux_avancement_regional` de `chantier_identite` (via `tag_ch`). Le TA des chantiers exposé vient de `compute_ta_ch_jalon`, la tendance et le TA précédent de `compute_tendance_ch_jalon`. À retirer quand ces deux drapeaux passeront sur le jalon.
-    columns:
-      - name: tag_ch
-        description: "TA chantier *global* (taux mandat). Lu seulement par `chantier_identite`, pour savoir si le chantier a un TA à chaque maille."
-      - name: taa_courant_ch
-        description: "TA chantier *annuel* courant"
-      - name: valid_on
-        description: "Prend les valeurs `[prev_month, today]` pour indiquer s'il s'agit du TA actuel ou du mois précédent. Le TA `prev_month` n'est plus exposé directement, mais il compte encore dans `possede_taux_avancement_*` de `chantier_identite`, qui lit les deux valeurs."
-      - name: date_ta
-        description: "Il s'agit de la date du TA chantier. C'est la date la plus récente de mise à jour d'un indicateur pris en compte dans le TA du chantier."
-  - name: get_max_date_vaca_ch
-    description: |
-      Pour chaque {chantier, zone}, on retourne 2 dates qui indiquent les dates maximales que l'on peut prendre en compte pour les VACA indicateur pour calculer le `taux_avancement_ch` et surtout le `taux_avancement_precedent_ch`.
-      Cela permet d'avoir 2 TA de chantier distincts, pour les comparer et en déduire une évolution du TA chantier.
-
-      En effet, pour calculer le TA du chantier actuellement, on prend les dernières valeurs dispos des indicateurs. En revanche, pour calculer le taux d'avancement précédent, ce n'est pas trivial car les indicateurs peuvent avoir des dates de màj différentes. Pour déterminer la date max pour calculer le TA précédent, il faut sélectionner la **date max de màj d'un indicateur du chantier qui est inférieure à la date la plus récente**. C'est le but de ce modèle.
-
-      Seul `compute_ta_ch` le lit. Le TA précédent qui en découle n'est plus exposé directement (la tendance exposée vient de `compute_tendance_ch_jalon`, qui ne lit pas ce modèle), mais il compte encore dans `possede_taux_avancement_*` de `chantier_identite`.
-    columns:
-      - name: max_date_taa_courant_today
-        description: la date max que l'on peut prendre en compte pour calculer le taa_courant du chantier aujourd'hui
-      - name: max_date_taa_courant_previous
-        description: la date max que l'on peut prendre en compte pour calculer le taa_courant du chantier précédemment
   - name: get_date_pro_maj_indic
     description: |
       Pour chaque {indic_id, zone_id}, on va calculer si le TA est à jour par rapport à la périodicité déclarée de mise à jour des données.
