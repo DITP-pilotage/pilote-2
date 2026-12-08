@@ -9,7 +9,7 @@ import {
   formatValeurConfiance,
   valeurOfCategorie,
 } from '@/components/widgets/carteConfiance'
-import { buildCarteFranceBindings } from '@/components/widgets/carteFranceData'
+import { buildCarteFranceBindings, findJoinValue } from '@/components/widgets/carteFranceData'
 import { useSelectIndividuOnCarte } from '@/components/widgets/useSelectIndividuOnCarte'
 import { derniersNiveauxConfianceIndividusQueryOptions } from '@/queries/derniersNiveauxConfiance'
 import { referentielIndividusQueryOptions } from '@/queries/referentiels'
@@ -20,9 +20,12 @@ export function CarteConfianceWidget({
   mapName,
   geoJson,
   frontieres,
+  individuId,
 }: {
   indicateurId: string
   referentielId: string
+  /** Individu affiché sur la fiche : sa zone est entourée. */
+  individuId?: string | undefined
   mapName: string
   geoJson: FranceGeoJson
   frontieres: FranceGeoJson
@@ -52,6 +55,7 @@ export function CarteConfianceWidget({
       frontieres={frontieres}
       points={points}
       classes={CARTE_CONFIANCE_CLASSES}
+      selectedJoinValue={findJoinValue({ individus, individuId })}
       formatValeur={formatValeurConfiance}
       onSelect={handleSelect}
     />

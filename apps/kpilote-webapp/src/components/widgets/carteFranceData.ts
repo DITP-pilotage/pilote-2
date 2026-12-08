@@ -54,3 +54,17 @@ export const buildCarteFranceBindings = ({
     ),
   }
 }
+
+// La zone d'un individu sur la carte, qu'il ait une valeur ou non. Null quand il n'est
+// pas de ce référentiel ou n'a pas de code INSEE : rien à entourer.
+export const findJoinValue = ({
+  individus,
+  individuId,
+}: {
+  individus: ReadonlyArray<IndividuApiModel>
+  individuId: string | undefined
+}): string | null => {
+  const individu = individus.find((candidate) => candidate.id === individuId)
+  if (!individu) return null
+  return parseCodeInseeMetadata(individu.metadata)?.codeInsee ?? null
+}
