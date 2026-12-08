@@ -1,12 +1,9 @@
-import {
-  type CommentaireApiModel,
-  indicateurIndividuCommentaireTypeSchema,
-} from '@pilote/kpilote-shared/commentaire'
+import { type CommentaireApiModel } from '@pilote/kpilote-shared/commentaire'
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { Gauge, Pencil } from 'lucide-react'
 import { useState } from 'react'
 
-import { type IndicateurIndividuCommentaireType } from '@/api/commentaires'
+import { typeAvecNiveauConfiance } from '@/api/commentaires'
 import { useCommentaireConfig } from '@/components/commentaires/CommentaireConfigContext'
 import {
   buildFilCommentaires,
@@ -15,48 +12,22 @@ import {
   FILTRE_TOUS,
   type FiltreFil,
 } from '@/components/indicateurs/commentaires/filCommentaires'
-import { FilCommentaireCard } from '@/components/indicateurs/commentaires/FilCommentaireCard'
 import {
-  type CibleModale,
-  IndicateurCommentaireModale,
-} from '@/components/indicateurs/commentaires/IndicateurCommentaireModale'
-import { formatDateHeureFr } from '@/lib/format'
+  BandeauBrouillon,
+  type TypeBrouillon,
+} from '@/components/indicateurs/commentaires/BandeauBrouillon'
+import { FilCommentaireCard } from '@/components/indicateurs/commentaires/FilCommentaireCard'
+import { ModaleCommentaire } from '@/components/indicateurs/commentaires/ModaleCommentaire'
+import { ModaleNiveauConfiance } from '@/components/indicateurs/commentaires/ModaleNiveauConfiance'
 import { referentielIndividusQueryOptions } from '@/queries/referentiels'
 import { Button } from '@pilote/kpilote-ui/Button'
-import { Callout } from '@pilote/kpilote-ui/Callout'
 import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
 import { SegmentedControl } from '@pilote/kpilote-ui/SegmentedControl'
 import { Heading, Text } from '@pilote/kpilote-ui/Typography'
 
-const LIBELLE_BROUILLON: Record<IndicateurIndividuCommentaireType, string> = {
-  CONFIANCE: 'un brouillon de niveau de confiance',
-  DEFAUT: 'un brouillon de commentaire',
-}
-
-function BandeauBrouillon({
-  brouillon,
-  type,
-  onReprendre,
-}: {
-  brouillon: CommentaireApiModel
-  type: IndicateurIndividuCommentaireType
-  onReprendre: () => void
-}) {
-  return (
-    <Callout>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span>
-          Vous avez {LIBELLE_BROUILLON[type]}, enregistré le{' '}
-          {formatDateHeureFr(brouillon.updatedAt)}. Il reste visible par vous seul tant qu'il n'est
-          pas publié.
-        </span>
-        <Button variant="secondary" size="sm" type="button" onClick={onReprendre}>
-          Reprendre le brouillon
-        </Button>
-      </div>
-    </Callout>
-  )
-}
+// La modale ouverte : un niveau de confiance ou un commentaire, nouveau (null),
+// brouillon repris ou publié à modifier.
+type ModaleOuverte = { kind: TypeBrouillon; commentaire: CommentaireApiModel | null }
 
 // Historique de l'individu sélectionné : le fil se lit et se filtre, l'écriture
 // (nouvel élément, brouillon repris, modification) passe par une modale.
@@ -85,16 +56,16 @@ export function IndicateurHistorique({
     ],
   })
   const [filtre, setFiltre] = useState<FiltreFil>(FILTRE_TOUS)
-  const [cible, setCible] = useState<CibleModale | null>(null)
+  const [modale, setModale] = useState<ModaleOuverte | null>(null)
 
   const individuNom = individus.find((candidat) => candidat.id === individuId)?.nom ?? ''
   const publies = [...publiesConfiance, ...publiesCommentaire]
   const fil = buildFilCommentaires({ publies, filtre })
   // Un brouillon en cours se reprend : on n'en ouvre pas un second du même type.
-  const ouvrirConfiance = () =>
-    setCible({ type: 'CONFIANCE', commentaire: brouillonConfiance ?? null })
+  const ouvrirNiveau = () => setModale({ kind: 'niveau', commentaire: brouillonConfiance ?? null })
   const ouvrirCommentaire = () =>
-    setCible({ type: 'DEFAUT', commentaire: brouillonCommentaire ?? null })
+    setModale({ kind: 'commentaire', commentaire: brouillonCommentaire ?? null })
+  const fermer = () => setModale(null)
 
   return (
     <div className="flex flex-col gap-6">
@@ -121,7 +92,7 @@ export function IndicateurHistorique({
               <Pencil />
               Ajouter un commentaire
             </Button>
-            <Button type="button" onClick={ouvrirConfiance}>
+            <Button type="button" onClick={ouvrirNiveau}>
               <Gauge />
               Mettre à jour le niveau de confiance
             </Button>
@@ -130,16 +101,12 @@ export function IndicateurHistorique({
       </div>
 
       {brouillonConfiance ? (
-        <BandeauBrouillon
-          brouillon={brouillonConfiance}
-          type="CONFIANCE"
-          onReprendre={ouvrirConfiance}
-        />
+        <BandeauBrouillon brouillon={brouillonConfiance} type="niveau" onReprendre={ouvrirNiveau} />
       ) : null}
       {brouillonCommentaire ? (
         <BandeauBrouillon
           brouillon={brouillonCommentaire}
-          type="DEFAUT"
+          type="commentaire"
           onReprendre={ouvrirCommentaire}
         />
       ) : null}
@@ -153,8 +120,8 @@ export function IndicateurHistorique({
               key={commentaire.id}
               commentaire={commentaire}
               onModifier={() =>
-                setCible({
-                  type: indicateurIndividuCommentaireTypeSchema.parse(commentaire.type),
+                setModale({
+                  kind: typeAvecNiveauConfiance(commentaire.type) ? 'niveau' : 'commentaire',
                   commentaire,
                 })
               }
@@ -163,11 +130,23 @@ export function IndicateurHistorique({
         </div>
       )}
 
-      <IndicateurCommentaireModale
-        cible={cible}
-        individuNom={individuNom}
-        onClose={() => setCible(null)}
-      />
+      {/* La clé remonte la modale sur une autre cible : son formulaire repart à neuf. */}
+      {modale?.kind === 'niveau' ? (
+        <ModaleNiveauConfiance
+          key={modale.commentaire?.id ?? 'nouveau'}
+          commentaire={modale.commentaire}
+          individuNom={individuNom}
+          onClose={fermer}
+        />
+      ) : null}
+      {modale?.kind === 'commentaire' ? (
+        <ModaleCommentaire
+          key={modale.commentaire?.id ?? 'nouveau'}
+          commentaire={modale.commentaire}
+          individuNom={individuNom}
+          onClose={fermer}
+        />
+      ) : null}
     </div>
   )
 }
