@@ -1,6 +1,6 @@
 import { DropdownMenu } from 'radix-ui'
 import type { MeApiModel } from '@pilote/kpilote-shared/me'
-import { ChevronDown, CircleUserRound, LogOut } from 'lucide-react'
+import { ChevronDown, LogOut } from 'lucide-react'
 
 import { Button } from '@pilote/kpilote-ui/Button'
 
@@ -15,9 +15,8 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          className="group inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-tinted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary data-[state=open]:bg-surface-tinted"
+          className="group inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2 text-ui font-medium text-text transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary data-[state=open]:bg-surface-muted"
         >
-          <CircleUserRound className="size-5" aria-hidden />
           Mon espace
           <ChevronDown
             className="size-4 transition-transform duration-150 group-data-[state=open]:rotate-180"
@@ -30,10 +29,10 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         <DropdownMenu.Content
           align="end"
           sideOffset={8}
-          className="z-40 min-w-[16rem] rounded-xl border border-border bg-surface p-2 shadow-[0_20px_40px_rgba(0,0,145,0.12)]"
+          className="z-40 min-w-64 rounded-lg border border-border bg-surface p-2 shadow-popover"
         >
           <div className="px-3 py-2.5">
-            <p className="text-sm font-bold text-text">
+            <p className="text-sm font-medium text-text">
               {user.prenom} {user.nom}
             </p>
           </div>

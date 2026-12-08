@@ -70,7 +70,7 @@ export function ModaleNiveauConfianceFormulaire({
     >
       <div className="flex flex-col gap-5">
         <div>
-          <Text variant="caption" weight="semibold" tone="muted" className="mb-2 block">
+          <Text variant="kicker" className="mb-2 block">
             Niveau de confiance
           </Text>
           <Controller

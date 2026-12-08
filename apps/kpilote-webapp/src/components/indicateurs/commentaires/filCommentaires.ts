@@ -14,15 +14,17 @@ const LIBELLE_FILTRE: Record<FiltreFil, string> = {
 
 const ORDRE_FILTRES: ReadonlyArray<FiltreFil> = [FILTRE_TOUS, 'CONFIANCE', 'DEFAUT']
 
-// Chaque filtre annonce combien d'éléments il garde : « Commentaires (3) ».
+// Chaque filtre annonce combien d'éléments il garde : « Commentaires 3 ». Le nombre
+// reste séparé du libellé : l'affichage l'écrit en gris, à côté.
 export const buildFiltresFil = (
   publies: ReadonlyArray<CommentaireApiModel>,
-): ReadonlyArray<{ value: FiltreFil; label: string }> => {
+): ReadonlyArray<{ value: FiltreFil; label: string; count: number }> => {
   const countByType = countBy(publies, (commentaire) => commentaire.type)
-  return ORDRE_FILTRES.map((filtre) => {
-    const count = filtre === FILTRE_TOUS ? publies.length : (countByType[filtre] ?? 0)
-    return { value: filtre, label: `${LIBELLE_FILTRE[filtre]} (${count})` }
-  })
+  return ORDRE_FILTRES.map((filtre) => ({
+    value: filtre,
+    label: LIBELLE_FILTRE[filtre],
+    count: filtre === FILTRE_TOUS ? publies.length : (countByType[filtre] ?? 0),
+  }))
 }
 
 // Un seul fil pour les deux types, du plus récent au plus ancien. uuidv7 : l'id le

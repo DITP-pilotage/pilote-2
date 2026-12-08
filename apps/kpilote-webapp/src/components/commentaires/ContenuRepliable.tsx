@@ -53,7 +53,7 @@ export function ContenuRepliable({ html }: { html: string }) {
         </CollapsiblePrimitive.Content>
       </div>
       {depasse && (
-        <CollapsibleTrigger className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary">
+        <CollapsibleTrigger className="mt-1 inline-flex items-center gap-1 text-ui font-medium text-primary">
           <ChevronDown className={clsxm('size-4 transition-transform', ouvert && 'rotate-180')} />
           {ouvert ? 'Voir moins' : 'Voir plus'}
         </CollapsibleTrigger>

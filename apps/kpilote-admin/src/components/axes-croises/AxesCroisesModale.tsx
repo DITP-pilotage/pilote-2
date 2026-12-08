@@ -25,7 +25,7 @@ export function AxesCroisesModale({
     >
       <Dialog.Portal>
         <Dialog.Overlay />
-        <Dialog.Content className="top-4 h-[calc(100dvh-2rem)] max-h-none w-[calc(100vw-2rem)]">
+        <Dialog.Content className="top-4 h-[calc(100dvh-2rem)] max-h-none max-w-none">
           <Suspense
             fallback={<p className="p-6 text-sm text-text-muted">Chargement des modalités…</p>}
           >

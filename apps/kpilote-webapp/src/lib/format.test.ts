@@ -1,11 +1,20 @@
+import { Temporal } from '@js-temporal/polyfill'
 import { describe, expect, it } from 'vitest'
 
 import {
   displayedDifferenceSign,
   formatIsoDateFr,
   formatMoisAnneeLongFr,
+  formatMonthShortFr,
   formatNumberFrFull,
 } from '@/lib/format'
+
+describe('formatMonthShortFr', () => {
+  it("écrit le mois seul, sans l'année", () => {
+    expect(formatMonthShortFr(Temporal.PlainDate.from('2024-04-01'))).toBe('avr.')
+    expect(formatMonthShortFr(Temporal.PlainDate.from('2025-05-01'))).toBe('mai')
+  })
+})
 
 describe('formatMoisAnneeLongFr', () => {
   it('formate une date ISO en mois-année long fr-FR', () => {

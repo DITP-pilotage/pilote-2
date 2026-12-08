@@ -12,19 +12,22 @@ const alignClasses: Record<Align, string> = {
 
 function Root({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-surface">
+    <div className="overflow-hidden rounded-lg border border-border bg-surface">
       <table className="w-full text-sm">{children}</table>
     </div>
   )
 }
 
 function Head({ children }: { children: ReactNode }) {
-  return <thead className="bg-surface-tinted text-text">{children}</thead>
+  // En-tête sans fond teinté : un filet le sépare des lignes.
+  return <thead className="border-b border-border">{children}</thead>
 }
 
 function Body({ children }: { children: ReactNode }) {
   return (
-    <tbody className="divide-y divide-border [&>tr:hover]:bg-surface-tinted/60">{children}</tbody>
+    <tbody className="divide-y divide-border-subtle [&>tr:hover]:bg-surface-muted">
+      {children}
+    </tbody>
   )
 }
 
@@ -45,7 +48,7 @@ function HeaderCell({
   return (
     <th
       className={clsxm(
-        'px-5 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-text-muted',
+        'h-8 px-4 text-xs font-medium text-text-muted',
         alignClasses[align],
         className,
       )}
@@ -63,7 +66,7 @@ function Cell({
   ...props
 }: ComponentProps<'td'> & { align?: Align }) {
   return (
-    <td className={clsxm('px-5 py-3.5 text-text', alignClasses[align], className)} {...props}>
+    <td className={clsxm('px-4 py-2.5 text-text', alignClasses[align], className)} {...props}>
       {children}
     </td>
   )

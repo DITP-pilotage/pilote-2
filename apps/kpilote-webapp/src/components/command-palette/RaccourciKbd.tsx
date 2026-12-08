@@ -27,7 +27,7 @@ export function RaccourciKbd({ className }: { className?: string }) {
   return (
     <kbd
       className={clsxm(
-        'rounded border border-border bg-surface-tinted px-1.5 py-0.5 font-mono text-[10px] font-medium text-text-muted',
+        'rounded-sm border border-border bg-surface-muted px-1.25 py-0.75 text-2xs font-medium leading-none text-text-muted',
         className,
       )}
     >

@@ -27,7 +27,7 @@ export function SelecteurNiveauConfiance({
             aria-pressed={actif}
             onClick={() => onChange(indice)}
             className={clsxm(
-              'inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-normal leading-none transition-colors',
+              'inline-flex items-center gap-2 rounded-md border px-4 py-2.5 text-sm font-normal leading-none transition-colors',
               'disabled:cursor-not-allowed disabled:opacity-60',
               actif
                 ? 'border-primary bg-primary-tinted text-primary'

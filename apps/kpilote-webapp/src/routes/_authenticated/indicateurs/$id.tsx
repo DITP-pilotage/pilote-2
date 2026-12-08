@@ -20,7 +20,7 @@ import { usePageFileDrop } from '@/lib/usePageFileDrop'
 import { BackLink } from '@pilote/kpilote-ui/BackLink'
 import { Button } from '@pilote/kpilote-ui/Button'
 import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
-import { Page } from '@pilote/kpilote-ui/Page'
+import { Page, PageStickybar } from '@pilote/kpilote-ui/Page'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@pilote/kpilote-ui/Tabs'
 import { ModaliteSelect } from '@/components/indicateurs/ModaliteSelect'
 import {
@@ -174,7 +174,6 @@ function IndicateurDetailComponent() {
   const actionsFiche = canWrite ? (
     <Button
       variant="secondary"
-      size="md"
       onClick={() => open({ indicateur: { id: indicateur.id, nom: indicateur.nom } })}
     >
       <Upload />
@@ -192,7 +191,7 @@ function IndicateurDetailComponent() {
 
   if (indicateur.referentiels.length === 0) {
     return (
-      <Page title={indicateur.nom} back={back}>
+      <Page title={indicateur.nom} titleHint={indicateur.id} back={back}>
         <EmptyState title="Aucun référentiel associé à cet indicateur." />
       </Page>
     )
@@ -200,7 +199,7 @@ function IndicateurDetailComponent() {
 
   if (!search.individu || !search.referentiel) {
     return (
-      <Page title={indicateur.nom} back={back}>
+      <Page title={indicateur.nom} titleHint={indicateur.id} back={back}>
         <EmptyState title="Aucun individu disponible dans les référentiels liés." />
       </Page>
     )
@@ -212,7 +211,7 @@ function IndicateurDetailComponent() {
   const referentielNom = indicateur.referentiels.find((c) => c.id === referentielId)?.nom ?? null
 
   return (
-    <Page title={indicateur.nom} back={back} actions={actionsFiche}>
+    <Page title={indicateur.nom} titleHint={indicateur.id} back={back} actions={actionsFiche}>
       <Tabs
         value={search.onglet}
         onValueChange={(onglet) => {
@@ -222,63 +221,62 @@ function IndicateurDetailComponent() {
           })
         }}
       >
-        <TabsList>
+        {/* Le filet des onglets court d'un bord à l'autre de la page, comme celui de la
+            barre de contexte qui le suit. */}
+        <TabsList className="-mx-6 px-6 sm:-mx-8 sm:px-8">
           <TabsTrigger value="resultats">Résultats</TabsTrigger>
           <TabsTrigger value="metadonnees">Informations sur l'indicateur</TabsTrigger>
         </TabsList>
 
         <TabsContent value="resultats">
-          <div className="flex flex-col gap-8">
-            {/* Sélecteurs propres à l'onglet Résultats : positionnés sous la
-                navigation primaire et masqués sur l'onglet Informations.
-                Collants à partir de la tablette, sous l'en-tête de l'application,
-                pour changer de périmètre sans remonter (comme la stickybar de Page).
-                Sur une ligne pour que la barre reste basse : les sélecteurs se
-                partagent la largeur plutôt que de passer à la ligne. Le débord
-                horizontal couvre le padding de l'onglet pour que le fond masque le
-                contenu qui défile dessous, et la bordure basse le sépare de ce contenu. */}
-            <div className="z-20 -mx-6 -my-3 flex flex-wrap items-end gap-4 border-b border-border bg-surface/90 px-6 py-3 backdrop-blur md:sticky md:top-[var(--app-header-height,5rem)] md:flex-nowrap">
-              <div className="w-full max-w-md md:w-auto md:min-w-0 md:flex-[2]">
-                <FieldIndividuSelect
-                  referentielIds={referentielIds}
-                  value={individuId}
-                  className="md:min-w-0"
-                  onChange={({ individu, referentiel }) => {
-                    analytics.trackEvent(
-                      analyticsEvents.indicateur.individuChange({ referentiel_id: referentiel }),
-                    )
+          {/* Sélecteurs propres à l'onglet Résultats : sous la navigation primaire,
+              masqués sur l'onglet Informations. La barre est celle de Page : collante
+              sous l'en-tête de l'application, pour changer de périmètre sans remonter.
+              Sur une ligne pour qu'elle reste basse : les sélecteurs se partagent la
+              largeur plutôt que de passer à la ligne. */}
+          <PageStickybar className="md:flex-nowrap">
+            <div className="w-full md:w-auto md:min-w-0 md:max-w-md md:flex-2">
+              <FieldIndividuSelect
+                inline
+                referentielIds={referentielIds}
+                value={individuId}
+                onChange={({ individu, referentiel }) => {
+                  analytics.trackEvent(
+                    analyticsEvents.indicateur.individuChange({ referentiel_id: referentiel }),
+                  )
+                  startTransition(() => {
+                    void navigate({
+                      search: (prev) => ({ ...prev, individu, referentiel }),
+                      // Le sélecteur peut être utilisé depuis la barre collante, en
+                      // bas de page : on garde la position de lecture.
+                      resetScroll: false,
+                    })
+                  })
+                }}
+              />
+            </div>
+            {axes.map((axe) => (
+              <div key={axe.id} className="w-full md:w-auto md:min-w-0 md:max-w-xs md:flex-1">
+                <ModaliteSelect
+                  axe={axe}
+                  value={selection.get(axe.id) ?? null}
+                  onChange={(modalite) => {
+                    const next = setModalite({ selection, axeId: axe.id, modalite })
                     startTransition(() => {
                       void navigate({
-                        search: (prev) => ({ ...prev, individu, referentiel }),
-                        // Le sélecteur peut être utilisé depuis la barre collante, en
-                        // bas de page : on garde la position de lecture.
+                        search: (prev) => ({
+                          ...prev,
+                          modalites: writeSelection({ axes, selection: next }),
+                        }),
                         resetScroll: false,
                       })
                     })
                   }}
                 />
               </div>
-              {axes.map((axe) => (
-                <div key={axe.id} className="min-w-[14rem] md:min-w-0 md:max-w-xs md:flex-1">
-                  <ModaliteSelect
-                    axe={axe}
-                    value={selection.get(axe.id) ?? null}
-                    onChange={(modalite) => {
-                      const next = setModalite({ selection, axeId: axe.id, modalite })
-                      startTransition(() => {
-                        void navigate({
-                          search: (prev) => ({
-                            ...prev,
-                            modalites: writeSelection({ axes, selection: next }),
-                          }),
-                          resetScroll: false,
-                        })
-                      })
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
+            ))}
+          </PageStickybar>
+          <div className="pt-7">
             <IndicateurResultatsTab
               indicateurId={id}
               individuId={individuId}
@@ -300,15 +298,15 @@ function IndicateurDetailComponent() {
           </div>
         </TabsContent>
 
-        <TabsContent value="metadonnees">
+        <TabsContent value="metadonnees" className="pt-7">
           <IndicateurMetadonnees indicateur={indicateur} />
         </TabsContent>
       </Tabs>
 
       {isDragging ? (
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-primary/10 p-8 backdrop-blur-sm">
-          <div className="flex h-full w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-primary/40 bg-surface/70">
-            <p className="text-lg font-semibold text-primary">Déposez votre fichier CSV ou Excel</p>
+          <div className="flex h-full w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary/40 bg-surface/70">
+            <p className="text-lg font-bold text-primary">Déposez votre fichier CSV ou Excel</p>
             <p className="text-sm text-primary/70">Il sera chargé dans la fenêtre d'import</p>
           </div>
         </div>

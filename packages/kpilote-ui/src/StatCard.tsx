@@ -22,7 +22,7 @@ const toneClasses: Record<Tone, string> = {
 
 export function StatCard({ label, value, caption, tone = 'neutral' }: StatCardProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-surface-tinted p-6 sm:p-8">
+    <div className="flex flex-col gap-3 rounded-lg bg-surface-tinted p-6 sm:p-8">
       <Text as="span" variant="kicker">
         {label}
       </Text>

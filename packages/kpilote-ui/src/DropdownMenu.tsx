@@ -18,7 +18,7 @@ export function DropdownMenuContent({
         align={align}
         sideOffset={sideOffset}
         className={clsxm(
-          'z-50 min-w-44 overflow-hidden rounded-lg border border-border bg-surface p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.08)]',
+          'z-50 min-w-44 overflow-hidden rounded-lg border border-border bg-surface p-1.5 shadow-popover',
           className,
         )}
         {...props}
@@ -35,7 +35,7 @@ export function DropdownMenuItem({
     <DropdownMenuPrimitive.Item
       className={clsxm(
         'flex cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-text outline-none',
-        'data-[highlighted]:bg-surface-tinted data-[highlighted]:text-primary',
+        'data-[highlighted]:bg-surface-muted',
         '[&_svg]:size-4 [&_svg]:shrink-0',
         className,
       )}

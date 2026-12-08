@@ -1,11 +1,11 @@
 import { type SensSouhaite, type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
 import { interpretDifference, interpretExtremes } from '@pilote/kpilote-shared/interpretation'
 import { useSuspenseQueries } from '@tanstack/react-query'
+import { type ReactNode } from 'react'
 
 import { IndicateurCible } from '@/components/indicateurs/IndicateurCible'
-import { Pill } from '@pilote/kpilote-ui/Pill'
-import { Heading, Text } from '@pilote/kpilote-ui/Typography'
-import { clsxm } from '@/lib/clsxm'
+import { IndicateurValeur } from '@/components/indicateurs/IndicateurValeur'
+import { IndicateurVariation } from '@/components/indicateurs/IndicateurVariation'
 import {
   displayedDifferenceSign,
   formatDifferenceFr,
@@ -13,11 +13,7 @@ import {
   formatNumberFr,
   INTERPRETATION_LABEL_FR,
 } from '@/lib/format'
-import {
-  describeVariation,
-  TEXT_CLASS_BY_INTERPRETATION,
-  TONE_BY_INTERPRETATION,
-} from '@/lib/variation'
+import { TEXT_CLASS_BY_INTERPRETATION } from '@/lib/variation'
 import {
   indicateurSyntheseIndividuQueryOptions,
   indicateurTauxProgressionQueryOptions,
@@ -44,6 +40,9 @@ type IndicateurSynthesePanelProps = {
   legend: string | null
 }
 
+// Synthèse de la fiche : un seul chiffre en grand (la valeur d'avancement), les autres
+// en noir et à la taille du texte. La couleur ne porte que les deux écarts, et le mot
+// « favorable » ou « défavorable » reste écrit à côté.
 export function IndicateurSynthesePanel({
   indicateurId,
   referentielId,
@@ -65,11 +64,13 @@ export function IndicateurSynthesePanel({
     })
 
   const series = sortByDateDesc(valeurs.items)
-  const latest = series[0]
+  const latest = series[0] ?? null
   const previous = series[1]
 
   const variation = synthese.items[0]?.variation ?? null
   const ecartMediane = synthese.items[0]?.ecartMediane ?? null
+  // La ligne sous la valeur n'existe que si elle a quelque chose à dire.
+  const hasTrajectoire = variation !== null || previous !== undefined
   const stats = remarquables.items[0] ?? { min: null, max: null, mediane: null }
 
   // Le taux et l'objectif portent sur « Tous » (objectif de l'individu) : pour une
@@ -79,7 +80,7 @@ export function IndicateurSynthesePanel({
 
   const extremes = interpretExtremes({
     sensSouhaite,
-    // Comparés tels qu'affichés : deux « 10 » ne se colorent pas l'un en vert, l'autre en rouge.
+    // Comparés tels qu'affichés : deux « 10 » ne sont pas l'un la meilleure valeur, l'autre non.
     sameValue:
       stats.min !== null &&
       stats.max !== null &&
@@ -87,143 +88,144 @@ export function IndicateurSynthesePanel({
   })
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-6 sm:p-8">
-      <div className="flex flex-col gap-6 sm:grid sm:grid-cols-[1fr_1px_1fr] sm:items-start sm:gap-x-11">
-        {/* Gauche — la valeur, sa trajectoire, puis la cible */}
-        <div className="flex flex-col gap-4 sm:col-start-1">
-          <div>
-            <Text variant="kicker" as="p">
-              Valeur d&apos;avancement
-              {legend && <span className="text-primary"> · {legend}</span>}
-            </Text>
-            {latest ? (
-              <>
-                <Heading as="p" size="display-sm" className="mt-3 text-blue-cumulus">
-                  {formatNumberFr(latest.valeur)}
-                  {unite?.abbreviation && <span className="ml-2">{unite.abbreviation}</span>}
-                </Heading>
-                <Text variant="body" tone="subtle" className="mt-2">
-                  {formatMonthYearNumericFr(latest.date)}
-                </Text>
-                {variation !== null && (
-                  <VariationPill variation={variation} unite={unite} sensSouhaite={sensSouhaite} />
-                )}
-              </>
-            ) : (
-              <Heading as="p" size="display-sm" tone="muted" className="mt-3">
-                —
-              </Heading>
-            )}
-
-            {previous && (
-              <Text variant="body" tone="muted" className="mt-3">
-                <span className="font-bold">Valeur précédente :</span>{' '}
-                <span className="font-semibold text-primary">
-                  {formatNumberFr(previous.valeur, unite)}
-                </span>{' '}
-                ({formatMonthYearNumericFr(previous.date)})
-              </Text>
-            )}
-          </div>
-
-          {showCible && <IndicateurCible cible={cible} unite={unite} />}
-        </div>
-
-        {/* Séparateur vertical pleine hauteur (desktop) */}
-        <div aria-hidden className="hidden bg-border sm:col-start-2 sm:block sm:self-stretch" />
-
-        {/* Droite — données de comparaison */}
-        <div className="max-sm:border-t max-sm:border-border max-sm:pt-6 sm:col-start-3">
-          <Text variant="kicker" as="p">
-            Données de comparaison
-            {referentielNom && <span className="text-primary"> · {referentielNom}</span>}
-            {legend && <span className="text-primary"> · {legend}</span>}
-          </Text>
-          <ul className="mt-3 flex flex-col gap-0.5">
-            <ComparisonRow
-              valueClassName={TEXT_CLASS_BY_INTERPRETATION[extremes.max]}
-              label="Valeur maximale observée"
-              value={stats.max}
-              unite={unite}
-              isBestValue={extremes.max === 'favorable'}
-            />
-            <ComparisonRow
-              valueClassName="text-blue-cumulus"
-              label="Valeur médiane observée"
-              value={stats.mediane}
-              unite={unite}
-            />
-            <ComparisonRow
-              valueClassName={TEXT_CLASS_BY_INTERPRETATION[extremes.min]}
-              label="Valeur minimale observée"
-              value={stats.min}
-              unite={unite}
-              isBestValue={extremes.min === 'favorable'}
-            />
-          </ul>
-
-          {ecartMediane !== null && (
-            <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
-              <Text variant="body" tone="muted" className="font-bold">
-                Écart à la médiane
-              </Text>
-              <MedianGapPill
-                ecartMediane={ecartMediane}
+    <section className="grid rounded-lg border border-border bg-surface sm:grid-cols-2">
+      {/* Gauche : la valeur, sa trajectoire, puis la cible */}
+      <div className="px-6 py-5">
+        <SyntheseLabel details={[legend]}>Valeur d&apos;avancement</SyntheseLabel>
+        <IndicateurValeur valeur={latest} unite={unite} size="lg" className="mt-1.5" />
+        {latest && hasTrajectoire && (
+          <p className="mt-1.5 text-ui text-text-muted">
+            {variation !== null && (
+              <IndicateurVariation
+                variation={variation}
                 unite={unite}
                 sensSouhaite={sensSouhaite}
               />
-            </div>
+            )}
+            {variation !== null && previous ? '. ' : null}
+            {previous && (
+              <>
+                Valeur précédente : {formatNumberFr(previous.valeur, unite)} (
+                {formatMonthYearNumericFr(previous.date)})
+              </>
+            )}
+          </p>
+        )}
+
+        {showCible && (
+          <div className="mt-4.5 border-t border-border-subtle pt-3.5">
+            <IndicateurCible cible={cible} unite={unite} />
+          </div>
+        )}
+      </div>
+
+      {/* Droite : données de comparaison */}
+      <div className="border-t border-border px-6 py-5 sm:border-l sm:border-t-0">
+        <SyntheseLabel details={[referentielNom, legend]}>Données de comparaison</SyntheseLabel>
+        <ul className="mt-2 divide-y divide-border-subtle">
+          <ComparisonRow
+            label="Valeur maximale observée"
+            value={stats.max}
+            unite={unite}
+            note={extremes.max === 'favorable' ? 'meilleure valeur' : null}
+          />
+          <ComparisonRow label="Valeur médiane observée" value={stats.mediane} unite={unite} />
+          <ComparisonRow
+            label="Valeur minimale observée"
+            value={stats.min}
+            unite={unite}
+            note={extremes.min === 'favorable' ? 'meilleure valeur' : null}
+          />
+          {ecartMediane !== null && (
+            <MedianGapRow ecartMediane={ecartMediane} unite={unite} sensSouhaite={sensSouhaite} />
           )}
-        </div>
+        </ul>
       </div>
     </section>
   )
 }
 
-function VariationPill({
-  variation,
-  unite,
-  sensSouhaite,
+// Libellé d'un bloc de la synthèse, suivi en gris de ce qui le précise : le
+// référentiel comparé, la modalité sélectionnée.
+function SyntheseLabel({
+  details,
+  children,
 }: {
-  variation: number
-  unite: UniteIndicateurApiModel | null
-  sensSouhaite: SensSouhaite
+  details: ReadonlyArray<string | null>
+  children: ReactNode
 }) {
-  const {
-    direction,
-    arrow,
-    label: directionLabel,
-    interpretation,
-  } = describeVariation({
-    variation,
-    sensSouhaite,
-  })
-  const label = INTERPRETATION_LABEL_FR[interpretation]
+  const shownDetails = details.filter((detail) => detail !== null)
   return (
-    <Pill tone={TONE_BY_INTERPRETATION[interpretation]} className="mt-3 w-fit text-sm">
-      {direction === 'STABLE' ? (
-        <span>
-          <span aria-hidden="true">{arrow}</span> {directionLabel}
-        </span>
-      ) : (
-        <span>
-          <span aria-hidden="true">{arrow}</span> {directionLabel} :{' '}
-          {formatDifferenceFr(variation, unite)}
-          {label && <> · {label}</>}
-        </span>
+    <p className="text-ui font-medium text-text-muted">
+      {children}
+      {shownDetails.length > 0 && (
+        <span className="ml-1.5 font-normal text-text-subtle">{shownDetails.join(' · ')}</span>
       )}
-    </Pill>
+    </p>
   )
 }
 
 const describeMedianPosition = (sign: number): string => {
-  if (sign > 0) return 'au-dessus de la médiane'
-  if (sign < 0) return 'au-dessous de la médiane'
+  if (sign > 0) return 'au-dessus'
+  if (sign < 0) return 'au-dessous'
   return 'à la médiane'
 }
 
+// Ligne de comparaison : libellé à gauche, valeur à droite, précédée d'une note en
+// petit gris (« meilleure valeur », position par rapport à la médiane).
+function ComparisonLine({
+  label,
+  note,
+  children,
+}: {
+  label: string
+  note?: string | null | undefined
+  children: ReactNode
+}) {
+  return (
+    <li className="flex items-baseline justify-between gap-3 py-2 text-sm">
+      <span className="text-text">{label}</span>
+      <span className="whitespace-nowrap font-medium tabular-nums">
+        {note && <span className="mr-2.5 text-xs font-normal text-text-subtle">{note}</span>}
+        {children}
+      </span>
+    </li>
+  )
+}
+
+function ComparisonUnite({ unite }: { unite: UniteIndicateurApiModel | null }) {
+  if (!unite?.abbreviation) return null
+  return <span className="ml-1 text-ui font-normal text-text-subtle">{unite.abbreviation}</span>
+}
+
+function ComparisonRow({
+  label,
+  value,
+  unite,
+  note = null,
+}: {
+  label: string
+  value: number | null
+  unite: UniteIndicateurApiModel | null
+  note?: string | null
+}) {
+  if (value === null) {
+    return (
+      <ComparisonLine label={label}>
+        <span className="font-normal text-text-subtle">-</span>
+      </ComparisonLine>
+    )
+  }
+  return (
+    <ComparisonLine label={label} note={note}>
+      {formatNumberFr(value)}
+      <ComparisonUnite unite={unite} />
+    </ComparisonLine>
+  )
+}
+
 // Même libellé dans les deux sens ; le signe est conservé, la couleur suit le sens.
-function MedianGapPill({
+function MedianGapRow({
   ecartMediane,
   unite,
   sensSouhaite,
@@ -237,51 +239,11 @@ function MedianGapPill({
   const label = INTERPRETATION_LABEL_FR[interpretation]
   const position = describeMedianPosition(sign)
   return (
-    <Pill tone={TONE_BY_INTERPRETATION[interpretation]}>
-      <span>
-        {formatDifferenceFr(ecartMediane, unite)} · {position}
-        {label && <> · {label}</>}
+    <ComparisonLine label="Écart à la médiane" note={label ? `${position}, ${label}` : position}>
+      <span className={TEXT_CLASS_BY_INTERPRETATION[interpretation]}>
+        {formatDifferenceFr(ecartMediane)}
       </span>
-    </Pill>
-  )
-}
-
-function ComparisonRow({
-  valueClassName,
-  label,
-  value,
-  unite,
-  isBestValue = false,
-}: {
-  valueClassName: string
-  label: string
-  value: number | null
-  unite: UniteIndicateurApiModel | null
-  isBestValue?: boolean
-}) {
-  return (
-    <li className="flex items-baseline justify-between gap-3 py-1.5">
-      <span className="text-sm font-bold text-text-muted">{label}</span>
-      <span
-        className={clsxm(
-          'whitespace-nowrap text-base font-bold tabular-nums',
-          value === null ? 'text-text-subtle' : valueClassName,
-        )}
-      >
-        {value === null ? (
-          '—'
-        ) : (
-          <>
-            {formatNumberFr(value)}
-            {unite?.abbreviation && (
-              <span className="ml-1 font-medium text-text-muted">{unite.abbreviation}</span>
-            )}
-            {isBestValue && (
-              <span className="ml-2 text-xs font-medium text-text-muted">meilleure valeur</span>
-            )}
-          </>
-        )}
-      </span>
-    </li>
+      <ComparisonUnite unite={unite} />
+    </ComparisonLine>
   )
 }

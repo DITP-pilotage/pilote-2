@@ -7,7 +7,7 @@ describe('describeVariation', () => {
     expect(describeVariation({ variation: 0.5, sensSouhaite: 'HAUSSE' })).toEqual({
       direction: 'HAUSSE',
       arrow: '↑',
-      label: 'EN HAUSSE',
+      label: 'en hausse',
       interpretation: 'favorable',
     })
   })
@@ -16,7 +16,7 @@ describe('describeVariation', () => {
     expect(describeVariation({ variation: 0.5, sensSouhaite: 'BAISSE' })).toEqual({
       direction: 'HAUSSE',
       arrow: '↑',
-      label: 'EN HAUSSE',
+      label: 'en hausse',
       interpretation: 'unfavorable',
     })
   })
@@ -25,7 +25,7 @@ describe('describeVariation', () => {
     expect(describeVariation({ variation: -0.8, sensSouhaite: 'BAISSE' })).toEqual({
       direction: 'BAISSE',
       arrow: '↓',
-      label: 'EN BAISSE',
+      label: 'en baisse',
       interpretation: 'favorable',
     })
   })
@@ -34,7 +34,7 @@ describe('describeVariation', () => {
     expect(describeVariation({ variation: 0.0001, sensSouhaite: 'HAUSSE' })).toEqual({
       direction: 'STABLE',
       arrow: '→',
-      label: 'STABLE',
+      label: 'stable',
       interpretation: 'neutral',
     })
   })

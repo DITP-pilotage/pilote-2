@@ -1,5 +1,4 @@
 import { type SensSouhaite, type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
-import { useSuspenseQuery } from '@tanstack/react-query'
 import { Suspense, useState } from 'react'
 
 import { RouteLoading } from '@/components/RouteLoading'
@@ -10,17 +9,12 @@ import { IndicateurSynthesePanel } from '@/components/indicateurs/IndicateurSynt
 import { IndicateurValeursChart } from '@/components/indicateurs/IndicateurValeursChart'
 import { IndicateurValeursDecomposeesChart } from '@/components/indicateurs/IndicateurValeursDecomposeesChart'
 import { IndicateurRepartition } from '@/components/indicateurs/IndicateurRepartition'
-import {
-  countIndividusAvecValeur,
-  formatNombreIndividus,
-} from '@/components/indicateurs/individusAvecValeur'
-import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
 import { buildDecomposition } from '@/lib/axes/decomposition'
 import { type AxeWithModalites, type SelectionModalites } from '@/lib/axes/selection'
+import { Card } from '@pilote/kpilote-ui/Card'
 import { Checkbox } from '@pilote/kpilote-ui/Checkbox'
 import { FieldSelect } from '@pilote/kpilote-ui/FieldSelect'
 import { Section } from '@pilote/kpilote-ui/Section'
-import { Heading } from '@pilote/kpilote-ui/Typography'
 
 import { INDICATEUR_SECTION_IDS } from '@/components/indicateurs/indicateurSections'
 
@@ -61,8 +55,8 @@ function EvolutionChart({
 
   const axe = axes.find((candidate) => candidate.id === decomposer)
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-6">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-5">
         <div className="w-full max-w-xs">
           <FieldSelect
             label="Décomposer par"
@@ -78,7 +72,7 @@ function EvolutionChart({
         </div>
         {axe ? (
           <Checkbox
-            className="pb-2.5"
+            className="pb-2"
             checked={showEnsemble}
             onCheckedChange={setShowEnsemble}
             label="Afficher l'ensemble"
@@ -135,13 +129,10 @@ export function IndicateurResultatsTab({
   decomposer: string | undefined
   onDecomposerChange: (axeId: string | undefined) => void
 }) {
-  const { data: remarquables } = useSuspenseQuery(
-    indicateurValeursRemarquablesQueryOptions(indicateurId, referentielId, modalites),
-  )
-  const nombreIndividus = countIndividusAvecValeur({ remarquables, referentielId })
-
   return (
-    <div className="space-y-8">
+    // Les sections se séparent par l'espace et leur titre ; un cadre signale un objet
+    // (la synthèse, une carte, un tableau, un graphique), pas une zone de la page.
+    <div className="space-y-10">
       <IndicateurSynthesePanel
         indicateurId={indicateurId}
         referentielId={referentielId}
@@ -153,17 +144,8 @@ export function IndicateurResultatsTab({
         legend={legend}
       />
 
-      <Section
-        id={INDICATEUR_SECTION_IDS.evolution}
-        tone="plain"
-        title="Évolution et répartition"
-        description={
-          nombreIndividus > 0
-            ? `Répartition de ${formatNombreIndividus(nombreIndividus)}.`
-            : undefined
-        }
-      >
-        <div className="space-y-10">
+      <Section id={INDICATEUR_SECTION_IDS.evolution} tone="plain" title="Évolution et répartition">
+        <div className="space-y-3.5">
           {/* Données (referentiel, individus, valeurs remarquables) déjà
               préfetchées par le loader de la route, et la carte est un import
               statique : aucune suspension ici, donc pas de boundary. */}
@@ -174,10 +156,7 @@ export function IndicateurResultatsTab({
             modalites={modalites}
             unite={unite}
           />
-          <div className="space-y-4">
-            <Heading as="h3" size="md">
-              Évolution de la valeur
-            </Heading>
+          <Card title="Évolution de la valeur" className="min-w-0 pb-2">
             <EvolutionChart
               indicateurId={indicateurId}
               individuId={individuId}
@@ -189,7 +168,7 @@ export function IndicateurResultatsTab({
               decomposer={decomposer}
               onDecomposerChange={onDecomposerChange}
             />
-          </div>
+          </Card>
         </div>
       </Section>
 
@@ -204,10 +183,11 @@ export function IndicateurResultatsTab({
 
       <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
         <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-          {/* Marge de défilement : l'ancre ne glisse pas sous l'en-tête collant. */}
-          <section id={INDICATEUR_SECTION_IDS.commentaires} className="scroll-mt-32">
-            <IndicateurHistorique referentielId={referentielId} individuId={individuId} />
-          </section>
+          <IndicateurHistorique
+            id={INDICATEUR_SECTION_IDS.commentaires}
+            referentielId={referentielId}
+            individuId={individuId}
+          />
         </Suspense>
       </IndicateurCommentaireConfigProvider>
     </div>

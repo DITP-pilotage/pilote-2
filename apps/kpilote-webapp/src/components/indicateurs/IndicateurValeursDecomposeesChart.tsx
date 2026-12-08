@@ -7,9 +7,17 @@ import {
   type AxisTooltipParam,
   DEFAULT_WINDOW,
 } from '@/components/indicateurs/IndicateurValeursChart'
+import {
+  buildMonthAxis,
+  buildMonthZoom,
+  buildUniteTitle,
+  buildValueAxis,
+  GRID_BOTTOM,
+} from '@/components/indicateurs/monthlyChartOptions'
 import { buildMonthlyMultiSeries } from '@/components/indicateurs/MonthlySeries'
 import { type Decomposition } from '@/lib/axes/decomposition'
-import { formatMonthYearShortFr, formatNumberFr } from '@/lib/format'
+import { getChartTheme } from '@/lib/charts/chartTheme'
+import { formatNumberFr } from '@/lib/format'
 import { indicateurValeursQueryOptions } from '@/queries/indicateurs'
 import { Text } from '@pilote/kpilote-ui/Typography'
 
@@ -40,7 +48,7 @@ export const renderDecomposedTooltip = ({
 }): string => {
   const head = params[0]
   if (!head) return ''
-  const monthLabel = head.axisValueLabel ?? labels[head.dataIndex ?? 0] ?? ''
+  const monthLabel = labels[head.dataIndex ?? 0] ?? head.axisValueLabel ?? ''
   const lines = params.flatMap((param) =>
     typeof param.value === 'number'
       ? [
@@ -106,52 +114,59 @@ function DecomposedChart({
     )
   }
 
-  const labels = multi.months.map((month) => formatMonthYearShortFr(month.bucket))
+  const { theme, tokens } = getChartTheme()
+  const monthAxis = buildMonthAxis(multi.months)
   const showSlider = multi.months.length > DEFAULT_WINDOW
 
+  // La teinte suit la modalité, pas son rang d'affichage : masquer l'ensemble ou une
+  // modalité sans valeur ne repeint pas les autres. L'ensemble est un repère : en
+  // pointillé et en noir, il ne prend pas de teinte aux modalités.
+  const colorByKey: Record<string, string | undefined> = Object.fromEntries(
+    decomposition.series.map((serie, index) => [serie.modalite.id, tokens.series[index]]),
+  )
+  const styleOf = (key: string) => {
+    if (key === ENSEMBLE_KEY) {
+      return {
+        lineStyle: { type: 'dashed', color: tokens.text },
+        itemStyle: { color: tokens.text },
+      }
+    }
+    const color = colorByKey[key] ?? tokens.textMuted
+    return { lineStyle: { color }, itemStyle: { color } }
+  }
+
   const option = {
-    grid: { top: 56, right: 24, bottom: showSlider ? 60 : 32, left: 56 },
+    title: buildUniteTitle({ unite, top: 30 }),
+    grid: {
+      top: 60,
+      right: 24,
+      bottom: showSlider ? GRID_BOTTOM.withSlider : GRID_BOTTOM.withoutSlider,
+      left: 56,
+    },
     legend: { top: 0, type: 'scroll' },
     tooltip: {
       trigger: 'axis',
       formatter: (params: ReadonlyArray<AxisTooltipParam>) =>
-        renderDecomposedTooltip({ params, labels, unite }),
+        renderDecomposedTooltip({ params, labels: monthAxis.data, unite }),
     },
-    xAxis: { type: 'category', data: labels, boundaryGap: false },
-    yAxis: {
-      type: 'value',
-      axisLabel: { formatter: (value: number) => formatNumberFr(value, unite) },
-    },
+    xAxis: monthAxis,
+    yAxis: buildValueAxis(),
     dataZoom: showSlider
-      ? [
-          {
-            type: 'inside',
-            startValue: multi.defaultWindow.startIndex,
-            endValue: multi.defaultWindow.endIndex,
-          },
-          {
-            type: 'slider',
-            startValue: multi.defaultWindow.startIndex,
-            endValue: multi.defaultWindow.endIndex,
-            height: 20,
-            bottom: 16,
-          },
-        ]
+      ? buildMonthZoom({ defaultWindow: multi.defaultWindow, tokens })
       : undefined,
     series: multi.series.map((serie) => ({
       name: serie.name,
       type: 'line',
-      smooth: false,
       showSymbol: true,
       connectNulls: true,
       data: serie.values,
-      ...(serie.key === ENSEMBLE_KEY ? { lineStyle: { type: 'dashed', width: 3 } } : {}),
+      ...styleOf(serie.key),
     })),
   }
 
   return (
     <div className="space-y-2">
-      <ReactECharts option={option} style={{ height: 380 }} notMerge />
+      <ReactECharts option={option} theme={theme} style={{ height: 380 }} notMerge />
       {decomposition.total > decomposition.series.length ? (
         <Text variant="caption">
           {modaliteSeries.length} modalités affichées sur {decomposition.total}.

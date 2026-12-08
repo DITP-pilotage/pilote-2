@@ -1,15 +1,11 @@
 import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
 import { useSuspenseQueries } from '@tanstack/react-query'
 
-import {
-  countIndividusAvecValeur,
-  formatNombreIndividus,
-} from '@/components/indicateurs/individusAvecValeur'
+import { countIndividusAvecValeur } from '@/components/indicateurs/individusAvecValeur'
 import { RepartitionIndividus } from '@/components/indicateurs/RepartitionIndividus'
 import { hasWidgetRenderer, WidgetRenderer } from '@/components/widgets/WidgetRenderer'
 import { Card } from '@pilote/kpilote-ui/Card'
 import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
-import { Text } from '@pilote/kpilote-ui/Typography'
 import { clsxm } from '@pilote/kpilote-ui/clsxm'
 import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
 import { referentielQueryOptions } from '@/queries/referentiels'
@@ -41,17 +37,14 @@ export function IndicateurRepartition({
   const carte = referentiel.widgets.find((widget) => hasWidgetRenderer(widget.type))
 
   return (
-    // Sans carte, la liste prend toute la largeur.
-    <div className={clsxm('grid gap-6', carte && 'lg:grid-cols-2')}>
+    // Sans carte, la liste prend toute la largeur. Côte à côte, les deux blocs ont la
+    // hauteur de la carte : la liste s'y étire et défile (`fillHeight`). grid-cols-1 :
+    // sur une colonne, celle-ci peut rétrécir sous la largeur du canvas de la carte au
+    // redimensionnement.
+    <div className={clsxm('grid grid-cols-1 gap-5', carte && 'lg:grid-cols-2')}>
       {carte ? (
-        <Card
-          kicker={
-            unite?.abbreviation ? `Carte des valeurs (${unite.abbreviation})` : 'Carte des valeurs'
-          }
-        >
-          <Text tone="muted" className="-mt-2 mb-4">
-            {formatNombreIndividus(nombreIndividus)}
-          </Text>
+        // min-w-0 : le canvas de la carte ne doit pas élargir la colonne au redimensionnement.
+        <Card title="Carte des valeurs" className="min-w-0">
           <WidgetRenderer
             widget={carte}
             indicateurId={indicateurId}
@@ -66,6 +59,7 @@ export function IndicateurRepartition({
         referentielId={referentielId}
         modalites={modalites}
         unite={unite}
+        fillHeight={Boolean(carte)}
       />
     </div>
   )

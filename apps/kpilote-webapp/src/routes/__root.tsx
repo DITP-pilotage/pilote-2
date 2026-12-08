@@ -5,7 +5,6 @@ import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { AssistantProvider } from '@/assistant/display/AssistantProvider'
 import { AssistantOverlay, AssistantSidePanel } from '@/assistant/display/AssistantSurfaces'
 import { HeaderNav } from '@/components/HeaderNav'
-import { useHeightCssVariable } from '@/lib/useHeightCssVariable'
 import { Marianne } from '@pilote/kpilote-ui/Marianne'
 import type { Auth } from '@/auth'
 
@@ -21,41 +20,30 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootComponent() {
   const { auth } = Route.useRouteContext()
-  // Les barres collantes des pages (stickybar de Page) se placent juste sous l'en-tête.
-  const headerRef = useHeightCssVariable('--app-header-height')
 
   return (
     <AssistantProvider enabled={auth.isAuthenticated}>
       {/* Le panneau latéral de l'assistant prend sa place à droite de la page. */}
       <div className="flex min-h-screen bg-background text-text">
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-          <header
-            ref={headerRef}
-            className="sticky top-0 z-30 border-b border-border bg-surface/90 shadow-raised backdrop-blur"
-          >
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-3 sm:px-10">
+          {/* Une ligne de 56 px, opaque, fermée par un filet : le contenu qui défile
+              dessous ne transparaît pas. */}
+          <header className="sticky top-0 z-30 h-app-header border-b border-border bg-surface">
+            <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-6 px-6 sm:px-8">
               <Link
                 to="/"
-                className="flex items-stretch gap-5 transition-opacity hover:opacity-80"
+                className="flex shrink-0 items-center gap-3.5 transition-opacity hover:opacity-80"
                 aria-label="Accueil KPilote"
               >
-                <Marianne />
-                <span className="hidden w-px bg-border sm:block" aria-hidden />
-                <span className="hidden flex-col justify-center gap-0.5 sm:flex">
-                  <span className="text-xl font-bold uppercase leading-none tracking-tight text-text">
-                    KPilote
-                  </span>
-                  <span className="text-sm font-normal text-text-muted">
-                    Piloter l'action publique par les résultats
-                  </span>
-                </span>
+                <Marianne compact />
+                <span className="hidden text-brand font-bold text-text sm:block">KPilote</span>
               </Link>
 
               <HeaderNav auth={auth} />
             </div>
           </header>
 
-          <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-6 py-6 sm:px-10 sm:py-10">
+          <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-6 pb-10 pt-5 sm:px-8">
             <Outlet />
           </main>
 

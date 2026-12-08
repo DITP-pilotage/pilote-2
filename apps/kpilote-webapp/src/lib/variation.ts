@@ -5,22 +5,15 @@ import {
   type Interpretation,
   interpretDifference,
 } from '@pilote/kpilote-shared/interpretation'
-import { type PillTone } from '@pilote/kpilote-ui/Pill'
 
 import { displayedDifferenceSign } from '@/lib/format'
 
 // Lecture selon le sens souhaité (PIL-1778) : vert favorable, rouge défavorable,
-// bleu neutre. Le mot affiché porte la même information sans la couleur (RGAA 3.1).
-export const TONE_BY_INTERPRETATION: Record<Interpretation, PillTone> = {
-  favorable: 'success',
-  unfavorable: 'error',
-  neutral: 'info',
-}
-
+// noir neutre. Le mot affiché porte la même information sans la couleur (RGAA 3.1).
 export const TEXT_CLASS_BY_INTERPRETATION: Record<Interpretation, string> = {
   favorable: 'text-success',
   unfavorable: 'text-error',
-  neutral: 'text-blue-cumulus',
+  neutral: 'text-text',
 }
 
 const ARROW_BY_DIRECTION: Record<DirectionVariation, string> = {
@@ -29,10 +22,11 @@ const ARROW_BY_DIRECTION: Record<DirectionVariation, string> = {
   STABLE: '→',
 }
 
+// En minuscules : le libellé suit un écart dans une phrase (« → 0 % stable »).
 const LABEL_BY_DIRECTION: Record<DirectionVariation, string> = {
-  HAUSSE: 'EN HAUSSE',
-  BAISSE: 'EN BAISSE',
-  STABLE: 'STABLE',
+  HAUSSE: 'en hausse',
+  BAISSE: 'en baisse',
+  STABLE: 'stable',
 }
 
 export type VariationDisplay = {

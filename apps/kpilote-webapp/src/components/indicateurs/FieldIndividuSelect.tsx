@@ -15,6 +15,7 @@ export function FieldIndividuSelect({
   placeholder,
   onClear,
   className,
+  inline,
 }: {
   label?: string
   referentielIds: ReadonlyArray<string>
@@ -23,11 +24,13 @@ export function FieldIndividuSelect({
   placeholder?: string
   onClear?: (() => void) | undefined
   className?: string | undefined
+  // Libellé à gauche du sélecteur, pour une barre de contexte sur une ligne.
+  inline?: boolean | undefined
 }) {
   const selectId = useId()
 
   return (
-    <Field label={label} htmlFor={selectId}>
+    <Field label={label} htmlFor={selectId} inline={inline}>
       <IndividuSelect
         id={selectId}
         referentielIds={referentielIds}

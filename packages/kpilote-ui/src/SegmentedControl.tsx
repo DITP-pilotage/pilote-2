@@ -40,20 +40,18 @@ export function SegmentedControl<TValue extends string>({
       aria-label={aria['aria-label']}
       aria-labelledby={aria['aria-labelledby']}
       aria-describedby={aria['aria-describedby']}
-      className={clsxm(
-        'inline-flex items-center gap-1 rounded-lg border border-border bg-surface-tinted p-1',
-        className,
-      )}
+      // Piste grise, segment actif blanc cerné d'un filet : le choix se lit sans bleu.
+      className={clsxm('inline-flex items-center rounded-md bg-surface-muted p-0.5', className)}
     >
       {options.map((option) => (
         <ToggleGroupPrimitive.Item
           key={option.value}
           value={option.value}
           className={clsxm(
-            'inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium text-text-muted transition-colors',
+            'inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-ui leading-5 text-text-muted transition-colors',
             'hover:text-text',
             'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-            'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:font-semibold data-[state=on]:shadow-sm',
+            'data-[state=on]:bg-surface data-[state=on]:font-medium data-[state=on]:text-text data-[state=on]:ring-1 data-[state=on]:ring-border',
             '[&_svg]:size-4 [&_svg]:shrink-0',
           )}
         >

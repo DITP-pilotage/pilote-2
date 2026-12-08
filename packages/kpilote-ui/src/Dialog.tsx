@@ -28,7 +28,7 @@ function Content({ className, ...props }: ComponentProps<typeof DialogPrimitive.
   return (
     <DialogPrimitive.Content
       className={clsxm(
-        'fixed left-1/2 top-[8vh] z-50 flex max-h-[84vh] w-[min(44rem,calc(100vw-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_60px_rgba(0,0,0,0.22)] focus:outline-none',
+        'fixed inset-x-4 top-[8vh] z-50 mx-auto flex max-h-[84vh] max-w-dialog flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-dialog focus:outline-none',
         className,
       )}
       {...props}
@@ -39,7 +39,7 @@ function Content({ className, ...props }: ComponentProps<typeof DialogPrimitive.
 function Title({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={clsxm('text-base font-semibold text-text', className)}
+      className={clsxm('text-base font-bold text-text', className)}
       {...props}
     />
   )

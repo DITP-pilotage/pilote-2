@@ -2,7 +2,6 @@ import { pluralize } from '@pilote/kpilote-shared/texte'
 import { useSuspenseQueries } from '@tanstack/react-query'
 
 import { CategorieConfiancePill } from '@/components/indicateurs/CategorieConfiancePill'
-import { formatNombreIndividus } from '@/components/indicateurs/individusAvecValeur'
 import { RepartitionConfiance } from '@/components/indicateurs/RepartitionConfiance'
 import {
   buildCompteursConfiance,
@@ -13,7 +12,6 @@ import { derniersNiveauxConfianceIndividusQueryOptions } from '@/queries/dernier
 import { referentielIndividusQueryOptions, referentielQueryOptions } from '@/queries/referentiels'
 import { Card } from '@pilote/kpilote-ui/Card'
 import { Section } from '@pilote/kpilote-ui/Section'
-import { Text } from '@pilote/kpilote-ui/Typography'
 import { clsxm } from '@pilote/kpilote-ui/clsxm'
 
 export function IndicateurConfianceRepartition({
@@ -54,24 +52,26 @@ export function IndicateurConfianceRepartition({
       description={description}
     >
       {/* Section enveloppe ses enfants dans un seul bloc : l'espacement se pose ici. */}
-      <div className="space-y-6">
-        <ul className="flex flex-wrap gap-x-8 gap-y-3">
+      <div className="space-y-3.5">
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-ui">
           {compteurs.map(({ categorie, count }) => (
-            <li key={categorie} className="flex items-center gap-2">
+            <li key={categorie} className="inline-flex items-center gap-2">
               <CategorieConfiancePill categorie={categorie} />
-              <span className="text-sm font-bold tabular-nums">{count}</span>
+              {/* Un compteur à zéro s'efface : l'œil va aux niveaux qui ont des individus. */}
+              <span
+                className={clsxm('font-medium tabular-nums', count === 0 && 'text-text-subtle')}
+              >
+                {count}
+              </span>
             </li>
           ))}
         </ul>
         {/* Comme « Évolution et répartition » : la carte et la répartition côte à côte
             quand la largeur le permet, la répartition sous la carte sinon. */}
-        <div className={clsxm('grid gap-6', carte && 'lg:grid-cols-2')}>
+        <div className={clsxm('grid grid-cols-1 gap-5', carte && 'lg:grid-cols-2')}>
           {carte ? (
             // min-w-0 : le canvas de la carte ne doit pas élargir la colonne au redimensionnement.
-            <Card kicker="Carte des niveaux de confiance" className="min-w-0">
-              <Text tone="muted" className="-mt-2 mb-4">
-                {formatNombreIndividus(individus.length)}
-              </Text>
+            <Card title="Carte des niveaux de confiance" className="min-w-0">
               <WidgetRenderer
                 widget={carte}
                 indicateurId={indicateurId}
@@ -84,6 +84,7 @@ export function IndicateurConfianceRepartition({
             referentielId={referentielId}
             individuId={individuId}
             individusCategories={individusCategories}
+            fillHeight={Boolean(carte)}
           />
         </div>
       </div>

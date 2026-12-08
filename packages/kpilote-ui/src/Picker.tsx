@@ -42,8 +42,8 @@ export function Picker<T>({
       <PopoverPrimitive.Trigger
         disabled={disabled}
         className={clsxm(
-          'flex w-full items-center gap-2 rounded-md border border-border bg-surface px-3 py-2.5 text-left text-sm',
-          'hover:border-primary focus-visible:border-primary focus-visible:outline-none',
+          'flex h-8 w-full items-center gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-left text-ui',
+          'hover:border-text-subtle focus-visible:border-primary focus-visible:outline-none',
           'data-[state=open]:border-primary disabled:cursor-not-allowed disabled:opacity-60',
         )}
       >

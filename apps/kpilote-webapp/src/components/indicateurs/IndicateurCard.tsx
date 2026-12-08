@@ -73,7 +73,7 @@ function IndicateurCardBody({
 }) {
   if (reading.isUnavailable) {
     return (
-      <Text variant="body" tone="muted" className="text-sm">
+      <Text tone="muted" className="mt-0.5 text-ui">
         Cet indicateur n’est pas disponible pour le périmètre sélectionné
       </Text>
     )

@@ -20,7 +20,7 @@ export function DataTable<T>({
   footer?: ReactNode
 }): React.JSX.Element {
   return (
-    <div className="overflow-hidden rounded-xl bg-surface">
+    <div className="overflow-hidden rounded-lg bg-surface">
       <Table>
         <Table.Head>
           <Table.Row>

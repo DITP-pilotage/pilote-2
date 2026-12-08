@@ -1,7 +1,7 @@
-import { Text } from '@pilote/kpilote-ui/Typography'
 import { findIndividuInStacks, type ReferentielGroup } from '@/lib/individus/hierarchy'
 
 // Individu sur lequel la carte est lue, nommé par son stack (« Territoire : France »).
+// Sans individu connu, la ligne disparaît : un tiret seul ne dit rien.
 export function IndicateurCardIndividu({
   groups,
   individuId,
@@ -10,9 +10,10 @@ export function IndicateurCardIndividu({
   individuId: string | undefined
 }) {
   const individu = individuId ? findIndividuInStacks({ groups, individuId }) : null
+  if (!individu) return null
   return (
-    <Text variant="body" tone="muted">
-      {individu ? `${individu.stackNom} : ${individu.individuNom}` : '-'}
-    </Text>
+    <p className="mt-0.5 truncate text-ui text-text-muted">
+      {individu.stackNom} : {individu.individuNom}
+    </p>
   )
 }

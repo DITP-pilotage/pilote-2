@@ -41,7 +41,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               if (!open) remove(item.id)
             }}
             className={clsxm(
-              'flex items-start gap-3 rounded-lg border bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)]',
+              'flex items-start gap-3 rounded-lg border bg-surface p-4 shadow-popover',
               item.variant === 'success' ? 'border-success/30' : 'border-red-marianne/30',
             )}
           >
@@ -59,7 +59,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               )}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <ToastPrimitive.Title className="text-sm font-semibold text-text">
+              <ToastPrimitive.Title className="text-sm font-medium text-text">
                 {item.title}
               </ToastPrimitive.Title>
               {item.description && (

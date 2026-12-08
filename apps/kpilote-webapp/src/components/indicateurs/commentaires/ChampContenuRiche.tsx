@@ -16,7 +16,7 @@ export function ChampContenuRiche({
 }) {
   return (
     <div>
-      <Text variant="caption" weight="semibold" tone="muted" className="mb-2 block">
+      <Text variant="kicker" className="mb-2 block">
         {label}
       </Text>
       <EditeurRiche contenu={contenu} onChange={onChange} />

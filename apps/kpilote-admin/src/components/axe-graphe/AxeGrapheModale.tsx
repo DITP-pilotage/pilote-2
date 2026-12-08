@@ -25,7 +25,7 @@ export function AxeGrapheModale({
     >
       <Dialog.Portal>
         <Dialog.Overlay />
-        <Dialog.Content className="top-4 h-[calc(100dvh-2rem)] max-h-none w-[calc(100vw-2rem)]">
+        <Dialog.Content className="top-4 h-[calc(100dvh-2rem)] max-h-none max-w-none">
           <AxeGraphe axe={axe} modalites={modalites} locked={locked} onClose={onClose} />
         </Dialog.Content>
       </Dialog.Portal>
