@@ -17,10 +17,13 @@ import { Text } from '@pilote/kpilote-ui/Typography'
 import { clsxm } from '@pilote/kpilote-ui/clsxm'
 
 export function IndicateurConfianceRepartition({
+  id,
   indicateurId,
   referentielId,
   individuId,
 }: {
+  /** Ancre de la section, visée par la palette ⌘K. */
+  id: string
   indicateurId: string
   referentielId: string
   individuId: string
@@ -44,7 +47,12 @@ export function IndicateurConfianceRepartition({
   })} du référentiel « ${referentiel.nom} ».`
 
   return (
-    <Section tone="plain" title="Niveaux de confiance par individu" description={description}>
+    <Section
+      id={id}
+      tone="plain"
+      title="Niveaux de confiance par individu"
+      description={description}
+    >
       {/* Section enveloppe ses enfants dans un seul bloc : l'espacement se pose ici. */}
       <div className="space-y-6">
         <ul className="flex flex-wrap gap-x-8 gap-y-3">
