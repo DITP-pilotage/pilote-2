@@ -11,16 +11,18 @@ import {
 } from '@pilote/kpilote-shared/niveauConfiance'
 import {
   type QueryKey,
+  type UnusedSkipTokenOptions,
   type UseMutationResult,
-  type UseSuspenseQueryOptions,
 } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
 
-// Type des query options exposées : compatible avec useSuspenseQuery / useSuspenseQueries.
+// Type des query options exposées : celui que renvoie `queryOptions(...)` chez les
+// Provider concrets. useSuspenseQueries infère le type de chaque requête depuis cette
+// forme ; un UseSuspenseQueryOptions générique la perd et donne des résultats `unknown`.
 // Le 4e générique `QueryKey` (au lieu d'un tuple littéral) est volontaire : les types
 // tanstack-query sont invariants sur le queryKey, donc unifier ici est nécessaire pour
 // que les Provider concrets puissent câbler n'importe quelle clé sans cast.
-type QueryOpts<TData> = UseSuspenseQueryOptions<TData, Error, TData, QueryKey>
+type QueryOpts<TData> = UnusedSkipTokenOptions<TData, Error, TData, QueryKey>
 
 type CreerCommentaireMutation = UseMutationResult<
   CommentaireApiModel,

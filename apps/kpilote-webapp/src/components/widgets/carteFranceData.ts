@@ -1,5 +1,4 @@
 import { type IndividuApiModel } from '@pilote/kpilote-shared/individu'
-import { type ValeursRemarquablesContributionApiModel } from '@pilote/kpilote-shared/valeurAvancement'
 
 import { type CartePoint } from '@/components/widgets/CarteFrance'
 import { type CodeInseeMetadata, parseCodeInseeMetadata } from '@/components/widgets/metadata'
@@ -26,14 +25,19 @@ const bindIndividu = (
   return { individu, metadata, valeur }
 }
 
+// La valeur d'un individu colore sa zone : une mesure, ou le rang d'une catégorie.
+export type CarteValeur = { individu: string; valeur: number }
+
 export const buildCarteFranceBindings = ({
   individus,
-  contributions,
+  valeurs,
 }: {
   individus: ReadonlyArray<IndividuApiModel>
-  contributions: ReadonlyArray<ValeursRemarquablesContributionApiModel>
+  valeurs: ReadonlyArray<CarteValeur>
 }): CarteFranceBindings => {
-  const valeurParIndividu = new Map(contributions.map((c) => [c.individu, c.valeur]))
+  const valeurParIndividu = new Map(
+    valeurs.map((carteValeur) => [carteValeur.individu, carteValeur.valeur]),
+  )
 
   const bindables = individus
     .map((individu) => bindIndividu(individu, valeurParIndividu))
