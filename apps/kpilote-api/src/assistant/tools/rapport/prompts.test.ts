@@ -30,7 +30,13 @@ describe('prompts des encarts', () => {
   it('font juger un écart par sa lecture selon le sens souhaité, jamais par son signe', () => {
     for (const prompt of prompts) {
       expect(prompt).toContain('fonde-toi sur elles, jamais sur le signe')
-      expect(prompt).toContain("ce n'est pas un manque de données")
+    }
+  })
+
+  it('expliquent la valeur initiale d’un indicateur à la baisse, sans le dire sans taux', () => {
+    for (const prompt of prompts) {
+      expect(prompt).toContain("la première valeur connue, d'où part son taux de progression")
+      expect(prompt).not.toContain('sans objet')
     }
   })
 

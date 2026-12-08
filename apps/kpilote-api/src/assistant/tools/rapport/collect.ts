@@ -22,7 +22,6 @@ import {
   formatPonderation,
   formatSens,
   formatTaux,
-  formatTauxIndicateur,
   formatValeur,
 } from '@/assistant/tools/rapport/format'
 import { type Collected } from '@/assistant/tools/rapport/writeRapport'
@@ -64,7 +63,9 @@ const individuRow = (
   individu: named(row.individu),
   derniereValeur: dated(row.derniereValeur, unite, 'non renseignée'),
   objectif: dated(row.objectif, unite, 'non renseigné'),
-  tauxProgression: formatTauxIndicateur(row.tauxProgression, sensSouhaite),
+  tauxProgression: formatTaux(row.tauxProgression),
+  // À la baisse seulement : la valeur d'où part le taux.
+  ...(row.valeurInitiale ? { valeurInitiale: dated(row.valeurInitiale, unite, '') } : {}),
   variation: formatEcart(row.variation, unite),
   lectureVariation: formatLectureEcart({ ecart: row.variation, sensSouhaite }),
   ecartMediane: formatEcart(row.ecartMediane, unite),
@@ -166,10 +167,7 @@ const collectSyntheseCollection = async (
           indicateur: named(contribution.indicateur),
           sensSouhaite: formatSens(contribution.sensSouhaite),
           ponderation: formatPonderation(contribution.ponderation),
-          tauxProgression: formatTauxIndicateur(
-            contribution.tauxProgression,
-            contribution.sensSouhaite,
-          ),
+          tauxProgression: formatTaux(contribution.tauxProgression),
           derniereValeur: dated(row?.derniereValeur ?? null, unite, 'non renseignée'),
           objectif: dated(row?.objectif ?? null, unite, 'non renseigné'),
           ecartMediane: formatEcart(row?.ecartMediane ?? null, unite),
@@ -255,10 +253,7 @@ const collectComparaisonCollection = async (
         tauxProgression: formatTaux(synthese.tauxProgression),
         indicateurs: heaviest(synthese.contributions).map((contribution) => ({
           indicateur: named(contribution.indicateur),
-          tauxProgression: formatTauxIndicateur(
-            contribution.tauxProgression,
-            contribution.sensSouhaite,
-          ),
+          tauxProgression: formatTaux(contribution.tauxProgression),
         })),
       })),
       ...indicateursTruncation(

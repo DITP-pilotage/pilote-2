@@ -8,7 +8,6 @@ import {
   formatPonderation,
   formatSens,
   formatTaux,
-  formatTauxIndicateur,
   formatValeur,
 } from '@/assistant/tools/rapport/format'
 
@@ -23,11 +22,6 @@ describe('formats recopiés par le sous-agent', () => {
   it('arrondit le taux de progression', () => {
     expect(formatTaux(66.6)).toBe('67 %')
     expect(formatTaux(null)).toBe('non calculé')
-  })
-
-  it('ne présente pas l’absence de taux à la baisse comme une donnée manquante', () => {
-    expect(formatTauxIndicateur(null, 'BAISSE')).toBe('sans objet (indicateur à la baisse)')
-    expect(formatTauxIndicateur(null, 'HAUSSE')).toBe('non calculé')
   })
 
   it('écrit le sens souhaité et la lecture d’un écart en mots', () => {

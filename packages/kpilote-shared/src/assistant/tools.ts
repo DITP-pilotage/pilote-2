@@ -223,6 +223,9 @@ export type SyntheseIndicateurOutput = {
     derniereValeur: DatedValue | null
     objectif: DatedValue | null
     tauxProgression: number | null
+    // Première valeur connue de l'individu, d'où part le taux d'un indicateur à la
+    // baisse. null à la hausse, ou sans valeur.
+    valeurInitiale: DatedValue | null
     variation: number | null
     lectureVariation: Interpretation | null
     ecartMediane: number | null

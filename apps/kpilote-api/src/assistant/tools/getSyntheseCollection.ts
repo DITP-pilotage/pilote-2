@@ -11,8 +11,8 @@ import { type QueryToolDefinition } from '@/assistant/tools/toolDefinition'
 export const getSyntheseCollection: QueryToolDefinition<'get_synthese_collection'> = {
   description: `Renvoie l'état d'une collection pour un individu : son taux de progression pondéré et, pour chaque indicateur de la collection, sa pondération et son taux de progression.
 - \`notFound\` : identifiants inexistants ou que l'utilisateur ne peut pas consulter ; ne les distingue pas.
-- \`tauxProgression\` à null : \`raisonSansTaux\` dit pourquoi. INDICATEUR_NON_CALCULABLE : un indicateur pondéré n'a pas de taux, faute d'objectif, de valeur ou de cible exploitable. COLLECTION_VIDE ou AUCUN_INDICATEUR_PONDERE : rien à moyenner.
-- \`contributions[].sensSouhaite\` : BAISSE quand une valeur plus basse est meilleure ; le taux de ces indicateurs est toujours null.
+- \`tauxProgression\` à null : \`raisonSansTaux\` dit pourquoi. INDICATEUR_NON_CALCULABLE : un indicateur pondéré n'a pas de taux (pas d'objectif, pas de valeur, ou à la baisse un objectif supérieur ou égal à sa première valeur). COLLECTION_VIDE ou AUCUN_INDICATEUR_PONDERE : rien à moyenner.
+- \`contributions[].sensSouhaite\` : BAISSE quand une valeur plus basse est meilleure ; leur taux mesure le chemin parcouru depuis leur première valeur, et compte dans la moyenne comme les autres.
 Utilise-le pour : « où en est » une collection, ce qui tire son avancement vers le haut ou vers le bas.
 Ne l'utilise pas pour : le détail d'un indicateur de la collection → get_synthese_indicateur.`,
   execute: async ({ collectionId, individuId }) => {

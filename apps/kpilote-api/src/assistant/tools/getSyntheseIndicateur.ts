@@ -224,6 +224,7 @@ const buildIndividus = ({
   return individus.map(({ entity, ref }) => {
     const serie = series.serieOf(ref)
     const lastPoint = serie.at(-1)
+    const firstPoint = firstPointByIndividu?.get(ref.id)
     // computeVariation attend [recente, precedente] ; la série est ASC par bucket.
     const variation = computeVariation(serie.slice(-2).reverse())
     const ecartMediane = computeEcartMediane(
@@ -237,6 +238,9 @@ const buildIndividus = ({
         : null,
       objectif: lastObjectifOf({ ref, ctx: objectifContexts.displayed, cache: objectifCache }),
       tauxProgression: lastTauxByIndividu.get(ref.id) ?? null,
+      valeurInitiale: firstPoint
+        ? { valeur: firstPoint.valeur.toNumber(), date: formatBucket(firstPoint.bucket) }
+        : null,
       variation,
       lectureVariation: interpret(variation),
       ecartMediane,
@@ -250,7 +254,8 @@ export const getSyntheseIndicateur: QueryToolDefinition<'get_synthese_indicateur
 - \`notFound\` : identifiants inexistants ou que l'utilisateur ne peut pas consulter ; ne les distingue pas.
 - \`truncated\` / \`total\` : le périmètre dépassait ${MAX_PERIMETRE_INDIVIDUS} individus ; dis-le.
 - \`needsClarification\` : il manque l'individu ; demande-le à l'utilisateur.
-- \`indicateur.sensSouhaite\` : HAUSSE, une valeur plus haute est meilleure ; BAISSE, une valeur plus basse est meilleure (ex. un taux de chômage). À la baisse, \`tauxProgression\` est toujours null par construction, ce n'est pas un manque de données ; le minimum est la meilleure valeur, le maximum la moins bonne.
+- \`indicateur.sensSouhaite\` : HAUSSE, une valeur plus haute est meilleure ; BAISSE, une valeur plus basse est meilleure (ex. un taux de chômage).
+- \`tauxProgression\` : à la hausse, la dernière valeur rapportée à l'objectif. À la baisse, le chemin parcouru de \`valeurInitiale\` (la première valeur connue de l'individu) vers l'objectif : (dernière valeur − valeur initiale) / (objectif − valeur initiale), entre 0 et 100 %. Pour l'expliquer, cite la valeur initiale et sa date, la dernière valeur et l'objectif. Il est null sans objectif ou sans valeur, et à la baisse quand l'objectif est supérieur ou égal à la valeur initiale : dis alors qu'il n'est pas calculé, et pourquoi.
 - \`lectureVariation\` / \`lectureEcartMediane\` : favorable, unfavorable ou neutral selon ce sens. Dis si une évolution ou une position est bonne d'après eux, jamais d'après le seul signe.
 Utilise-le pour : « où en est », l'avancement, l'état ou la comparaison d'un indicateur pour un ou plusieurs individus.
 Ne l'utilise pas pour : la série complète dans le temps → get_evolution_indicateur ; une collection → get_synthese_collection.
