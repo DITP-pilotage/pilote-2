@@ -4,7 +4,7 @@ ALTER TABLE "public"."chantier_territoire_jalon"
   ADD COLUMN "date_taux_avancement_precedent" DATE,
   ADD COLUMN "tendance" "public"."type_tendance";
 
--- dbt produit encore ces colonnes dans chantier_territoire.sql : le MERGE les ignore. #2882 les retire du modèle.
+-- chantier_territoire.sql ne les produit plus (même PR) : le datajob part juste après l'appli, dans la même heure.
 ALTER TABLE "public"."chantier_territoire"
   DROP COLUMN "tendance",
   DROP COLUMN "tendance_int_index",
