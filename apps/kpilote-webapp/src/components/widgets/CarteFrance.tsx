@@ -1,6 +1,6 @@
 import * as echarts from 'echarts'
 import ReactECharts from 'echarts-for-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 
 import { type FranceGeoJson } from '@/assets/maps/geoJson'
 import { type CarteClasse } from '@/components/widgets/carteClasses'
@@ -17,6 +17,22 @@ const LAYOUT = {
   aspectScale: 1,
   layoutCenter: ['50%', '50%'] as [string, string],
   layoutSize: '90%',
+}
+
+// Les cartes déjà données à ECharts, pour ne les enregistrer qu'une fois : l'appel
+// reconstruit la géométrie.
+const registeredMaps = new Map<string, FranceGeoJson>()
+
+const ensureMapRegistered = ({
+  mapName,
+  geoJson,
+}: {
+  mapName: string
+  geoJson: FranceGeoJson
+}): void => {
+  if (registeredMaps.get(mapName) === geoJson) return
+  echarts.registerMap(mapName, geoJson)
+  registeredMaps.set(mapName, geoJson)
 }
 
 export function CarteFrance({
@@ -38,18 +54,14 @@ export function CarteFrance({
   formatValeur: (valeur: number) => string
   onSelect?: (joinValue: string) => void
 }) {
-  const registeredRef = useRef<string | null>(null)
   const frontieresMapName = `${mapName}__frontieres`
 
-  useEffect(() => {
-    if (registeredRef.current === mapName) return
-    echarts.registerMap(mapName, geoJson)
-    registeredRef.current = mapName
-  }, [mapName, geoJson])
-
-  useEffect(() => {
-    echarts.registerMap(frontieresMapName, frontieres)
-  }, [frontieresMapName, frontieres])
+  // Pendant le rendu, pas dans un effet : ReactECharts applique l'option dans son propre
+  // cycle de vie, qui passe avant les effets de ce composant. Au changement de
+  // référentiel (régions puis départements), la carte n'était pas encore connue
+  // d'ECharts et le graphique plantait.
+  ensureMapRegistered({ mapName, geoJson })
+  ensureMapRegistered({ mapName: frontieresMapName, geoJson: frontieres })
 
   const option = useMemo(() => {
     const data = points.map((p) => ({ name: p.joinValue, value: p.valeur, nomLisible: p.nom }))
