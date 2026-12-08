@@ -5,7 +5,7 @@ import type { ButtonHTMLAttributes, Ref } from 'react'
 import { clsxm } from './clsxm'
 
 // Hauteur commune des contrôles (boutons, sélecteurs, champs) : 32 px, texte de 13 px.
-const CONTROL_SIZE = 'h-8 px-3 text-[13px]'
+const CONTROL_SIZE = 'h-8 px-3 text-ui'
 
 const buttonVariants = cva(
   [

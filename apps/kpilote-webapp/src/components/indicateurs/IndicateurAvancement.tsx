@@ -20,7 +20,7 @@ export function IndicateurAvancementSkeleton() {
       aria-label="Chargement de la valeur d'avancement"
     >
       <span className="mt-1 h-4 w-32 rounded-sm bg-border" />
-      <span className="mt-3 h-[30px] w-28 rounded-sm bg-border" />
+      <span className="mt-3 h-7.5 w-28 rounded-sm bg-border" />
       <span className="mt-1.5 h-4 w-40 rounded-sm bg-border" />
       <span className="mt-auto flex flex-col gap-2 pt-3.5">
         <span className="h-4 w-full rounded-sm bg-border" />
@@ -76,7 +76,7 @@ export function IndicateurAvancement({
       />
       <IndicateurValeur valeur={derniereValeur} unite={unite} size="md" className="mt-3" />
       {variation !== null && (
-        <p className="mt-0.5 text-[13px] leading-[18px] text-text-muted">
+        <p className="mt-0.5 text-ui text-text-muted">
           <IndicateurVariation variation={variation} unite={unite} sensSouhaite={sensSouhaite} />
         </p>
       )}

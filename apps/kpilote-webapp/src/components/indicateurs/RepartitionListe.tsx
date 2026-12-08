@@ -60,6 +60,7 @@ export function RepartitionListe({
   hint,
   colonnes,
   dense = false,
+  fillHeight = false,
   enTetes,
   lignes,
   individuId,
@@ -77,6 +78,11 @@ export function RepartitionListe({
   colonnes: string
   /** Lignes de 34 px au lieu de 40 : pour une liste de chiffres, sans badge. */
   dense?: boolean
+  /**
+   * À côté d'une carte, sur deux colonnes : la liste prend la hauteur de sa voisine au
+   * lieu d'imposer la sienne, et défile au-delà.
+   */
+  fillHeight?: boolean
   /** Cellules d'en-tête (boutons de tri), une par colonne. */
   enTetes: ReactNode
   lignes: ReadonlyArray<RepartitionListeLigne>
@@ -86,15 +92,25 @@ export function RepartitionListe({
   onSelect: (individuId: string) => void
 }) {
   return (
-    <Card title={titre} hint={hint} className="min-w-0 overflow-hidden">
+    <Card
+      title={titre}
+      hint={hint}
+      className={clsxm('min-w-0 overflow-hidden', fillHeight && 'lg:flex lg:flex-col')}
+    >
       {lignes.length === 0 ? (
         <EmptyState title={emptyTitle} />
       ) : (
-        // Hauteur bornée sur celle de la carte voisine : une longue liste défile dans le bloc,
-        // la barre de défilement collée au bord du cadre. Les marges négatives étendent
-        // l'en-tête et les lignes d'un bord à l'autre ; leur padding réaligne le contenu sur
-        // le titre.
-        <div className="-mx-4 -mb-4 max-h-[588px] overflow-y-auto">
+        // Une longue liste défile dans le bloc, la barre de défilement collée au bord du
+        // cadre. Les marges négatives étendent l'en-tête et les lignes d'un bord à l'autre ;
+        // leur padding réaligne le contenu sur le titre. À côté d'une carte, la zone ne
+        // compte pas dans la hauteur de la rangée (h-0) : la carte la fixe, et la zone
+        // remplit ce qui reste (grow). Seule, ou sous la carte, elle garde un plafond.
+        <div
+          className={clsxm(
+            '-mx-4 -mb-4 max-h-147 overflow-y-auto',
+            fillHeight && 'lg:h-0 lg:max-h-none lg:grow',
+          )}
+        >
           {/* L'en-tête défile dans le même conteneur que les lignes, collé en haut : une
               barre de défilement leur prend la même largeur, et leurs colonnes restent
               alignées. */}
@@ -121,11 +137,9 @@ export function RepartitionListe({
                     onClick={() => onSelect(ligne.individuId)}
                     className={clsxm(
                       'grid w-full items-center gap-x-4 px-4 text-left text-sm',
-                      dense ? 'min-h-[34px] py-1' : 'min-h-10 py-1.5',
+                      dense ? 'min-h-row-dense py-1' : 'min-h-10 py-1.5',
                       // Même marqueur dans les deux répartitions : fond teinté et trait bleu.
-                      isCurrent
-                        ? 'bg-surface-tinted shadow-[inset_2px_0_0_var(--color-primary)]'
-                        : 'hover:bg-surface-muted',
+                      isCurrent ? 'bg-surface-tinted shadow-row-current' : 'hover:bg-surface-muted',
                     )}
                     style={{ gridTemplateColumns: colonnes }}
                   >

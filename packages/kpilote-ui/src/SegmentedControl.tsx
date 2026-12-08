@@ -48,7 +48,7 @@ export function SegmentedControl<TValue extends string>({
           key={option.value}
           value={option.value}
           className={clsxm(
-            'inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[13px] leading-5 text-text-muted transition-colors',
+            'inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-ui leading-5 text-text-muted transition-colors',
             'hover:text-text',
             'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
             'data-[state=on]:bg-surface data-[state=on]:font-medium data-[state=on]:text-text data-[state=on]:ring-1 data-[state=on]:ring-border',

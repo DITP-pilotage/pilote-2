@@ -47,16 +47,31 @@ const colonnesOf = (valeursAffichees: ReadonlyArray<string>): string => {
 function AxeEnTete({ axe }: { axe: RepartitionAxe | null }) {
   if (!axe) return <span />
   return (
-    <span className="flex justify-between gap-2 whitespace-nowrap px-[5px] text-xs font-normal tabular-nums text-text-subtle">
+    <span className="relative flex justify-between gap-2 whitespace-nowrap px-1.25 text-xs font-normal tabular-nums text-text-subtle">
       <span>{formatNumberFr(axe.min)}</span>
       {/* Sur un écran étroit, l'axe n'a pas la place d'un troisième libellé. */}
       {axe.mediane ? (
-        <span className="hidden sm:inline">médiane {formatNumberFr(axe.mediane.valeur)}</span>
+        <span
+          className="absolute top-0 hidden bg-surface px-1 sm:inline"
+          style={medianeLabelStyle(axe.mediane.position)}
+        >
+          médiane {formatNumberFr(axe.mediane.valeur)}
+        </span>
       ) : null}
       <span>{formatNumberFr(axe.max)}</span>
     </span>
   )
 }
+
+// Le libellé de la médiane se pose sur son repère. L'axe des points a la marge de
+// l'en-tête (1,25 pas de chaque côté) : la position se mesure sur la même largeur. Le
+// décalage suit la position (0 % à gauche, 100 % à droite) : le libellé reste dans
+// l'axe, collé au repère du côté où il y a de la place. Son fond masque une borne
+// trop proche plutôt que de s'y superposer.
+const medianeLabelStyle = (position: number) => ({
+  left: `calc(var(--spacing) * 1.25 + (100% - var(--spacing) * 2.5) * ${position})`,
+  transform: `translateX(${-position * 100}%)`,
+})
 
 // Un point sur un axe qui va du minimum au maximum observés, avec un repère à la
 // médiane. Le point de l'individu affiché est le seul élément en bleu. Décoratif : la
@@ -71,17 +86,17 @@ function PointSurAxe({
   isCurrent: boolean
 }) {
   return (
-    <span aria-hidden className="relative mx-[5px] block h-px bg-border">
+    <span aria-hidden className="relative mx-1.25 block h-px bg-border">
       {medianePosition === null ? null : (
         <span
-          className="absolute -top-1 h-[9px] w-px bg-border-strong"
+          className="absolute -top-1 h-2.25 w-px bg-border-strong"
           style={{ left: toPercent(medianePosition) }}
         />
       )}
       <span
         className={clsxm(
           'absolute -translate-x-1/2 rounded-full',
-          isCurrent ? '-top-1 size-[9px] bg-primary' : '-top-[3px] size-[7px] bg-text-subtle',
+          isCurrent ? '-top-1 size-2.25 bg-primary' : '-top-0.75 size-1.75 bg-text-subtle',
         )}
         style={{ left: toPercent(position) }}
       />
@@ -95,6 +110,7 @@ export function RepartitionIndividus({
   referentielId,
   modalites,
   unite,
+  fillHeight,
 }: {
   indicateurId: string
   /** Individu affiché sur la fiche : sa ligne est mise en évidence. */
@@ -102,6 +118,8 @@ export function RepartitionIndividus({
   referentielId: string
   modalites: ReadonlyArray<string>
   unite: UniteIndicateurApiModel | null
+  /** À côté d'une carte : la liste prend sa hauteur. */
+  fillHeight: boolean
 }) {
   const [{ data: individus }, { data: remarquables }] = useSuspenseQueries({
     queries: [
@@ -129,6 +147,7 @@ export function RepartitionIndividus({
 
   return (
     <RepartitionListe
+      fillHeight={fillHeight}
       titre="Répartition par individu"
       hint={hint}
       colonnes={colonnesOf(valeursAffichees)}

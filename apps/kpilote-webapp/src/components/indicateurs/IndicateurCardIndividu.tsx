@@ -12,7 +12,7 @@ export function IndicateurCardIndividu({
   const individu = individuId ? findIndividuInStacks({ groups, individuId }) : null
   if (!individu) return null
   return (
-    <p className="mt-0.5 truncate text-[13px] leading-[18px] text-text-muted">
+    <p className="mt-0.5 truncate text-ui text-text-muted">
       {individu.stackNom} : {individu.individuNom}
     </p>
   )

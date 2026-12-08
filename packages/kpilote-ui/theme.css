@@ -101,6 +101,48 @@
   --text-display-sm--letter-spacing: -0.01em;
   --text-display-sm--font-weight: 700;
 
+  /* Échelle de l'application (hors pages publiques, qui gardent display-*). Chaque
+   * taille embarque sa hauteur de ligne : `text-ui` remplace `text-[13px] leading-[18px]`.
+   * Toute nouvelle taille se déclare aussi dans `clsxm`, sinon tailwind-merge la prend
+   * pour une couleur. */
+  --text-2xs: 0.6875rem; /* 11px : touches de raccourci */
+  --text-2xs--line-height: 1;
+  --text-ui: 0.8125rem; /* 13px : libellés, contrôles, texte secondaire */
+  --text-ui--line-height: 1.125rem;
+  --text-brand: 0.9375rem; /* 15px : nom de l'application dans l'en-tête */
+  --text-brand--line-height: 1.25rem;
+  --text-title: 1.5rem; /* 24px : titre de page */
+  --text-title--line-height: 2rem;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 700;
+  --text-metric: 1.5rem; /* 24px : valeur clé d'une carte */
+  --text-metric--line-height: 1.875rem;
+  --text-metric--letter-spacing: -0.01em;
+  --text-metric--font-weight: 700;
+  --text-metric-lg: 1.75rem; /* 28px : valeur clé d'une fiche */
+  --text-metric-lg--line-height: 2.125rem;
+  --text-metric-lg--letter-spacing: -0.01em;
+  --text-metric-lg--font-weight: 700;
+
+  /* Gabarits */
+  --spacing-app-header: 3.5rem; /* en-tête de l'application, opaque et collant */
+  --spacing-stickybar: 3rem; /* barre de contexte collante d'une page */
+  --spacing-row-dense: 2.125rem; /* ligne de liste dense, de palette */
+  /* Marge de défilement d'une ancre : sous l'en-tête et sous la barre de contexte. */
+  --spacing-sticky-offset: calc(var(--spacing-app-header) + var(--spacing-stickybar));
+
+  /* Élévations : la plus haute est la plus diffuse. */
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-palette: 0 16px 48px rgba(0, 0, 0, 0.16);
+  --shadow-dialog: 0 20px 60px rgba(0, 0, 0, 0.22);
+  /* Trait bleu à gauche de la ligne affichée, sans décaler son contenu. */
+  --shadow-row-current: inset 2px 0 0 var(--color-primary);
+
+  /* Largeurs maximales */
+  --container-palette: 40rem;
+  --container-dialog: 44rem;
+  --container-comment: 78ch; /* une ligne de commentaire reste lisible */
+
   /* Animations Collapsible (radix expose --radix-collapsible-content-height). */
   --animate-collapsible-down: collapsible-down 220ms ease-out;
   --animate-collapsible-up: collapsible-up 220ms ease-out;
@@ -140,6 +182,12 @@
   --color-chart-6: #00a95f;
   --color-chart-7: #465f9d;
   --color-chart-8: #ce614a;
+}
+
+/* Autant de colonnes de 280px au moins que la largeur en accueille : quatre cartes de
+ * front sur un écran large, une seule sur mobile. */
+@utility grid-cols-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(17.5rem, 100%), 1fr));
 }
 
 /* Apparition douce (utilisée via animate-[fadeInUp_...]). */

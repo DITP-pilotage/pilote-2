@@ -1,6 +1,2 @@
-import { clsx, type ClassValue } from 'clsx'
-import { twMerge } from 'tailwind-merge'
-
-export function clsxm(...inputs: ClassValue[]): string {
-  return twMerge(clsx(inputs))
-}
+// Une seule configuration de tailwind-merge : celle qui connaît les tokens du thème partagé.
+export { clsxm } from '@pilote/kpilote-ui/clsxm'

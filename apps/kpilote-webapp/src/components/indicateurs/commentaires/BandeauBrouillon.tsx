@@ -22,8 +22,8 @@ export function BandeauBrouillon({
 }) {
   return (
     // Une ligne discrète : le brouillon se signale sans concurrencer l'action principale.
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-lg border border-border bg-surface-muted py-2.5 pl-3.5 pr-3 text-[13px] leading-[18px] text-text">
-      <span className="min-w-[280px] flex-1">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-lg border border-border bg-surface-muted py-2.5 pl-3.5 pr-3 text-ui text-text">
+      <span className="min-w-70 flex-1">
         Vous avez {LIBELLE_BROUILLON[type]}, enregistré le {formatDateHeureFr(brouillon.updatedAt)}.
         Il reste visible par vous seul tant qu'il n'est pas publié.
       </span>

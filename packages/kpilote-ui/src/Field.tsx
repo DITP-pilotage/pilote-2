@@ -47,9 +47,7 @@ export function Field({
       id={labelId}
       htmlFor={htmlFor}
       className={clsxm(
-        inline
-          ? 'shrink-0 text-[13px] text-text-muted'
-          : 'mb-1.5 block text-[13px] leading-[18px] font-medium',
+        inline ? 'shrink-0 text-ui text-text-muted' : 'mb-1.5 block text-ui font-medium',
         hideLabel && 'sr-only',
       )}
     >

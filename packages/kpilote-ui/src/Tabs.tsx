@@ -19,7 +19,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
     <TabsPrimitive.Trigger
       className={clsxm(
         // Onglet souligné : le -mb-px pose le trait de l'onglet sur le filet de la liste.
-        '-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent pb-[9px] pt-2 text-sm text-text-muted transition-colors',
+        '-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent pb-2.25 pt-2 text-sm text-text-muted transition-colors',
         'hover:text-text',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
         // Actif : seul le trait est bleu, le libellé passe en noir.

@@ -94,7 +94,7 @@ export function IndicateurSynthesePanel({
         <SyntheseLabel details={[legend]}>Valeur d&apos;avancement</SyntheseLabel>
         <IndicateurValeur valeur={latest} unite={unite} size="lg" className="mt-1.5" />
         {latest && hasTrajectoire && (
-          <p className="mt-1.5 text-[13px] text-text-muted">
+          <p className="mt-1.5 text-ui text-text-muted">
             {variation !== null && (
               <IndicateurVariation
                 variation={variation}
@@ -113,7 +113,7 @@ export function IndicateurSynthesePanel({
         )}
 
         {showCible && (
-          <div className="mt-[18px] border-t border-border-subtle pt-3.5">
+          <div className="mt-4.5 border-t border-border-subtle pt-3.5">
             <IndicateurCible cible={cible} unite={unite} />
           </div>
         )}
@@ -156,7 +156,7 @@ function SyntheseLabel({
 }) {
   const shownDetails = details.filter((detail) => detail !== null)
   return (
-    <p className="text-[13px] font-medium leading-[18px] text-text-muted">
+    <p className="text-ui font-medium text-text-muted">
       {children}
       {shownDetails.length > 0 && (
         <span className="ml-1.5 font-normal text-text-subtle">{shownDetails.join(' · ')}</span>
@@ -195,7 +195,7 @@ function ComparisonLine({
 
 function ComparisonUnite({ unite }: { unite: UniteIndicateurApiModel | null }) {
   if (!unite?.abbreviation) return null
-  return <span className="ml-1 text-[13px] font-normal text-text-subtle">{unite.abbreviation}</span>
+  return <span className="ml-1 text-ui font-normal text-text-subtle">{unite.abbreviation}</span>
 }
 
 function ComparisonRow({

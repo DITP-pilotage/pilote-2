@@ -32,7 +32,7 @@ export function Card({ kicker, title, hint, className, children, ...props }: Car
               {title}
             </Heading>
           )}
-          {hint && <span className="text-[13px] text-text-subtle">{hint}</span>}
+          {hint && <span className="text-ui text-text-subtle">{hint}</span>}
         </div>
       )}
       {children}

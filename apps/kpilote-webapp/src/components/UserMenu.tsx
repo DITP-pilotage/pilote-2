@@ -15,7 +15,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          className="group inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[13px] font-medium text-text transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary data-[state=open]:bg-surface-muted"
+          className="group inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2 text-ui font-medium text-text transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary data-[state=open]:bg-surface-muted"
         >
           Mon espace
           <ChevronDown
@@ -29,7 +29,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         <DropdownMenu.Content
           align="end"
           sideOffset={8}
-          className="z-40 min-w-[16rem] rounded-lg border border-border bg-surface p-2 shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
+          className="z-40 min-w-64 rounded-lg border border-border bg-surface p-2 shadow-popover"
         >
           <div className="px-3 py-2.5">
             <p className="text-sm font-medium text-text">

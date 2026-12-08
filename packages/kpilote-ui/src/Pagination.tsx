@@ -37,13 +37,13 @@ export function Pagination({
       className={clsxm('flex items-center justify-between gap-3', className)}
     >
       {showPageSize ? (
-        <div className="flex items-center gap-2 text-[13px] text-text-muted">
+        <div className="flex items-center gap-2 text-ui text-text-muted">
           <label htmlFor={pageSizeId}>Par page</label>
           <Select
             value={String(pageSize)}
             onValueChange={(value) => onPageSizeChange(Number(value))}
           >
-            <SelectTrigger id={pageSizeId} className="min-w-[4.5rem]">
+            <SelectTrigger id={pageSizeId} className="min-w-18">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

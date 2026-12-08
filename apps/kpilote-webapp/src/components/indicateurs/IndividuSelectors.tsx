@@ -28,7 +28,7 @@ export function IndividuSelectors({
           value={selector.value}
           placeholder={selector.placeholder}
           inline
-          className="w-auto min-w-[11.875rem] max-w-[18rem]"
+          className="w-auto min-w-48 max-w-72"
           onChange={({ individu, referentiel }) => {
             analytics.trackEvent(
               analyticsEvents.dashboard.individuChange({ referentiel_id: referentiel }),

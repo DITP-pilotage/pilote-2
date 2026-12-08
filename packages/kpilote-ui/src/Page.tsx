@@ -18,7 +18,7 @@ type PageProps = {
 
 // Barre de contexte d'une page (sélecteurs de périmètre) : 48 px, opaque, séparée du
 // contenu par un filet. Collante à partir de la tablette, sous l'en-tête de
-// l'application (3,5rem quand l'application ne publie pas --app-header-height) ; sur
+// l'application, de hauteur fixe (`--spacing-app-header`) ; sur
 // mobile, elle occuperait une trop grande part de l'écran. Elle déborde sur le padding
 // de la page pour que son fond masque le contenu qui défile dessous.
 export function PageStickybar({
@@ -31,8 +31,8 @@ export function PageStickybar({
   return (
     <div
       className={clsxm(
-        'z-20 -mx-6 flex min-h-12 flex-wrap items-center gap-x-5 gap-y-2 border-b border-border bg-surface px-6 py-1.5 sm:-mx-8 sm:px-8',
-        'md:sticky md:top-[var(--app-header-height,3.5rem)]',
+        'z-20 -mx-6 flex min-h-stickybar flex-wrap items-center gap-x-5 gap-y-2 border-b border-border bg-surface px-6 py-1.5 sm:-mx-8 sm:px-8',
+        'md:sticky md:top-app-header',
         className,
       )}
     >
@@ -77,14 +77,14 @@ export function Page({
             {titleHint && (
               <>
                 {' '}
-                <span className="ml-1 text-[13px] font-normal tracking-normal text-text-subtle">
+                <span className="ml-1 text-ui font-normal tracking-normal text-text-subtle">
                   {titleHint}
                 </span>
               </>
             )}
           </Heading>
           {description && (
-            <Text tone="muted" className="mt-0.5 text-[13px] leading-[18px]">
+            <Text tone="muted" className="mt-0.5 text-ui">
               {description}
             </Text>
           )}

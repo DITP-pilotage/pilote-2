@@ -288,7 +288,7 @@ export function IndividuSelect({
       <PopoverPrimitive.Trigger
         id={id}
         className={clsxm(
-          'inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-left text-[13px] font-medium text-text',
+          'inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-left text-ui font-medium text-text',
           'hover:border-text-subtle',
           'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
           'data-[state=open]:border-primary',
@@ -316,7 +316,7 @@ export function IndividuSelect({
         <PopoverPrimitive.Content
           align="start"
           sideOffset={6}
-          className="z-50 w-[var(--radix-popover-trigger-width)] min-w-[32rem] overflow-hidden rounded-lg border border-border bg-surface shadow-[0_8px_24px_rgba(0,0,0,0.06)]"
+          className="z-50 w-[var(--radix-popover-trigger-width)] min-w-[32rem] overflow-hidden rounded-lg border border-border bg-surface shadow-popover"
         >
           <Command label="Rechercher un individu" shouldFilter={false}>
             <CommandSearchInput

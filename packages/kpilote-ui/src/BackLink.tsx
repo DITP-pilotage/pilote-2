@@ -9,7 +9,7 @@ type BackLinkProps = ComponentProps<'button'> & {
 }
 
 const styles =
-  'group inline-flex items-center gap-1.5 text-[13px] leading-[18px] text-text-muted transition-colors hover:text-text'
+  'group inline-flex items-center gap-1.5 text-ui text-text-muted transition-colors hover:text-text'
 
 export function BackLink({ asChild = false, className, children, ...props }: BackLinkProps) {
   const Comp = asChild ? SlotPrimitive.Slot : 'button'

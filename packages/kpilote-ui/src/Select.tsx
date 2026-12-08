@@ -27,7 +27,7 @@ export function SelectTrigger({
       className={clsxm(
         // Hauteur commune des contrôles : 32 px, texte de 13 px. La hauteur est fixe : une
         // valeur trop longue se coupe par « … » au lieu de passer à la ligne.
-        'inline-flex h-8 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-[13px] font-medium text-text',
+        'inline-flex h-8 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-ui font-medium text-text',
         '[&>span:first-child]:min-w-0 [&>span:first-child]:truncate',
         'hover:border-text-subtle',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
@@ -58,7 +58,7 @@ export function SelectContent({
         position={position}
         sideOffset={6}
         className={clsxm(
-          'z-50 max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-border bg-surface shadow-[0_8px_24px_rgba(0,0,0,0.06)]',
+          'z-50 max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-border bg-surface shadow-popover',
           className,
         )}
         {...props}

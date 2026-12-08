@@ -28,7 +28,7 @@ export function IndicateurCible({
   const barClassName = compact ? 'mt-1.5' : 'mt-2'
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-3 text-[13px] leading-[18px]">
+      <div className="flex items-baseline justify-between gap-3 text-ui">
         <span className="text-text-muted">Cible</span>
         <CibleTaux cible={cible} />
       </div>

@@ -12,7 +12,7 @@ export function IndicateurCardConfiance({
 }) {
   return (
     <div className="mt-2.5 border-t border-border-subtle pt-2.5">
-      <div className="flex h-6 items-center justify-between gap-3 text-[13px]">
+      <div className="flex h-6 items-center justify-between gap-3 text-ui">
         <span className="text-text-muted">Confiance</span>
         {dernierNiveau ? (
           <CategorieConfiancePill categorie={dernierNiveau.indice} />

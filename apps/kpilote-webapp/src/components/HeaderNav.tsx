@@ -42,7 +42,7 @@ export function HeaderNav({ auth }: { auth: Auth }) {
             setPaletteOpen(true)
           }}
           aria-label="Ouvrir la recherche"
-          className="flex h-8 shrink-0 items-center gap-2 rounded-md bg-surface-muted px-2.5 text-[13px] text-text-muted transition-colors hover:text-text sm:min-w-0 sm:flex-[0_1_22.5rem]"
+          className="flex h-8 shrink-0 items-center gap-2 rounded-md bg-surface-muted px-2.5 text-ui text-text-muted transition-colors hover:text-text sm:min-w-0 sm:w-90"
         >
           <Search className="size-4 shrink-0" />
           <span className="hidden min-w-0 flex-1 truncate text-left sm:block">

@@ -5,7 +5,6 @@ import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { AssistantProvider } from '@/assistant/display/AssistantProvider'
 import { AssistantOverlay, AssistantSidePanel } from '@/assistant/display/AssistantSurfaces'
 import { HeaderNav } from '@/components/HeaderNav'
-import { useHeightCssVariable } from '@/lib/useHeightCssVariable'
 import { Marianne } from '@pilote/kpilote-ui/Marianne'
 import type { Auth } from '@/auth'
 
@@ -21,8 +20,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootComponent() {
   const { auth } = Route.useRouteContext()
-  // Les barres collantes des pages (stickybar de Page) se placent juste sous l'en-tête.
-  const headerRef = useHeightCssVariable('--app-header-height')
 
   return (
     <AssistantProvider enabled={auth.isAuthenticated}>
@@ -31,10 +28,7 @@ function RootComponent() {
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
           {/* Une ligne de 56 px, opaque, fermée par un filet : le contenu qui défile
               dessous ne transparaît pas. */}
-          <header
-            ref={headerRef}
-            className="sticky top-0 z-30 h-14 border-b border-border bg-surface"
-          >
+          <header className="sticky top-0 z-30 h-app-header border-b border-border bg-surface">
             <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-6 px-6 sm:px-8">
               <Link
                 to="/"
@@ -42,7 +36,7 @@ function RootComponent() {
                 aria-label="Accueil KPilote"
               >
                 <Marianne compact />
-                <span className="hidden text-[15px] font-bold text-text sm:block">KPilote</span>
+                <span className="hidden text-brand font-bold text-text sm:block">KPilote</span>
               </Link>
 
               <HeaderNav auth={auth} />

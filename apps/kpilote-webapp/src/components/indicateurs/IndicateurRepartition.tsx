@@ -37,10 +37,11 @@ export function IndicateurRepartition({
   const carte = referentiel.widgets.find((widget) => hasWidgetRenderer(widget.type))
 
   return (
-    // Sans carte, la liste prend toute la largeur. Chaque bloc garde sa hauteur : la
-    // liste ne s'étire pas sur celle de la carte. grid-cols-1 : sur une colonne, celle-ci
-    // peut rétrécir sous la largeur du canvas de la carte au redimensionnement.
-    <div className={clsxm('grid grid-cols-1 items-start gap-5', carte && 'lg:grid-cols-2')}>
+    // Sans carte, la liste prend toute la largeur. Côte à côte, les deux blocs ont la
+    // hauteur de la carte : la liste s'y étire et défile (`fillHeight`). grid-cols-1 :
+    // sur une colonne, celle-ci peut rétrécir sous la largeur du canvas de la carte au
+    // redimensionnement.
+    <div className={clsxm('grid grid-cols-1 gap-5', carte && 'lg:grid-cols-2')}>
       {carte ? (
         // min-w-0 : le canvas de la carte ne doit pas élargir la colonne au redimensionnement.
         <Card title="Carte des valeurs" className="min-w-0">
@@ -58,6 +59,7 @@ export function IndicateurRepartition({
         referentielId={referentielId}
         modalites={modalites}
         unite={unite}
+        fillHeight={Boolean(carte)}
       />
     </div>
   )

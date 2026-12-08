@@ -53,7 +53,7 @@ export function IndicateurConfianceRepartition({
     >
       {/* Section enveloppe ses enfants dans un seul bloc : l'espacement se pose ici. */}
       <div className="space-y-3.5">
-        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-ui">
           {compteurs.map(({ categorie, count }) => (
             <li key={categorie} className="inline-flex items-center gap-2">
               <CategorieConfiancePill categorie={categorie} />
@@ -68,7 +68,7 @@ export function IndicateurConfianceRepartition({
         </ul>
         {/* Comme « Évolution et répartition » : la carte et la répartition côte à côte
             quand la largeur le permet, la répartition sous la carte sinon. */}
-        <div className={clsxm('grid grid-cols-1 items-start gap-5', carte && 'lg:grid-cols-2')}>
+        <div className={clsxm('grid grid-cols-1 gap-5', carte && 'lg:grid-cols-2')}>
           {carte ? (
             // min-w-0 : le canvas de la carte ne doit pas élargir la colonne au redimensionnement.
             <Card title="Carte des niveaux de confiance" className="min-w-0">
@@ -84,6 +84,7 @@ export function IndicateurConfianceRepartition({
             referentielId={referentielId}
             individuId={individuId}
             individusCategories={individusCategories}
+            fillHeight={Boolean(carte)}
           />
         </div>
       </div>

@@ -16,17 +16,21 @@ export function RepartitionConfiance({
   referentielId,
   individuId,
   individusCategories,
+  fillHeight,
 }: {
   referentielId: string
   /** Individu affiché sur la fiche : sa ligne est mise en évidence. */
   individuId: string
   individusCategories: ReadonlyArray<IndividuCategorie>
+  /** À côté d'une carte : la liste prend sa hauteur. */
+  fillHeight: boolean
 }) {
   const [tri, setTri] = useState<ConfianceTri>('niveau')
   const selectIndividu = useSelectIndividu({ referentielId, source: 'list' })
 
   return (
     <RepartitionListe
+      fillHeight={fillHeight}
       titre="Répartition par individu"
       colonnes="minmax(0, 1fr) auto"
       emptyTitle="Aucun individu dans ce référentiel."

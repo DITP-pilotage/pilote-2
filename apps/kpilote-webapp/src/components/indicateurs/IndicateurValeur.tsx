@@ -12,16 +12,16 @@ const SIZE_CLASSES: Record<
   { valeur: string; unite: string; date: string; vide: string }
 > = {
   lg: {
-    valeur: 'text-[28px] leading-[34px]',
+    valeur: 'text-metric-lg',
     unite: 'text-sm',
-    date: 'text-[13px]',
-    vide: 'leading-[34px]',
+    date: 'text-ui',
+    vide: 'leading-8.5',
   },
   md: {
-    valeur: 'text-2xl leading-[30px]',
-    unite: 'text-[13px]',
+    valeur: 'text-metric',
+    unite: 'text-ui',
     date: 'text-xs',
-    vide: 'leading-[30px]',
+    vide: 'leading-7.5',
   },
 }
 
@@ -47,9 +47,7 @@ export function IndicateurValeur({
   }
   return (
     <p className={clsxm('flex flex-wrap items-baseline gap-x-1.5', className)}>
-      <span
-        className={clsxm('font-bold tracking-[-0.01em] tabular-nums text-text', classes.valeur)}
-      >
+      <span className={clsxm('tabular-nums text-text', classes.valeur)}>
         {formatNumberFr(valeur.valeur)}
       </span>
       {unite?.abbreviation && (

@@ -62,7 +62,7 @@ const GROUP_HEADING_CLASS =
 // Ligne de 34 px au moins. La ligne active est en gris neutre : le bleu reste réservé
 // aux actions et à la sélection durable.
 const ROW_CLASS = clsxm(
-  'flex min-h-[34px] cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-[7px] text-sm text-text outline-none',
+  'flex min-h-row-dense cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-1.75 text-sm text-text outline-none',
   'data-[selected=true]:bg-surface-muted',
 )
 
@@ -287,7 +287,7 @@ export function CommandPalette({
           aria-label="Palette de commandes"
           // La hauteur suit le contenu, plafonnée à 60 % de l'écran : au-delà, c'est la
           // liste qui défile.
-          className="fixed left-1/2 top-[15vh] z-50 flex max-h-[60vh] w-[min(40rem,calc(100vw-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.16)] focus:outline-none"
+          className="fixed inset-x-4 top-[15vh] z-50 mx-auto flex max-h-[60vh] max-w-palette flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-palette focus:outline-none"
           // Radix intercepte `Échap` sur le document, avant nos gestionnaires, et ferme si
           // rien ne l'en empêche. On lui retire la décision, sans condition : le sens
           // d'`Échap` dépend de la page affichée, et c'est `handleKeyDown` qui le connaît.
@@ -337,7 +337,7 @@ export function CommandPalette({
               className="min-h-0 flex-1 overflow-y-auto p-1.5"
               onPointerMove={() => setInList(true)}
             >
-              <CommandPrimitive.Empty className="px-2.5 py-[7px] text-sm text-text-muted">
+              <CommandPrimitive.Empty className="px-2.5 py-1.75 text-sm text-text-muted">
                 {emptyMessageOf({ hasActiveItem: activeItem !== null, isLoading })}
               </CommandPrimitive.Empty>
 
@@ -552,7 +552,7 @@ function KeyChip({
   return (
     <kbd
       className={clsxm(
-        'inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-border bg-surface-muted px-1 font-sans text-[11px] font-medium text-text-muted',
+        'inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-border bg-surface-muted px-1 font-sans text-2xs font-medium text-text-muted',
         className,
       )}
     >

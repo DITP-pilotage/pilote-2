@@ -23,7 +23,7 @@ type HeadingProps = {
 const headingSizeClasses: Record<HeadingSize, string> = {
   sm: 'text-sm font-bold',
   md: 'text-lg leading-6 font-bold',
-  lg: 'text-2xl font-bold tracking-[-0.01em]',
+  lg: 'text-title',
   xl: 'text-3xl font-bold tracking-tight sm:text-4xl',
   'display-sm': 'text-3xl font-bold tracking-tight sm:text-display-sm',
   'display-md': 'text-display-sm sm:text-display-md',
@@ -74,7 +74,7 @@ const textVariantClasses: Record<TextVariant, string> = {
   lead: 'text-lg leading-relaxed',
   caption: 'text-xs leading-normal',
   // Libellé d'un bloc ou d'une donnée : casse normale, gris, sans interlettrage.
-  kicker: 'text-[13px] leading-[18px]',
+  kicker: 'text-ui',
 }
 
 const textToneClasses: Record<TextTone, string> = {

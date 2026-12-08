@@ -36,7 +36,7 @@ export function FilCommentaireCard({
     <article className="py-3.5 last:pb-0">
       {/* Hauteur du bouton « Modifier » : les entrées gardent le même rythme, que
           l'utilisateur puisse les modifier ou non. */}
-      <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+      <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 text-ui">
         {/* Un élément tout juste publié charge son niveau sans suspendre tout le fil. */}
         {avecNiveau ? (
           <Suspense fallback={null}>
@@ -55,7 +55,7 @@ export function FilCommentaireCard({
           </Button>
         ) : null}
       </div>
-      <div className="mt-1.5 max-w-[78ch]">
+      <div className="mt-1.5 max-w-comment">
         <ContenuRepliable html={commentaire.contenu} />
       </div>
     </article>

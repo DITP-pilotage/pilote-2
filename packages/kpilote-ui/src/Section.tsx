@@ -37,8 +37,8 @@ export function Section({
   const hasHeader = kicker || title || description || toolbar
   return (
     // Marge de défilement : une ancre ne glisse pas la section sous l'en-tête collant de
-    // l'application ni sous la barre de contexte collante de la page (56 + 48 px).
-    <section id={id} className={clsxm('scroll-mt-28 space-y-3.5', toneClasses[tone])}>
+    // l'application ni sous la barre de contexte collante de la page.
+    <section id={id} className={clsxm('scroll-mt-sticky-offset space-y-3.5', toneClasses[tone])}>
       {hasHeader && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div>
@@ -60,7 +60,7 @@ export function Section({
               </div>
             )}
             {description && (
-              <Text tone="muted" className="mt-0.5 text-[13px] leading-[18px]">
+              <Text tone="muted" className="mt-0.5 text-ui">
                 {description}
               </Text>
             )}

@@ -235,7 +235,7 @@ function IndicateurDetailComponent() {
               Sur une ligne pour qu'elle reste basse : les sélecteurs se partagent la
               largeur plutôt que de passer à la ligne. */}
           <PageStickybar className="md:flex-nowrap">
-            <div className="w-full md:w-auto md:min-w-0 md:max-w-md md:flex-[2]">
+            <div className="w-full md:w-auto md:min-w-0 md:max-w-md md:flex-2">
               <FieldIndividuSelect
                 inline
                 referentielIds={referentielIds}

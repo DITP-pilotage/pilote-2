@@ -11,7 +11,7 @@ export function CollectionAvancementSkeleton() {
       role="status"
       aria-label="Chargement de la progression de la collection"
     >
-      <span className="h-[18px] w-20 rounded-sm bg-border" />
+      <span className="h-4.5 w-20 rounded-sm bg-border" />
       <span className="h-1 w-full rounded-xs bg-border" />
     </span>
   )
@@ -36,7 +36,7 @@ export function CollectionAvancement({
   return (
     // Même ligne que la cible d'une carte d'indicateur : libellé gris, taux, trait fin.
     <div className="mt-3">
-      <div className="flex items-baseline justify-between gap-3 text-[13px] leading-[18px]">
+      <div className="flex items-baseline justify-between gap-3 text-ui">
         <span className="text-text-muted">Progression</span>
         <span className="font-medium tabular-nums text-text">{formatNumberFr(taux)} %</span>
       </div>
