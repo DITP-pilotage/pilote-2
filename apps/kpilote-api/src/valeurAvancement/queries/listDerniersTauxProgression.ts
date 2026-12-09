@@ -13,7 +13,7 @@ import { withConcurrency } from '@/framework/concurrency'
 import { logger } from '@/framework/logger/logger'
 import { db } from '@/framework/persistence/dbStore'
 import { withIndicateurReadPermission } from '@/indicateur/permissions'
-import { computeDernierTauxProgression } from '@/valeurAvancement/computeTauxProgressionPoints'
+import { computeLatestTauxProgression } from '@/valeurAvancement/computeTauxProgressionPoints'
 import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCibles'
 
 const DEFAULT_DATE_TRUNC: DateTrunc = 'month'
@@ -52,24 +52,24 @@ const build = async ({
       const individu = individusCibles.get(indicateur.id)
       if (!individu) return null
 
-      const dernierTaux = await computeDernierTauxProgression({
+      const latestTaux = await computeLatestTauxProgression({
         indicateurId: indicateur.id,
         sensSouhaite: indicateur.sensSouhaite,
         individu,
         dateTrunc,
         today,
       })
-      if (!dernierTaux) return null
+      if (!latestTaux) return null
 
       const item: DernierTauxProgressionApiModel = {
         indicateur: indicateur.publicId,
         individu: individu.publicId,
-        tauxProgression: dernierTaux.tauxProgression,
-        valeurCible: dernierTaux.valeurCible.toNumber(),
-        dateCible: formatBucket(dernierTaux.dateCible),
-        valeurInitiale: dernierTaux.valeurInitiale?.toNumber() ?? null,
-        dateValeurInitiale: dernierTaux.dateValeurInitiale
-          ? formatBucket(dernierTaux.dateValeurInitiale)
+        tauxProgression: latestTaux.tauxProgression,
+        valeurCible: latestTaux.valeurCible.toNumber(),
+        dateCible: formatBucket(latestTaux.dateCible),
+        valeurInitiale: latestTaux.valeurInitiale?.toNumber() ?? null,
+        dateValeurInitiale: latestTaux.dateValeurInitiale
+          ? formatBucket(latestTaux.dateValeurInitiale)
           : null,
       }
       return item

@@ -10,9 +10,9 @@ import { MedianeView } from '@/components/indicateurs/MedianeView'
 import { SyntheseLabel } from '@/components/indicateurs/SyntheseLabel'
 import {
   indicateurSyntheseIndividuQueryOptions,
-  indicateurTauxProgressionQueryOptions,
   indicateurValeursQueryOptions,
 } from '@/queries/indicateurs'
+import { latestTauxProgressionQueryOptions } from '@/queries/tauxProgression'
 
 type DatedValue = { date: string; valeur: number }
 
@@ -46,11 +46,12 @@ export function IndicateurSynthesePanel({
   modalites,
   legend,
 }: IndicateurSynthesePanelProps) {
-  const [{ data: synthese }, { data: valeurs }, { data: tauxProgression }] = useSuspenseQueries({
+  const [{ data: synthese }, { data: valeurs }, { data: latestTaux }] = useSuspenseQueries({
     queries: [
       indicateurSyntheseIndividuQueryOptions(indicateurId, individuId, modalites),
       indicateurValeursQueryOptions(indicateurId, individuId, modalites),
-      indicateurTauxProgressionQueryOptions(indicateurId, individuId),
+      // La même lecture que la carte : elle rend la cible même sans valeur.
+      latestTauxProgressionQueryOptions({ individus: [individuId], indicateurId }),
     ],
   })
 
@@ -66,7 +67,6 @@ export function IndicateurSynthesePanel({
   // Le taux et l'objectif portent sur « Tous » (objectif de l'individu) : pour une
   // modalité, pas de bloc « Cible », qui montrerait l'objectif de « Tous ».
   const showCible = modalites.length === 0
-  const cible = tauxProgression.items.at(-1) ?? null
 
   return (
     <section className="grid rounded-lg border border-border bg-surface lg:grid-cols-2">
@@ -86,7 +86,7 @@ export function IndicateurSynthesePanel({
           )}
         </div>
 
-        {showCible && <IndicateurCible cible={cible} unite={unite} />}
+        {showCible && <IndicateurCible cible={latestTaux} unite={unite} />}
 
         <MedianeView
           indicateurId={indicateurId}

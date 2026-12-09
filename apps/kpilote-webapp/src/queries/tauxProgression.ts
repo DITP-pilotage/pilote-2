@@ -11,11 +11,11 @@ const getBatcher = createBatchersBySelection<DernierTauxProgressionApiModel>(
     (await fetchDerniersTauxProgression({ indicateurs, individus })).items,
 )
 
-export const dernierTauxProgressionKeys = {
+export const latestTauxProgressionKeys = {
   all: ['dernier-taux-progression'] as const,
 }
 
-export const dernierTauxProgressionQueryOptions = ({
+export const latestTauxProgressionQueryOptions = ({
   individus,
   indicateurId,
 }: {
@@ -23,7 +23,7 @@ export const dernierTauxProgressionQueryOptions = ({
   indicateurId: string
 }) =>
   queryOptions({
-    queryKey: [...dernierTauxProgressionKeys.all, individus ?? null, indicateurId],
+    queryKey: [...latestTauxProgressionKeys.all, individus ?? null, indicateurId],
     queryFn: (): Promise<DernierTauxProgressionApiModel | null> =>
       getBatcher(individus).fetch(indicateurId),
     staleTime: DEFAULT_STALE_TIME,
