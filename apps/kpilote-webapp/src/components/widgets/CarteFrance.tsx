@@ -35,6 +35,10 @@ const ensureMapRegistered = ({
   registeredMaps.set(mapName, geoJson)
 }
 
+// Contour de l'individu affiché sur la fiche : un jaune vif, absent des bleus du
+// choroplèthe comme des teintes des niveaux de confiance.
+const SELECTION_OUTLINE = { borderColor: '#ffcc00', borderWidth: 3 }
+
 export function CarteFrance({
   mapName,
   geoJson,
@@ -42,6 +46,7 @@ export function CarteFrance({
   points,
   classes,
   formatValeur,
+  selectedJoinValue,
   onSelect,
 }: {
   mapName: string
@@ -52,9 +57,14 @@ export function CarteFrance({
   classes: ReadonlyArray<CarteClasse>
   /** Texte de l'infobulle sous le nom de l'individu. */
   formatValeur: (valeur: number) => string
+  /** Zone à entourer : celle de l'individu affiché. Null hors d'une fiche, ou sans zone. */
+  selectedJoinValue: string | null
   onSelect?: (joinValue: string) => void
 }) {
   const frontieresMapName = `${mapName}__frontieres`
+  // ECharts ne dessine qu'une fois les séries qui partagent une carte : le contour de la
+  // sélection a la sienne, de même géométrie que le choroplèthe.
+  const selectionMapName = `${mapName}__selection`
 
   // Pendant le rendu, pas dans un effet : ReactECharts applique l'option dans son propre
   // cycle de vie, qui passe avant les effets de ce composant. Au changement de
@@ -62,6 +72,7 @@ export function CarteFrance({
   // d'ECharts et le graphique plantait.
   ensureMapRegistered({ mapName, geoJson })
   ensureMapRegistered({ mapName: frontieresMapName, geoJson: frontieres })
+  ensureMapRegistered({ mapName: selectionMapName, geoJson })
 
   const option = useMemo(() => {
     const data = points.map((p) => ({ name: p.joinValue, value: p.valeur, nomLisible: p.nom }))
@@ -81,6 +92,24 @@ export function CarteFrance({
         borderColor: '#ffffff',
         borderWidth: 2.4,
       },
+    }
+
+    // Tracée en dernier, par-dessus les frontières blanches qui recouvriraient le
+    // contour : seule la zone sélectionnée a un trait, les autres restent invisibles.
+    const selectionSeries = {
+      type: 'map' as const,
+      map: selectionMapName,
+      nameProperty: 'code',
+      ...LAYOUT,
+      roam: false,
+      silent: true,
+      label: { show: false },
+      emphasis: { disabled: true },
+      tooltip: { show: false },
+      itemStyle: { areaColor: 'transparent', borderWidth: 0 },
+      data: [
+        { name: selectedJoinValue, itemStyle: { areaColor: 'transparent', ...SELECTION_OUTLINE } },
+      ],
     }
 
     return {
@@ -129,9 +158,18 @@ export function CarteFrance({
           data,
         },
         frontieresSeries,
+        ...(selectedJoinValue === null ? [] : [selectionSeries]),
       ],
     }
-  }, [mapName, frontieresMapName, points, classes, formatValeur])
+  }, [
+    mapName,
+    frontieresMapName,
+    selectionMapName,
+    points,
+    classes,
+    formatValeur,
+    selectedJoinValue,
+  ])
 
   const onEvents = useMemo(
     () => ({

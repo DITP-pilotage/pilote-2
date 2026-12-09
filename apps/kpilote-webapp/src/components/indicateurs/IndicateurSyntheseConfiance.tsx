@@ -20,6 +20,8 @@ export function IndicateurSyntheseConfiance() {
   const config = useCommentaireConfig()
   const canWrite = config.useCanWrite()
   const { data: publies } = useSuspenseQuery(config.commentairesPubliesQueryOptions('CONFIANCE'))
+  // Un brouillon en cours change ce que fait le bouton : il le reprend, et le dit.
+  const { data: brouillon } = useSuspenseQuery(config.brouillonQueryOptions('CONFIANCE'))
   const addNiveauConfiance = useAddNiveauConfiance()
   const openNiveauConfianceModal = useOpenNiveauConfianceModal()
   // L'API renvoie les commentaires du plus récent au plus ancien.
@@ -77,7 +79,7 @@ export function IndicateurSyntheseConfiance() {
             className="ml-auto"
           >
             <Pencil />
-            Mettre à jour le niveau de confiance
+            {brouillon ? 'Reprendre le brouillon' : 'Ajouter un niveau de confiance'}
           </Button>
         ) : null}
       </div>

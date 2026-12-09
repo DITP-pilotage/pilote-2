@@ -76,6 +76,7 @@ export function IndicateurConfianceRepartition({
                 widget={carte}
                 indicateurId={indicateurId}
                 referentielId={referentielId}
+                individuId={individuId}
                 colorBy="confiance"
               />
             </Card>

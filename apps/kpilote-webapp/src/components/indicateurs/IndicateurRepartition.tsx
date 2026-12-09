@@ -49,6 +49,7 @@ export function IndicateurRepartition({
             widget={carte}
             indicateurId={indicateurId}
             referentielId={referentielId}
+            individuId={individuId}
             modalites={modalites}
           />
         </Card>

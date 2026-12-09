@@ -13,6 +13,8 @@ type WidgetRendererProps = {
   widget: WidgetApiModel
   indicateurId: string
   referentielId: string
+  /** Individu affiché sur la fiche : sa zone est entourée sur la carte. */
+  individuId?: string | undefined
   modalites?: ReadonlyArray<string>
   interactive?: boolean
   /** Ce qui colore la carte : la dernière valeur, ou le dernier niveau de confiance. */
@@ -49,6 +51,7 @@ export function WidgetRenderer({ colorBy = 'valeur', ...props }: WidgetRendererP
       <CarteConfianceWidget
         indicateurId={props.indicateurId}
         referentielId={props.referentielId}
+        individuId={props.individuId}
         {...geometrie}
       />
     )

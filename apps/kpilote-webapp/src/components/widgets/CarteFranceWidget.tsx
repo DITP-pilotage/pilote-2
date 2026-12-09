@@ -5,7 +5,7 @@ import { useMemo } from 'react'
 import { type FranceGeoJson } from '@/assets/maps/geoJson'
 import { CarteFrance } from '@/components/widgets/CarteFrance'
 import { buildCarteClasses } from '@/components/widgets/carteClasses'
-import { buildCarteFranceBindings } from '@/components/widgets/carteFranceData'
+import { buildCarteFranceBindings, findJoinValue } from '@/components/widgets/carteFranceData'
 import { useSelectIndividuOnCarte } from '@/components/widgets/useSelectIndividuOnCarte'
 import { formatNumberFr } from '@/lib/format'
 import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
@@ -19,12 +19,15 @@ export function CarteFranceWidget({
   geoJson,
   frontieres,
   interactive = true,
+  individuId,
 }: {
   widget: WidgetApiModel
   indicateurId: string
   referentielId: string
   /** Indicateur à axes : la carte porte sur ces modalités (vide : « Tous »). */
   modalites?: ReadonlyArray<string>
+  /** Individu affiché sur la fiche : sa zone est entourée. */
+  individuId?: string | undefined
   mapName: string
   geoJson: FranceGeoJson
   frontieres: FranceGeoJson
@@ -57,6 +60,7 @@ export function CarteFranceWidget({
       frontieres={frontieres}
       points={points}
       classes={classes}
+      selectedJoinValue={findJoinValue({ individus, individuId })}
       formatValeur={formatNumberFr}
       {...(interactive ? { onSelect: handleSelect } : {})}
     />
