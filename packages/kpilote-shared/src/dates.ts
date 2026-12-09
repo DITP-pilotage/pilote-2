@@ -1,3 +1,4 @@
+import { Temporal } from '@js-temporal/polyfill'
 import { z } from 'zod'
 
 import { unaccent } from './texte'
@@ -46,6 +47,38 @@ const DATE_TRUNC_ORDER: Record<DateTrunc, number> = {
 
 export const isCoarserOrEqual = (a: DateTrunc, b: DateTrunc): boolean =>
   DATE_TRUNC_ORDER[a] >= DATE_TRUNC_ORDER[b]
+
+// Les dates de KPilote se lisent à l'heure de Paris : à 23 h UTC un 31 décembre, on
+// est déjà le 1er janvier.
+export const PARIS_TIME_ZONE = 'Europe/Paris'
+
+export const today = (): Temporal.PlainDate => Temporal.Now.plainDateISO(PARIS_TIME_ZONE)
+
+const MONTHS_PER_QUARTER = 3
+
+// Premier jour de la période d'une date, comme le `date_trunc` des lectures SQL : la
+// date elle-même pour `day`, le lundi pour `week`, le 1er du mois, du trimestre ou de
+// l'année sinon.
+export const bucketOfDate = ({
+  date,
+  dateTrunc,
+}: {
+  date: Temporal.PlainDate
+  dateTrunc: DateTrunc
+}): Temporal.PlainDate => {
+  switch (dateTrunc) {
+    case 'day':
+      return date
+    case 'week':
+      return date.subtract({ days: date.dayOfWeek - 1 })
+    case 'month':
+      return date.with({ day: 1 })
+    case 'quarter':
+      return date.with({ month: date.month - ((date.month - 1) % MONTHS_PER_QUARTER), day: 1 })
+    case 'year':
+      return date.with({ month: 1, day: 1 })
+  }
+}
 
 const pad = (value: number): string => String(value).padStart(2, '0')
 
