@@ -14,13 +14,14 @@ const SIZE_CLASSES: Record<
   lg: {
     valeur: 'text-metric-lg',
     unite: 'text-sm',
-    date: 'text-ui',
+    // Sous la valeur, sur sa propre ligne : en regard, la fiche écrit l'évolution.
+    date: 'basis-full text-ui',
     vide: 'leading-8.5',
   },
   md: {
     valeur: 'text-metric',
     unite: 'text-ui',
-    date: 'text-xs',
+    date: 'ml-auto text-xs',
     vide: 'leading-7.5',
   },
 }
@@ -53,7 +54,7 @@ export function IndicateurValeur({
       {unite?.abbreviation && (
         <span className={clsxm('text-text-muted', classes.unite)}>{unite.abbreviation}</span>
       )}
-      <span className={clsxm('ml-auto tabular-nums text-text-subtle', classes.date)}>
+      <span className={clsxm('tabular-nums text-text-subtle', classes.date)}>
         {formatMonthYearNumericFr(valeur.date)}
       </span>
     </p>

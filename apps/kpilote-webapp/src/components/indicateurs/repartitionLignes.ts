@@ -2,6 +2,8 @@ import { type IndividuApiModel } from '@pilote/kpilote-shared/individu'
 import { type ValeursRemarquablesContributionApiModel } from '@pilote/kpilote-shared/valeurAvancement'
 import { keyBy } from 'es-toolkit'
 
+import { positionOnAxis } from '@/components/indicateurs/axisPosition'
+
 export type RepartitionLigne = {
   individuId: string
   nom: string
@@ -44,18 +46,6 @@ const COMPARATOR_BY_TRI: Record<RepartitionTri, (a: LigneTriable, b: LigneTriabl
 export const nextTriValeur = (tri: RepartitionTri): RepartitionTri =>
   tri === 'valeur-desc' ? 'valeur-asc' : 'valeur-desc'
 
-// Milieu de l'axe : la place d'une valeur quand toutes sont égales (un seul individu,
-// ou la même valeur partout), faute d'écart à représenter.
-const POSITION_SANS_ECART = 0.5
-
-// L'axe va du minimum au maximum observés, pas de zéro : des valeurs proches se
-// distinguent au lieu de s'aligner toutes au bout d'une barre. Une valeur hors de l'axe
-// (une médiane calculée sur un autre périmètre) s'arrête à son bord.
-const positionOf = ({ valeur, min, max }: { valeur: number; min: number; max: number }): number => {
-  if (min === max) return POSITION_SANS_ECART
-  return Math.min(1, Math.max(0, (valeur - min) / (max - min)))
-}
-
 export const buildRepartition = ({
   individus,
   contributions,
@@ -83,7 +73,7 @@ export const buildRepartition = ({
   return {
     lignes: lignes.toSorted(COMPARATOR_BY_TRI[tri]).map((ligne) => ({
       ...ligne,
-      position: positionOf({ valeur: ligne.valeur, min, max }),
+      position: positionOnAxis({ valeur: ligne.valeur, min, max }),
     })),
     axe: {
       min,
@@ -91,7 +81,7 @@ export const buildRepartition = ({
       mediane:
         mediane === null
           ? null
-          : { valeur: mediane, position: positionOf({ valeur: mediane, min, max }) },
+          : { valeur: mediane, position: positionOnAxis({ valeur: mediane, min, max }) },
     },
   }
 }

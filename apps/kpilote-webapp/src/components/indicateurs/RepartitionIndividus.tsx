@@ -2,7 +2,9 @@ import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { labelStyleOnAxis } from '@/components/indicateurs/axisPosition'
 import { formatNombreIndividus } from '@/components/indicateurs/individusAvecValeur'
+import { MedianeViewPoint } from '@/components/indicateurs/MedianeViewPoint'
 import {
   buildRepartition,
   nextTriValeur,
@@ -15,7 +17,6 @@ import {
   type SensTri,
 } from '@/components/indicateurs/RepartitionListe'
 import { useSelectIndividu } from '@/components/indicateurs/useSelectIndividu'
-import { clsxm } from '@/lib/clsxm'
 import { formatNumberFr } from '@/lib/format'
 import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
 import { referentielIndividusQueryOptions } from '@/queries/referentiels'
@@ -25,8 +26,6 @@ const SENS_VALEUR_BY_TRI: Record<RepartitionTri, SensTri | null> = {
   'valeur-asc': 'asc',
   nom: null,
 }
-
-const toPercent = (position: number): string => `${position * 100}%`
 
 // Largeur de la colonne des valeurs, en rem : celle du plus long nombre affiché (un
 // chiffre tabulaire tient dans 0,56 rem), sans descendre sous celle de son en-tête. Elle
@@ -53,53 +52,12 @@ function AxeEnTete({ axe }: { axe: RepartitionAxe | null }) {
       {axe.mediane ? (
         <span
           className="absolute top-0 hidden bg-surface px-1 sm:inline"
-          style={medianeLabelStyle(axe.mediane.position)}
+          style={labelStyleOnAxis(axe.mediane.position)}
         >
           médiane {formatNumberFr(axe.mediane.valeur)}
         </span>
       ) : null}
       <span>{formatNumberFr(axe.max)}</span>
-    </span>
-  )
-}
-
-// Le libellé de la médiane se pose sur son repère. L'axe des points a la marge de
-// l'en-tête (1,25 pas de chaque côté) : la position se mesure sur la même largeur. Le
-// décalage suit la position (0 % à gauche, 100 % à droite) : le libellé reste dans
-// l'axe, collé au repère du côté où il y a de la place. Son fond masque une borne
-// trop proche plutôt que de s'y superposer.
-const medianeLabelStyle = (position: number) => ({
-  left: `calc(var(--spacing) * 1.25 + (100% - var(--spacing) * 2.5) * ${position})`,
-  transform: `translateX(${-position * 100}%)`,
-})
-
-// Un point sur un axe qui va du minimum au maximum observés, avec un repère à la
-// médiane. Le point de l'individu affiché est le seul élément en bleu. Décoratif : la
-// valeur est écrite à côté.
-function PointSurAxe({
-  position,
-  medianePosition,
-  isCurrent,
-}: {
-  position: number
-  medianePosition: number | null
-  isCurrent: boolean
-}) {
-  return (
-    <span aria-hidden className="relative mx-1.25 block h-px bg-border">
-      {medianePosition === null ? null : (
-        <span
-          className="absolute -top-1 h-2.25 w-px bg-border-strong"
-          style={{ left: toPercent(medianePosition) }}
-        />
-      )}
-      <span
-        className={clsxm(
-          'absolute -translate-x-1/2 rounded-full',
-          isCurrent ? '-top-1 size-2.25 bg-primary' : '-top-0.75 size-1.75 bg-text-subtle',
-        )}
-        style={{ left: toPercent(position) }}
-      />
     </span>
   )
 }
@@ -181,7 +139,7 @@ export function RepartitionIndividus({
         nom: ligne.nom,
         detail: (
           <>
-            <PointSurAxe
+            <MedianeViewPoint
               position={ligne.position}
               medianePosition={axe?.mediane?.position ?? null}
               isCurrent={ligne.individuId === individuId}
