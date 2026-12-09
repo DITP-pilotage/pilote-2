@@ -50,6 +50,8 @@ const indicateursSeed: ReadonlyArray<{
   visibilite?: 'PUBLIC' | 'PRIVE'
   unite?: UniteIndicateurCode
   sensSouhaite?: SensSouhaite
+  // Absent : l'indicateur attend une cible.
+  cibleAttendue?: boolean
   description?: string
   methodeCalcul?: string
   sourceDonnees?: string
@@ -79,6 +81,8 @@ const indicateursSeed: ReadonlyArray<{
     publicId: 'IND-002',
     nom: 'Émissions de CO2',
     unite: 'TONNES_CO2',
+    // N'attend pas de cible mais en a une saisie : elle s'affiche quand même.
+    cibleAttendue: false,
     description: "Émissions totales de dioxyde de carbone d'origine anthropique sur le territoire.",
     methodeCalcul: 'Inventaire national selon les lignes directrices du GIEC',
     sourceDonnees: 'CITEPA — Secten',
@@ -114,7 +118,12 @@ const indicateursSeed: ReadonlyArray<{
   },
   { publicId: 'IND-005', nom: 'Effectif police nationale', unite: 'ETP' },
   { publicId: 'IND-006', nom: 'Indicateur expérimental ancien' },
-  { publicId: 'IND-007', nom: 'Indicateur en pause', periodeMiseAJour: 'AUCUNE' },
+  {
+    publicId: 'IND-007',
+    nom: 'Indicateur en pause',
+    cibleAttendue: false,
+    periodeMiseAJour: 'AUCUNE',
+  },
   {
     publicId: 'IND-008',
     nom: 'Satisfaction usagers services publics',
@@ -195,7 +204,8 @@ const indicateursSeed: ReadonlyArray<{
     sensSouhaite: 'BAISSE',
   },
   { publicId: 'IND-036', nom: 'Croissance du PIB', unite: 'POURCENTAGE' },
-  { publicId: 'IND-037', nom: 'Inflation (IPC)', unite: 'POURCENTAGE' },
+  // Indicateur de contexte : on le suit sans lui fixer de cible.
+  { publicId: 'IND-037', nom: 'Inflation (IPC)', unite: 'POURCENTAGE', cibleAttendue: false },
   { publicId: 'IND-038', nom: "Taux d'emploi des seniors", unite: 'POURCENTAGE' },
   { publicId: 'IND-039', nom: "Taux d'emploi des jeunes", unite: 'POURCENTAGE' },
   { publicId: 'IND-040', nom: 'Apprentissage — contrats signés', unite: 'VALEUR_UNITAIRE' },
@@ -331,10 +341,11 @@ const INDICATEURS_EN_MOYENNE = new Set<string>([
   'IND-050', // Accès à internet haut débit (couverture)
 ])
 
-// Indicateurs à la baisse que ditp.admin lit en plus des huit premiers : IND-023
+// Indicateurs que ditp.admin lit en plus des huit premiers. À la baisse : IND-023
 // a des objectifs et une série qui descend (taux intermédiaires), IND-033 n'a
-// aucun objectif.
-const INDICATEURS_BAISSE_VISIBLES = new Set<string>(['IND-023', 'IND-033'])
+// aucun objectif alors qu'il en attend un. IND-037 a des valeurs et n'attend pas
+// de cible.
+const INDICATEURS_VISIBLES_EN_PLUS = new Set<string>(['IND-023', 'IND-033', 'IND-037'])
 
 const fonctionAgregationGenerique = (publicId: string): FonctionAgregation =>
   INDICATEURS_EN_MOYENNE.has(publicId) ? 'AVG' : 'SUM'
@@ -546,6 +557,7 @@ const main = async () => {
     const visibilite = item.visibilite ?? 'PRIVE'
     const unite = item.unite ?? null
     const sensSouhaite = item.sensSouhaite ?? 'HAUSSE'
+    const cibleAttendue = item.cibleAttendue ?? true
     const metadonnees = {
       description: item.description ?? null,
       methodeCalcul: item.methodeCalcul ?? null,
@@ -558,7 +570,15 @@ const main = async () => {
     }
     await prisma.indicateur.upsert({
       where: { publicId: item.publicId },
-      update: { nom: item.nom, visibilite, unite, sensSouhaite, ...metadonnees, updatedAt },
+      update: {
+        nom: item.nom,
+        visibilite,
+        unite,
+        sensSouhaite,
+        cibleAttendue,
+        ...metadonnees,
+        updatedAt,
+      },
       create: {
         id: uuidv7(),
         publicId: item.publicId,
@@ -566,6 +586,7 @@ const main = async () => {
         visibilite,
         unite,
         sensSouhaite,
+        cibleAttendue,
         ...metadonnees,
         createdAt,
         updatedAt,
@@ -609,7 +630,7 @@ const main = async () => {
   let permissionsCount = 0
   const indicateursDitpAdmin = [
     ...indicateursSeed.slice(0, 8),
-    ...indicateursSeed.filter((item) => INDICATEURS_BAISSE_VISIBLES.has(item.publicId)),
+    ...indicateursSeed.filter((item) => INDICATEURS_VISIBLES_EN_PLUS.has(item.publicId)),
   ]
   for (const item of indicateursDitpAdmin) {
     const indicateur = await prisma.indicateur.findUniqueOrThrow({

@@ -169,8 +169,8 @@ export const scenariosSansAxe: ReadonlyArray<ScenarioSansAxe> = [
     indicateur: INDICATEUR_BAISSE,
     individu: 'DEPT-56',
     description:
-      'Un objectif, aucune valeur : aucun point de taux, donc « Cible non renseignée ». La Bretagne ' +
-      '(REG-53) se calcule sur trois départements sur quatre.',
+      'Un objectif, aucune valeur : la cible (10) est rendue sans taux, la série de taux reste vide. ' +
+      'La Bretagne (REG-53) se calcule sur trois départements sur quatre.',
     valeurs: [],
     objectifs: finAnnee(10),
   },
