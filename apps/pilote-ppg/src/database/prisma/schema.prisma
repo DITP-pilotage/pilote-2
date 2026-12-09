@@ -828,6 +828,7 @@ model utilisateur {
   date_derniere_connexion                DateTime                                 @default(now())
   dernier_provider_connexion             String?
   date_premiere_connexion_proconnect     DateTime?
+  historique_connexions                  historique_connexion[]
   rapports_hebdomadaires                 rapport_hebdomadaire_coordinateur[]
   rapports_propositions_avancement       rapport_propositions_avancement[]
   llm_calls                              llm_calls[]
@@ -891,6 +892,17 @@ model historisation_modification {
   id_auteur            String?      @db.Uuid
   auteur_modification  utilisateur? @relation(fields: [id_auteur], references: [id], onUpdate: Cascade)
 
+  @@schema("public")
+}
+
+model historique_connexion {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  utilisateur_id String      @db.Uuid
+  date           DateTime
+  provider       String
+  utilisateur    utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+
+  @@index([utilisateur_id, date])
   @@schema("public")
 }
 

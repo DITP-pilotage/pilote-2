@@ -377,14 +377,19 @@ export const authConfig: NextAuthConfig = {
 
         if (user.email) {
           const { getContainer } = await import("@/server/dependances");
-          const mettreAJourLaDerniereConnexionUseCase =
-            getContainer("gestionUtilisateur").cradle
-              .mettreAJourLaDerniereConnexionUseCase;
-          await mettreAJourLaDerniereConnexionUseCase.execute({
+          const {
+            mettreAJourLaDerniereConnexionUseCase,
+            historiserLaConnexionUseCase,
+          } = getContainer("gestionUtilisateur").cradle;
+          const connexion = {
             email: user.email,
             date: new Date(),
             provider: account.provider,
-          });
+          };
+          // Pas d'attente : l'historique ne doit pas ralentir la connexion. Le
+          // cas d'usage journalise lui-même ses erreurs.
+          void historiserLaConnexionUseCase.execute(connexion);
+          await mettreAJourLaDerniereConnexionUseCase.execute(connexion);
         }
 
         return {
