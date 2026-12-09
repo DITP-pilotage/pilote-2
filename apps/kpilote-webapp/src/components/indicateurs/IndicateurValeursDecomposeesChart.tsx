@@ -3,18 +3,22 @@ import { useSuspenseQueries } from '@tanstack/react-query'
 import { format } from 'echarts/core'
 import ReactECharts from 'echarts-for-react'
 
-import {
-  type AxisTooltipParam,
-  DEFAULT_WINDOW,
-} from '@/components/indicateurs/IndicateurValeursChart'
+import { type EvolutionPeriod, resolvePeriodRange } from '@/components/indicateurs/evolutionPeriod'
+import { type AxisTooltipParam } from '@/components/indicateurs/IndicateurValeursChart'
 import {
   buildMonthAxis,
   buildMonthZoom,
+  buildMonthZoomEvents,
   buildUniteTitle,
   buildValueAxis,
+  EVOLUTION_CHART_HEIGHT,
   GRID_BOTTOM,
 } from '@/components/indicateurs/monthlyChartOptions'
-import { buildMonthlyMultiSeries } from '@/components/indicateurs/MonthlySeries'
+import {
+  buildMonthlyMultiSeries,
+  monthBoundsOf,
+  type MonthRange,
+} from '@/components/indicateurs/MonthlySeries'
 import { type Decomposition } from '@/lib/axes/decomposition'
 import { getChartTheme } from '@/lib/charts/chartTheme'
 import { formatNumberFr } from '@/lib/format'
@@ -33,6 +37,9 @@ type IndicateurValeursDecomposeesChartProps = {
   showEnsemble: boolean
   decomposition: Decomposition
   axeNom: string
+  period: EvolutionPeriod
+  /** Plage choisie au curseur ou à la molette. */
+  onPeriodChange: (range: MonthRange) => void
 }
 
 // Avec plusieurs séries, un mois sans valeur est fréquent : on n'affiche que
@@ -79,6 +86,8 @@ function DecomposedChart({
   showEnsemble,
   decomposition,
   axeNom,
+  period,
+  onPeriodChange,
 }: IndicateurValeursDecomposeesChartProps) {
   // Une lecture par modalité, la même que celle du sélecteur : le cache est partagé.
   // L'ensemble est la lecture du graphique simple, déjà chargée par la fiche.
@@ -91,18 +100,22 @@ function DecomposedChart({
     ],
   })
 
+  const displayedSeries = [
+    ...(showEnsemble
+      ? [{ key: ENSEMBLE_KEY, name: legend, valeurs: ensemble?.data.items ?? [] }]
+      : []),
+    ...decomposition.series.map((serie, index) => ({
+      key: serie.modalite.id,
+      name: serie.modalite.nom,
+      valeurs: results[index]?.data.items ?? [],
+    })),
+  ]
   const multi = buildMonthlyMultiSeries({
-    series: [
-      ...(showEnsemble
-        ? [{ key: ENSEMBLE_KEY, name: legend, valeurs: ensemble?.data.items ?? [] }]
-        : []),
-      ...decomposition.series.map((serie, index) => ({
-        key: serie.modalite.id,
-        name: serie.modalite.nom,
-        valeurs: results[index]?.data.items ?? [],
-      })),
-    ],
-    windowSize: DEFAULT_WINDOW,
+    series: displayedSeries,
+    range: resolvePeriodRange({
+      period,
+      bounds: monthBoundsOf(displayedSeries.flatMap((serie) => serie.valeurs)),
+    }),
   })
   const modaliteSeries = multi.series.filter((serie) => serie.key !== ENSEMBLE_KEY)
 
@@ -116,7 +129,9 @@ function DecomposedChart({
 
   const { theme, tokens } = getChartTheme()
   const monthAxis = buildMonthAxis(multi.months)
-  const showSlider = multi.months.length > DEFAULT_WINDOW
+  // Le curseur règle une période personnalisée : il reste là même quand la période
+  // couvre tout l'historique.
+  const showSlider = multi.months.length > 1
 
   // La teinte suit la modalité, pas son rang d'affichage : masquer l'ensemble ou une
   // modalité sans valeur ne repeint pas les autres. L'ensemble est un repère : en
@@ -151,9 +166,7 @@ function DecomposedChart({
     },
     xAxis: monthAxis,
     yAxis: buildValueAxis(),
-    dataZoom: showSlider
-      ? buildMonthZoom({ defaultWindow: multi.defaultWindow, tokens })
-      : undefined,
+    dataZoom: showSlider ? buildMonthZoom({ zoom: multi.zoom, tokens }) : undefined,
     series: multi.series.map((serie) => ({
       name: serie.name,
       type: 'line',
@@ -166,7 +179,15 @@ function DecomposedChart({
 
   return (
     <div className="space-y-2">
-      <ReactECharts option={option} theme={theme} style={{ height: 380 }} notMerge />
+      <ReactECharts
+        option={option}
+        theme={theme}
+        style={{ height: EVOLUTION_CHART_HEIGHT }}
+        // Fusionner plutôt que remplacer : un rendu pendant le glisser du curseur ne le
+        // recrée pas. Les séries, elles, sont remplacées (une modalité peut disparaître).
+        replaceMerge={['series']}
+        onEvents={buildMonthZoomEvents({ months: multi.months, onRangeChange: onPeriodChange })}
+      />
       {decomposition.total > decomposition.series.length ? (
         <Text variant="caption">
           {modaliteSeries.length} modalités affichées sur {decomposition.total}.

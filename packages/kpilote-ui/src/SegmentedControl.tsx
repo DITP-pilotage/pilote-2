@@ -10,7 +10,9 @@ export type SegmentedControlOption<TValue extends string> = {
 }
 
 type SegmentedControlProps<TValue extends string> = {
-  value: TValue
+  // `null` : aucun segment sélectionné, quand la valeur courante ne correspond à aucune
+  // option (une période réglée à la main hors des préréglages).
+  value: TValue | null
   onValueChange: (value: TValue) => void
   options: readonly SegmentedControlOption<TValue>[]
   className?: string
@@ -32,7 +34,7 @@ export function SegmentedControl<TValue extends string>({
   return (
     <ToggleGroupPrimitive.Root
       type="single"
-      value={value}
+      value={value ?? ''}
       onValueChange={(next) => {
         // Radix renvoie une chaîne vide quand on reclique le segment actif : on ignore pour rester non-déselectionnable
         if (next) onValueChange(next as TValue)

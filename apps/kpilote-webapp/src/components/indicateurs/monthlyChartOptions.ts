@@ -1,6 +1,9 @@
 import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
 
-import { type Month, type MonthlySeries } from '@/components/indicateurs/MonthlySeries'
+import { z } from 'zod'
+
+import { rangeOfZoom } from '@/components/indicateurs/evolutionPeriod'
+import { type Month, type MonthRange, type MonthZoom } from '@/components/indicateurs/MonthlySeries'
 import { type ChartTokens } from '@/lib/charts/chartTheme'
 import { formatMonthShortFr, formatMonthYearShortFr, formatNumberFr } from '@/lib/format'
 
@@ -67,14 +70,8 @@ const SLIDER_HANDLE_SIZE = 12
 
 // Curseur de zoom affiné : un trait fin et deux poignées rondes, sans miniature des
 // données ni cadre. La molette et le glisser dans le graphique zooment aussi.
-export const buildMonthZoom = ({
-  defaultWindow,
-  tokens,
-}: {
-  defaultWindow: MonthlySeries['defaultWindow']
-  tokens: ChartTokens
-}) => {
-  const range = { startValue: defaultWindow.startIndex, endValue: defaultWindow.endIndex }
+export const buildMonthZoom = ({ zoom, tokens }: { zoom: MonthZoom; tokens: ChartTokens }) => {
+  const range = { startValue: zoom.startIndex, endValue: zoom.endIndex }
   return [
     { type: 'inside', ...range },
     {
@@ -97,6 +94,37 @@ export const buildMonthZoom = ({
     },
   ]
 }
+
+const chartZoomSchema = z.object({
+  dataZoom: z.array(z.object({ startValue: z.number(), endValue: z.number() })),
+})
+
+// Rangs des mois que montre le zoom, lus dans l'option du graphique : l'événement
+// `datazoom` d'ECharts ne les donne pas toujours (une molette donne des pourcentages).
+export const readMonthZoom = (option: unknown): MonthZoom | null => {
+  const zoom = chartZoomSchema.safeParse(option).data?.dataZoom[0]
+  return zoom ? { startIndex: zoom.startValue, endIndex: zoom.endValue } : null
+}
+
+// Le curseur et la molette règlent la période : la plage choisie remonte à la carte, qui
+// la partage avec le tableau et désélectionne le préréglage qui ne correspond plus.
+export const buildMonthZoomEvents = ({
+  months,
+  onRangeChange,
+}: {
+  months: ReadonlyArray<Month>
+  onRangeChange: (range: MonthRange) => void
+}) => ({
+  datazoom: (_params: unknown, chart: { getOption: () => unknown }) => {
+    const zoom = readMonthZoom(chart.getOption())
+    const range = zoom ? rangeOfZoom({ months, zoom }) : null
+    if (range) onRangeChange(range)
+  },
+})
+
+// Hauteur commune des graphiques d'évolution : passer de la courbe simple à la
+// décomposition, ou attendre son chargement, ne fait pas bouger la page.
+export const EVOLUTION_CHART_HEIGHT = 380
 
 // Place du curseur sous l'axe des mois.
 export const GRID_BOTTOM = { withSlider: 56, withoutSlider: 28 } as const

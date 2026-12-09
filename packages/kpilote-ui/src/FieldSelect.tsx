@@ -32,6 +32,8 @@ type FieldSelectProps = {
   required?: boolean | undefined
   hint?: string | undefined
   hideLabel?: boolean | undefined
+  // Libellé à gauche du select, sur la même ligne : pour une barre d'outils.
+  inline?: boolean | undefined
   disabled?: boolean | undefined
   error?: string | undefined
   className?: string | undefined
@@ -51,6 +53,7 @@ export function FieldSelect({
   required,
   hint,
   hideLabel,
+  inline,
   disabled,
   error,
   className,
@@ -66,6 +69,7 @@ export function FieldSelect({
       required={required}
       hint={hint}
       hideLabel={hideLabel}
+      inline={inline}
       error={error}
       labelId={labelId}
     >

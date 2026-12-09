@@ -88,9 +88,9 @@ describe('buildUniteTitle', () => {
 })
 
 describe('buildMonthZoom', () => {
-  it('ouvre le curseur sur la fenêtre par défaut, sans miniature des données', () => {
+  it('ouvre le curseur sur la période, sans miniature des données', () => {
     const [inside, slider] = buildMonthZoom({
-      defaultWindow: { startIndex: 5, endIndex: 17 },
+      zoom: { startIndex: 5, endIndex: 17 },
       tokens,
     })
 

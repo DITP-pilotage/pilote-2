@@ -4,23 +4,27 @@ import { format } from 'echarts/core'
 import ReactECharts from 'echarts-for-react'
 import { useMemo } from 'react'
 
+import { type EvolutionPeriod, resolvePeriodRange } from '@/components/indicateurs/evolutionPeriod'
 import {
   buildMonthAxis,
   buildMonthZoom,
+  buildMonthZoomEvents,
   buildUniteTitle,
   buildValueAxis,
+  EVOLUTION_CHART_HEIGHT,
   GRID_BOTTOM,
 } from '@/components/indicateurs/monthlyChartOptions'
-import { buildMonthlySeries } from '@/components/indicateurs/MonthlySeries'
+import {
+  buildMonthlySeries,
+  monthBoundsOf,
+  type MonthRange,
+} from '@/components/indicateurs/MonthlySeries'
 import { type ChartTokens, getChartTheme } from '@/lib/charts/chartTheme'
 import { formatDifferenceFr, formatNumberFr } from '@/lib/format'
 import {
   indicateurTauxProgressionQueryOptions,
   indicateurValeursQueryOptions,
 } from '@/queries/indicateurs'
-
-// 13 (et non 12) pour faire apparaître deux occurrences du même mois sur les indicateurs saisis une fois par an.
-export const DEFAULT_WINDOW = 13
 
 const SERIES_VALEUR = 'Valeur'
 const SERIES_OBJECTIF = 'Objectif'
@@ -32,6 +36,9 @@ type IndicateurValeursChartProps = {
   modalites?: ReadonlyArray<string>
   /** Indicateur à axes : nom de la série (« Ensemble », « Orange »…). */
   legend?: string | null
+  period: EvolutionPeriod
+  /** Plage choisie au curseur ou à la molette. */
+  onPeriodChange: (range: MonthRange) => void
 }
 
 export type AxisTooltipParam = {
@@ -199,6 +206,8 @@ export function IndicateurValeursChart({
   unite,
   modalites = [],
   legend = null,
+  period,
+  onPeriodChange,
 }: IndicateurValeursChartProps) {
   // useSuspenseQueries pour lancer les 2 requêtes en parallèle (pas de waterfall).
   const [{ data: valeurs }, { data: taux }] = useSuspenseQueries({
@@ -214,14 +223,16 @@ export function IndicateurValeursChart({
         valeurs: valeurs.items,
         // L'objectif et le taux portent sur « Tous » : on ne les trace pas pour une modalité.
         tauxProgression: modalites.length > 0 ? [] : taux.items,
-        windowSize: DEFAULT_WINDOW,
+        range: resolvePeriodRange({ period, bounds: monthBoundsOf(valeurs.items) }),
       }),
-    [valeurs.items, taux.items, modalites.length],
+    [valeurs.items, taux.items, modalites.length, period],
   )
 
   const { theme, tokens } = getChartTheme()
   const monthAxis = buildMonthAxis(series.months)
-  const showSlider = series.months.length > DEFAULT_WINDOW
+  // Le curseur règle une période personnalisée : il reste là même quand la période
+  // couvre tout l'historique.
+  const showSlider = series.months.length > 1
   const hasObjectif = series.valeursCible.some((value) => value !== null)
   const valeurLabelSide = valeurLabelSideOf(series)
 
@@ -246,9 +257,7 @@ export function IndicateurValeursChart({
     },
     xAxis: monthAxis,
     yAxis: buildValueAxis(),
-    dataZoom: showSlider
-      ? buildMonthZoom({ defaultWindow: series.defaultWindow, tokens })
-      : undefined,
+    dataZoom: showSlider ? buildMonthZoom({ zoom: series.zoom, tokens }) : undefined,
     series: [
       {
         name: legend ?? SERIES_VALEUR,
@@ -281,5 +290,15 @@ export function IndicateurValeursChart({
     ],
   }
 
-  return <ReactECharts option={option} theme={theme} style={{ height: 340 }} notMerge />
+  return (
+    <ReactECharts
+      option={option}
+      theme={theme}
+      style={{ height: EVOLUTION_CHART_HEIGHT }}
+      // Fusionner plutôt que remplacer : un rendu pendant le glisser du curseur ne le
+      // recrée pas. Les séries, elles, sont remplacées (l'objectif peut disparaître).
+      replaceMerge={['series']}
+      onEvents={buildMonthZoomEvents({ months: series.months, onRangeChange: onPeriodChange })}
+    />
+  )
 }
