@@ -11,10 +11,18 @@ Valent pour `kpilote-api`, `kpilote-webapp`, `kpilote-admin`, `kpilote-shared` e
 ## Nommage
 
 ### Technique en anglais, termes métier en français
-Fonctions, types, variables, paramètres, champs internes et noms de fichiers : verbes et mots techniques en anglais (`get`, `list`, `load`, `build`, `resolve`, `find`, `upsert`, `By`, `For`, `key`, `context`, `error`). Les termes du domaine restent en français : axe, modalité, combinaison, cellule, individu, indicateur, référentiel, saisie, valeur, collection, commentaire, objectif.
+Fonctions, types, variables, paramètres, champs internes et noms de fichiers : verbes et mots techniques en anglais (`get`, `list`, `load`, `build`, `resolve`, `find`, `upsert`, `By`, `For`, `key`, `context`, `error`). Les termes du domaine restent en français : axe, modalité, combinaison, cellule, individu, indicateur, référentiel, saisie, valeur, collection, commentaire, objectif, niveau de confiance, brouillon, justification.
 Pourquoi : le code se lit comme du TypeScript standard, et le vocabulaire métier reste celui de la spec.
 - À faire : `loadModalitesContext`, `findOrCreateCombinaisons`, `idByKey`, `enfantsByParent`, `existingIds`
 - À éviter : `chargerContexteModalites`, `trouverOuCreerCombinaisons`, `idParCle`, `existantes`
+
+### Un mot français ne nomme qu'un objet du domaine
+Un mot reste en français s'il désigne une chose que l'utilisateur manipule et que la spec nomme (un commentaire, un niveau de confiance, un brouillon). Tout le reste est en anglais : les verbes (`open`, `close`, `edit`, `submit`, `save`), les capacités et les états (`can`, `is`, `has`, `missing`, `blocked`, `pending`), et les objets d'interface (`modal`, `thread`, `hint`, `view`, `point`, `axis`, `panel`). En cas de doute, on se demande si le mot survivrait à un changement d'écran : « commentaire » oui, « modale » non.
+Pourquoi : un verbe ou un adjectif français ne porte aucun sens métier ; il oblige seulement à lire deux langues dans le même nom.
+- À faire : `useCanEditCommentaire`, `openNiveauConfiance`, `publishBlockerOf`, `MedianeView`, `MedianeViewPoint`
+- À éviter : `usePeutModifierCommentaire`, `ouvrirNiveau`, `publicationManqueOf`, `RegletteComparaison`, `PointSurAxe`, `useEcritures`
+- Un mot lu dans un ticket ou sur une maquette n'est pas pour autant du domaine : « réglette », « encart », « fil » décrivent un affichage.
+- Le code existant en français n'est pas un modèle. On ne le recopie pas, on ne s'aligne pas sur lui, et on le renomme dans une PR dédiée plutôt qu'au fil d'une autre.
 
 ### Pas d'accent dans les identifiants
 Les identifiants s'écrivent sans accent : `modalite`, `referentiel`, `Visibilite.PRIVE`.
@@ -56,6 +64,7 @@ Un helper qui ne parle pas du domaine du fichier où on l'écrit (texte, nombres
 Pourquoi : un helper rangé dans un fichier métier ne se trouve pas, et on le réécrit ailleurs. Avant PIL-1995, `commandFilter` existait en trois copies, `emptyToNull` en trois variantes et le `pad` des dates ISO en deux.
 - À éviter : `components/import-valeurs/pluralize.ts`, `duplicatesOf` privé dans `valeurImport/rules.ts`, une liste cmdk recopiée de `Picker`.
 - Exception : un helper de deux lignes sur es-toolkit, à un seul usage, peut rester local (`sortCandidats` dans `components/import-valeurs/grille.ts`).
+- Du code qu'on extrait ou qu'on déplace se trie de nouveau, morceau par morceau : un helper privé d'un composant (`toPercent`) ne suit pas ce composant dans son nouveau fichier métier, il va dans le module transverse.
 
 ## Lisibilité
 
