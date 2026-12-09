@@ -1,5 +1,6 @@
 import type { Inject } from "@/server/gestion-utilisateur/module";
 import { logger } from "@/server/framework/logger";
+import { PROVIDER_PROCONNECT } from "@/server/authentification/infrastructure/nextauth/ErreurProConnect";
 
 export class MettreAJourLaDerniereConnexionUseCase {
   constructor(private readonly dependencies: Inject<"prisma">) {}
@@ -14,10 +15,11 @@ export class MettreAJourLaDerniereConnexionUseCase {
     provider: string;
   }): Promise<void> {
     const prisma = this.dependencies.prisma.getInstance();
+    const emailNormalise = email.trim().toLowerCase();
 
     try {
       await prisma.utilisateur.update({
-        where: { email: email.trim().toLowerCase() },
+        where: { email: emailNormalise },
         data: {
           date_derniere_connexion: date,
           dernier_provider_connexion: provider,
@@ -28,6 +30,18 @@ export class MettreAJourLaDerniereConnexionUseCase {
           date_desactivation_programee: null,
         },
       });
+
+      if (provider === PROVIDER_PROCONNECT) {
+        // Seule la première connexion ProConnect est datée : le filtre sur la
+        // date vide laisse intactes les connexions suivantes.
+        await prisma.utilisateur.updateMany({
+          where: {
+            email: emailNormalise,
+            date_premiere_connexion_proconnect: null,
+          },
+          data: { date_premiere_connexion_proconnect: date },
+        });
+      }
     } catch (error) {
       // Tracer la connexion est un effet de bord de l'authentification, pas une
       // condition de celle-ci : laisser remonter l'erreur depuis le callback
