@@ -15,6 +15,7 @@ import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurMetadonnees } from '@/components/indicateurs/IndicateurMetadonnees'
 import { IndicateurResultatsTab } from '@/components/indicateurs/IndicateurResultatsTab'
 import { FieldIndividuSelect } from '@/components/indicateurs/FieldIndividuSelect'
+import { TableauValeursTab } from '@/components/indicateurs/tableau-valeurs/TableauValeursTab'
 import { useImportModal } from '@/components/import-valeurs/useImportModal'
 import { usePageFileDrop } from '@/lib/usePageFileDrop'
 import { BackLink } from '@pilote/kpilote-ui/BackLink'
@@ -41,6 +42,7 @@ import {
   prefetchIndicateurValeursForIndividu,
 } from '@/queries/indicateurs'
 import { useCanWriteDataIndicateur } from '@/queries/mePermissions'
+import { useFeature } from '@/queries/meFeature'
 
 const paramsSchema = z.object({
   id: indicateurPublicIdSchema,
@@ -55,7 +57,7 @@ const searchSchema = z.object({
   modalites: z.string().optional(),
   // Axe du graphique « Décomposer par » ; un axe non déclaré est ignoré.
   decomposer: z.string().optional(),
-  onglet: z.enum(['resultats', 'metadonnees']).default('resultats'),
+  onglet: z.enum(['resultats', 'valeurs', 'metadonnees']).default('resultats'),
 })
 
 export const Route = createFileRoute('/_authenticated/indicateurs/$id')({
@@ -161,6 +163,7 @@ function IndicateurDetailComponent() {
 
   const canWrite = useCanWriteDataIndicateur(id)
   const { open, target } = useImportModal()
+  const hasTableauValeurs = useFeature('TABLEAU_VALEURS')
 
   const onFile = useCallback(
     (file: File) =>
@@ -209,11 +212,63 @@ function IndicateurDetailComponent() {
   const referentielId = search.referentiel
   const referentielIds = indicateur.referentiels.map((c) => c.id)
   const referentielNom = indicateur.referentiels.find((c) => c.id === referentielId)?.nom ?? null
+  const canShowValeurs = hasTableauValeurs && axes.length > 0
+  // Un lien vers l'onglet Tableau des valeurs, sans la feature, retombe sur Résultats.
+  const onglet = search.onglet === 'valeurs' && !canShowValeurs ? 'resultats' : search.onglet
+
+  // Sélecteurs communs aux onglets Résultats et Tableau des valeurs : sous la navigation
+  // primaire, masqués sur l'onglet Informations. La barre est celle de Page : collante sous
+  // l'en-tête de l'application, pour changer de périmètre sans remonter. Sur une ligne pour
+  // qu'elle reste basse : les sélecteurs se partagent la largeur plutôt que de passer à la ligne.
+  const selecteurs = (
+    <PageStickybar className="md:flex-nowrap">
+      <div className="w-full md:w-auto md:min-w-0 md:max-w-md md:flex-2">
+        <FieldIndividuSelect
+          inline
+          referentielIds={referentielIds}
+          value={individuId}
+          onChange={({ individu, referentiel }) => {
+            analytics.trackEvent(
+              analyticsEvents.indicateur.individuChange({ referentiel_id: referentiel }),
+            )
+            startTransition(() => {
+              void navigate({
+                search: (prev) => ({ ...prev, individu, referentiel }),
+                // Le sélecteur peut être utilisé depuis la barre collante, en
+                // bas de page : on garde la position de lecture.
+                resetScroll: false,
+              })
+            })
+          }}
+        />
+      </div>
+      {axes.map((axe) => (
+        <div key={axe.id} className="w-full md:w-auto md:min-w-0 md:max-w-xs md:flex-1">
+          <ModaliteSelect
+            axe={axe}
+            value={selection.get(axe.id) ?? null}
+            onChange={(modalite) => {
+              const next = setModalite({ selection, axeId: axe.id, modalite })
+              startTransition(() => {
+                void navigate({
+                  search: (prev) => ({
+                    ...prev,
+                    modalites: writeSelection({ axes, selection: next }),
+                  }),
+                  resetScroll: false,
+                })
+              })
+            }}
+          />
+        </div>
+      ))}
+    </PageStickybar>
+  )
 
   return (
     <Page title={indicateur.nom} titleHint={indicateur.id} back={back} actions={actionsFiche}>
       <Tabs
-        value={search.onglet}
+        value={onglet}
         onValueChange={(onglet) => {
           analytics.trackEvent(analyticsEvents.indicateur.onglet({ entity_id: id, onglet }))
           void navigate({
@@ -226,56 +281,11 @@ function IndicateurDetailComponent() {
         <TabsList className="-mx-6 px-6 sm:-mx-8 sm:px-8">
           <TabsTrigger value="resultats">Résultats</TabsTrigger>
           <TabsTrigger value="metadonnees">Informations sur l'indicateur</TabsTrigger>
+          {canShowValeurs ? <TabsTrigger value="valeurs">Tableau des valeurs</TabsTrigger> : null}
         </TabsList>
 
         <TabsContent value="resultats">
-          {/* Sélecteurs propres à l'onglet Résultats : sous la navigation primaire,
-              masqués sur l'onglet Informations. La barre est celle de Page : collante
-              sous l'en-tête de l'application, pour changer de périmètre sans remonter.
-              Sur une ligne pour qu'elle reste basse : les sélecteurs se partagent la
-              largeur plutôt que de passer à la ligne. */}
-          <PageStickybar className="md:flex-nowrap">
-            <div className="w-full md:w-auto md:min-w-0 md:max-w-md md:flex-2">
-              <FieldIndividuSelect
-                inline
-                referentielIds={referentielIds}
-                value={individuId}
-                onChange={({ individu, referentiel }) => {
-                  analytics.trackEvent(
-                    analyticsEvents.indicateur.individuChange({ referentiel_id: referentiel }),
-                  )
-                  startTransition(() => {
-                    void navigate({
-                      search: (prev) => ({ ...prev, individu, referentiel }),
-                      // Le sélecteur peut être utilisé depuis la barre collante, en
-                      // bas de page : on garde la position de lecture.
-                      resetScroll: false,
-                    })
-                  })
-                }}
-              />
-            </div>
-            {axes.map((axe) => (
-              <div key={axe.id} className="w-full md:w-auto md:min-w-0 md:max-w-xs md:flex-1">
-                <ModaliteSelect
-                  axe={axe}
-                  value={selection.get(axe.id) ?? null}
-                  onChange={(modalite) => {
-                    const next = setModalite({ selection, axeId: axe.id, modalite })
-                    startTransition(() => {
-                      void navigate({
-                        search: (prev) => ({
-                          ...prev,
-                          modalites: writeSelection({ axes, selection: next }),
-                        }),
-                        resetScroll: false,
-                      })
-                    })
-                  }}
-                />
-              </div>
-            ))}
-          </PageStickybar>
+          {selecteurs}
           <div className="pt-7">
             <IndicateurResultatsTab
               indicateurId={id}
@@ -298,6 +308,21 @@ function IndicateurDetailComponent() {
             />
           </div>
         </TabsContent>
+
+        {canShowValeurs ? (
+          <TabsContent value="valeurs">
+            {selecteurs}
+            <div className="pt-7">
+              <TableauValeursTab
+                indicateurId={id}
+                individuId={individuId}
+                referentielIds={referentielIds}
+                declarations={indicateur.axes}
+                modalitesFixees={indicateur.axes.map((axe) => selection.get(axe.id) ?? null)}
+              />
+            </div>
+          </TabsContent>
+        ) : null}
 
         <TabsContent value="metadonnees" className="pt-7">
           <IndicateurMetadonnees indicateur={indicateur} />
