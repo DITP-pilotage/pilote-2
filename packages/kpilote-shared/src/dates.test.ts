@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { Temporal } from '@js-temporal/polyfill'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { formatIsoDate, parseDateFr } from './dates'
+import { bucketOfDate, formatIsoDate, parseDateFr, today } from './dates'
 
 describe('parseDateFr', () => {
   it('lit une date ISO et garde la date écrite d’un horodatage', () => {
@@ -50,5 +51,35 @@ describe('parseDateFr', () => {
 describe('formatIsoDate', () => {
   it('complète le mois et le jour sur deux chiffres', () => {
     expect(formatIsoDate({ year: 2024, month: 3, day: 1 })).toBe('2024-03-01')
+  })
+})
+
+describe.concurrent('bucketOfDate', () => {
+  it.each([
+    { dateTrunc: 'day', date: '2026-06-17', bucket: '2026-06-17' },
+    // Le 17 juin 2026 est un mercredi : la semaine commence le lundi 15.
+    { dateTrunc: 'week', date: '2026-06-17', bucket: '2026-06-15' },
+    { dateTrunc: 'week', date: '2026-06-15', bucket: '2026-06-15' },
+    { dateTrunc: 'week', date: '2026-06-21', bucket: '2026-06-15' },
+    { dateTrunc: 'month', date: '2026-06-17', bucket: '2026-06-01' },
+    { dateTrunc: 'quarter', date: '2026-06-17', bucket: '2026-04-01' },
+    { dateTrunc: 'quarter', date: '2026-12-31', bucket: '2026-10-01' },
+    { dateTrunc: 'quarter', date: '2026-01-01', bucket: '2026-01-01' },
+    { dateTrunc: 'year', date: '2026-06-17', bucket: '2026-01-01' },
+  ] as const)('ramène le $date au $bucket pour `$dateTrunc`', ({ dateTrunc, date, bucket }) => {
+    expect(bucketOfDate({ date: Temporal.PlainDate.from(date), dateTrunc }).toString()).toBe(bucket)
+  })
+})
+
+describe('today', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('rend la date de Paris, déjà au lendemain quand UTC est encore la veille', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-31T23:30:00Z'))
+
+    expect(today().toString()).toBe('2027-01-01')
   })
 })
