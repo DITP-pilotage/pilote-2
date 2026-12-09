@@ -160,19 +160,19 @@ const useModalePropositionValeurAvancement = () => {
       estPropositionModifiee(detailIndicateurDuTerritoire)) &&
     !estUnePropositionTerminée(detailIndicateurDuTerritoire);
 
-  const moisDateValeurAvancementMandat = formatterMois(
-    detailIndicateurDuTerritoire.dateValeurAvancementMandat!,
+  const moisDateDerniereValeurAvancement = formatterMois(
+    detailIndicateurDuTerritoire.dateDerniereValeurAvancement!,
   );
 
-  const valeurAvancementMandat =
-    detailIndicateurDuTerritoire.valeurAvancementMandat;
+  const derniereValeurAvancement =
+    detailIndicateurDuTerritoire.derniereValeurAvancement;
 
   const formSchema = useMemo(() => {
     return baseFormSchema
       .refine(
         (obj) => {
           return estMoisAvant(
-            moisDateValeurAvancementMandat,
+            moisDateDerniereValeurAvancement,
             obj.moisValeurAvancement,
           );
         },
@@ -184,16 +184,16 @@ const useModalePropositionValeurAvancement = () => {
       )
       .refine(
         (obj) =>
-          obj.moisValeurAvancement !== moisDateValeurAvancementMandat ||
+          obj.moisValeurAvancement !== moisDateDerniereValeurAvancement ||
           Number(obj.valeurAvancement.replace(",", ".")) !==
-            valeurAvancementMandat,
+            derniereValeurAvancement,
         {
           path: ["valeurAvancement"],
           message:
             "La valeur proposée doit être différente de la valeur actuelle pour ce mois",
         },
       );
-  }, [moisDateValeurAvancementMandat, valeurAvancementMandat]);
+  }, [moisDateDerniereValeurAvancement, derniereValeurAvancement]);
 
   const defaultValues: PropositionValeurAvancementForm =
     detailIndicateurDuTerritoire.proposition && estUneModificationDeProposition
@@ -211,10 +211,10 @@ const useModalePropositionValeurAvancement = () => {
           territoireCode,
         }
       : {
-          valeurAvancement: `${valeurAvancementMandat}`,
+          valeurAvancement: `${derniereValeurAvancement}`,
           motifProposition: "",
           sourceDonneeEtMethodeCalcul: "",
-          moisValeurAvancement: moisDateValeurAvancementMandat,
+          moisValeurAvancement: moisDateDerniereValeurAvancement,
           indicId: indicateur.id,
           territoireCode,
         };
@@ -249,11 +249,11 @@ const useModalePropositionValeurAvancement = () => {
   const optionsMois = useMemo(
     () =>
       genererOptionsMois(
-        detailIndicateurDuTerritoire.dateValeurAvancementMandat!,
+        detailIndicateurDuTerritoire.dateDerniereValeurAvancement!,
         indicateur.periodicite,
       ),
     [
-      detailIndicateurDuTerritoire.dateValeurAvancementMandat,
+      detailIndicateurDuTerritoire.dateDerniereValeurAvancement,
       indicateur.periodicite,
     ],
   );
