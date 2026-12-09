@@ -1,10 +1,11 @@
 import { signIn } from "next-auth/react";
-import { Button } from "@/components/shared/Button";
 import { useRouter } from "next/router";
 import { z } from "zod";
 import { useEnv } from "@/client/hooks/useEnv";
 import Alerte from "@/components/_commons/Alerte/Alerte";
+import { BoutonIdentifiantsPilote } from "./BoutonIdentifiantsPilote";
 import { BoutonProConnect } from "./BoutonProConnect";
+import { EncartPassageProConnect } from "./EncartPassageProConnect";
 import { messageDeConnexion } from "./messagesConnexion";
 import { TextLink } from "@/components/shared/TextLink";
 import { useAnalytics } from "@/client/analytics/useAnalytics";
@@ -73,6 +74,8 @@ export const PageConnexion = () => {
               </div>
             ) : null}
 
+            {ffProConnect ? <EncartPassageProConnect /> : null}
+
             <BoutonProConnect onClick={() => signInWith("proconnect")} />
 
             <div className="my-8 flex items-center gap-4">
@@ -81,17 +84,7 @@ export const PageConnexion = () => {
               <span className="bg-dsfr-contrast-grey h-px flex-1" />
             </div>
 
-            <Button
-              variant="secondary"
-              className="w-full justify-center"
-              onClick={() => signInWith("keycloak")}
-              type="button"
-            >
-              <span className="flex flex-col text-center">
-                <span>Se connecter avec mes identifiants PILOTE</span>
-                <span>(adresse électronique et mot de passe)</span>
-              </span>
-            </Button>
+            <BoutonIdentifiantsPilote onClick={() => signInWith("keycloak")} />
 
             <p className="mt-8 mb-0 text-xs text-dsfr-mention-grey">
               Un problème pour vous connecter ?{" "}
