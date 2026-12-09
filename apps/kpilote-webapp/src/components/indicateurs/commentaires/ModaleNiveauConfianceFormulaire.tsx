@@ -26,6 +26,14 @@ const publishBlockerOf = ({ indice, contenu }: Partial<FormValues>): string | nu
   return null
 }
 
+// Les mêmes trois titres que la modale de commentaire : ajout, modification d'un
+// élément publié, reprise d'un brouillon.
+const titleOf = (commentaire: CommentaireApiModel | null): string => {
+  if (!commentaire) return 'Ajouter un niveau de confiance'
+  if (commentaire.statut === 'PUBLIE') return 'Modifier le niveau de confiance'
+  return 'Reprendre le brouillon de niveau de confiance'
+}
+
 const aideOf = ({
   publie,
   publishBlocker,
@@ -68,7 +76,7 @@ export function ModaleNiveauConfianceFormulaire({
     <ModaleForm
       open
       onClose={onClose}
-      titre={publie ? 'Modifier le niveau de confiance' : 'Mettre à jour le niveau de confiance'}
+      titre={titleOf(commentaire)}
       description={individuNom}
       form={form}
       actions={buildActionsEcriture<FormValues>({

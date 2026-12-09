@@ -89,7 +89,7 @@ export function IndicateurHistorique({
               Ajouter un commentaire
             </Button>
             <Button type="button" onClick={addNiveauConfiance}>
-              Mettre à jour le niveau de confiance
+              Ajouter un niveau de confiance
             </Button>
           </div>
         ) : null}
