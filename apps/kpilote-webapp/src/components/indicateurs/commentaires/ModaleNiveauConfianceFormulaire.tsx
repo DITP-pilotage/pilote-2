@@ -18,15 +18,23 @@ const formSchema = z.object({
 })
 type FormValues = z.infer<typeof formSchema>
 
+// Ce qui manque pour publier ; null quand le niveau peut l'être. Un niveau de confiance
+// se publie avec sa justification : sans elle, il s'afficherait seul dans la synthèse.
+const publishBlockerOf = ({ indice, contenu }: Partial<FormValues>): string | null => {
+  if (!indice) return 'Choisissez un niveau de confiance pour publier.'
+  if (!contenu?.trim()) return 'Rédigez une justification pour publier.'
+  return null
+}
+
 const aideOf = ({
   publie,
-  publicationBloquee,
+  publishBlocker,
 }: {
   publie: boolean
-  publicationBloquee: boolean
+  publishBlocker: string | null
 }): string | undefined => {
+  if (publishBlocker) return publishBlocker
   if (publie) return undefined
-  if (publicationBloquee) return 'Choisissez un niveau de confiance pour publier.'
   return "Visible par vous seul tant qu'il n'est pas publié."
 }
 
@@ -50,10 +58,11 @@ export function ModaleNiveauConfianceFormulaire({
     niveauCourant,
     onEnregistre: onClose,
   })
-  const indice = useWatch({ control: form.control, name: 'indice' })
+  const [indice, contenu] = useWatch({ control: form.control, name: ['indice', 'contenu'] })
   const publie = commentaire?.statut === 'PUBLIE'
-  // La publication exige un niveau côté API.
-  const publicationBloquee = !indice
+  // L'éditeur rend une chaîne vide quand il ne contient aucun texte.
+  const publishBlocker = publishBlockerOf({ indice, contenu })
+  const publicationBloquee = publishBlocker !== null
 
   return (
     <ModaleForm
@@ -91,7 +100,7 @@ export function ModaleNiveauConfianceFormulaire({
           render={({ field }) => (
             <ChampContenuRiche
               label="Justification"
-              aide={aideOf({ publie, publicationBloquee })}
+              aide={aideOf({ publie, publishBlocker })}
               contenu={field.value}
               onChange={field.onChange}
             />

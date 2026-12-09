@@ -1,13 +1,9 @@
-import { type CommentaireApiModel } from '@pilote/kpilote-shared/commentaire'
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { typeAvecNiveauConfiance } from '@/api/commentaires'
 import { useCommentaireConfig } from '@/components/commentaires/CommentaireConfigContext'
-import {
-  BandeauBrouillon,
-  type TypeBrouillon,
-} from '@/components/indicateurs/commentaires/BandeauBrouillon'
+import { BandeauBrouillon } from '@/components/indicateurs/commentaires/BandeauBrouillon'
 import { FilCommentaireCard } from '@/components/indicateurs/commentaires/FilCommentaireCard'
 import {
   buildFilCommentaires,
@@ -16,20 +12,18 @@ import {
   FILTRE_TOUS,
   type FiltreFil,
 } from '@/components/indicateurs/commentaires/filCommentaires'
-import { ModaleCommentaire } from '@/components/indicateurs/commentaires/ModaleCommentaire'
-import { ModaleNiveauConfiance } from '@/components/indicateurs/commentaires/ModaleNiveauConfiance'
+import { useOpenCommentaireModal } from '@/components/indicateurs/commentaires/CommentaireModalProvider'
+import { useOpenNiveauConfianceModal } from '@/components/indicateurs/commentaires/NiveauConfianceModalProvider'
+import { useAddCommentaire } from '@/components/indicateurs/commentaires/useAddCommentaire'
+import { useAddNiveauConfiance } from '@/components/indicateurs/commentaires/useAddNiveauConfiance'
 import { referentielIndividusQueryOptions } from '@/queries/referentiels'
 import { Button } from '@pilote/kpilote-ui/Button'
 import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
 import { Section } from '@pilote/kpilote-ui/Section'
 import { SegmentedControl } from '@pilote/kpilote-ui/SegmentedControl'
 
-// La modale ouverte : un niveau de confiance ou un commentaire, nouveau (null),
-// brouillon repris ou publié à modifier.
-type ModaleOuverte = { kind: TypeBrouillon; commentaire: CommentaireApiModel | null }
-
 // Historique de l'individu sélectionné : le fil se lit et se filtre, l'écriture
-// (nouvel élément, brouillon repris, modification) passe par une modale.
+// (nouvel élément, brouillon repris, modification) passe par les modales de la fiche.
 export function IndicateurHistorique({
   id,
   referentielId,
@@ -58,16 +52,14 @@ export function IndicateurHistorique({
     ],
   })
   const [filtre, setFiltre] = useState<FiltreFil>(FILTRE_TOUS)
-  const [modale, setModale] = useState<ModaleOuverte | null>(null)
+  const addNiveauConfiance = useAddNiveauConfiance()
+  const addCommentaire = useAddCommentaire()
+  const openNiveauConfianceModal = useOpenNiveauConfianceModal()
+  const openCommentaireModal = useOpenCommentaireModal()
 
   const individuNom = individus.find((candidat) => candidat.id === individuId)?.nom ?? ''
   const publies = [...publiesConfiance, ...publiesCommentaire]
   const fil = buildFilCommentaires({ publies, filtre })
-  // Un brouillon en cours se reprend : on n'en ouvre pas un second du même type.
-  const ouvrirNiveau = () => setModale({ kind: 'niveau', commentaire: brouillonConfiance ?? null })
-  const ouvrirCommentaire = () =>
-    setModale({ kind: 'commentaire', commentaire: brouillonCommentaire ?? null })
-  const fermer = () => setModale(null)
 
   return (
     <Section
@@ -93,10 +85,10 @@ export function IndicateurHistorique({
         {/* Un seul bouton plein, celui de l'action principale. */}
         {canWrite ? (
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" type="button" onClick={ouvrirCommentaire}>
+            <Button variant="secondary" type="button" onClick={addCommentaire}>
               Ajouter un commentaire
             </Button>
-            <Button type="button" onClick={ouvrirNiveau}>
+            <Button type="button" onClick={addNiveauConfiance}>
               Mettre à jour le niveau de confiance
             </Button>
           </div>
@@ -108,7 +100,7 @@ export function IndicateurHistorique({
           <BandeauBrouillon
             brouillon={brouillonConfiance}
             type="niveau"
-            onReprendre={ouvrirNiveau}
+            onReprendre={addNiveauConfiance}
           />
         </div>
       ) : null}
@@ -117,7 +109,7 @@ export function IndicateurHistorique({
           <BandeauBrouillon
             brouillon={brouillonCommentaire}
             type="commentaire"
-            onReprendre={ouvrirCommentaire}
+            onReprendre={addCommentaire}
           />
         </div>
       ) : null}
@@ -134,33 +126,14 @@ export function IndicateurHistorique({
               key={commentaire.id}
               commentaire={commentaire}
               onModifier={() =>
-                setModale({
-                  kind: typeAvecNiveauConfiance(commentaire.type) ? 'niveau' : 'commentaire',
-                  commentaire,
-                })
+                typeAvecNiveauConfiance(commentaire.type)
+                  ? openNiveauConfianceModal(commentaire)
+                  : openCommentaireModal(commentaire)
               }
             />
           ))}
         </div>
       )}
-
-      {/* La clé remonte la modale sur une autre cible : son formulaire repart à neuf. */}
-      {modale?.kind === 'niveau' ? (
-        <ModaleNiveauConfiance
-          key={modale.commentaire?.id ?? 'nouveau'}
-          commentaire={modale.commentaire}
-          individuNom={individuNom}
-          onClose={fermer}
-        />
-      ) : null}
-      {modale?.kind === 'commentaire' ? (
-        <ModaleCommentaire
-          key={modale.commentaire?.id ?? 'nouveau'}
-          commentaire={modale.commentaire}
-          individuNom={individuNom}
-          onClose={fermer}
-        />
-      ) : null}
     </Section>
   )
 }
