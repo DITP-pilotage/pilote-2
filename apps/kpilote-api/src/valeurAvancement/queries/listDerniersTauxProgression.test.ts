@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { Temporal } from '@js-temporal/polyfill'
 import { fixtures } from '@/test/fixtures'
 import { integrationTest } from '@/test/integrationTest'
 import {
@@ -12,6 +13,9 @@ import {
 } from '@/test/randomIds'
 import { runAsPrincipal } from '@/test/runAsPrincipal'
 import { listDerniersTauxProgression } from '@/valeurAvancement/queries/listDerniersTauxProgression'
+
+// La date du jour ne compte que pour un individu sans valeur.
+const TODAY = Temporal.PlainDate.from('2026-06-15')
 
 describe.concurrent('listDerniersTauxProgression', () => {
   it(
@@ -40,7 +44,10 @@ describe.concurrent('listDerniersTauxProgression', () => {
       const apiKey = await fixtures.apiKey()
 
       const result = await runAsPrincipal(apiKey.id, () =>
-        listDerniersTauxProgression({ query: { indicateurs: [indId], individus: [deptId] } }),
+        listDerniersTauxProgression({
+          query: { indicateurs: [indId], individus: [deptId] },
+          today: TODAY,
+        }),
       )
 
       expect(result._unsafeUnwrap()).toEqual({
@@ -95,7 +102,7 @@ describe.concurrent('listDerniersTauxProgression', () => {
       const apiKey = await fixtures.apiKey()
 
       const result = await runAsPrincipal(apiKey.id, () =>
-        listDerniersTauxProgression({ query: { indicateurs: [indId] } }),
+        listDerniersTauxProgression({ query: { indicateurs: [indId] }, today: TODAY }),
       )
 
       expect(result._unsafeUnwrap()).toEqual({
@@ -147,7 +154,10 @@ describe.concurrent('listDerniersTauxProgression', () => {
     const apiKey = await fixtures.apiKey()
     const list = () =>
       runAsPrincipal(apiKey.id, () =>
-        listDerniersTauxProgression({ query: { indicateurs: [indId], individus: [deptId] } }),
+        listDerniersTauxProgression({
+          query: { indicateurs: [indId], individus: [deptId] },
+          today: TODAY,
+        }),
       )
     return { indId, deptId, list }
   }
@@ -211,6 +221,132 @@ describe.concurrent('listDerniersTauxProgression', () => {
       expect(result._unsafeUnwrap().items).toMatchObject([
         { tauxProgression: 0, valeurInitiale: 100, dateValeurInitiale: '2026-01-01' },
       ])
+    }),
+  )
+
+  // Un indicateur lu sur un département qui a des objectifs et aucune valeur.
+  const indicateurSansValeur = async ({
+    sensSouhaite = 'HAUSSE',
+    objectifs,
+  }: {
+    sensSouhaite?: 'HAUSSE' | 'BAISSE'
+    objectifs: ReadonlyArray<{ dateCible: string; valeurCible: number }>
+  }) => {
+    const indId = testIndicateurId()
+    const deptId = testDeptId()
+    const refDept = testReferentielId()
+    await fixtures.indicateur({ publicId: indId, nom: 'T', visibilite: 'PUBLIC', sensSouhaite })
+    await fixtures.indicateurReferentiel({
+      indicateur: { publicId: indId },
+      referentiel: { publicId: refDept, nom: 'Dép.' },
+    })
+    await fixtures.individu({ publicId: deptId, referentiel: { publicId: refDept } })
+    for (const { dateCible, valeurCible } of objectifs) {
+      await fixtures.objectifIndicateurIndividu({
+        indicateur: { publicId: indId },
+        individu: { publicId: deptId },
+        dateCible,
+        valeurCible,
+      })
+    }
+    const apiKey = await fixtures.apiKey()
+    const list = (today: string) =>
+      runAsPrincipal(apiKey.id, () =>
+        listDerniersTauxProgression({
+          query: { indicateurs: [indId], individus: [deptId] },
+          today: Temporal.PlainDate.from(today),
+        }),
+      )
+    return { indId, deptId, list }
+  }
+
+  it(
+    "rend la cible d'un individu sans valeur, sans taux",
+    integrationTest(async () => {
+      const { indId, deptId, list } = await indicateurSansValeur({
+        objectifs: [{ dateCible: '2026-12-01', valeurCible: 60 }],
+      })
+
+      const result = await list('2026-06-15')
+
+      expect(result._unsafeUnwrap()).toEqual({
+        items: [
+          {
+            indicateur: indId,
+            individu: deptId,
+            tauxProgression: null,
+            valeurCible: 60,
+            dateCible: '2026-12-01',
+            valeurInitiale: null,
+            dateValeurInitiale: null,
+          },
+        ],
+      })
+    }),
+  )
+
+  it(
+    "retient, sans valeur, le premier objectif dont l'échéance n'est pas passée",
+    integrationTest(async () => {
+      const { list } = await indicateurSansValeur({
+        objectifs: [
+          { dateCible: '2025-12-01', valeurCible: 40 },
+          { dateCible: '2026-06-30', valeurCible: 50 },
+          { dateCible: '2027-12-01', valeurCible: 80 },
+        ],
+      })
+
+      // L'échéance du 30 juin tombe dans le mois en cours : elle compte encore.
+      const result = await list('2026-06-15')
+
+      expect(result._unsafeUnwrap().items).toMatchObject([
+        { tauxProgression: null, valeurCible: 50, dateCible: '2026-06-01' },
+      ])
+    }),
+  )
+
+  it(
+    'retient, sans valeur, le dernier objectif quand toutes les échéances sont passées',
+    integrationTest(async () => {
+      const { list } = await indicateurSansValeur({
+        objectifs: [
+          { dateCible: '2025-06-01', valeurCible: 40 },
+          { dateCible: '2025-12-01', valeurCible: 50 },
+        ],
+      })
+
+      const result = await list('2026-06-15')
+
+      expect(result._unsafeUnwrap().items).toMatchObject([
+        { tauxProgression: null, valeurCible: 50, dateCible: '2025-12-01' },
+      ])
+    }),
+  )
+
+  it(
+    "rend la cible d'un indicateur à la baisse sans valeur, sans valeur initiale",
+    integrationTest(async () => {
+      const { list } = await indicateurSansValeur({
+        sensSouhaite: 'BAISSE',
+        objectifs: [{ dateCible: '2026-12-01', valeurCible: 0 }],
+      })
+
+      const result = await list('2026-06-15')
+
+      expect(result._unsafeUnwrap().items).toMatchObject([
+        { tauxProgression: null, valeurCible: 0, valeurInitiale: null, dateValeurInitiale: null },
+      ])
+    }),
+  )
+
+  it(
+    'omet un individu sans valeur ni objectif',
+    integrationTest(async () => {
+      const { list } = await indicateurSansValeur({ objectifs: [] })
+
+      const result = await list('2026-06-15')
+
+      expect(result._unsafeUnwrap()).toEqual({ items: [] })
     }),
   )
 })

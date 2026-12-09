@@ -1,4 +1,5 @@
-import { type DateTrunc } from '@pilote/kpilote-shared/dates'
+import { bucketOfDate, type DateTrunc } from '@pilote/kpilote-shared/dates'
+import { type Temporal } from '@js-temporal/polyfill'
 import { type SensSouhaite } from '@pilote/kpilote-shared/indicateur'
 
 import { type BucketKey, compareBuckets } from '@/framework/bucket'
@@ -14,6 +15,7 @@ import {
 } from '@/valeurAvancement/loadResolveSerieContext'
 import { type IndividuRef, type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
 import {
+  findObjectifApplicable,
   needsValeurInitiale,
   type ObjectifBrut,
   resolveTauxProgression,
@@ -47,6 +49,38 @@ export const computeTauxProgressionPoints = async ({
 }): Promise<TauxProgressionPoint[]> => {
   if (individusCibles.length === 0) return []
 
+  const context = await loadTauxProgressionContext({
+    indicateurId,
+    sensSouhaite,
+    individusCibles,
+    dateTruncValeur,
+    dateTruncObjectif,
+    lastPointCount,
+  })
+  return buildTauxProgressionPoints({ individusCibles, sensSouhaite, ...context })
+}
+
+type TauxProgressionContext = {
+  serieOf: (individu: IndividuRef) => ReadonlyArray<PointInterne>
+  firstPointByIndividu: ReadonlyMap<string, PointInterne> | null
+  objectifCtx: ResolveObjectifContext
+}
+
+const loadTauxProgressionContext = async ({
+  indicateurId,
+  sensSouhaite,
+  individusCibles,
+  dateTruncValeur,
+  dateTruncObjectif,
+  lastPointCount,
+}: {
+  indicateurId: string
+  sensSouhaite: SensSouhaite
+  individusCibles: ReadonlyArray<IndividuRef>
+  dateTruncValeur: DateTrunc
+  dateTruncObjectif: DateTrunc
+  lastPointCount: number | null
+}): Promise<TauxProgressionContext> => {
   // La série entière porte déjà son premier point : la valeur initiale ne se charge
   // à part que pour une lecture limitée aux derniers points.
   const isSerieEntiere = lastPointCount === null
@@ -74,15 +108,63 @@ export const computeTauxProgressionPoints = async ({
           dateTrunc: dateTruncValeur,
         }),
   ])
-  return buildTauxProgressionPoints({
-    individusCibles,
+  return {
     serieOf,
     firstPointByIndividu: isSerieEntiere
       ? firstPointsOfSeries({ individusCibles, serieOf })
       : loadedFirstPoints,
     objectifCtx,
+  }
+}
+
+export type DernierTauxProgression = Pick<
+  TauxProgressionPoint,
+  'tauxProgression' | 'valeurCible' | 'dateCible' | 'valeurInitiale' | 'dateValeurInitiale'
+>
+
+// Taux d'un individu sur sa dernière valeur. Sans valeur, il reste sa cible : celle
+// qui s'applique à la date du jour, selon la même règle que pour une valeur
+// (`findObjectifApplicable`), et sans taux. null si l'individu n'a pas d'objectif.
+export const computeDernierTauxProgression = async ({
+  indicateurId,
+  sensSouhaite,
+  individu,
+  dateTrunc,
+  today,
+}: {
+  indicateurId: string
+  sensSouhaite: SensSouhaite
+  individu: IndividuRef
+  dateTrunc: DateTrunc
+  today: Temporal.PlainDate
+}): Promise<DernierTauxProgression | null> => {
+  const context = await loadTauxProgressionContext({
+    indicateurId,
     sensSouhaite,
+    individusCibles: [individu],
+    dateTruncValeur: dateTrunc,
+    dateTruncObjectif: dateTrunc,
+    lastPointCount: 1,
   })
+  const objectifCache: ObjectifCache = new Map()
+  const point = buildTauxProgressionPoints({
+    individusCibles: [individu],
+    sensSouhaite,
+    objectifCache,
+    ...context,
+  }).at(-1)
+  if (point) return point
+
+  const objectif = findObjectifApplicable({
+    date: bucketOfDate({ date: today, dateTrunc }),
+    objectifs: sortedObjectifsOf({
+      individuId: individu.id,
+      objectifCtx: context.objectifCtx,
+      objectifCache,
+    }),
+  })
+  if (!objectif) return null
+  return { ...objectif, tauxProgression: null, valeurInitiale: null, dateValeurInitiale: null }
 }
 
 // Premier point de la série entière de chaque cible, par id d'individu, pour un
@@ -127,6 +209,7 @@ export const buildTauxProgressionPoints = ({
   firstPointByIndividu,
   objectifCtx,
   sensSouhaite,
+  objectifCache = new Map(),
 }: {
   individusCibles: ReadonlyArray<IndividuRef>
   serieOf: (individu: IndividuRef) => ReadonlyArray<PointInterne>
@@ -136,9 +219,10 @@ export const buildTauxProgressionPoints = ({
   firstPointByIndividu: ReadonlyMap<string, PointInterne> | null
   objectifCtx: ResolveObjectifContext
   sensSouhaite: SensSouhaite
+  // Objectifs déjà résolus, par individu : un appelant qui en relit après le calcul
+  // les retrouve sans refaire la résolution.
+  objectifCache?: ObjectifCache
 }): TauxProgressionPoint[] => {
-  const objectifCache = new Map<string, ReadonlyMap<BucketKey, PointObjectifInterne>>()
-
   const valeurs: ValeurBrute[] = []
   const objectifsByIndividu = new Map<string, ObjectifBrut[]>()
   const valeurInitialeByIndividu = new Map<string, ValeurInitiale>()
@@ -166,16 +250,9 @@ export const buildTauxProgressionPoints = ({
       })
     }
 
-    const objectifsMap = resolveObjectifIndividu({
-      individuId: cible.id,
-      ctx: objectifCtx,
-      cache: objectifCache,
-    })
-    if (objectifsMap.size === 0) continue
-    const objectifsList: ObjectifBrut[] = [...objectifsMap.values()]
-      .map((point) => ({ dateCible: point.bucket, valeurCible: point.valeur }))
-      .sort((a, b) => compareBuckets(a.dateCible, b.dateCible))
-    objectifsByIndividu.set(cible.id, objectifsList)
+    const objectifs = sortedObjectifsOf({ individuId: cible.id, objectifCtx, objectifCache })
+    if (objectifs.length === 0) continue
+    objectifsByIndividu.set(cible.id, objectifs)
   }
 
   return resolveTauxProgression({
@@ -185,3 +262,19 @@ export const buildTauxProgressionPoints = ({
     valeurInitialeByIndividu,
   })
 }
+
+type ObjectifCache = Map<string, ReadonlyMap<BucketKey, PointObjectifInterne>>
+
+// Objectifs d'un individu, saisis ou agrégés, du plus ancien au plus récent.
+const sortedObjectifsOf = ({
+  individuId,
+  objectifCtx,
+  objectifCache,
+}: {
+  individuId: string
+  objectifCtx: ResolveObjectifContext
+  objectifCache: ObjectifCache
+}): ObjectifBrut[] =>
+  [...resolveObjectifIndividu({ individuId, ctx: objectifCtx, cache: objectifCache }).values()]
+    .map((point) => ({ dateCible: point.bucket, valeurCible: point.valeur }))
+    .sort((a, b) => compareBuckets(a.dateCible, b.dateCible))
