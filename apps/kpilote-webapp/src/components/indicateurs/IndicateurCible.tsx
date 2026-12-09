@@ -1,19 +1,14 @@
 import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
 
-import { ProgressBar } from '@pilote/kpilote-ui/ProgressBar'
-import { clsxm } from '@/lib/clsxm'
-import { formatMonthYearNumericFr, formatNumberFr } from '@/lib/format'
+import { type Cible } from '@/components/indicateurs/cible'
+import { IndicateurCibleNonRenseignee } from '@/components/indicateurs/IndicateurCibleNonRenseignee'
+import { IndicateurCibleTauxCalcule } from '@/components/indicateurs/IndicateurCibleTauxCalcule'
+import { IndicateurCibleTauxNonCalculable } from '@/components/indicateurs/IndicateurCibleTauxNonCalculable'
 
-// `tauxProgression` vaut null quand l'API ne calcule pas de taux alors qu'un
-// objectif existe (indicateur à la baisse, cible à 0).
-type Cible = { tauxProgression: number | null; valeurCible: number; dateCible: string }
-
-const TAUX_CLASS_NAME = 'font-medium tabular-nums text-text'
-
-// Bloc commun à la carte et à la fiche. Sans cible, il garde sa place et sa forme
-// (barre vide) : les blocs qui suivent restent alignés d'une carte à l'autre.
+// Bloc commun à la carte et à la fiche. Il garde sa place et sa forme dans tous ses
+// états, pour que les blocs qui suivent restent alignés d'une carte à l'autre.
 // « Pas de cible attendue » et « Cible attendue non renseignée » se distingueront
-// avec PIL-2004.
+// avec PIL-2071.
 export function IndicateurCible({
   cible,
   unite,
@@ -25,64 +20,16 @@ export function IndicateurCible({
   // garde sa hauteur même vide pour que les cartes voisines restent alignées.
   compact?: boolean
 }) {
-  const barClassName = compact ? 'mt-1.5' : 'mt-2'
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3 text-ui">
-        <span className="text-text-muted">Cible</span>
-        <CibleTaux cible={cible} />
-      </div>
-      <CibleBarre cible={cible} className={barClassName} />
-      <CibleObjectif cible={cible} unite={unite} compact={compact} />
-    </div>
-  )
-}
-
-// Le tiret est muet pour un lecteur d'écran : la barre hachurée dit déjà pourquoi il
-// n'y a pas de taux.
-function CibleTaux({ cible }: { cible: Cible | null }) {
-  if (cible === null) return <span className="text-text-subtle">Non renseignée</span>
+  if (cible === null) return <IndicateurCibleNonRenseignee compact={compact} />
   if (cible.tauxProgression === null) {
-    return (
-      <span aria-hidden="true" className={TAUX_CLASS_NAME}>
-        -
-      </span>
-    )
-  }
-  return <span className={TAUX_CLASS_NAME}>{formatNumberFr(cible.tauxProgression)} %</span>
-}
-
-// Sans cible, une piste vide. Avec une cible mais sans taux, `ProgressBar` rend sa
-// piste hachurée : une barre vide se lirait « 0 % ».
-function CibleBarre({ cible, className }: { cible: Cible | null; className: string }) {
-  if (cible === null) {
-    return <div aria-hidden="true" className={clsxm('h-1 rounded-xs bg-border', className)} />
-  }
-  const taux = cible.tauxProgression
-  const label =
-    taux === null
-      ? "Progression vers l'objectif non calculable"
-      : `Progression vers l'objectif : ${formatNumberFr(taux)} %`
-  return <ProgressBar value={taux} tone="primary" label={label} className={className} />
-}
-
-function CibleObjectif({
-  cible,
-  unite,
-  compact,
-}: {
-  cible: Cible | null
-  unite: UniteIndicateurApiModel | null
-  compact: boolean
-}) {
-  if (cible === null) {
-    // Ligne vide de la hauteur d'un objectif : elle n'existe que pour l'alignement des cartes.
-    return compact ? <div aria-hidden="true" className="mt-1.5 h-4" /> : null
+    return <IndicateurCibleTauxNonCalculable cible={cible} unite={unite} compact={compact} />
   }
   return (
-    <p className="mt-1.5 text-xs text-text-subtle">
-      Objectif : {formatNumberFr(cible.valeurCible, unite)} au{' '}
-      {formatMonthYearNumericFr(cible.dateCible)}
-    </p>
+    <IndicateurCibleTauxCalcule
+      cible={cible}
+      taux={cible.tauxProgression}
+      unite={unite}
+      compact={compact}
+    />
   )
 }
