@@ -5,6 +5,7 @@ import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurConfianceRepartition } from '@/components/indicateurs/IndicateurConfianceRepartition'
 import { IndicateurHistorique } from '@/components/indicateurs/commentaires/IndicateurHistorique'
 import { IndicateurCommentaireConfigProvider } from '@/components/indicateurs/commentaires/IndicateurCommentaireConfigProvider'
+import { CommentaireFocusProvider } from '@/components/indicateurs/commentaires/CommentaireFocusProvider'
 import { CommentaireModalProvider } from '@/components/indicateurs/commentaires/CommentaireModalProvider'
 import { NiveauConfianceModalProvider } from '@/components/indicateurs/commentaires/NiveauConfianceModalProvider'
 import { IndicateurSynthesePanel } from '@/components/indicateurs/IndicateurSynthesePanel'
@@ -139,68 +140,70 @@ export function IndicateurResultatsTab({
     <IndicateurCommentaireConfigProvider indicateurId={indicateurId} individuId={individuId}>
       <NiveauConfianceModalProvider referentielId={referentielId} individuId={individuId}>
         <CommentaireModalProvider referentielId={referentielId} individuId={individuId}>
-          <div className="space-y-10">
-            <IndicateurSynthesePanel
-              indicateurId={indicateurId}
-              referentielId={referentielId}
-              individuId={individuId}
-              unite={unite}
-              sensSouhaite={sensSouhaite}
-              cibleAttendue={cibleAttendue}
-              referentielNom={referentielNom}
-              modalites={modalites}
-              legend={legend}
-            />
-
-            <Section
-              id={INDICATEUR_SECTION_IDS.evolution}
-              tone="plain"
-              title="Évolution et répartition"
-            >
-              <div className="space-y-3.5">
-                {/* Données (referentiel, individus, valeurs remarquables) déjà
-              préfetchées par le loader de la route, et la carte est un import
-              statique : aucune suspension ici, donc pas de boundary. */}
-                <IndicateurRepartition
-                  indicateurId={indicateurId}
-                  individuId={individuId}
-                  referentielId={referentielId}
-                  modalites={modalites}
-                  unite={unite}
-                />
-                <Card title="Évolution de la valeur" className="min-w-0 pb-2">
-                  <EvolutionChart
-                    indicateurId={indicateurId}
-                    individuId={individuId}
-                    unite={unite}
-                    modalites={modalites}
-                    legend={legend}
-                    axes={axes}
-                    selection={selection}
-                    decomposer={decomposer}
-                    onDecomposerChange={onDecomposerChange}
-                  />
-                </Card>
-              </div>
-            </Section>
-
-            <Suspense fallback={<RouteLoading message="Chargement des niveaux de confiance…" />}>
-              <IndicateurConfianceRepartition
-                id={INDICATEUR_SECTION_IDS.confiance}
+          <CommentaireFocusProvider>
+            <div className="space-y-10">
+              <IndicateurSynthesePanel
                 indicateurId={indicateurId}
                 referentielId={referentielId}
                 individuId={individuId}
+                unite={unite}
+                sensSouhaite={sensSouhaite}
+                cibleAttendue={cibleAttendue}
+                referentielNom={referentielNom}
+                modalites={modalites}
+                legend={legend}
               />
-            </Suspense>
 
-            <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-              <IndicateurHistorique
-                id={INDICATEUR_SECTION_IDS.commentaires}
-                referentielId={referentielId}
-                individuId={individuId}
-              />
-            </Suspense>
-          </div>
+              <Section
+                id={INDICATEUR_SECTION_IDS.evolution}
+                tone="plain"
+                title="Évolution et répartition"
+              >
+                <div className="space-y-3.5">
+                  {/* Données (referentiel, individus, valeurs remarquables) déjà
+              préfetchées par le loader de la route, et la carte est un import
+              statique : aucune suspension ici, donc pas de boundary. */}
+                  <IndicateurRepartition
+                    indicateurId={indicateurId}
+                    individuId={individuId}
+                    referentielId={referentielId}
+                    modalites={modalites}
+                    unite={unite}
+                  />
+                  <Card title="Évolution de la valeur" className="min-w-0 pb-2">
+                    <EvolutionChart
+                      indicateurId={indicateurId}
+                      individuId={individuId}
+                      unite={unite}
+                      modalites={modalites}
+                      legend={legend}
+                      axes={axes}
+                      selection={selection}
+                      decomposer={decomposer}
+                      onDecomposerChange={onDecomposerChange}
+                    />
+                  </Card>
+                </div>
+              </Section>
+
+              <Suspense fallback={<RouteLoading message="Chargement des niveaux de confiance…" />}>
+                <IndicateurConfianceRepartition
+                  id={INDICATEUR_SECTION_IDS.confiance}
+                  indicateurId={indicateurId}
+                  referentielId={referentielId}
+                  individuId={individuId}
+                />
+              </Suspense>
+
+              <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
+                <IndicateurHistorique
+                  id={INDICATEUR_SECTION_IDS.commentaires}
+                  referentielId={referentielId}
+                  individuId={individuId}
+                />
+              </Suspense>
+            </div>
+          </CommentaireFocusProvider>
         </CommentaireModalProvider>
       </NiveauConfianceModalProvider>
     </IndicateurCommentaireConfigProvider>
