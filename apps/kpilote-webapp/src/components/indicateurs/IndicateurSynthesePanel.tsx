@@ -28,6 +28,7 @@ type IndicateurSynthesePanelProps = {
   individuId: string
   unite: UniteIndicateurApiModel | null
   sensSouhaite: SensSouhaite
+  cibleAttendue: boolean
   referentielNom: string | null
   modalites: ReadonlyArray<string>
   legend: string | null
@@ -42,6 +43,7 @@ export function IndicateurSynthesePanel({
   individuId,
   unite,
   sensSouhaite,
+  cibleAttendue,
   referentielNom,
   modalites,
   legend,
@@ -86,7 +88,9 @@ export function IndicateurSynthesePanel({
           )}
         </div>
 
-        {showCible && <IndicateurCible cible={latestTaux} unite={unite} />}
+        {showCible && (
+          <IndicateurCible cible={latestTaux} cibleAttendue={cibleAttendue} unite={unite} />
+        )}
 
         <MedianeView
           indicateurId={indicateurId}

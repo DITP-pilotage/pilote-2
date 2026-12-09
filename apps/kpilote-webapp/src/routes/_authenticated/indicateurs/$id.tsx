@@ -283,6 +283,7 @@ function IndicateurDetailComponent() {
               referentielId={referentielId}
               unite={indicateur.unite}
               sensSouhaite={indicateur.sensSouhaite}
+              cibleAttendue={indicateur.cibleAttendue}
               referentielNom={referentielNom}
               modalites={modalites}
               legend={selectionLabel({ axes, selection })}
