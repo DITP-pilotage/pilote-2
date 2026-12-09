@@ -2,9 +2,9 @@ import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { labelStyleOnAxe } from '@/components/indicateurs/axePosition'
+import { labelStyleOnAxis } from '@/components/indicateurs/axisPosition'
 import { formatNombreIndividus } from '@/components/indicateurs/individusAvecValeur'
-import { PointSurAxe } from '@/components/indicateurs/PointSurAxe'
+import { MedianeViewPoint } from '@/components/indicateurs/MedianeViewPoint'
 import {
   buildRepartition,
   nextTriValeur,
@@ -52,7 +52,7 @@ function AxeEnTete({ axe }: { axe: RepartitionAxe | null }) {
       {axe.mediane ? (
         <span
           className="absolute top-0 hidden bg-surface px-1 sm:inline"
-          style={labelStyleOnAxe(axe.mediane.position)}
+          style={labelStyleOnAxis(axe.mediane.position)}
         >
           médiane {formatNumberFr(axe.mediane.valeur)}
         </span>
@@ -139,7 +139,7 @@ export function RepartitionIndividus({
         nom: ligne.nom,
         detail: (
           <>
-            <PointSurAxe
+            <MedianeViewPoint
               position={ligne.position}
               medianePosition={axe?.mediane?.position ?? null}
               isCurrent={ligne.individuId === individuId}

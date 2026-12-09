@@ -1,11 +1,11 @@
-import { toPercent } from '@/components/indicateurs/axePosition'
 import { clsxm } from '@/lib/clsxm'
+import { toPercent } from '@/lib/css'
 
 // Un point sur un axe qui va du minimum au maximum observés, avec un repère à la
 // médiane. Le point de l'individu affiché est le seul élément en bleu. Décoratif : la
 // valeur est écrite à côté. Le point glisse vers sa nouvelle place quand la valeur
 // change (un autre individu, une autre modalité) : l'œil suit le déplacement.
-export function PointSurAxe({
+export function MedianeViewPoint({
   position,
   medianePosition,
   isCurrent,

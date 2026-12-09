@@ -2,7 +2,7 @@ import { type IndividuApiModel } from '@pilote/kpilote-shared/individu'
 import { type ValeursRemarquablesContributionApiModel } from '@pilote/kpilote-shared/valeurAvancement'
 import { keyBy } from 'es-toolkit'
 
-import { positionOf } from '@/components/indicateurs/axePosition'
+import { positionOnAxis } from '@/components/indicateurs/axisPosition'
 
 export type RepartitionLigne = {
   individuId: string
@@ -73,7 +73,7 @@ export const buildRepartition = ({
   return {
     lignes: lignes.toSorted(COMPARATOR_BY_TRI[tri]).map((ligne) => ({
       ...ligne,
-      position: positionOf({ valeur: ligne.valeur, min, max }),
+      position: positionOnAxis({ valeur: ligne.valeur, min, max }),
     })),
     axe: {
       min,
@@ -81,7 +81,7 @@ export const buildRepartition = ({
       mediane:
         mediane === null
           ? null
-          : { valeur: mediane, position: positionOf({ valeur: mediane, min, max }) },
+          : { valeur: mediane, position: positionOnAxis({ valeur: mediane, min, max }) },
     },
   }
 }

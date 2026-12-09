@@ -1,9 +1,9 @@
 import { type ValeursRemarquablesContributionApiModel } from '@pilote/kpilote-shared/valeurAvancement'
 
-import { positionOf } from '@/components/indicateurs/axePosition'
+import { positionOnAxis } from '@/components/indicateurs/axisPosition'
 
 /** La valeur de l'individu observé, située entre le minimum et le maximum de ses pairs. */
-export type Reglette = {
+export type MedianeViewModel = {
   min: number
   max: number
   /** Absente quand l'API ne renvoie pas de médiane. */
@@ -13,12 +13,12 @@ export type Reglette = {
 }
 
 // Une comparaison demande au moins deux valeurs.
-const NOMBRE_MIN_VALEURS = 2
+const MIN_VALEURS_COUNT = 2
 
 // Null quand la comparaison est indisponible : moins de deux individus ont une valeur
 // (un référentiel d'un seul individu, ou une modalité observée chez un seul), ou
 // l'individu observé n'en a pas et n'a donc pas de point à placer.
-export const buildReglette = ({
+export const buildMedianeViewModel = ({
   contributions,
   min,
   max,
@@ -30,8 +30,8 @@ export const buildReglette = ({
   max: number | null
   mediane: number | null
   individuId: string
-}): Reglette | null => {
-  if (contributions.length < NOMBRE_MIN_VALEURS) return null
+}): MedianeViewModel | null => {
+  if (contributions.length < MIN_VALEURS_COUNT) return null
   if (min === null || max === null) return null
   const contribution = contributions.find((candidate) => candidate.individu === individuId)
   if (!contribution) return null
@@ -42,7 +42,7 @@ export const buildReglette = ({
     mediane:
       mediane === null
         ? null
-        : { valeur: mediane, position: positionOf({ valeur: mediane, min, max }) },
-    position: positionOf({ valeur: contribution.valeur, min, max }),
+        : { valeur: mediane, position: positionOnAxis({ valeur: mediane, min, max }) },
+    position: positionOnAxis({ valeur: contribution.valeur, min, max }),
   }
 }

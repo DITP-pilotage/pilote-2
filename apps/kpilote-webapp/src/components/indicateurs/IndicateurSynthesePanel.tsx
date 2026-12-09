@@ -4,14 +4,12 @@ import { useSuspenseQueries } from '@tanstack/react-query'
 import { IndicateurCible } from '@/components/indicateurs/IndicateurCible'
 import { IndicateurEvolution } from '@/components/indicateurs/IndicateurEvolution'
 import { IndicateurValeur } from '@/components/indicateurs/IndicateurValeur'
-import { buildReglette } from '@/components/indicateurs/reglette'
-import { RegletteComparaison } from '@/components/indicateurs/RegletteComparaison'
+import { MedianeView } from '@/components/indicateurs/MedianeView'
 import { SyntheseLabel } from '@/components/indicateurs/SyntheseLabel'
 import {
   indicateurSyntheseIndividuQueryOptions,
   indicateurTauxProgressionQueryOptions,
   indicateurValeursQueryOptions,
-  indicateurValeursRemarquablesQueryOptions,
 } from '@/queries/indicateurs'
 
 type DatedValue = { date: string; valeur: number }
@@ -46,15 +44,13 @@ export function IndicateurSynthesePanel({
   modalites,
   legend,
 }: IndicateurSynthesePanelProps) {
-  const [{ data: remarquables }, { data: synthese }, { data: valeurs }, { data: tauxProgression }] =
-    useSuspenseQueries({
-      queries: [
-        indicateurValeursRemarquablesQueryOptions(indicateurId, referentielId, modalites),
-        indicateurSyntheseIndividuQueryOptions(indicateurId, individuId, modalites),
-        indicateurValeursQueryOptions(indicateurId, individuId, modalites),
-        indicateurTauxProgressionQueryOptions(indicateurId, individuId),
-      ],
-    })
+  const [{ data: synthese }, { data: valeurs }, { data: tauxProgression }] = useSuspenseQueries({
+    queries: [
+      indicateurSyntheseIndividuQueryOptions(indicateurId, individuId, modalites),
+      indicateurValeursQueryOptions(indicateurId, individuId, modalites),
+      indicateurTauxProgressionQueryOptions(indicateurId, individuId),
+    ],
+  })
 
   const series = sortByDateDesc(valeurs.items)
   const latest = series[0] ?? null
@@ -69,15 +65,6 @@ export function IndicateurSynthesePanel({
   // modalité, pas de bloc « Cible », qui montrerait l'objectif de « Tous ».
   const showCible = modalites.length === 0
   const cible = tauxProgression.items.at(-1) ?? null
-
-  const valeursReferentiel = remarquables.items.find((item) => item.referentiel === referentielId)
-  const reglette = buildReglette({
-    contributions: valeursReferentiel?.contributions ?? [],
-    min: valeursReferentiel?.min ?? null,
-    max: valeursReferentiel?.max ?? null,
-    mediane: valeursReferentiel?.mediane ?? null,
-    individuId,
-  })
 
   return (
     <section className="space-y-4.5 rounded-lg border border-border bg-surface px-6 py-5">
@@ -98,8 +85,11 @@ export function IndicateurSynthesePanel({
 
       {showCible && <IndicateurCible cible={cible} unite={unite} />}
 
-      <RegletteComparaison
-        reglette={reglette}
+      <MedianeView
+        indicateurId={indicateurId}
+        referentielId={referentielId}
+        individuId={individuId}
+        modalites={modalites}
         details={[referentielNom, legend, unite?.abbreviation ?? null]}
       />
     </section>
