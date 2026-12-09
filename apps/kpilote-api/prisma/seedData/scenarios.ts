@@ -2,7 +2,7 @@
 // et des objectifs écrits à la main remplacent ceux que les générateurs
 // produisent (seedData/geo.ts, seedData/indicateursAxes.ts). Chaque scénario
 // porte un cas du calcul des valeurs et des taux de progression (cf.
-// docs/architecture/decisions/0002-valeurs-et-taux-de-progression-kpilote.md),
+// docs/taux-progression.md),
 // avec des nombres ronds pour que le résultat se vérifie de tête.
 //
 // Les individus sont choisis pour que les agrégats se lisent aussi : la Corse
