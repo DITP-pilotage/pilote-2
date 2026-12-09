@@ -4,6 +4,7 @@ import {
   buildFilCommentaires,
   buildFiltresFil,
   emptyTitleOfFil,
+  filtreShowing,
 } from '@/components/indicateurs/commentaires/filCommentaires'
 import { buildCommentaire } from '@/tests/factories/api'
 
@@ -18,6 +19,24 @@ const confiance = buildCommentaire({
 const recentCommentaire = buildCommentaire({
   id: '0192d4a0-0000-7000-8000-000000000003',
   type: 'DEFAUT',
+})
+
+describe('filtreShowing', () => {
+  const publies = [ancienCommentaire, recentCommentaire, confiance]
+
+  it('garde le filtre choisi quand il montre le commentaire demandé', () => {
+    expect(filtreShowing({ publies, filtre: 'CONFIANCE', commentaireId: confiance.id })).toBe(
+      'CONFIANCE',
+    )
+  })
+
+  it('revient à tout le fil quand le filtre cache le commentaire demandé', () => {
+    expect(filtreShowing({ publies, filtre: 'DEFAUT', commentaireId: confiance.id })).toBe('TOUS')
+  })
+
+  it('garde le filtre choisi sans commentaire demandé', () => {
+    expect(filtreShowing({ publies, filtre: 'DEFAUT', commentaireId: null })).toBe('DEFAUT')
+  })
 })
 
 describe('buildFilCommentaires', () => {

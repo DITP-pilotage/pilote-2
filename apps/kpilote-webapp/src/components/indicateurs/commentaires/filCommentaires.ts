@@ -41,6 +41,24 @@ export const buildFilCommentaires = ({
   return orderBy(retenus, ['id'], ['desc'])
 }
 
+// Le filtre affiché : celui choisi, sauf s'il cache le commentaire qu'un lien demande de
+// montrer. On revient alors à tout le fil, plutôt que de laisser le lien sans effet.
+export const filtreShowing = ({
+  publies,
+  filtre,
+  commentaireId,
+}: {
+  publies: ReadonlyArray<CommentaireApiModel>
+  filtre: FiltreFil
+  commentaireId: string | null
+}): FiltreFil => {
+  if (commentaireId === null) return filtre
+  const isInFil = buildFilCommentaires({ publies, filtre }).some(
+    (commentaire) => commentaire.id === commentaireId,
+  )
+  return isInFil ? filtre : FILTRE_TOUS
+}
+
 // Un fil vide ne dit pas la même chose selon qu'un filtre l'a vidé ou non.
 export const emptyTitleOfFil = ({
   publies,

@@ -1,9 +1,11 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import { type ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 
 import { Card } from '@pilote/kpilote-ui/Card'
 import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
 import { clsxm } from '@pilote/kpilote-ui/clsxm'
+
+import { revealWithin } from '@/lib/scrollWithin'
 
 export type SensTri = 'asc' | 'desc'
 
@@ -91,6 +93,18 @@ export function RepartitionListe({
   emptyTitle: string
   onSelect: (individuId: string) => void
 }) {
+  const scrollAreaRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLDivElement>(null)
+
+  // L'individu affiché reste visible dans la liste, qu'on l'ait choisi sur la carte, dans
+  // le sélecteur de la fiche ou à l'ouverture : la liste défile jusqu'à lui, la page non.
+  useEffect(() => {
+    const container = scrollAreaRef.current
+    const current = container?.querySelector<HTMLElement>('[aria-current="true"]')
+    if (!container || !current) return
+    revealWithin({ container, element: current, stickyTop: headerRef.current?.offsetHeight ?? 0 })
+  }, [individuId])
+
   return (
     <Card
       title={titre}
@@ -106,6 +120,7 @@ export function RepartitionListe({
         // compte pas dans la hauteur de la rangée (h-0) : la carte la fixe, et la zone
         // remplit ce qui reste (grow). Seule, ou sous la carte, elle garde un plafond.
         <div
+          ref={scrollAreaRef}
           className={clsxm(
             '-mx-4 -mb-4 max-h-147 overflow-y-auto',
             fillHeight && 'lg:h-0 lg:max-h-none lg:grow',
@@ -115,6 +130,7 @@ export function RepartitionListe({
               barre de défilement leur prend la même largeur, et leurs colonnes restent
               alignées. */}
           <div
+            ref={headerRef}
             className={clsxm(
               'sticky top-0 z-10 grid items-center gap-x-4 border-b border-border bg-surface px-4',
               dense ? 'h-7' : 'h-8',
