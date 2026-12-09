@@ -37,7 +37,7 @@ const ensureMapRegistered = ({
 
 // Contour de l'individu affiché sur la fiche : un jaune vif, absent des bleus du
 // choroplèthe comme des teintes des niveaux de confiance.
-const CONTOUR_SELECTION = { borderColor: '#ffcc00', borderWidth: 3 }
+const SELECTION_OUTLINE = { borderColor: '#ffcc00', borderWidth: 3 }
 
 export function CarteFrance({
   mapName,
@@ -108,7 +108,7 @@ export function CarteFrance({
       tooltip: { show: false },
       itemStyle: { areaColor: 'transparent', borderWidth: 0 },
       data: [
-        { name: selectedJoinValue, itemStyle: { areaColor: 'transparent', ...CONTOUR_SELECTION } },
+        { name: selectedJoinValue, itemStyle: { areaColor: 'transparent', ...SELECTION_OUTLINE } },
       ],
     }
 
