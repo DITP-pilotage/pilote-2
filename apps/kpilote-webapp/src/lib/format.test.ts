@@ -6,6 +6,8 @@ import {
   formatIsoDateFr,
   formatMoisAnneeLongFr,
   formatMonthShortFr,
+  formatMonthYearNumericFr,
+  formatMonthYearShortFr,
   formatNumberFrFull,
 } from '@/lib/format'
 
@@ -13,6 +15,19 @@ describe('formatMonthShortFr', () => {
   it("écrit le mois seul, sans l'année", () => {
     expect(formatMonthShortFr(Temporal.PlainDate.from('2024-04-01'))).toBe('avr.')
     expect(formatMonthShortFr(Temporal.PlainDate.from('2025-05-01'))).toBe('mai')
+  })
+})
+
+describe('formatMonthYearNumericFr', () => {
+  it("lit une date de l'API comme une date calendaire, sans fuseau", () => {
+    expect(formatMonthYearNumericFr('2026-12-01')).toBe('12/2026')
+    expect(formatMonthYearNumericFr(Temporal.PlainDate.from('2026-01-01'))).toBe('01/2026')
+  })
+})
+
+describe('formatMonthYearShortFr', () => {
+  it('écrit le mois court et l’année sur deux chiffres', () => {
+    expect(formatMonthYearShortFr('2025-03-01')).toBe('mars 25')
   })
 })
 
