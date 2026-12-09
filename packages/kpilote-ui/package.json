@@ -117,6 +117,14 @@
       "types": "./src/commandFilter.ts",
       "default": "./src/commandFilter.ts"
     },
+    "./FormulaBar": {
+      "types": "./src/FormulaBar.tsx",
+      "default": "./src/FormulaBar.tsx"
+    },
+    "./PivotTable": {
+      "types": "./src/PivotTable.tsx",
+      "default": "./src/PivotTable.tsx"
+    },
     "./Picker": {
       "types": "./src/Picker.tsx",
       "default": "./src/Picker.tsx"
