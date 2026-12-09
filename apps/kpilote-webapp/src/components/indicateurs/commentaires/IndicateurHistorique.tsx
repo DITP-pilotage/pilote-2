@@ -1,6 +1,7 @@
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { typeAvecNiveauConfiance } from '@/api/commentaires'
 import { useCommentaireConfig } from '@/components/commentaires/CommentaireConfigContext'
 import { BandeauBrouillon } from '@/components/indicateurs/commentaires/BandeauBrouillon'
 import { FilCommentaireCard } from '@/components/indicateurs/commentaires/FilCommentaireCard'
@@ -11,7 +12,10 @@ import {
   FILTRE_TOUS,
   type FiltreFil,
 } from '@/components/indicateurs/commentaires/filCommentaires'
-import { useEcritures } from '@/components/indicateurs/commentaires/useEcritures'
+import { useOpenCommentaireModal } from '@/components/indicateurs/commentaires/CommentaireModalProvider'
+import { useOpenNiveauConfianceModal } from '@/components/indicateurs/commentaires/NiveauConfianceModalProvider'
+import { useAddCommentaire } from '@/components/indicateurs/commentaires/useAddCommentaire'
+import { useAddNiveauConfiance } from '@/components/indicateurs/commentaires/useAddNiveauConfiance'
 import { referentielIndividusQueryOptions } from '@/queries/referentiels'
 import { Button } from '@pilote/kpilote-ui/Button'
 import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
@@ -48,7 +52,10 @@ export function IndicateurHistorique({
     ],
   })
   const [filtre, setFiltre] = useState<FiltreFil>(FILTRE_TOUS)
-  const { ouvrirNiveau, ouvrirCommentaire, modifier } = useEcritures()
+  const addNiveauConfiance = useAddNiveauConfiance()
+  const addCommentaire = useAddCommentaire()
+  const openNiveauConfianceModal = useOpenNiveauConfianceModal()
+  const openCommentaireModal = useOpenCommentaireModal()
 
   const individuNom = individus.find((candidat) => candidat.id === individuId)?.nom ?? ''
   const publies = [...publiesConfiance, ...publiesCommentaire]
@@ -78,10 +85,10 @@ export function IndicateurHistorique({
         {/* Un seul bouton plein, celui de l'action principale. */}
         {canWrite ? (
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" type="button" onClick={ouvrirCommentaire}>
+            <Button variant="secondary" type="button" onClick={addCommentaire}>
               Ajouter un commentaire
             </Button>
-            <Button type="button" onClick={ouvrirNiveau}>
+            <Button type="button" onClick={addNiveauConfiance}>
               Mettre à jour le niveau de confiance
             </Button>
           </div>
@@ -93,7 +100,7 @@ export function IndicateurHistorique({
           <BandeauBrouillon
             brouillon={brouillonConfiance}
             type="niveau"
-            onReprendre={ouvrirNiveau}
+            onReprendre={addNiveauConfiance}
           />
         </div>
       ) : null}
@@ -102,7 +109,7 @@ export function IndicateurHistorique({
           <BandeauBrouillon
             brouillon={brouillonCommentaire}
             type="commentaire"
-            onReprendre={ouvrirCommentaire}
+            onReprendre={addCommentaire}
           />
         </div>
       ) : null}
@@ -118,7 +125,11 @@ export function IndicateurHistorique({
             <FilCommentaireCard
               key={commentaire.id}
               commentaire={commentaire}
-              onModifier={() => modifier(commentaire)}
+              onModifier={() =>
+                typeAvecNiveauConfiance(commentaire.type)
+                  ? openNiveauConfianceModal(commentaire)
+                  : openCommentaireModal(commentaire)
+              }
             />
           ))}
         </div>

@@ -4,10 +4,11 @@ import { Suspense } from 'react'
 
 import { useCommentaireConfig } from '@/components/commentaires/CommentaireConfigContext'
 import { CategorieConfiancePill } from '@/components/indicateurs/CategorieConfiancePill'
-import { DernierCommentaireConfiance } from '@/components/indicateurs/commentaires/DernierCommentaireConfiance'
-import { DernierNiveauPill } from '@/components/indicateurs/commentaires/DernierNiveauPill'
-import { useEcritures } from '@/components/indicateurs/commentaires/useEcritures'
-import { usePeutModifierCommentaire } from '@/components/indicateurs/commentaires/usePeutModifierCommentaire'
+import { LatestCommentaireConfiance } from '@/components/indicateurs/commentaires/LatestCommentaireConfiance'
+import { LatestNiveauConfiancePill } from '@/components/indicateurs/commentaires/LatestNiveauConfiancePill'
+import { useOpenNiveauConfianceModal } from '@/components/indicateurs/commentaires/NiveauConfianceModalProvider'
+import { useAddNiveauConfiance } from '@/components/indicateurs/commentaires/useAddNiveauConfiance'
+import { useCanEditCommentaire } from '@/components/indicateurs/commentaires/useCanEditCommentaire'
 import { INDICATEUR_SECTION_IDS } from '@/components/indicateurs/indicateurSections'
 import { SyntheseLabel } from '@/components/indicateurs/SyntheseLabel'
 import { NON_RENSEIGNE } from '@/components/widgets/carteConfiance'
@@ -19,30 +20,31 @@ export function IndicateurSyntheseConfiance() {
   const config = useCommentaireConfig()
   const canWrite = config.useCanWrite()
   const { data: publies } = useSuspenseQuery(config.commentairesPubliesQueryOptions('CONFIANCE'))
-  const { ouvrirNiveau, modifier } = useEcritures()
+  const addNiveauConfiance = useAddNiveauConfiance()
+  const openNiveauConfianceModal = useOpenNiveauConfianceModal()
   // L'API renvoie les commentaires du plus récent au plus ancien.
-  const dernier = publies[0] ?? null
-  const peutModifier = usePeutModifierCommentaire(dernier)
+  const latest = publies[0] ?? null
+  const canEdit = useCanEditCommentaire(latest)
 
   return (
     <div className="flex h-full flex-col">
       {/* Hauteur du bouton de modification : le bloc garde son rythme sans lui. */}
       <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
         <SyntheseLabel details={[]}>Niveau de confiance</SyntheseLabel>
-        {dernier ? (
+        {latest ? (
           // Un niveau tout juste publié charge son indice sans suspendre le bloc.
           <Suspense fallback={null}>
-            <DernierNiveauPill commentaireId={dernier.id} />
+            <LatestNiveauConfiancePill commentaireId={latest.id} />
           </Suspense>
         ) : (
           <CategorieConfiancePill categorie={NON_RENSEIGNE} />
         )}
-        {dernier && peutModifier ? (
+        {latest && canEdit ? (
           <Button
             variant="tertiary"
             type="button"
             aria-label="Modifier le niveau de confiance"
-            onClick={() => modifier(dernier)}
+            onClick={() => openNiveauConfianceModal(latest)}
             className="-mr-3 ml-auto"
           >
             <Pencil />
@@ -50,8 +52,8 @@ export function IndicateurSyntheseConfiance() {
         ) : null}
       </div>
 
-      {dernier ? (
-        <DernierCommentaireConfiance commentaire={dernier} />
+      {latest ? (
+        <LatestCommentaireConfiance commentaire={latest} />
       ) : (
         <p className="mt-2 text-sm text-text-subtle">
           Aucun niveau de confiance publié pour cet individu.
@@ -59,7 +61,7 @@ export function IndicateurSyntheseConfiance() {
       )}
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-        {dernier?.contenu ? (
+        {latest?.contenu ? (
           <a
             href={`#${INDICATEUR_SECTION_IDS.commentaires}`}
             className="text-ui font-medium text-primary underline"
@@ -68,7 +70,12 @@ export function IndicateurSyntheseConfiance() {
           </a>
         ) : null}
         {canWrite ? (
-          <Button variant="secondary" type="button" onClick={ouvrirNiveau} className="ml-auto">
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={addNiveauConfiance}
+            className="ml-auto"
+          >
             <Pencil />
             Mettre à jour le niveau de confiance
           </Button>

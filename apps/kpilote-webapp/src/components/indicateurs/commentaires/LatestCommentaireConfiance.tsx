@@ -8,7 +8,7 @@ import { formatDateFr } from '@/lib/format'
 // garde la hauteur de la partie chiffrée, le texte entier se lit dans l'historique.
 // Un niveau ancien peut avoir été publié sans justification : seuls sa date et son
 // auteur s'affichent alors.
-export function DernierCommentaireConfiance({ commentaire }: { commentaire: CommentaireApiModel }) {
+export function LatestCommentaireConfiance({ commentaire }: { commentaire: CommentaireApiModel }) {
   return (
     <div className="mt-2">
       <p className="text-ui text-text-subtle">

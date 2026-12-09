@@ -7,7 +7,7 @@ import { typeAvecNiveauConfiance } from '@/api/commentaires'
 import { useCommentaireConfig } from '@/components/commentaires/CommentaireConfigContext'
 import { ContenuRepliable } from '@/components/commentaires/ContenuRepliable'
 import { libelleAuteur } from '@/components/commentaires/libelleAuteur'
-import { usePeutModifierCommentaire } from '@/components/indicateurs/commentaires/usePeutModifierCommentaire'
+import { useCanEditCommentaire } from '@/components/indicateurs/commentaires/useCanEditCommentaire'
 import { CategorieConfiancePill } from '@/components/indicateurs/CategorieConfiancePill'
 import { formatDateHeureFr } from '@/lib/format'
 import { Button } from '@pilote/kpilote-ui/Button'
@@ -27,7 +27,7 @@ export function FilCommentaireCard({
   commentaire: CommentaireApiModel
   onModifier: () => void
 }) {
-  const peutModifier = usePeutModifierCommentaire(commentaire)
+  const canEdit = useCanEditCommentaire(commentaire)
   const avecNiveau = typeAvecNiveauConfiance(commentaire.type)
 
   return (
@@ -46,7 +46,7 @@ export function FilCommentaireCard({
         </span>
         <span className="text-text-subtle">{formatDateHeureFr(commentaire.updatedAt)}</span>
         <span className="text-text-subtle">{libelleAuteur(commentaire.auteurModification)}</span>
-        {peutModifier ? (
+        {canEdit ? (
           <Button variant="tertiary" type="button" onClick={onModifier} className="-mr-3 ml-auto">
             <Pencil />
             Modifier
