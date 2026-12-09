@@ -14,13 +14,6 @@ import type { GetIndicateursIdentiteQuery } from "@/server/chantiers/query/GetIn
 import type { GetTerritoiresIdentiteQuery } from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { Perimetre } from "@/server/albert/domain/Perimetre";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
-import { configuration } from "@/config";
-
-const JALON = getAnneeDateDeBascule(
-  new Date(),
-  configuration().dateBasculeAffichageValeursAnneePrecedente,
-);
 
 const ligne = (
   surcharge: Pick<
@@ -115,7 +108,7 @@ const executeTool = async (
   }) as Promise<GetPvaEnCoursOutput>;
 
 describe("get_propositions_en_cours", () => {
-  test("interroge tous les territoires accessibles par défaut, au jalon par défaut", async () => {
+  test("interroge tous les territoires accessibles par défaut", async () => {
     // Given
     const { tool, getPvaEnCoursQuery } = buildTool();
 
@@ -126,7 +119,6 @@ describe("get_propositions_en_cours", () => {
     expect(getPvaEnCoursQuery.execute).toHaveBeenCalledWith({
       chantierIds: ["CH-012", "CH-018"],
       territoireCodes: ["NAT-FR", "REG-53", "DEPT-29"],
-      jalon: JALON,
     });
   });
 
