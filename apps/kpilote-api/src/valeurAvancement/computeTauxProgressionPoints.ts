@@ -30,7 +30,7 @@ import {
 // valeurs et d'objectifs sont indépendamment paramétrables (la contrainte
 // `dateTruncObjectif >= dateTruncValeur` est validée en amont côté schema).
 // Mutualisé entre la query "liste pour un indicateur" et la query "agrégat
-// collection" (cf. `docs/architecture/taux-progression.md`).
+// collection" (cf. `docs/taux-progression.md`).
 export const computeTauxProgressionPoints = async ({
   indicateurId,
   sensSouhaite,

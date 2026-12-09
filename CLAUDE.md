@@ -21,11 +21,11 @@ Quand une règle contredit un document plus ancien (`.github/copilot-instruction
 
 ## Valeurs et taux de progression (kpilote)
 
-Le calcul des valeurs d'avancement, des objectifs, des taux de progression et du taux des collections est décrit dans `docs/architecture/decisions/0002-valeurs-et-taux-de-progression-kpilote.md`.
+Le calcul des valeurs d'avancement, des objectifs, des taux de progression et du taux des collections est décrit dans `docs/taux-progression.md`.
 
-- **Avant de répondre à une question ou de modifier ce domaine**, lis cet ADR : agrégation par la hiérarchie et par les axes, report des valeurs, objectif applicable, taux à la hausse et à la baisse, valeur initiale, collections, lectures par lot. Il dit aussi où vit chaque règle dans le code.
-- **Toute modification d'une de ces règles met l'ADR à jour dans la même PR**, ainsi que le document détaillé concerné de `apps/kpilote-api/docs/architecture/`. Sa section « Quand on modifie » liste ce qu'un tel changement touche (lectures par lot, contrats, collections, assistant, webapp, seed).
-- Si le code et l'ADR se contredisent, signale-le au lieu de choisir en silence.
+- **Avant de répondre à une question ou de modifier ce domaine**, lis ce document : agrégation par la hiérarchie et par les axes, report des valeurs, objectif applicable, cible attendue, taux à la hausse et à la baisse, valeur initiale, collections, lectures par lot. Il dit aussi où vit chaque règle dans le code.
+- **Toute modification d'une de ces règles met `docs/taux-progression.md` à jour dans la même PR**, ainsi que le document détaillé concerné de `apps/kpilote-api/docs/architecture/`. Sa section « Quand on modifie » liste ce qu'un tel changement touche (lectures par lot, contrats, collections, assistant, webapp, back-office, seed).
+- Si le code et ce document se contredisent, signale-le au lieu de choisir en silence.
 
 ## Retours de revue
 
