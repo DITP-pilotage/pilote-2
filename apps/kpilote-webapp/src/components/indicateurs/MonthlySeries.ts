@@ -1,5 +1,6 @@
 import type { TauxProgressionPointApiModel } from '@pilote/kpilote-shared/tauxProgression'
 import type { ValeurDateApiModel } from '@pilote/kpilote-shared/valeurAvancement'
+import { bucketOfDate, today } from '@pilote/kpilote-shared/dates'
 import { Temporal } from '@js-temporal/polyfill'
 
 export type Month = {
@@ -18,10 +19,10 @@ export type MonthlySeries = {
   defaultWindow: { startIndex: number; endIndex: number }
 }
 
-// Force le 1er du mois pour aligner les saisies (jour quelconque) sur la
-// grille mensuelle utilisée par les API et l'axe X du chart.
+// Ramène une saisie (jour quelconque) au 1er de son mois, la grille mensuelle des API
+// et de l'axe X du graphique.
 const parseMonth = (isoDate: string): Temporal.PlainDate =>
-  Temporal.PlainDate.from(isoDate).with({ day: 1 })
+  bucketOfDate({ date: Temporal.PlainDate.from(isoDate), dateTrunc: 'month' })
 
 const toMonth = (bucket: Temporal.PlainDate): Month => ({ bucket, key: bucket.toString() })
 
@@ -94,7 +95,7 @@ const enumerateMonths = ({
   return months
 }
 
-const currentMonth = (): Temporal.PlainDate => Temporal.Now.plainDateISO('UTC').with({ day: 1 })
+const currentMonth = (): Temporal.PlainDate => bucketOfDate({ date: today(), dateTrunc: 'month' })
 
 // Axe des mois consommé par le chart :
 // - ancre = mois de la dernière valeur, ou mois courant à défaut ;

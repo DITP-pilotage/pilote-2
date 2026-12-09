@@ -54,6 +54,10 @@ export const PARIS_TIME_ZONE = 'Europe/Paris'
 
 export const today = (): Temporal.PlainDate => Temporal.Now.plainDateISO(PARIS_TIME_ZONE)
 
+// Date d'un instant, à Paris (`2026-12-31T23:30:00Z` est le 1er janvier 2027).
+export const plainDate = (instant: string): Temporal.PlainDate =>
+  Temporal.Instant.from(instant).toZonedDateTimeISO(PARIS_TIME_ZONE).toPlainDate()
+
 const MONTHS_PER_QUARTER = 3
 
 // Premier jour de la période d'une date, comme le `date_trunc` des lectures SQL : la

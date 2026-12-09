@@ -8,9 +8,7 @@ const differenceFr = new Intl.NumberFormat('fr-FR', { signDisplay: 'exceptZero' 
 const dateFr = new Intl.DateTimeFormat('fr-FR')
 const heureFr = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const monthYearShortOptions = { month: 'short', year: '2-digit' } as const
-const monthYearShortFr = new Intl.DateTimeFormat('fr-FR', monthYearShortOptions)
 const monthYearNumericOptions = { month: '2-digit', year: 'numeric' } as const
-const monthYearNumericFr = new Intl.DateTimeFormat('fr-FR', monthYearNumericOptions)
 
 const toDate = (value: Date | string): Date => (typeof value === 'string' ? new Date(value) : value)
 
@@ -58,12 +56,15 @@ export const INTERPRETATION_LABEL_FR: Record<Interpretation, string | null> = {
 
 export const formatDateFr = (value: Date | string): string => dateFr.format(toDate(value))
 
-// Une date ISO `YYYY-MM-DD` lue telle qu'écrite : sans passer par `Date`, qui la
-// placerait à minuit UTC et pourrait l'afficher la veille selon le fuseau.
-export const formatIsoDateFr = (iso: string): string => {
-  const [annee = '', mois = '', jour = ''] = iso.split('-')
-  return `${jour}/${mois}/${annee}`
-}
+// Une date de l'API (`YYYY-MM-DD`) se lit comme une date calendaire, sans fuseau. Passée
+// par `Date`, elle devenait minuit UTC : affichée à l'heure de la Guadeloupe, le
+// 1er décembre se lisait novembre.
+const toPlainDate = (value: string | Temporal.PlainDate): Temporal.PlainDate =>
+  typeof value === 'string' ? Temporal.PlainDate.from(value) : value
+
+// Une date ISO `YYYY-MM-DD` lue telle qu'écrite (voir `toPlainDate`).
+export const formatIsoDateFr = (iso: string): string =>
+  Temporal.PlainDate.from(iso).toLocaleString('fr-FR')
 
 // Jusqu'à 6 décimales, contre 3 pour `formatNumberFr` : une valeur importée se
 // relit sans arrondi visible avant d'être enregistrée.
@@ -80,23 +81,17 @@ export const formatDateHeureFr = (value: Date | string): string => {
   return `${dateFr.format(date)} à ${heureFr.format(date)}`
 }
 
-// Accepte `Temporal.PlainDate` (formatage natif sans `Date` JS, conversion
-// iso8601→gregory implicite côté locale fr-FR) en plus des entrées historiques
-// `Date | string` — utilisé sur des buckets mensuels (1er du mois) pour
-// lesquels on veut un libellé fr-FR court (ex. "mars 25").
-export const formatMonthYearShortFr = (value: Date | string | Temporal.PlainDate): string =>
-  value instanceof Temporal.PlainDate
-    ? value.toLocaleString('fr-FR', monthYearShortOptions)
-    : monthYearShortFr.format(toDate(value))
+// "mars 25" : le libellé court d'un mois, pour un axe de graphique.
+export const formatMonthYearShortFr = (value: string | Temporal.PlainDate): string =>
+  toPlainDate(value).toLocaleString('fr-FR', monthYearShortOptions)
 
 // "mars" — le mois seul, pour un axe où l'année n'est écrite que là où elle change.
 export const formatMonthShortFr = (value: Temporal.PlainDate): string =>
   value.toLocaleString('fr-FR', { month: 'short' })
 
-export const formatMonthYearNumericFr = (value: Date | string | Temporal.PlainDate): string =>
-  value instanceof Temporal.PlainDate
-    ? value.toLocaleString('fr-FR', monthYearNumericOptions)
-    : monthYearNumericFr.format(toDate(value))
+// "12/2026" : le mois d'une valeur ou d'une échéance.
+export const formatMonthYearNumericFr = (value: string | Temporal.PlainDate): string =>
+  toPlainDate(value).toLocaleString('fr-FR', monthYearNumericOptions)
 
 const moisAnneeLongOptions = { month: 'long', year: 'numeric' } as const
 

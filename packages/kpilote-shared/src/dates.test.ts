@@ -1,7 +1,7 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { bucketOfDate, formatIsoDate, parseDateFr, today } from './dates'
+import { bucketOfDate, formatIsoDate, parseDateFr, plainDate, today } from './dates'
 
 describe('parseDateFr', () => {
   it('lit une date ISO et garde la date écrite d’un horodatage', () => {
@@ -81,5 +81,12 @@ describe('today', () => {
     vi.setSystemTime(new Date('2026-12-31T23:30:00Z'))
 
     expect(today().toString()).toBe('2027-01-01')
+  })
+})
+
+describe.concurrent('plainDate', () => {
+  it("rend la date de Paris d'un instant", () => {
+    expect(plainDate('2026-12-31T23:30:00Z').toString()).toBe('2027-01-01')
+    expect(plainDate('2026-06-15T10:00:00.000Z').toString()).toBe('2026-06-15')
   })
 })
