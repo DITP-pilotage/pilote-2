@@ -44,8 +44,6 @@ export const getServerSideProps = async (
       new Date(),
       configuration().dateBasculeAffichageValeursAnneePrecedente,
     );
-  const cartographieGaucheIndicateur = searchParams.carteIndG;
-  const cartographieDroiteIndicateur = searchParams.carteIndD;
 
   const session = await auth(context);
 
@@ -232,8 +230,6 @@ export const getServerSideProps = async (
         listeResponsablesLocaux,
         listeCoordinateursTerritorials,
         jalon,
-        cartographieDroiteIndicateur,
-        cartographieGaucheIndicateur,
         datajobsExecution,
       },
     };

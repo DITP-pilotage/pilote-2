@@ -21,12 +21,10 @@ interface AvancementChantierProps {
   mailleQuery: MailleInterne;
   avancements: {
     nationale: {
-      global: {
-        moyenne: number | null;
+      statistiques: {
         médiane: number | null | undefined;
         minimum: number | null | undefined;
         maximum: number | null | undefined;
-        date: string | null;
       };
       annuel: {
         moyenne: number | null;
@@ -34,20 +32,12 @@ interface AvancementChantierProps {
       };
     };
     departementale: {
-      global: {
-        moyenne: number | null;
-        date: string | null;
-      };
       annuel: {
         moyenne: number | null;
         date: string | null;
       };
     };
     regionale: {
-      global: {
-        moyenne: number | null;
-        date: string | null;
-      };
       annuel: {
         moyenne: number | null;
         date: string | null;
@@ -234,7 +224,7 @@ const AvancementChantier: FunctionComponent<AvancementChantierProps> = ({
               libellé="Maximum"
               pourcentage={
                 avancements.nationale
-                  ? avancements.nationale.global.maximum
+                  ? avancements.nationale.statistiques.maximum
                   : null
               }
             />
@@ -243,7 +233,7 @@ const AvancementChantier: FunctionComponent<AvancementChantierProps> = ({
               libellé="Médiane"
               pourcentage={
                 avancements.nationale
-                  ? avancements.nationale.global.médiane
+                  ? avancements.nationale.statistiques.médiane
                   : null
               }
             />
@@ -252,7 +242,7 @@ const AvancementChantier: FunctionComponent<AvancementChantierProps> = ({
               libellé="Minimum"
               pourcentage={
                 avancements.nationale
-                  ? avancements.nationale.global.minimum
+                  ? avancements.nationale.statistiques.minimum
                   : null
               }
             />
@@ -296,9 +286,10 @@ const AvancementChantier: FunctionComponent<AvancementChantierProps> = ({
                   {tuileEcartTAAPartirDeLaMaille[territoireSélectionné.maille]}{" "}
                   (
                   {avancements.nationale &&
-                  avancements.nationale.global.médiane ? (
+                  avancements.nationale.statistiques.médiane ? (
                     <strong className="text-pilote-ecart-blue">
-                      {avancements.nationale.global.médiane.toFixed(0) + "%"}
+                      {avancements.nationale.statistiques.médiane.toFixed(0) +
+                        "%"}
                     </strong>
                   ) : (
                     <strong className="text-pilote-ecart-blue">

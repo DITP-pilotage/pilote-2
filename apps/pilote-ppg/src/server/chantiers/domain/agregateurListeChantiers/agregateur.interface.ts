@@ -3,12 +3,6 @@ import { Maille } from "@/shared/maille/Maille.interface";
 import { CodeInsee } from "@/shared/territoire/Territoire.interface";
 
 type RepartitionAvancements = {
-  global: {
-    moyenne: number | null;
-    mediane: number | null;
-    minimum: number | null;
-    maximum: number | null;
-  };
   annuel: {
     moyenne: number | null;
   };

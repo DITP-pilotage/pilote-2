@@ -209,12 +209,12 @@ export const getServerSideProps: GetServerSideProps<
     const avancementChantierRapportDetaille =
       new AgrégateurChantierRapportDetailleParTerritoire(chantier).agréger();
 
-    const avancementRégional = (typeTauxAvancement: "global" | "annuel") => {
+    const avancementRégional = () => {
       if (territoireSélectionné.maille === "regionale") {
         const avancement =
           avancementChantierRapportDetaille.regionale.territoires[
             territoireCode
-          ].répartition.avancements[typeTauxAvancement];
+          ].répartition.avancements.annuel;
 
         return { moyenne: avancement.avancement, date: avancement.date };
       } else if (
@@ -224,21 +224,19 @@ export const getServerSideProps: GetServerSideProps<
         const avancement =
           avancementChantierRapportDetaille.regionale.territoires[
             territoireSélectionné.codeParent
-          ].répartition.avancements[typeTauxAvancement];
+          ].répartition.avancements.annuel;
         return { moyenne: avancement.avancement, date: avancement.date };
       } else {
         return { moyenne: null, date: null };
       }
     };
 
-    const avancementDépartemental = (
-      typeTauxAvancement: "global" | "annuel",
-    ) => {
+    const avancementDépartemental = () => {
       if (territoireSélectionné.maille === "departementale") {
         const avancement =
           avancementChantierRapportDetaille[mailleSelectionnee].territoires[
             territoireCode
-          ].répartition.avancements[typeTauxAvancement];
+          ].répartition.avancements.annuel;
         return { moyenne: avancement.avancement, date: avancement.date };
       }
       return { moyenne: null, date: null };
@@ -248,16 +246,10 @@ export const getServerSideProps: GetServerSideProps<
       id: chantier.id,
       avancementChantierRapportDetaille: {
         nationale: {
-          global: {
-            moyenne:
-              avancementChantierRapportDetaille.nationale.répartition
-                .avancements.global.moyenne,
+          statistiques: {
             médiane: avancementsStatistique?.médiane ?? null,
             minimum: avancementsStatistique?.minimum ?? null,
             maximum: avancementsStatistique?.maximum ?? null,
-            date: avancementChantierRapportDetaille.nationale.territoires[
-              "NAT-FR"
-            ].répartition.avancements.global.date,
           },
           annuel: {
             moyenne:
@@ -269,20 +261,10 @@ export const getServerSideProps: GetServerSideProps<
           },
         },
         departementale: {
-          global: {
-            ...avancementDépartemental("global"),
-          },
-          annuel: {
-            ...avancementDépartemental("annuel"),
-          },
+          annuel: avancementDépartemental(),
         },
         regionale: {
-          global: {
-            ...avancementRégional("global"),
-          },
-          annuel: {
-            ...avancementRégional("annuel"),
-          },
+          annuel: avancementRégional(),
         },
       },
     });
