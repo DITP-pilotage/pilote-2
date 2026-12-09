@@ -25,6 +25,20 @@ Pourquoi : chaque test du type est un endroit où les variantes se mélangent ; 
 - À faire : une modale par type d'écriture (niveau de confiance, commentaire) qui partagent le champ de texte riche et les boutons.
 - À éviter : `EditeurCommentaire` (`components/commentaires/EditeurCommentaire.tsx`), un formulaire unique aiguillé par `avecNiveauConfiance` dans le titre, les champs et l'enregistrement.
 
+### Un hook, un contexte ou un état par parcours, pas un regroupement aiguillé par `kind`
+La règle précédente vaut au-delà des composants. Deux parcours (ouvrir la modale du niveau de confiance, ouvrir celle du commentaire) ont chacun leur état, leur contexte et leur hook. On ne les réunit pas dans un provider unique qui expose une union `{ kind, ... }`, ni dans un hook qui renvoie toutes les actions d'un écran.
+Pourquoi : un regroupement oblige chaque appelant à porter ce dont il n'a pas besoin (une requête, une branche du `kind`), et son nom ne peut plus rien dire de précis. Deux petits contextes se lisent sans connaître l'autre.
+- À faire : un provider et un hook `open` par modale ; l'appelant choisit celui dont il a besoin.
+- À éviter : un provider de « modales d'écriture » qui garde `{ kind: 'niveau' | 'commentaire', commentaire }`, un hook `useEcritures` qui renvoie trois ouvertures et charge deux brouillons pour qui n'en veut qu'un.
+- Quand on remonte un état existant pour le partager, on ne le déplace pas tel quel : on le remet à cette règle au passage.
+
+### La donnée se lit et se calcule au plus près de son usage
+Un composant lit lui-même la requête dont il affiche le résultat et appelle lui-même la fonction pure qui la dérive. Un parent ne charge ni ne calcule une donnée pour la seule raison de la passer à un enfant : la requête est en cache, la lire deux fois ne coûte rien.
+Pourquoi : le parent garde des props d'identité (`indicateurId`, `individuId`) et reste lisible ; l'enfant se déplace ou se réutilise sans emporter le calcul de son parent.
+- À faire : le composant de comparaison lit les valeurs remarquables et construit sa vue ; le panneau de synthèse lui passe les identifiants.
+- À éviter : le panneau qui lit les valeurs remarquables, calcule la vue et la passe en prop, alors qu'il ne s'en sert nulle part ailleurs.
+- Exception : une donnée que le parent utilise lui-même, ou qui décide de ce qu'il affiche (masquer tout un bloc), reste lue par le parent.
+
 ### UI partagée, classes et couleurs
 Les composants génériques viennent de `@pilote/kpilote-ui/<Composant>` (import par sous-chemin). Les classes se combinent avec `clsxm(base, className)`. Pas de couleur en dur (`bg-[#fdecec]`) : tokens du thème (`text-text-muted`, `red-marianne`).
 Pourquoi : une seule source pour le thème ; une couleur en dur échappe au design system.

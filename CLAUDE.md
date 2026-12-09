@@ -27,6 +27,12 @@ Le calcul des valeurs d'avancement, des objectifs, des taux de progression et du
 - **Toute modification d'une de ces règles met l'ADR à jour dans la même PR**, ainsi que le document détaillé concerné de `apps/kpilote-api/docs/architecture/`. Sa section « Quand on modifie » liste ce qu'un tel changement touche (lectures par lot, contrats, collections, assistant, webapp, seed).
 - Si le code et l'ADR se contredisent, signale-le au lieu de choisir en silence.
 
+## Retours de revue
+
+Quand un retour de revue relève un écart de convention (nommage, découpage, structure), on ne corrige pas le code tout de suite. On cherche d'abord pourquoi la règle ne l'a pas empêché : absente, floue, ou contredite par le code voisin. On corrige ou on ajoute la règle dans `.claude/rules/`, puis on corrige le code en appliquant la règle telle qu'elle vient d'être écrite. La règle part dans sa propre PR `docs(kpilote)` sur `dev`.
+
+Pourquoi : une correction faite à la main ne vaut que pour la ligne relevée ; la même erreur revient à la PR suivante.
+
 ## Langue
 
 Commits, PR, commentaires, messages d'erreur et textes affichés en français. Identifiants : voir `kpilote-common.md`.
