@@ -42,6 +42,7 @@ export function IndicateurAvancement({
   individus,
   unite,
   sensSouhaite,
+  cibleAttendue,
   groups,
   selectedIndividuId,
 }: {
@@ -49,6 +50,7 @@ export function IndicateurAvancement({
   individus: ReadonlyArray<string> | undefined
   unite: UniteIndicateurApiModel | null
   sensSouhaite: SensSouhaite
+  cibleAttendue: boolean
   groups: ReadonlyArray<ReferentielGroup>
   // Individu sur lequel la carte est lue (sélection ou racine), connu même sans valeur.
   selectedIndividuId: string | undefined
@@ -88,7 +90,7 @@ export function IndicateurAvancement({
         </p>
       )}
       <div className="mt-auto pt-3.5">
-        <IndicateurCible cible={latestTaux} unite={unite} compact />
+        <IndicateurCible cible={latestTaux} cibleAttendue={cibleAttendue} unite={unite} compact />
         <IndicateurCardConfiance dernierNiveau={latestNiveau} />
       </div>
     </div>

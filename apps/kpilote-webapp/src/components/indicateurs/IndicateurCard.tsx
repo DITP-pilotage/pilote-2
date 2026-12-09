@@ -23,7 +23,10 @@ export function IndicateurCard({
   collectionId,
   actions,
 }: {
-  indicateur: Pick<IndicateurApiModel, 'id' | 'nom' | 'unite' | 'sensSouhaite' | 'referentiels'>
+  indicateur: Pick<
+    IndicateurApiModel,
+    'id' | 'nom' | 'unite' | 'sensSouhaite' | 'cibleAttendue' | 'referentiels'
+  >
   reading?: CardReading | undefined
   // Stacks de référentiels, pour nommer l'individu sur lequel la carte est lue.
   groups: ReadonlyArray<ReferentielGroup>
@@ -67,7 +70,10 @@ function IndicateurCardBody({
   reading,
   groups,
 }: {
-  indicateur: Pick<IndicateurApiModel, 'id' | 'unite' | 'sensSouhaite' | 'referentiels'>
+  indicateur: Pick<
+    IndicateurApiModel,
+    'id' | 'unite' | 'sensSouhaite' | 'cibleAttendue' | 'referentiels'
+  >
   reading: CardReading
   groups: ReadonlyArray<ReferentielGroup>
 }) {
@@ -85,6 +91,7 @@ function IndicateurCardBody({
         individus={reading.individus}
         unite={indicateur.unite}
         sensSouhaite={indicateur.sensSouhaite}
+        cibleAttendue={indicateur.cibleAttendue}
         groups={groups}
         selectedIndividuId={findReadIndividu({
           reading,
