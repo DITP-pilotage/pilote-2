@@ -12,6 +12,7 @@ import {
   fetchValeursRemarquablesForIndicateur,
 } from '@/api/indicateurs'
 
+import { latestTauxProgressionQueryOptions } from './tauxProgression'
 import { DEFAULT_STALE_TIME, fetchAllPaginatedItems } from './utils'
 
 export const indicateursQueryOptions = (params: ListIndicateursQuery) =>
@@ -191,5 +192,8 @@ export const prefetchIndicateurValeursForIndividu = async ({
       indicateurSyntheseIndividuQueryOptions(indicateurId, individuId, modalites),
     ),
     queryClient.fetchQuery(indicateurTauxProgressionQueryOptions(indicateurId, individuId)),
+    queryClient.fetchQuery(
+      latestTauxProgressionQueryOptions({ individus: [individuId], indicateurId }),
+    ),
   ])
 }

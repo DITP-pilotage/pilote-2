@@ -10,7 +10,7 @@ import { formatMonthYearNumericFr, formatNumberFr } from '@/lib/format'
 import { type ReferentielGroup } from '@/lib/individus/hierarchy'
 import { derniereValeurQueryOptions } from '@/queries/dernieresValeurs'
 import { dernierNiveauConfianceQueryOptions } from '@/queries/derniersNiveauxConfiance'
-import { dernierTauxProgressionQueryOptions } from '@/queries/tauxProgression'
+import { latestTauxProgressionQueryOptions } from '@/queries/tauxProgression'
 
 export function IndicateurAvancementSkeleton() {
   return (
@@ -53,28 +53,29 @@ export function IndicateurAvancement({
   // Individu sur lequel la carte est lue (sélection ou racine), connu même sans valeur.
   selectedIndividuId: string | undefined
 }) {
-  const [{ data: derniereValeur }, { data: dernierTaux }, { data: dernierNiveau }] =
-    useSuspenseQueries({
+  const [{ data: latestValeur }, { data: latestTaux }, { data: latestNiveau }] = useSuspenseQueries(
+    {
       queries: [
         derniereValeurQueryOptions({ individus, indicateurId }),
-        dernierTauxProgressionQueryOptions({ individus, indicateurId }),
+        latestTauxProgressionQueryOptions({ individus, indicateurId }),
         dernierNiveauConfianceQueryOptions({ individus, indicateurId }),
       ],
-    })
-  const variation = derniereValeur?.variation ?? null
-  const precedente = derniereValeur?.precedente ?? null
+    },
+  )
+  const variation = latestValeur?.variation ?? null
+  const precedente = latestValeur?.precedente ?? null
   return (
     <div className="flex flex-1 flex-col">
       <IndicateurCardIndividu
         groups={groups}
         individuId={
-          derniereValeur?.individu ??
-          dernierTaux?.individu ??
-          dernierNiveau?.individu ??
+          latestValeur?.individu ??
+          latestTaux?.individu ??
+          latestNiveau?.individu ??
           selectedIndividuId
         }
       />
-      <IndicateurValeur valeur={derniereValeur} unite={unite} size="md" className="mt-3" />
+      <IndicateurValeur valeur={latestValeur} unite={unite} size="md" className="mt-3" />
       {variation !== null && (
         <p className="mt-0.5 text-ui text-text-muted">
           <IndicateurVariation variation={variation} unite={unite} sensSouhaite={sensSouhaite} />
@@ -87,8 +88,8 @@ export function IndicateurAvancement({
         </p>
       )}
       <div className="mt-auto pt-3.5">
-        <IndicateurCible cible={dernierTaux} unite={unite} compact />
-        <IndicateurCardConfiance dernierNiveau={dernierNiveau} />
+        <IndicateurCible cible={latestTaux} unite={unite} compact />
+        <IndicateurCardConfiance dernierNiveau={latestNiveau} />
       </div>
     </div>
   )

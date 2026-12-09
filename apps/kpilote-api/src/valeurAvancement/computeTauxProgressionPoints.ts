@@ -125,7 +125,7 @@ export type DernierTauxProgression = Pick<
 // Taux d'un individu sur sa dernière valeur. Sans valeur, il reste sa cible : celle
 // qui s'applique à la date du jour, selon la même règle que pour une valeur
 // (`findObjectifApplicable`), et sans taux. null si l'individu n'a pas d'objectif.
-export const computeDernierTauxProgression = async ({
+export const computeLatestTauxProgression = async ({
   indicateurId,
   sensSouhaite,
   individu,
