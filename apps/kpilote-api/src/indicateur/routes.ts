@@ -113,7 +113,7 @@ const upsertIndicateurRoute = createRoute({
   summary: 'Créer ou remplacer un indicateur',
   description:
     "Réservé aux clés API de rôle `ADMIN` (les utilisateurs OIDC authentifiés restent autorisés). Crée l'indicateur s'il n'existe pas, sinon le met à jour. " +
-    '`nom`, `visibilite`, `unite` et `sensSouhaite` sont obligatoires et remplacés à chaque appel. ' +
+    '`nom`, `visibilite`, `unite`, `sensSouhaite` et `cibleAttendue` sont obligatoires et remplacés à chaque appel. ' +
     "`referentiels` est obligatoire et applique une sémantique replace-all : l'ensemble des configurations devient strictement celui décrit dans le body (tableau vide pour aucun référentiel), les doublons sont dédupliqués. " +
     'Les métadonnées (`description`, `methodeCalcul`, `sourceDonnees`, `sourceUrl`, `periodeMiseAJour`, `jourMiseAJour`, `delaiMiseADisposition`) sont optionnelles : absentes, elles restent inchangées ; à `null`, elles sont effacées. ' +
     '`responsables` est optionnel : absent, la liste reste inchangée ; présent, elle est remplacée. ' +

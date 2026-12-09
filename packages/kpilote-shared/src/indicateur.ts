@@ -148,6 +148,14 @@ export const sensSouhaiteSchema = z
       "ne dépend pas de l'évolution constatée, et sa modification ne change aucune valeur d'avancement ni cible.",
   )
 
+export const cibleAttendueSchema = z
+  .boolean()
+  .describe(
+    "Indique si l'indicateur attend une cible. `true` : un individu sans cible est en défaut de cible. " +
+      "`false` : l'absence de cible est normale. Vaut pour tous les individus et référentiels, et sa " +
+      'modification ne change aucune valeur, aucune cible saisie ni aucun taux de progression.',
+  )
+
 export const configurationIndicateurReferentielSchema = z
   .object({
     id: referentielPublicIdSchema,
@@ -268,6 +276,7 @@ export const indicateurApiModelSchema = z.object({
       "Unité de mesure de l'indicateur, ou `null` si non renseignée (valeur brute, sans unité).",
     ),
   sensSouhaite: sensSouhaiteSchema,
+  cibleAttendue: cibleAttendueSchema,
   ...indicateurMetadonneesSchema.shape,
   referentiels: z
     .array(configurationIndicateurReferentielApiModelSchema)
@@ -350,6 +359,7 @@ export const upsertIndicateurBodySchema = z.object({
       "Code de l'unité de mesure de l'indicateur, ou `null` pour effacer / ne pas renseigner (valeur brute, sans unité).",
     ),
   sensSouhaite: sensSouhaiteSchema,
+  cibleAttendue: cibleAttendueSchema,
   ...indicateurMetadonneesSchema.partial().shape,
   referentiels: z
     .array(configurationIndicateurReferentielSchema)

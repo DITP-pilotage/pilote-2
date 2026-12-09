@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { IndicateurApiModel, UpsertIndicateurBody } from '@pilote/kpilote-shared/indicateur'
 import {
+  cibleAttendueSchema,
   configurationIndicateurReferentielSchema,
   declarationAxeIndicateurSchema,
   indicateurSourceUrlSchema,
@@ -27,6 +28,7 @@ export const buildIndicateurFormSchema = (mode: 'create' | 'edit') =>
       visibilite: indicateurVisibiliteSchema,
       unite: z.union([z.literal(''), uniteIndicateurCodeSchema]),
       sensSouhaite: sensSouhaiteSchema,
+      cibleAttendue: cibleAttendueSchema,
       description: z.string(),
       methodeCalcul: z.string(),
       sourceDonnees: z.string(),
@@ -81,6 +83,7 @@ export function buildInitialValues(indicateur?: IndicateurApiModel): IndicateurF
     visibilite: indicateur?.visibilite ?? 'PUBLIC',
     unite: indicateur?.unite?.code ?? '',
     sensSouhaite: indicateur?.sensSouhaite ?? 'HAUSSE',
+    cibleAttendue: indicateur?.cibleAttendue ?? true,
     description: indicateur?.description ?? '',
     methodeCalcul: indicateur?.methodeCalcul ?? '',
     sourceDonnees: indicateur?.sourceDonnees ?? '',
@@ -113,6 +116,7 @@ export function toUpsertBody(values: IndicateurFormValues): UpsertIndicateurBody
     visibilite: values.visibilite,
     unite: values.unite === '' ? null : values.unite,
     sensSouhaite: values.sensSouhaite,
+    cibleAttendue: values.cibleAttendue,
     description: emptyToNull(values.description),
     methodeCalcul: emptyToNull(values.methodeCalcul),
     sourceDonnees: emptyToNull(values.sourceDonnees),

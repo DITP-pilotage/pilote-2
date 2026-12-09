@@ -40,6 +40,7 @@ const BODY_BASE = {
   visibilite: 'PRIVE' as const,
   unite: null,
   sensSouhaite: 'HAUSSE' as const,
+  cibleAttendue: true,
   referentiels: [],
 }
 
@@ -170,6 +171,20 @@ describe.concurrent('PUT /indicateurs/{id} : validation', () => {
       expect(response.status).toBe(400)
       const body = (await response.json()) as ValidationErrorApiModel
       expect(body.details.issues.map((issue) => issue.path)).toEqual([['sensSouhaite']])
+    }),
+  )
+
+  it(
+    'refuse un body sans cible attendue',
+    integrationTest(async () => {
+      const cle = await cleAdmin()
+      const { cibleAttendue: _cibleAttendue, ...bodySansCibleAttendue } = BODY_BASE
+
+      const response = await put(cle, testIndicateurNumericId(), bodySansCibleAttendue)
+
+      expect(response.status).toBe(400)
+      const body = (await response.json()) as ValidationErrorApiModel
+      expect(body.details.issues.map((issue) => issue.path)).toEqual([['cibleAttendue']])
     }),
   )
 })

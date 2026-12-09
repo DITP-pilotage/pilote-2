@@ -100,6 +100,7 @@ model Indicateur {
   visibilite       Visibilite
   unite            UniteIndicateur?
   sensSouhaite     SensSouhaite      @default(HAUSSE) @map("sens_souhaite")
+  cibleAttendue    Boolean           @default(true) @map("cible_attendue")
   description      String?
   methodeCalcul    String?           @map("methode_calcul")
   sourceDonnees    String?           @map("source_donnees")

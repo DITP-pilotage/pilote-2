@@ -17,6 +17,7 @@ const indicateur = (
   visibilite: 'PRIVE',
   unite: null,
   sensSouhaite: 'HAUSSE',
+  cibleAttendue: true,
   description: null,
   methodeCalcul: null,
   sourceDonnees: null,
