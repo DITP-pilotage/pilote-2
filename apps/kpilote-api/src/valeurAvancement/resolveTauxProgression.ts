@@ -43,13 +43,16 @@ export type TauxProgressionPoint = {
 // donc une valeur de juin 2024 et un objectif fixé au 30 juin 2024 finissent
 // tous deux sur `2024-06-01` ; un `>` strict sauterait à l'objectif suivant et
 // fausserait `tauxProgression` pour tout le bucket de l'échéance.
-const findObjectifApplicable = (
-  valeurDate: Bucket,
-  objectifs: ReadonlyArray<ObjectifBrut>,
-): ObjectifBrut | null => {
+export const findObjectifApplicable = ({
+  date,
+  objectifs,
+}: {
+  date: Bucket
+  objectifs: ReadonlyArray<ObjectifBrut>
+}): ObjectifBrut | null => {
   if (objectifs.length === 0) return null
   return (
-    objectifs.find((objectif) => compareBuckets(objectif.dateCible, valeurDate) >= 0) ??
+    objectifs.find((objectif) => compareBuckets(objectif.dateCible, date) >= 0) ??
     objectifs[objectifs.length - 1]!
   )
 }
@@ -113,7 +116,7 @@ export const resolveTauxProgression = ({
     const objectifs = objectifsByIndividu.get(valeur.individuId)
     if (!objectifs || objectifs.length === 0) continue
 
-    const objectif = findObjectifApplicable(valeur.date, objectifs)
+    const objectif = findObjectifApplicable({ date: valeur.date, objectifs })
     if (!objectif) continue
 
     const valeurInitiale = withValeurInitiale

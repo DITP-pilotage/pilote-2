@@ -1,3 +1,4 @@
+import { today } from '@pilote/kpilote-shared/dates'
 import { createRoute, z } from '@hono/zod-openapi'
 import { errorApiModelSchema, validationErrorApiModelSchema } from '@pilote/kpilote-shared/error'
 import { indicateurPublicIdSchema } from '@pilote/kpilote-shared/publicIds'
@@ -384,11 +385,12 @@ const getDerniersTauxProgressionRoute = createRoute({
     'la valeur initiale vers la cible pour un indicateur à la baisse (`sensSouhaite = BAISSE`), ' +
     "dont l'item porte `valeurInitiale` et `dateValeurInitiale`. L'individu lu se choisit comme " +
     'pour `GET /dernieres-valeurs` et chaque item le précise. Un individu sélectionné inconnu ' +
-    'renvoie une 404. Les indicateurs sans individu lu, sans objectif défini ou sans valeur ' +
-    'connue sont omis. Les indicateurs dont le taux ne se calcule pas (à la hausse, valeurCible ' +
-    'à zéro ; à la baisse, valeurCible supérieure ou égale à la valeur initiale) sont inclus avec ' +
-    '`tauxProgression: null`. Endpoint pensé pour des appels batch côté client en parallèle de ' +
-    '`dernieres-valeurs`.',
+    'renvoie une 404. Les indicateurs sans individu lu ou sans objectif défini sont omis. Un ' +
+    'individu qui a un objectif mais aucune valeur est inclus avec `tauxProgression: null` et ' +
+    "l'objectif applicable à la date du jour. Les indicateurs dont le taux ne se calcule pas (à la " +
+    'hausse, valeurCible à zéro ; à la baisse, valeurCible supérieure ou égale à la valeur ' +
+    'initiale) sont inclus avec `tauxProgression: null`. Endpoint pensé pour des appels batch ' +
+    'côté client en parallèle de `dernieres-valeurs`.',
   middleware: [requireAuthentication],
   request: {
     query: listDerniersTauxProgressionQuerySchema,
@@ -685,7 +687,7 @@ valeurAvancementRoutes.openapi(getDernieresValeursRoute, async (context) =>
 )
 
 valeurAvancementRoutes.openapi(getDerniersTauxProgressionRoute, async (context) =>
-  listDerniersTauxProgression({ query: context.req.valid('query') }).match(
+  listDerniersTauxProgression({ query: context.req.valid('query'), today: today() }).match(
     (data) =>
       jsonResponseOk({
         context,

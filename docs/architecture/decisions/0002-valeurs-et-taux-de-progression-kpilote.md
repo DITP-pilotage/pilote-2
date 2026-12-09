@@ -4,7 +4,7 @@ Date : 2026-12-04
 
 ## Statut
 
-Accepté. Décrit l'état du code après PIL-1777 (PR #2883, #2868 et #2869).
+Accepté. Décrit l'état du code après PIL-1777 (PR #2883, #2868 et #2869) et PIL-2139 (cible d'un individu sans valeur).
 
 Ce document est la référence sur le calcul des valeurs, des objectifs et des taux de progression de KPilote. Toute modification d'une règle décrite ici met ce document à jour dans la même PR (voir « Quand on modifie »).
 
@@ -78,6 +78,8 @@ Sans sélection, la série d'un individu est « Tous » sur chaque axe.
 
 **13. Un taux se calcule pour chaque point de la série qui a un objectif applicable.** Sans objectif pour l'individu, il n'y a pas de point de taux. Sans valeur, non plus. Un point de taux porte toujours sa valeur, sa cible et la date de celle-ci, même quand le taux lui-même ne se calcule pas (`tauxProgression: null`).
 
+**13 bis. La lecture du dernier taux rend la cible d'un individu qui n'a pas de valeur.** La série de taux reste vide, mais `GET /taux-progression/indicateurs` renvoie quand même l'individu, avec sa cible et `tauxProgression: null` : une cible saisie existe avant la première valeur, et un écran doit pouvoir la montrer. Faute de valeur, l'objectif applicable se choisit par rapport à la date du jour (à Paris), avec la règle de la décision 12 : le premier dont l'échéance n'est pas passée, sinon le dernier. Un individu sans valeur ni objectif reste omis.
+
 **14. Pour un indicateur à axes, le taux se lit sur « Tous ».** L'objectif porte sur l'individu, sans modalité : on lui rapporte la série d'ensemble de l'individu. Il n'y a pas de taux par modalité.
 
 **15. À la hausse, le taux rapporte la valeur à la cible.** `min(100, valeur / valeurCible × 100)`. Pas de taux si la cible vaut 0. Le taux est plafonné à 100 mais n'a pas de plancher : la règle suppose une valeur et une cible positives (voir les limites).
@@ -117,7 +119,7 @@ Sans sélection, la série d'un individu est « Tous » sur chaque axe.
 | Saisies tronquées par bucket | `prisma/sql/getValeursTronqueesForIndividus.sql` et `getPremieresValeursTronqueesForIndividus.sql` (sous `apps/kpilote-api`) |
 | Objectifs agrégés, report strict | `objectifIndicateurIndividu/resolveObjectifIndividu.ts` |
 | Objectif applicable, taux à la hausse et à la baisse | `valeurAvancement/resolveTauxProgression.ts` |
-| Assemblage valeurs, objectifs et taux | `valeurAvancement/computeTauxProgressionPoints.ts` |
+| Assemblage valeurs, objectifs et taux, dernier taux et cible sans valeur | `valeurAvancement/computeTauxProgressionPoints.ts` |
 | Taux d'une collection | `collection/resolveCollectionTauxProgression.ts` |
 | Individu lu | `valeurAvancement/resolveIndividusCibles.ts` |
 | Variation, médiane | `valeurAvancement/computeVariation.ts`, `computeMediane.ts`, `computeEcartMediane.ts` |
@@ -157,7 +159,8 @@ Les outils de l'assistant (`assistant/tools/getSyntheseIndicateur.ts`, `getEvolu
 - Changer le découpage des valeurs peut changer la valeur initiale, donc le taux à la baisse : au trimestre, la référence est la dernière saisie du premier trimestre.
 - Un individu qui n'a qu'une valeur a un taux à la baisse de 0 %.
 - À la hausse, une valeur ou une cible négative donne un taux faux, et l'API les accepte. Une valeur de −5 pour une cible de 100 donne −5 %. Avec une cible négative, le taux se lit à l'envers : −20 pour une cible de −10 donne 100 % alors que la cible n'est pas atteinte, −5 donne 50 % alors qu'elle est dépassée. Connu, non traité : à arbitrer avec le produit (plancher à 0, pas de taux pour une cible négative, ou rien).
-- Les lectures de taux ne renvoient un point que s'il existe un objectif et au moins une valeur : une cible saisie sans valeur n'apparaît pas.
+- La série de taux (`GET /indicateurs/{id}/taux-progression`) et le taux d'une collection ne connaissent pas une cible saisie sans valeur : seule la lecture du dernier taux la rend (décision 13 bis).
+- La cible d'un individu sans valeur dépend de la date du jour : elle change d'elle-même quand une échéance passe.
 - Les cycles dans `Relation` ne sont pas détectés.
 - Les objectifs ne se détaillent pas par modalité, et il n'y a pas de taux par modalité.
 

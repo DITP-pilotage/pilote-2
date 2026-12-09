@@ -52,6 +52,7 @@ Le `≥` (et non `>`) est volontaire : sans cette inclusivité, une valeur et un
 | `valeurCible = 0` | `tauxProgression = null` |
 | `valeur > valeurCible` | Plafonné à `100` |
 | Individu sans aucun objectif | Exclu des `items` |
+| Individu avec un objectif et aucune valeur | Aucun point dans la série. La lecture du dernier taux (`GET /taux-progression/indicateurs`) le renvoie avec l'objectif applicable à la date du jour et `tauxProgression = null` |
 | Indicateur à la baisse, `valeurCible ≥ valeurInitiale` | `tauxProgression = null` |
 | Indicateur à la baisse, valeur au-dessus de la valeur initiale | Ramené à `0` |
 | Indicateur à la baisse, valeur sous la cible | Plafonné à `100` |
