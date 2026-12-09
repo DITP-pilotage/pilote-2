@@ -202,12 +202,21 @@
   }
 }
 
-/* Hachures rouges : une mesure attendue qui ne se calcule pas (`ProgressBar` sans valeur). */
+/* Hachures de `HatchedBar`. Rouges : une mesure attendue qui ne se calcule pas. */
 @utility bg-hatched-red-marianne {
   background-image: repeating-linear-gradient(
     -45deg,
     var(--color-red-marianne) 0 calc(var(--spacing) * 1),
     var(--color-red-marianne-tinted) calc(var(--spacing) * 1) calc(var(--spacing) * 2)
+  );
+}
+
+/* Orange : une donnée attendue qui n'est pas encore renseignée. */
+@utility bg-hatched-warning {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-warning-425) 0 calc(var(--spacing) * 1),
+    var(--color-warning-tinted) calc(var(--spacing) * 1) calc(var(--spacing) * 2)
   );
 }
 

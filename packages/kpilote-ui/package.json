@@ -133,6 +133,10 @@
       "types": "./src/Pill.tsx",
       "default": "./src/Pill.tsx"
     },
+    "./HatchedBar": {
+      "types": "./src/HatchedBar.tsx",
+      "default": "./src/HatchedBar.tsx"
+    },
     "./ProgressBar": {
       "types": "./src/ProgressBar.tsx",
       "default": "./src/ProgressBar.tsx"

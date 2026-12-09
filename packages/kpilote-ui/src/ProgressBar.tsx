@@ -1,6 +1,7 @@
 import { Progress } from 'radix-ui'
 
 import { clsxm } from './clsxm'
+import { BAR_TRACK_CLASS_NAME, HatchedBar } from './HatchedBar'
 
 type ProgressTone = 'primary' | 'neutral'
 
@@ -9,13 +10,8 @@ const barToneClasses: Record<ProgressTone, string> = {
   neutral: 'bg-text-muted',
 }
 
-// Trait fin : la barre accompagne le pourcentage, elle ne le domine pas.
-const TRACK_CLASS_NAME = 'h-1 overflow-hidden rounded-xs'
-
 // `value` à null : la progression est attendue mais ne se calcule pas. La piste est
-// hachurée et sans indicateur, car une barre vide se lirait « 0 % ». Ce n'est pas
-// une `progressbar` pour un lecteur d'écran : sans valeur, il l'annoncerait comme
-// un chargement en cours.
+// hachurée et sans indicateur (`HatchedBar`), car une barre vide se lirait « 0 % ».
 export function ProgressBar({
   value,
   label,
@@ -27,22 +23,14 @@ export function ProgressBar({
   tone?: ProgressTone
   className?: string
 }) {
-  if (value === null) {
-    return (
-      <div
-        role="img"
-        aria-label={label}
-        className={clsxm(TRACK_CLASS_NAME, 'bg-hatched-red-marianne', className)}
-      />
-    )
-  }
+  if (value === null) return <HatchedBar tone="danger" label={label} className={className} />
   const clamped = Math.min(100, Math.max(0, value))
   return (
     <Progress.Root
       value={clamped}
       max={100}
       aria-label={label}
-      className={clsxm(TRACK_CLASS_NAME, 'bg-border', className)}
+      className={clsxm(BAR_TRACK_CLASS_NAME, 'bg-border', className)}
     >
       <Progress.Indicator
         className={clsxm(
