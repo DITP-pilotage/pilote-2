@@ -1,10 +1,39 @@
 import {
   type IndividuAvecValeursApiModel,
+  type ValeurAvancementResumeApiModel,
   type ValeurSaisieApiModel,
 } from '@pilote/kpilote-shared/valeurAvancement'
 
+import { formatBucket } from '@/framework/bucket'
 import { type ValeurAvancementModel } from '@/generated/prisma/models'
 import { type IndividuWithReferentiel, toIndividuApiModel } from '@/individu/utils'
+import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+
+// Sans les contributions des points dérivés : `GET /indicateurs/{id}/valeurs-par-combinaison`
+// les répéterait sur chaque point du cube.
+export const toValeurAvancementResumeApiModel = ({
+  indicateurPublicId,
+  individuPublicId,
+  point,
+}: {
+  indicateurPublicId: string
+  individuPublicId: string
+  point: PointInterne
+}): ValeurAvancementResumeApiModel => {
+  const base = {
+    indicateur: indicateurPublicId,
+    individu: individuPublicId,
+    date: formatBucket(point.bucket),
+    valeur: point.valeur.toNumber(),
+  }
+  if (point.type === 'saisie') return { ...base, type: 'saisie' }
+  return {
+    ...base,
+    type: 'derivee',
+    fonctionAgregation: point.fonctionAgregation,
+    couverture: point.couverture,
+  }
+}
 
 export type ValeurAvancementWithRelations = ValeurAvancementModel & {
   indicateur: { publicId: string }
