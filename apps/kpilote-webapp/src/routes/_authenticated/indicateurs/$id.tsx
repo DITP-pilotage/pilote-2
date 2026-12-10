@@ -15,6 +15,7 @@ import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurMetadonnees } from '@/components/indicateurs/IndicateurMetadonnees'
 import { IndicateurResultatsTab } from '@/components/indicateurs/IndicateurResultatsTab'
 import { FieldIndividuSelect } from '@/components/indicateurs/FieldIndividuSelect'
+import { TableauValeursTab } from '@/components/indicateurs/tableau-valeurs/TableauValeursTab'
 import { useImportModal } from '@/components/import-valeurs/useImportModal'
 import { usePageFileDrop } from '@/lib/usePageFileDrop'
 import { BackLink } from '@pilote/kpilote-ui/BackLink'
@@ -41,6 +42,7 @@ import {
   prefetchIndicateurValeursForIndividu,
 } from '@/queries/indicateurs'
 import { useCanWriteDataIndicateur } from '@/queries/mePermissions'
+import { useFeature } from '@/queries/meFeature'
 
 const paramsSchema = z.object({
   id: indicateurPublicIdSchema,
@@ -55,7 +57,7 @@ const searchSchema = z.object({
   modalites: z.string().optional(),
   // Axe du graphique « Décomposer par » ; un axe non déclaré est ignoré.
   decomposer: z.string().optional(),
-  onglet: z.enum(['resultats', 'metadonnees']).default('resultats'),
+  onglet: z.enum(['resultats', 'valeurs', 'metadonnees']).default('resultats'),
 })
 
 export const Route = createFileRoute('/_authenticated/indicateurs/$id')({
@@ -161,6 +163,7 @@ function IndicateurDetailComponent() {
 
   const canWrite = useCanWriteDataIndicateur(id)
   const { open, target } = useImportModal()
+  const hasTableauValeurs = useFeature('TABLEAU_VALEURS')
 
   const onFile = useCallback(
     (file: File) =>
@@ -209,11 +212,27 @@ function IndicateurDetailComponent() {
   const referentielId = search.referentiel
   const referentielIds = indicateur.referentiels.map((c) => c.id)
   const referentielNom = indicateur.referentiels.find((c) => c.id === referentielId)?.nom ?? null
+  // Un lien vers l'onglet Tableau des valeurs, sans la feature, retombe sur Résultats.
+  const onglet = search.onglet === 'valeurs' && !hasTableauValeurs ? 'resultats' : search.onglet
+
+  // L'individu se choisit dans la barre de l'onglet Résultats et dans celle du tableau des
+  // valeurs.
+  const changeIndividu = ({ individu, referentiel }: { individu: string; referentiel: string }) => {
+    analytics.trackEvent(analyticsEvents.indicateur.individuChange({ referentiel_id: referentiel }))
+    startTransition(() => {
+      void navigate({
+        search: (prev) => ({ ...prev, individu, referentiel }),
+        // Le sélecteur peut être utilisé depuis la barre collante, en
+        // bas de page : on garde la position de lecture.
+        resetScroll: false,
+      })
+    })
+  }
 
   return (
     <Page title={indicateur.nom} titleHint={indicateur.id} back={back} actions={actionsFiche}>
       <Tabs
-        value={search.onglet}
+        value={onglet}
         onValueChange={(onglet) => {
           analytics.trackEvent(analyticsEvents.indicateur.onglet({ entity_id: id, onglet }))
           void navigate({
@@ -226,6 +245,9 @@ function IndicateurDetailComponent() {
         <TabsList className="-mx-6 px-6 sm:-mx-8 sm:px-8">
           <TabsTrigger value="resultats">Résultats</TabsTrigger>
           <TabsTrigger value="metadonnees">Informations sur l'indicateur</TabsTrigger>
+          {hasTableauValeurs ? (
+            <TabsTrigger value="valeurs">Tableau des valeurs</TabsTrigger>
+          ) : null}
         </TabsList>
 
         <TabsContent value="resultats">
@@ -240,19 +262,7 @@ function IndicateurDetailComponent() {
                 inline
                 referentielIds={referentielIds}
                 value={individuId}
-                onChange={({ individu, referentiel }) => {
-                  analytics.trackEvent(
-                    analyticsEvents.indicateur.individuChange({ referentiel_id: referentiel }),
-                  )
-                  startTransition(() => {
-                    void navigate({
-                      search: (prev) => ({ ...prev, individu, referentiel }),
-                      // Le sélecteur peut être utilisé depuis la barre collante, en
-                      // bas de page : on garde la position de lecture.
-                      resetScroll: false,
-                    })
-                  })
-                }}
+                onChange={changeIndividu}
               />
             </div>
             {axes.map((axe) => (
@@ -298,6 +308,22 @@ function IndicateurDetailComponent() {
             />
           </div>
         </TabsContent>
+
+        {/* Pas de barre de sélecteurs ici : le tableau porte son sélecteur d'individu et montre
+            toutes les modalités. */}
+        {hasTableauValeurs ? (
+          <TabsContent value="valeurs" className="pt-7">
+            <TableauValeursTab
+              // Un autre indicateur a d'autres axes : le tableau repart de zéro.
+              key={id}
+              indicateurId={id}
+              individuId={individuId}
+              referentielIds={referentielIds}
+              declarations={indicateur.axes}
+              onIndividuChange={changeIndividu}
+            />
+          </TabsContent>
+        ) : null}
 
         <TabsContent value="metadonnees" className="pt-7">
           <IndicateurMetadonnees indicateur={indicateur} />
