@@ -14,8 +14,7 @@ get_evol_vaca AS (
             JSONB_BUILD_OBJECT(
                 'date', TO_CHAR(metric_date, 'YYYY-MM-DD'),
                 'valeur', vaca,
-                'taux_avancement_jalon', taa_adate,
-                'taux_avancement_mandat', tag
+                'taux_avancement_jalon', taa_adate
             )
             ORDER BY metric_date
         ) AS evolution_avancement
@@ -31,14 +30,9 @@ SELECT
     territoire.code AS territoire_code,
     territoire.code_insee,
     territoire.zone_id,
-    gvcg.vcg AS valeur_cible_mandat,
-    last_vaca.tag AS taux_avancement_mandat,
-    last_vaca.date_valeur_actuelle::DATE AS date_valeur_actuelle_mandat,
     gvig.vig_date::DATE AS date_valeur_initiale,
-    last_vaca.vaca AS valeur_actuelle_mandat,
     gvig.vig AS valeur_initiale,
     territoire.nom AS territoire_nom,
-    gvcg.vcg_date::DATE AS date_valeur_cible_mandat,
     COALESCE(z_appl.est_applicable, TRUE)
     AND maille_appl.maille_est_applicable AS est_applicable,
     pond_reelle.poids_zone_declaree AS ponderation_zone_declaree,
@@ -66,7 +60,6 @@ SELECT
             THEN date_pro_maj.prochaine_date_maj_jours
     END AS prochaine_date_maj_jours,
     meta_indic_parametrage.tendance,
-    last_vaca.tap_global AS taux_avancement_mandat_proposition,
     CASE
         WHEN
             COALESCE(z_appl.est_applicable, TRUE)
@@ -80,12 +73,6 @@ SELECT
 
 FROM "dev_pilote__6230"."public"."territoire" AS territoire
 CROSS JOIN "dev_pilote__6230"."raw_data"."stg_ppg_metadata__indicateurs" AS meta_indic
-LEFT JOIN "dev_pilote__6230"."df3"."get_vcg" AS gvcg
-    ON meta_indic.id = gvcg.indic_id AND territoire.zone_id = gvcg.zone_id
-LEFT JOIN "dev_pilote__6230"."df3"."get_last_vaca" AS last_vaca
-    ON
-        meta_indic.id = last_vaca.indic_id
-        AND territoire.zone_id = last_vaca.zone_id
 LEFT JOIN "dev_pilote__6230"."df3"."get_vig" AS gvig
     ON meta_indic.id = gvig.indic_id AND territoire.zone_id = gvig.zone_id
 LEFT JOIN "dev_pilote__6230"."marts"."int_indicateurs_zones_applicables" AS z_appl
