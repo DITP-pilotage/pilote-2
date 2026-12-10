@@ -16,25 +16,6 @@ WITH mailles_applicables AS (
         {{ ref('stg_ppg_metadata__chantiers') }} AS meta_ch
 ),
 
-mediane_par_chantier AS (
-    SELECT
-        ta_ch_today.chantier_id,
-        zones.zone_type AS maille,
-        PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ta_ch_today.tag_ch)
-            AS mediane
-    FROM
-        {{ ref('compute_ta_ch') }} AS ta_ch_today
-    LEFT JOIN
-        {{ source('ppg_metadata', 'metadata_zones') }} AS zones
-        ON ta_ch_today.zone_id = zones.zone_id
-    WHERE
-        ta_ch_today.valid_on = 'today'
-        AND ta_ch_today.tag_ch IS NOT NULL
-        AND zones.zone_type <> 'NAT'
-    GROUP BY
-        ta_ch_today.chantier_id, zones.zone_type
-),
-
 proposition_valeur_actuelle_chantier AS (
     SELECT
         proposition_valeur.territoire_code,
@@ -72,8 +53,6 @@ SELECT
     territoire.code_insee,
     territoire.maille,
     zones.zone_id,
-    ta_ch_today.tag_ch AS taux_avancement_mandat,
-    ta_ch_today.date_ta AS date_taux_avancement_mandat,
     territoire.nom AS territoire_nom,
     last_meteo.meteo,
     ta_ch_prev_month.tag_ch AS taux_avancement_mandat_valeur_precedente,
@@ -115,12 +94,6 @@ SELECT
             ta_ch_today.tag_ch < ta_ch_prev_month.tag_ch
             THEN -1
     END AS tendance_int_index,
-    ROUND(
-        (
-            ta_ch_today.tag_ch::NUMERIC - mediane_par_chantier.mediane::NUMERIC
-        )::NUMERIC,
-        1
-    ) AS ecart,
     (
         '{"ORAGE": 1, "NUAGE": 2, "COUVERT": 3, "SOLEIL": 4}'::JSON
         ->> last_meteo.meteo
@@ -181,11 +154,6 @@ LEFT JOIN
 LEFT JOIN
     {{ ref('int_coordinateurs_territoriaux') }} AS coord_territoriaux
     ON territoire.code = coord_territoriaux.territoire_code
-LEFT JOIN
-    mediane_par_chantier
-    ON
-        meta_ch.id = mediane_par_chantier.chantier_id
-        AND zones.zone_type = mediane_par_chantier.maille
 LEFT JOIN
     proposition_valeur_actuelle_chantier AS pva_chantier
     ON
