@@ -160,6 +160,10 @@
       "types": "./src/valeurAvancement.ts",
       "default": "./src/valeurAvancement.ts"
     },
+    "./modaliteTree": {
+      "types": "./src/modaliteTree.ts",
+      "default": "./src/modaliteTree.ts"
+    },
     "./valeurImport": {
       "types": "./src/valeurImport.ts",
       "default": "./src/valeurImport.ts"
