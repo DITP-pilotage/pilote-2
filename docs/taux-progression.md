@@ -57,7 +57,7 @@ Les agents ne saisissent qu'à leur propre niveau. Tout le reste est reconstruit
 
 Sans sélection, la série d'un individu est « Tous » sur chaque axe.
 
-**8. Le calcul est une fonction pure, le chargement suit le calcul.** `resolveSerieNoeud` ne touche pas à la base : il reçoit un graphe et des saisies. `loadResolveSerieContext` charge par lots, une fratrie à la fois, calcule le parent, puis oublie ce qui n'est pas demandé. La hiérarchie se parcourt en mémoire, sans requête récursive.
+**8. Le calcul est une fonction pure, le chargement suit le calcul.** `resolveSerieNoeud` ne touche pas à la base : il reçoit un graphe et des saisies. `loadResolveSerieContext` charge par lots, une fratrie à la fois, calcule le parent, puis oublie ce qui n'est pas demandé. Une lecture de plusieurs sélections pour un même individu (`loadSeriesBySelection`) les résout ensemble : chaque fratrie n'est chargée qu'une fois, et un nœud que plusieurs sélections partagent ne se calcule qu'une fois. La hiérarchie se parcourt en mémoire, sans requête récursive.
 
 **9. Les filtres de dates s'appliquent en sortie.** `dateDebut` et `dateFin` ne restreignent pas le chargement : un point reporte une valeur qui peut être antérieure à la fenêtre. Ils filtrent les points calculés.
 
@@ -131,7 +131,7 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 | Saisi ou agrégé, fonctions `SUM` et `AVG` | `indicateur/resolveAgregation.ts` |
 | Graphe de calcul, règles des axes | `valeurAvancement/buildGrapheSerie.ts` |
 | Série d'un nœud, report permissif, couverture | `valeurAvancement/resolveSerieNoeud.ts` |
-| Chargement par lots, derniers points et premier point d'une série | `valeurAvancement/loadResolveSerieContext.ts` |
+| Chargement par lots, derniers points et premier point d'une série, séries de plusieurs sélections | `valeurAvancement/loadResolveSerieContext.ts` |
 | Saisies tronquées par bucket | `prisma/sql/getValeursTronqueesForIndividus.sql` et `getPremieresValeursTronqueesForIndividus.sql` (sous `apps/kpilote-api`) |
 | Objectifs agrégés, report strict | `objectifIndicateurIndividu/resolveObjectifIndividu.ts` |
 | Cible attendue | champ `cibleAttendue` de l'indicateur (`prisma/schema.prisma`, sous `apps/kpilote-api`) ; affichage dans `apps/kpilote-webapp/src/components/indicateurs/IndicateurCible.tsx` |

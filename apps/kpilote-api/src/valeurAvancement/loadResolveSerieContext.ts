@@ -1,11 +1,12 @@
 import { type DateTrunc } from '@pilote/kpilote-shared/dates'
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
-import { chunk, partition, uniq } from 'es-toolkit'
+import { chunk, partition, uniq, zip } from 'es-toolkit'
 
 import { getEmptyCombinaisonId } from '@/axe/combinaison'
 import { type AxeCalcul, type ModaliteCalcul, type Selection } from '@/axe/modalites'
 import { type Bucket, parseBucket } from '@/framework/bucket'
 import { db } from '@/framework/persistence/dbStore'
+import { type IndicateurAxeModel, type ModaliteModel } from '@/generated/prisma/models'
 import {
   getPremieresValeursTronqueesForIndividus,
   getValeursTronqueesForIndividus,
@@ -27,6 +28,24 @@ export type SerieContext = {
   allNodes: Map<string, IndividuRef>
 }
 
+export type AxesIndicateur = {
+  declarations: ReadonlyArray<IndicateurAxeModel>
+  modalites: ReadonlyArray<ModaliteModel>
+}
+
+// Les axes déclarés par l'indicateur, dans leur ordre, et toutes leurs modalités.
+export const loadAxesIndicateur = async (indicateurId: string): Promise<AxesIndicateur> => {
+  const declarations = await db().indicateurAxe.findMany({
+    where: { indicateurId },
+    orderBy: { ordre: 'asc' },
+  })
+  if (declarations.length === 0) return { declarations, modalites: [] }
+  const modalites = await db().modalite.findMany({
+    where: { axeId: { in: declarations.map((declaration) => declaration.axeId) } },
+  })
+  return { declarations, modalites }
+}
+
 // Les points d'une série qu'une lecture demande : tous, les N derniers, ou le
 // premier. Seuls ceux-là sont chargés et gardés.
 type SerieWindow = { type: 'ALL' } | { type: 'LAST'; count: number } | { type: 'FIRST' }
@@ -39,7 +58,9 @@ const CIBLE_BATCH_SIZE = 50
 type Resolution = {
   indicateurId: string
   dateTrunc: DateTrunc
-  selection: Selection
+  // Les sélections lues, résolues ensemble : elles partagent les saisies chargées,
+  // le graphe et le cache du moteur.
+  selections: ReadonlyArray<Selection>
   window: SerieWindow
   cibleIds: ReadonlySet<string>
   hierarchy: {
@@ -57,18 +78,22 @@ type Resolution = {
   // Une seule instance par date distincte : un `PlainDate` pèse plus que la
   // valeur qu'il date, et un historique n'a que quelques dizaines de dates.
   dateByIso: Map<string, Bucket>
-  // Séries résolues : celles des cibles, et celles des individus agrégés tant
-  // que leur parent ne les a pas lues. Réduites aux points demandés (`window`).
-  serieByIndividu: Map<string, ReadonlyArray<PointInterne>>
+  // Séries résolues, une par sélection et dans leur ordre : celles des cibles, et
+  // celles des individus agrégés tant que leur parent ne les a pas lues. Réduites
+  // aux points demandés (`window`).
+  seriesByIndividu: Map<string, ReadonlyArray<ReadonlyArray<PointInterne>>>
 }
 
 type ResolveSeriesParams = {
   indicateurId: string
   individusCibles: ReadonlyArray<IndividuRef>
   dateTrunc: DateTrunc
-  // Sans sélection, « Tous » sur chaque axe.
-  selection?: Selection
+  // Déjà chargés par l'appelant qui en avait besoin avant le calcul, pour ne pas les relire.
+  axes?: AxesIndicateur
 }
+
+// Sans sélection, « Tous » sur chaque axe.
+type SelectionParams = { selection?: Selection }
 
 // Résout les séries d'un ensemble d'individus cibles, sur une sélection, avec
 // le moteur (`buildGrapheSerie` + `resolveSerieNoeud`).
@@ -86,25 +111,28 @@ const resolveSeries = async ({
   indicateurId,
   individusCibles,
   dateTrunc,
-  selection = new Map(),
+  axes,
+  selections,
   window,
-}: ResolveSeriesParams & { window: SerieWindow }): Promise<{
-  serieByIndividu: ReadonlyMap<string, ReadonlyArray<PointInterne>>
+}: ResolveSeriesParams & { selections: ReadonlyArray<Selection>; window: SerieWindow }): Promise<{
+  seriesByIndividu: ReadonlyMap<string, ReadonlyArray<ReadonlyArray<PointInterne>>>
   allNodes: Map<string, IndividuRef>
 }> => {
-  const [{ allNodes, enfantsByParent }, fonctionAgregationByReferentiel, declarations] =
-    await Promise.all([
-      loadSousArbre(individusCibles),
-      loadFonctionsAgregation(indicateurId),
-      db().indicateurAxe.findMany({ where: { indicateurId }, orderBy: { ordre: 'asc' } }),
-    ])
-  const axeIds = declarations.map((declaration) => declaration.axeId)
-  const hasAxes = axeIds.length > 0
+  const [
+    { allNodes, enfantsByParent },
+    fonctionAgregationByReferentiel,
+    { declarations, modalites },
+  ] = await Promise.all([
+    loadSousArbre(individusCibles),
+    loadFonctionsAgregation(indicateurId),
+    axes ?? loadAxesIndicateur(indicateurId),
+  ])
+  const hasAxes = declarations.length > 0
 
   const resolution: Resolution = {
     indicateurId,
     dateTrunc,
-    selection,
+    selections,
     window,
     cibleIds: new Set(individusCibles.map((cible) => cible.id)),
     hierarchy: {
@@ -118,11 +146,11 @@ const resolveSeries = async ({
       id: declaration.axeId,
       fonction: declaration.fonction,
     })),
-    modalites: hasAxes ? await db().modalite.findMany({ where: { axeId: { in: axeIds } } }) : [],
+    modalites,
     combinaisonIds: hasAxes ? null : [await getEmptyCombinaisonId()],
     modalitesByCombinaison: new Map(),
     dateByIso: new Map(),
-    serieByIndividu: new Map(),
+    seriesByIndividu: new Map(),
   }
 
   const [ciblesAgregees, ciblesSaisies] = partition([...individusCibles], (cible) =>
@@ -132,12 +160,14 @@ const resolveSeries = async ({
   for (const cible of ciblesAgregees) {
     await resolveAgrege({ resolution, individu: cible })
   }
-  const remainingCibles = ciblesSaisies.filter((cible) => !resolution.serieByIndividu.has(cible.id))
+  const remainingCibles = ciblesSaisies.filter(
+    (cible) => !resolution.seriesByIndividu.has(cible.id),
+  )
   for (const batch of chunk(remainingCibles, CIBLE_BATCH_SIZE)) {
     await resolveBatch({ resolution, individus: batch, saisis: batch, resolved: [], kept: batch })
   }
 
-  return { serieByIndividu: resolution.serieByIndividu, allNodes }
+  return { seriesByIndividu: resolution.seriesByIndividu, allNodes }
 }
 
 // Séries des individus cibles.
@@ -148,13 +178,38 @@ const resolveSeries = async ({
 // de chaque enfant), donc on ne charge que les N dernières saisies par cellule.
 export const loadResolveSerieContext = async ({
   lastPointCount = null,
+  selection = new Map(),
   ...params
-}: ResolveSeriesParams & { lastPointCount?: number | null }): Promise<SerieContext> => {
-  const { serieByIndividu, allNodes } = await resolveSeries({
+}: ResolveSeriesParams &
+  SelectionParams & { lastPointCount?: number | null }): Promise<SerieContext> => {
+  const { seriesByIndividu, allNodes } = await resolveSeries({
     ...params,
+    selections: [selection],
     window: lastPointCount === null ? { type: 'ALL' } : { type: 'LAST', count: lastPointCount },
   })
-  return { serieOf: (individu) => serieByIndividu.get(individu.id) ?? [], allNodes }
+  return { serieOf: (individu) => seriesByIndividu.get(individu.id)?.at(0) ?? [], allNodes }
+}
+
+// Séries entières d'un individu sur plusieurs sélections, dans l'ordre des
+// sélections demandées ; une série vide pour une sélection sans valeur.
+//
+// Une seule résolution pour toutes : chaque fratrie n'est chargée qu'une fois, et
+// un nœud que plusieurs sélections partagent ne se calcule qu'une fois.
+export const loadSeriesBySelection = async ({
+  individu,
+  selections,
+  ...params
+}: Omit<ResolveSeriesParams, 'individusCibles'> & {
+  individu: IndividuRef
+  selections: ReadonlyArray<Selection>
+}): Promise<ReadonlyArray<ReadonlyArray<PointInterne>>> => {
+  const { seriesByIndividu } = await resolveSeries({
+    ...params,
+    individusCibles: [individu],
+    selections,
+    window: { type: 'ALL' },
+  })
+  return seriesByIndividu.get(individu.id) ?? selections.map(() => [])
 }
 
 // Premier point de la série entière de chaque individu cible, par id d'individu ;
@@ -165,13 +220,18 @@ export const loadResolveSerieContext = async ({
 // dépend que du premier point de ses enfants (le plus ancien bucket connu, et
 // les enfants renseignés à ce bucket), donc on ne charge que la première saisie
 // de chaque cellule.
-export const loadFirstPoints = async (
-  params: ResolveSeriesParams,
-): Promise<ReadonlyMap<string, PointInterne>> => {
-  const { serieByIndividu } = await resolveSeries({ ...params, window: { type: 'FIRST' } })
+export const loadFirstPoints = async ({
+  selection = new Map(),
+  ...params
+}: ResolveSeriesParams & SelectionParams): Promise<ReadonlyMap<string, PointInterne>> => {
+  const { seriesByIndividu } = await resolveSeries({
+    ...params,
+    selections: [selection],
+    window: { type: 'FIRST' },
+  })
   const firstPointByIndividu = new Map<string, PointInterne>()
   for (const cible of params.individusCibles) {
-    const firstPoint = serieByIndividu.get(cible.id)?.at(0)
+    const firstPoint = seriesByIndividu.get(cible.id)?.at(0)?.at(0)
     if (firstPoint) firstPointByIndividu.set(cible.id, firstPoint)
   }
   return firstPointByIndividu
@@ -200,7 +260,7 @@ const resolveAgrege = async ({
   resolution: Resolution
   individu: IndividuRef
 }): Promise<void> => {
-  if (resolution.serieByIndividu.has(individu.id)) return
+  if (resolution.seriesByIndividu.has(individu.id)) return
 
   const enfants = resolution.hierarchy.enfantsByParent.get(individu.id) ?? []
   const [agreges, saisis] = partition([...enfants], (enfant) =>
@@ -220,7 +280,7 @@ const resolveAgrege = async ({
   })
   // Un enfant agrégé a servi : sa série ne reste que s'il est demandé.
   for (const enfant of agreges) {
-    if (!isCible(enfant)) resolution.serieByIndividu.delete(enfant.id)
+    if (!isCible(enfant)) resolution.seriesByIndividu.delete(enfant.id)
   }
 }
 
@@ -244,7 +304,7 @@ const resolveBatch = async ({
   // Ceux dont on garde la série.
   kept: ReadonlyArray<IndividuRef>
 }): Promise<void> => {
-  const { selection, hierarchy } = resolution
+  const { selections, hierarchy } = resolution
   const cellules = await loadCellules({ resolution, individus: saisis })
   const { graphe, noeud } = buildGrapheSerie({
     individus,
@@ -260,16 +320,23 @@ const resolveBatch = async ({
   // séries déjà résolues y entrent, et rien n'est chargé sous leurs individus.
   const cache = new Map<string, ReadonlyArray<PointInterne>>()
   for (const individu of resolved) {
-    const serie = resolution.serieByIndividu.get(individu.id)
-    if (serie) cache.set(noeud({ individu, selection }).key, serie)
+    const series = resolution.seriesByIndividu.get(individu.id) ?? []
+    for (const [selection, serie] of zip(selections, series)) {
+      cache.set(noeud({ individu, selection }).key, serie)
+    }
   }
 
   for (const individu of kept) {
-    const serie = await resolveSerieNoeud({ noeud: noeud({ individu, selection }), graphe, cache })
-    resolution.serieByIndividu.set(
-      individu.id,
-      keepWindowPoints({ serie, window: resolution.window }),
-    )
+    const series: ReadonlyArray<PointInterne>[] = []
+    for (const selection of selections) {
+      const serie = await resolveSerieNoeud({
+        noeud: noeud({ individu, selection }),
+        graphe,
+        cache,
+      })
+      series.push(keepWindowPoints({ serie, window: resolution.window }))
+    }
+    resolution.seriesByIndividu.set(individu.id, series)
   }
 }
 
