@@ -44,6 +44,7 @@ describe("loadBootstrap", () => {
         applicationsAccessibles: [],
         profil: "DITP_ADMIN",
         profilAAccèsAuxChantiersBrouillons: false,
+        verificationEmailEnAttente: false,
       };
 
       const donnees = await loadBootstrap(session);
@@ -77,6 +78,7 @@ describe("loadBootstrap", () => {
         applicationsAccessibles: [],
         profil: "DITP_ADMIN",
         profilAAccèsAuxChantiersBrouillons: false,
+        verificationEmailEnAttente: false,
       };
 
       const donnees = await loadBootstrap(session);

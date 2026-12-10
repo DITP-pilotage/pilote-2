@@ -833,7 +833,23 @@ model utilisateur {
   llm_calls                              llm_calls[]
   albert_access_utilisateur              albert_access_utilisateur?
   formation_periodes_information         formation_periode_information_utilisateur[]
+  codes_verification_connexion           code_verification_connexion[]
 
+  @@schema("public")
+}
+
+model code_verification_connexion {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  session_id        String      @db.Uuid
+  utilisateur_id    String      @db.Uuid
+  empreinte         String
+  date_envoi        DateTime    @db.Timestamptz
+  date_expiration   DateTime    @db.Timestamptz
+  nombre_tentatives Int         @default(0)
+  date_validation   DateTime?   @db.Timestamptz
+  utilisateur       utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([session_id])
   @@schema("public")
 }
 

@@ -3,7 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { cheminDeRetourSur } from "@/server/authentification/domain/cheminDeRetour";
-import { CHEMIN_CONNEXION } from "@/server/authentification/domain/cheminsAuthentification";
+import {
+  CHEMIN_CONNEXION,
+  CHEMIN_VERIFICATION_EMAIL,
+  PREFIXE_API_VERIFICATION_EMAIL,
+} from "@/server/authentification/domain/cheminsAuthentification";
 import { getContainer } from "@/server/dependances";
 import { isCrossOriginUnsafeRequest } from "@/server/framework/guards/crossOriginRequest";
 import { logger } from "./server/framework/logger";
@@ -42,8 +46,8 @@ function generateNonce(): string {
   return nonce;
 }
 
-const urlDeConnexion = (request: NextRequest): URL => {
-  const url = new URL(CHEMIN_CONNEXION, request.url);
+const urlAvecRetour = (destination: string, request: NextRequest): URL => {
+  const url = new URL(destination, request.url);
   const chemin = cheminDeRetourSur({
     chemin: `${request.nextUrl.pathname}${request.nextUrl.search}`,
   });
@@ -52,6 +56,9 @@ const urlDeConnexion = (request: NextRequest): URL => {
   }
   return url;
 };
+
+const urlDeConnexion = (request: NextRequest): URL =>
+  urlAvecRetour(CHEMIN_CONNEXION, request);
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -199,6 +206,25 @@ export async function proxy(request: NextRequest) {
 
         return redirectResponse;
       }
+    }
+
+    // Session Keycloak ouverte mais code e-mail pas encore saisi : seules les
+    // routes de vérification restent accessibles (PIL-2017). L'écran de saisie
+    // est sous CHEMIN_CONNEXION, donc déjà public.
+    if (
+      token.verificationEmail === "en_attente" &&
+      !pathname.startsWith(PREFIXE_API_VERIFICATION_EMAIL)
+    ) {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json(
+          { message: "Vérification de l'adresse électronique requise" },
+          { status: 401 },
+        );
+      }
+      return NextResponse.redirect(
+        urlAvecRetour(CHEMIN_VERIFICATION_EMAIL, request),
+        { status: 303 },
+      );
     }
   }
 
