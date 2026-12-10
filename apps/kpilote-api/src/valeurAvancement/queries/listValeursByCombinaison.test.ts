@@ -23,7 +23,7 @@ const deuxAxes = async () => {
   const individu = { publicId: testDeptId() }
   const operateur = { publicId: testAxeId() }
   const type = { publicId: testAxeId() }
-  const [ft, caf, fiscale, tva, sociale] = [
+  const [franceTravail, caf, fiscale, tva, sociale] = [
     testModaliteId(),
     testModaliteId(),
     testModaliteId(),
@@ -31,7 +31,7 @@ const deuxAxes = async () => {
     testModaliteId(),
   ]
   await fixtures.modalite(
-    { publicId: ft, nom: 'France Travail', niveau: { axe: operateur } },
+    { publicId: franceTravail, nom: 'France Travail', niveau: { axe: operateur } },
     { publicId: caf, nom: 'CAF', niveau: { axe: operateur } },
     { publicId: fiscale, nom: 'Fiscale', niveau: { axe: type, ordre: 1 } },
     { publicId: sociale, nom: 'Sociale', niveau: { axe: type, ordre: 1 } },
@@ -62,9 +62,9 @@ const deuxAxes = async () => {
       valeur,
       combinaison: { modalites: modalites.map((publicId) => ({ publicId })) },
     })
-  await saisie({ modalites: [ft, tva], date: '2025-01-01', valeur: 1 })
-  await saisie({ modalites: [ft, tva], date: '2025-03-01', valeur: 5 })
-  await saisie({ modalites: [ft, sociale], date: '2025-01-01', valeur: 4 })
+  await saisie({ modalites: [franceTravail, tva], date: '2025-01-01', valeur: 1 })
+  await saisie({ modalites: [franceTravail, tva], date: '2025-03-01', valeur: 5 })
+  await saisie({ modalites: [franceTravail, sociale], date: '2025-01-01', valeur: 4 })
   await saisie({ modalites: [caf, sociale], date: '2025-02-01', valeur: 2 })
   const apiKey = await fixtures.apiKey({
     permissions: [{ indicateur, action: IndicateurPermissionAction.READ }],
@@ -73,7 +73,7 @@ const deuxAxes = async () => {
     apiKeyId: apiKey.id,
     indicateurId: indicateur.publicId,
     individuId: individu.publicId,
-    ft,
+    franceTravail,
     caf,
     fiscale,
     tva,
@@ -86,12 +86,12 @@ describe.concurrent('listValeursByCombinaison', () => {
     'renvoie la série de chaque combinaison observée, « Tous » et parentes comprises',
     integrationTest(async () => {
       await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
-      const c = await deuxAxes()
+      const contexte = await deuxAxes()
 
-      const result = await runAsPrincipal(c.apiKeyId, () =>
+      const result = await runAsPrincipal(contexte.apiKeyId, () =>
         listValeursByCombinaison({
-          indicateurPublicId: c.indicateurId,
-          params: { individu: c.individuId },
+          indicateurPublicId: contexte.indicateurId,
+          params: { individu: contexte.individuId },
         }),
       )
 
@@ -99,24 +99,26 @@ describe.concurrent('listValeursByCombinaison', () => {
       const byKey = Object.fromEntries(items.map((item) => [item.modalites.join(','), item]))
       // 3 × 4 combinaisons, moins CAF × TVA et CAF × Fiscale, jamais saisies.
       expect(items).toHaveLength(10)
-      expect(byKey[[c.caf, c.tva].join(',')]).toBeUndefined()
-      expect(byKey[[c.caf, c.fiscale].join(',')]).toBeUndefined()
+      expect(byKey[[contexte.caf, contexte.tva].join(',')]).toBeUndefined()
+      expect(byKey[[contexte.caf, contexte.fiscale].join(',')]).toBeUndefined()
       expect(byKey['']?.valeurs.map(({ date, valeur, type }) => ({ date, valeur, type }))).toEqual([
         { date: '2025-01-01', valeur: 5, type: 'derivee' },
         { date: '2025-02-01', valeur: 7, type: 'derivee' },
         { date: '2025-03-01', valeur: 11, type: 'derivee' },
       ])
       expect(
-        byKey[[c.ft, c.tva].join(',')]?.valeurs.map(({ date, valeur, type }) => ({
-          date,
-          valeur,
-          type,
-        })),
+        byKey[[contexte.franceTravail, contexte.tva].join(',')]?.valeurs.map(
+          ({ date, valeur, type }) => ({
+            date,
+            valeur,
+            type,
+          }),
+        ),
       ).toEqual([
         { date: '2025-01-01', valeur: 1, type: 'saisie' },
         { date: '2025-03-01', valeur: 5, type: 'saisie' },
       ])
-      expect(byKey[c.sociale]?.valeurs.map(({ valeur }) => valeur)).toEqual([4, 6])
+      expect(byKey[contexte.sociale]?.valeurs.map(({ valeur }) => valeur)).toEqual([4, 6])
     }),
   )
 
@@ -133,7 +135,7 @@ describe.concurrent('listValeursByCombinaison', () => {
         testIndividuId(),
       ]
       const axe = { publicId: testAxeId() }
-      const [ft, caf] = [testModaliteId(), testModaliteId()]
+      const [franceTravail, caf] = [testModaliteId(), testModaliteId()]
       await fixtures.indicateurReferentiel(
         { indicateur, referentiel: { publicId: refPays }, fonctionAgregation: 'SUM' },
         { indicateur, referentiel: { publicId: refRegion }, fonctionAgregation: 'SUM' },
@@ -154,7 +156,7 @@ describe.concurrent('listValeursByCombinaison', () => {
         },
       )
       await fixtures.modalite(
-        { publicId: ft, nom: 'France Travail', niveau: { axe } },
+        { publicId: franceTravail, nom: 'France Travail', niveau: { axe } },
         { publicId: caf, nom: 'CAF', niveau: { axe } },
       )
       await fixtures.indicateurAxe({ indicateur, axe, fonction: 'SUM', ordre: 1 })
@@ -164,7 +166,7 @@ describe.concurrent('listValeursByCombinaison', () => {
           individu: { publicId: dept1 },
           date: '2025-01-01',
           valeur: 1,
-          combinaison: { modalites: [{ publicId: ft }] },
+          combinaison: { modalites: [{ publicId: franceTravail }] },
         },
         {
           indicateur,
@@ -178,7 +180,7 @@ describe.concurrent('listValeursByCombinaison', () => {
           individu: { publicId: dept2 },
           date: '2025-01-01',
           valeur: 10,
-          combinaison: { modalites: [{ publicId: ft }] },
+          combinaison: { modalites: [{ publicId: franceTravail }] },
         },
       )
       const apiKey = await fixtures.apiKey({
@@ -200,7 +202,7 @@ describe.concurrent('listValeursByCombinaison', () => {
             item.valeurs.map(({ valeur }) => valeur),
           ]),
       )
-      expect(valeurByKey).toEqual({ '': [13], [ft]: [11], [caf]: [2] })
+      expect(valeurByKey).toEqual({ '': [13], [franceTravail]: [11], [caf]: [2] })
     }),
   )
 
@@ -247,19 +249,19 @@ describe.concurrent('listValeursByCombinaison', () => {
     'renvoie les points dérivés sans leurs contributions',
     integrationTest(async () => {
       await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
-      const c = await deuxAxes()
+      const contexte = await deuxAxes()
 
-      const result = await runAsPrincipal(c.apiKeyId, () =>
+      const result = await runAsPrincipal(contexte.apiKeyId, () =>
         listValeursByCombinaison({
-          indicateurPublicId: c.indicateurId,
-          params: { individu: c.individuId },
+          indicateurPublicId: contexte.indicateurId,
+          params: { individu: contexte.individuId },
         }),
       )
 
       const tous = result._unsafeUnwrap().items.find((item) => item.modalites.length === 0)
       expect(tous?.valeurs[0]).toEqual({
-        indicateur: c.indicateurId,
-        individu: c.individuId,
+        indicateur: contexte.indicateurId,
+        individu: contexte.individuId,
         date: '2025-01-01',
         valeur: 5,
         type: 'derivee',
@@ -273,11 +275,11 @@ describe.concurrent('listValeursByCombinaison', () => {
     'renvoie une liste vide pour un individu inconnu',
     integrationTest(async () => {
       await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
-      const c = await deuxAxes()
+      const contexte = await deuxAxes()
 
-      const result = await runAsPrincipal(c.apiKeyId, () =>
+      const result = await runAsPrincipal(contexte.apiKeyId, () =>
         listValeursByCombinaison({
-          indicateurPublicId: c.indicateurId,
+          indicateurPublicId: contexte.indicateurId,
           params: { individu: testDeptId() },
         }),
       )
@@ -290,13 +292,13 @@ describe.concurrent('listValeursByCombinaison', () => {
     'renvoie 404 quand la feature est désactivée',
     integrationTest(async () => {
       await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'DESACTIVE' })
-      const c = await deuxAxes()
+      const contexte = await deuxAxes()
 
       await expect(
-        runAsPrincipal(c.apiKeyId, () =>
+        runAsPrincipal(contexte.apiKeyId, () =>
           listValeursByCombinaison({
-            indicateurPublicId: c.indicateurId,
-            params: { individu: c.individuId },
+            indicateurPublicId: contexte.indicateurId,
+            params: { individu: contexte.individuId },
           }),
         ),
       ).rejects.toBeInstanceOf(NotFoundError)
