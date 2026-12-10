@@ -1,9 +1,13 @@
 -- Colonnes mandat : remplacées par les jalons annuels. tendance, tendance_int_index et
 -- *_valeur_precedente restent (encore calculées sur le mandat par dbt).
---
--- Prérequis : scripts/migration/20261208-supprime-barometre.sql lancé sur la base. Sinon la vue
--- barometre.tous_indicateurs bloque le premier ALTER TABLE, et la migration échoue avant toute
--- suppression.
+
+-- Baromètre : retiré du dbt (#2863). Ses vues ne sont pas des objets Prisma, mais
+-- barometre.tous_indicateurs lit indicateur_territoire.* et bloque les DROP COLUMN ci-dessous.
+-- IF EXISTS : le schéma est déjà absent des bases créées par les migrations seules, ou nettoyées par
+-- scripts/migration/20261208-supprime-barometre.sql. Le CASCADE n'emporte que les vues du schéma
+-- (vérifié sur une copie de prod).
+DROP SCHEMA IF EXISTS "barometre" CASCADE;
+
 ALTER TABLE "public"."indicateur_territoire"
   DROP COLUMN "taux_avancement_mandat",
   DROP COLUMN "taux_avancement_mandat_proposition",
