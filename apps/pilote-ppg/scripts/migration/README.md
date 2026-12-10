@@ -1,6 +1,8 @@
 # Scripts de migration SQL
 
-Les fichiers `.sql` correspondent aux migrations SQL à effectuer sur la donnée (par opposition à la structure des tables).
+Les fichiers `.sql` sont des scripts à usage unique, hors migrations Prisma :
+- des migrations de données ;
+- la suppression d'objets que Prisma ne gère pas, comme les relations d'un modèle retiré du dbt (dbt ne les supprime pas). Une migration Prisma ne touche que des objets de `schema.prisma`.
 
 Ils sont lancés via le script [run_migration.sh](run_migration.sh) en lui passant comme premier argument le path de la racine jusqu'au fichier `.sql` de migration
 
