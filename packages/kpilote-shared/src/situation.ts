@@ -1,7 +1,8 @@
 import { countBy } from 'es-toolkit'
 import { z } from 'zod'
 
-import { indiceConfianceSchema } from './niveauConfiance'
+import { indiceConfianceSchema } from './indiceConfiance'
+import { idsFilterSchema } from './pagination'
 
 export const CONFIANCE_NON_RENSEIGNEE = 'NON_RENSEIGNE'
 
@@ -12,16 +13,44 @@ export const confianceSituationSchema = z
   )
 export type ConfianceSituation = z.infer<typeof confianceSituationSchema>
 
+export const situationFiltersQuerySchema = z.object({
+  confiances: idsFilterSchema(
+    confianceSituationSchema,
+    'OBJECTIF_COMPROMIS,NON_RENSEIGNE',
+  ).describe(
+    'Confiances retenues (CSV, ex. `OBJECTIF_COMPROMIS,NON_RENSEIGNE`) : un indicateur lisible ' +
+      'dont le dernier indice publié sur l’individu lu est l’une d’elles. Avec ce filtre, les ' +
+      'indicateurs sans individu lu sont exclus. Vide ou absent : aucun filtre.',
+  ),
+})
+export type SituationFiltersQuery = z.infer<typeof situationFiltersQuerySchema>
+
 // Situation d'un indicateur lisible, sur son individu lu : ce que le bloc
 // « En un coup d'œil » compte et ce que la liste filtre.
 export type IndicateurSituation = { confiance: ConfianceSituation }
 
 export type SituationFilters = { confiances: ReadonlyArray<ConfianceSituation> }
 
-export type SituationCounts = {
-  total: number
-  confiances: Record<ConfianceSituation, number>
-}
+const countSchema = z.number().int().min(0)
+
+export const situationCountsApiModelSchema = z.object({
+  total: countSchema.describe(
+    'Indicateurs lisibles du périmètre (ceux qui ont un individu lu), sans filtre de situation.',
+  ),
+  confiances: z
+    .object({
+      OBJECTIF_COMPROMIS: countSchema,
+      APPUIS_NECESSAIRE: countSchema,
+      OBJECTIF_ATTEIGNABLE: countSchema,
+      OBJECTIF_SECURISE: countSchema,
+      NON_RENSEIGNE: countSchema,
+    })
+    .describe(
+      'Indicateurs lisibles par dernier indice de confiance. La répartition ne tient pas compte ' +
+        'des confiances sélectionnées.',
+    ),
+})
+export type SituationCounts = z.infer<typeof situationCountsApiModelSchema>
 
 // Plusieurs confiances sélectionnées retiennent l'une ou l'autre.
 export const matchesSituationFilters = ({

@@ -37,12 +37,13 @@ export const fetchIndicateurs = async (
   // ky filters out `undefined` values from object-form searchParams (see
   // Ky.#normalizeSearchParams). Le filtre `ids` est CSV côté API : on le
   // sérialise explicitement, sinon ky le rendrait en multi-value `?ids=a&ids=b`.
-  // Même chose pour la sélection `individus`, qui ordonne la liste.
-  const { ids, individus, ...rest } = params
+  // Même chose pour la sélection `individus`, qui ordonne la liste, et les `confiances`.
+  const { ids, individus, confiances, ...rest } = params
   const searchParams = {
     ...rest,
     ...(ids && ids.length > 0 ? { ids: ids.join(',') } : {}),
     ...(individus && individus.length > 0 ? { individus: individus.join(',') } : {}),
+    ...(confiances && confiances.length > 0 ? { confiances: confiances.join(',') } : {}),
   }
   const json = await apiClient.get('indicateurs', { searchParams }).json()
   return indicateurListApiModelSchema.parse(json)

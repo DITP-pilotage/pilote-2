@@ -6,6 +6,7 @@ import { individusCsvSchema } from './individusCsv'
 import { createPaginatedApiListSchema, idsFilterSchema, listQuerySchema } from './pagination'
 import { axePublicIdSchema, indicateurPublicIdSchema, referentielPublicIdSchema } from './publicIds'
 import { responsableApiModelSchema } from './responsable'
+import { situationFiltersQuerySchema } from './situation'
 
 export const indicateurVisibiliteSchema = z
   .enum(['PUBLIC', 'PRIVE'])
@@ -319,36 +320,48 @@ export type IndicateurListApiModel = z.infer<typeof indicateurListApiModelSchema
 // la section des épinglés n'est pas paginée.
 export const MAX_INDICATEURS_EPINGLES = 20
 
-export const listIndicateursQuerySchema = listQuerySchema.extend({
-  rechercheIdentifiant: z
-    .string()
-    .optional()
-    .describe("Filtre case-insensitive sur l'identifiant public (`publicId`, ex. `IND-01`)."),
-  ids: idsFilterSchema(indicateurPublicIdSchema, 'IND-001,IND-002'),
-  acces: z
-    .enum(['attribue'])
-    .optional()
-    .describe(
-      "`attribue` : ne garde que les indicateurs sur lesquels le principal a une permission, directe ou via une collection. Les indicateurs visibles seulement parce qu'ils sont publics sont exclus.",
-    ),
-  individus: individusCsvSchema
-    .optional()
-    .describe(
-      'Sélection d’individus séparés par une virgule (ex. DEPT-84,BV-05), qui sert au tri sans ' +
-        'rien filtrer : les indicateurs liés au référentiel d’un individu sélectionné passent en ' +
-        'tête, puis les autres, chaque groupe trié par identifiant. Un individu inconnu renvoie ' +
-        'une 404. Le curseur ne vaut que pour la sélection qui l’a produit.',
-    ),
-  epingle: z
-    .stringbool()
-    .optional()
-    .describe(
-      'Filtre sur les épingles de l’utilisateur courant : `true` ne garde que les indicateurs ' +
-        'qu’il a épinglés, `false` que les autres. Absent, la liste ne tient pas compte des ' +
-        'épingles. Une clé API n’a pas d’épingle.',
-    ),
-})
+export const listIndicateursQuerySchema = listQuerySchema
+  .extend({
+    rechercheIdentifiant: z
+      .string()
+      .optional()
+      .describe("Filtre case-insensitive sur l'identifiant public (`publicId`, ex. `IND-01`)."),
+    ids: idsFilterSchema(indicateurPublicIdSchema, 'IND-001,IND-002'),
+    acces: z
+      .enum(['attribue'])
+      .optional()
+      .describe(
+        "`attribue` : ne garde que les indicateurs sur lesquels le principal a une permission, directe ou via une collection. Les indicateurs visibles seulement parce qu'ils sont publics sont exclus.",
+      ),
+    individus: individusCsvSchema
+      .optional()
+      .describe(
+        'Sélection d’individus séparés par une virgule (ex. DEPT-84,BV-05), qui sert au tri sans ' +
+          'rien filtrer : les indicateurs liés au référentiel d’un individu sélectionné passent en ' +
+          'tête, puis les autres, chaque groupe trié par identifiant. Un individu inconnu renvoie ' +
+          'une 404. Le curseur ne vaut que pour la sélection qui l’a produit.',
+      ),
+    epingle: z
+      .stringbool()
+      .optional()
+      .describe(
+        'Filtre sur les épingles de l’utilisateur courant : `true` ne garde que les indicateurs ' +
+          'qu’il a épinglés, `false` que les autres. Absent, la liste ne tient pas compte des ' +
+          'épingles. Une clé API n’a pas d’épingle.',
+      ),
+  })
+  .extend(situationFiltersQuerySchema.shape)
 export type ListIndicateursQuery = z.infer<typeof listIndicateursQuerySchema>
+
+export const countIndicateurSituationsQuerySchema = listIndicateursQuerySchema.pick({
+  recherche: true,
+  rechercheIdentifiant: true,
+  ids: true,
+  acces: true,
+  individus: true,
+  confiances: true,
+})
+export type CountIndicateurSituationsQuery = z.infer<typeof countIndicateurSituationsQuerySchema>
 
 export const upsertIndicateurBodySchema = z.object({
   nom: z.string().min(1).describe("Nom lisible de l'indicateur."),

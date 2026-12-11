@@ -9,12 +9,12 @@ import {
   individuPublicIdSchema,
   referentielPublicIdSchema,
 } from './publicIds'
+import { indiceConfianceSchema } from './indiceConfiance'
 import { individuLuSchema, individusSelectionnesSchema } from './valeurAvancement'
 
-export const indiceConfianceSchema = z
-  .enum(['OBJECTIF_COMPROMIS', 'APPUIS_NECESSAIRE', 'OBJECTIF_ATTEIGNABLE', 'OBJECTIF_SECURISE'])
-  .describe('Indice de confiance (état d’avancement vis-à-vis des objectifs).')
-export type IndiceConfiance = z.infer<typeof indiceConfianceSchema>
+// Dans son propre fichier : la situation des indicateurs le lit sans dépendre
+// des schémas de valeurs, qui importent ceux des indicateurs.
+export { type IndiceConfiance, indiceConfianceSchema } from './indiceConfiance'
 
 export const niveauConfianceApiModelSchema = z
   .object({
