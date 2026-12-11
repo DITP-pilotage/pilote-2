@@ -39,6 +39,13 @@ const ensureMapRegistered = ({
 // Contour de l'individu affiché sur la fiche : par défaut un jaune vif, absent des bleus
 // du choroplèthe des valeurs. Une carte qui a du jaune dans ses classes en passe un autre.
 const DEFAULT_SELECTION_COLOR = '#ffcc00'
+
+// Couches des séries, de bas en haut. Au survol, ECharts passe la zone survolée au premier
+// plan de sa couche : sans couches séparées, elle recouvrait les frontières blanches et
+// débordait sur ses voisines, comme agrandie.
+const Z_CHOROPLETHE = 2
+const Z_FRONTIERES = 3
+const Z_SELECTION = 4
 const SELECTION_BORDER_WIDTH = 3
 
 export function CarteFrance({
@@ -85,6 +92,7 @@ export function CarteFrance({
     const frontieresSeries = {
       type: 'map' as const,
       map: frontieresMapName,
+      z: Z_FRONTIERES,
       ...LAYOUT,
       roam: false,
       silent: true,
@@ -105,6 +113,7 @@ export function CarteFrance({
       type: 'map' as const,
       map: selectionMapName,
       nameProperty: 'code',
+      z: Z_SELECTION,
       ...LAYOUT,
       roam: false,
       silent: true,
@@ -149,6 +158,7 @@ export function CarteFrance({
           type: 'map' as const,
           map: mapName,
           nameProperty: 'code',
+          z: Z_CHOROPLETHE,
           roam: false,
           ...LAYOUT,
           itemStyle: {
