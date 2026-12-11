@@ -6,14 +6,14 @@ import { err, ok, type Result, ResultAsync } from 'neverthrow'
 import { uuidv7 } from 'uuidv7'
 
 import { upsertCombinaison } from '@/axe/combinaison'
-import { type SaisieModalitesError } from '@/axe/rules'
+import { type ModalitesDeclareesError } from '@/axe/rules'
 import { Decimal } from '@/framework/decimal'
 import { db } from '@/framework/persistence/dbStore'
 import { type IndividuInconnuError } from '@/individu/rules'
 import { resolveCelluleForWrite } from '@/valeurAvancement/resolveCelluleForWrite'
 import { toValeurSaisieApiModel } from '@/valeurAvancement/utils'
 
-export type UpsertValeurAvancementError = IndividuInconnuError | SaisieModalitesError
+export type UpsertValeurAvancementError = IndividuInconnuError | ModalitesDeclareesError
 
 type UpsertValeurAvancementParams = {
   indicateurPublicId: string

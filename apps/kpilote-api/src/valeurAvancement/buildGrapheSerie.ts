@@ -1,3 +1,4 @@
+import { type FonctionCalculAxe, isFonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 
 import {
@@ -38,14 +39,14 @@ import {
 //    sélection pour chacun d'eux, combinés avec la fonction du référentiel. Les
 //    axes se combinent donc avant la hiérarchie des individus (chemin 1,
 //    PIL-1963).
-// 2. Sinon, un axe reste à détailler (à « Tous » ou sur une modalité parente) :
-//    on le descend d'un niveau dans l'arbre de ses modalités, en ne gardant que
-//    les sélections observées pour cet individu (cube creux), combinées avec la
-//    fonction de l'axe. Parmi plusieurs axes, on détaille le dernier déclaré :
-//    le premier déclaré se combine ainsi en premier, au plus près des saisies
-//    (point n°2, PIL-1963).
-// 3. Sinon, la sélection est complète (une modalité feuille par axe, aucune
-//    sans axe) : le nœud est saisi.
+// 2. Sinon, un axe calculé (SUM, AVG) reste à détailler (à « Tous » ou sur une
+//    modalité parente) : on le descend d'un niveau dans l'arbre de ses
+//    modalités, en ne gardant que les sélections observées pour cet individu
+//    (cube creux), combinées avec la fonction de l'axe. Parmi plusieurs axes, on
+//    détaille le dernier déclaré : le premier déclaré se combine ainsi en
+//    premier, au plus près des saisies (point n°2, PIL-1963).
+// 3. Sinon, le nœud est saisi : une modalité feuille sur chaque axe calculé, et
+//    n'importe quel niveau, « Tous » compris, sur un axe sans calcul (NONE).
 //
 // Sans axe, la règle 2 ne s'applique jamais : on retrouve le calcul historique
 // sur la combinaison vide.
@@ -56,8 +57,10 @@ type Rule =
       fonction: FonctionAgregation
       enfants: ReadonlyArray<IndividuRef>
     }
-  | { type: 'agregationAxe'; axe: AxeCalcul; selections: ReadonlyArray<Selection> }
+  | { type: 'agregationAxe'; axe: AxeCalcule; selections: ReadonlyArray<Selection> }
   | { type: 'saisie' }
+
+type AxeCalcule = AxeCalcul & { fonction: FonctionCalculAxe }
 
 // Entrées de la construction, en lecture seule.
 type Context = {
@@ -96,7 +99,8 @@ export const buildGrapheSerie = ({
   // Dans l'ordre de déclaration ; vide pour un indicateur sans axe.
   axes: ReadonlyArray<AxeCalcul>
   modalites: ReadonlyArray<ModaliteCalcul>
-  // Les saisies chargées, par cellule (individu × combinaison).
+  // Les saisies chargées, par cellule (individu × combinaison) : seulement celles
+  // des combinaisons lues (`isCombinaisonLue`).
   cellules: ReadonlyArray<SaisiesCellule>
   // combinaisonId → (axeId → modaliteId) ; vide pour un indicateur sans axe.
   modalitesByCombinaison: ReadonlyMap<string, ReadonlyMap<string, string>>
@@ -221,7 +225,7 @@ const decideRule = ({
       type: 'agregationAxe',
       axe,
       selections: descendOneLevel({ arbre: context.arbre, axe, selection }).filter((detail) =>
-        isObserved({ arbre: context.arbre, observed, selection: detail }),
+        isObserved({ axes: context.axes, arbre: context.arbre, observed, selection: detail }),
       ),
     }
   }
@@ -246,21 +250,23 @@ const noeudOf = ({
   }),
 })
 
-// Dernier axe déclaré encore à détailler : à « Tous » ou sur une modalité parente.
+// Dernier axe calculé encore à détailler : à « Tous » ou sur une modalité parente.
+// Un axe sans calcul ne se détaille jamais : chacun de ses niveaux se saisit.
 const findAxeToExpand = ({
   context: { axes, arbre },
   selection,
 }: {
   context: Context
   selection: Selection
-}): AxeCalcul | undefined =>
-  axes.findLast((axe) => {
+}): AxeCalcule | undefined =>
+  axes.findLast((axe): axe is AxeCalcule => {
+    if (!isFonctionCalculAxe(axe.fonction)) return false
     const modaliteId = selection.get(axe.id)
     return modaliteId === undefined || !isLeaf({ arbre, modaliteId })
   })
 
-// Saisies d'une sélection complète : celles de la combinaison observée qui lui
-// correspond exactement (sans axe, la combinaison vide).
+// Saisies d'un nœud saisi : celles de la combinaison observée qui correspond
+// exactement à sa sélection (sans axe, la combinaison vide).
 const findSaisies = ({
   context: { axes, observedByIndividu, saisiesByCellule },
   individu,

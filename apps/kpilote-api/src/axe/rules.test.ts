@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { type ModalitesContext } from '@/axe/requestedModalites'
 import {
-  checkCelluleComplete,
+  checkCelluleSaisissable,
   checkModaliteDansAxe,
   checkModalitesDeclarees,
   checkModaliteSupprimable,
@@ -78,7 +78,7 @@ const contexte = ({
   modalites,
 }: {
   axes: string[]
-  modalites: Array<{ publicId: string; axe: string; isLeaf?: boolean }>
+  modalites: Array<{ publicId: string; axe: string }>
 }): ModalitesContext => ({
   declaredAxes: axes.map((axe) => ({ id: `id-${axe}`, publicId: axe })),
   modaliteByPublicId: new Map(
@@ -89,7 +89,6 @@ const contexte = ({
         publicId: modalite.publicId,
         axeId: `id-${modalite.axe}`,
         axePublicId: modalite.axe,
-        isLeaf: modalite.isLeaf ?? true,
       },
     ]),
   ),
@@ -100,7 +99,7 @@ const context = contexte({
   modalites: [
     { publicId: 'OP-ORANGE', axe: 'OP' },
     { publicId: 'OP-SFR', axe: 'OP' },
-    { publicId: 'FR-TOUS', axe: 'FR', isLeaf: false },
+    { publicId: 'FR-FISCALE', axe: 'FR' },
     { publicId: 'FR-TVA', axe: 'FR' },
     { publicId: 'AGE-JEUNE', axe: 'AGE' },
   ],
@@ -132,9 +131,9 @@ describe.concurrent('checkModalitesDeclarees', () => {
   })
 })
 
-describe.concurrent('checkCelluleComplete', () => {
+describe.concurrent('checkCelluleSaisissable', () => {
   it('renvoie les modalités dans l’ordre de déclaration des axes', () => {
-    const result = checkCelluleComplete({ context, modalitePublicIds: ['FR-TVA', 'OP-ORANGE'] })
+    const result = checkCelluleSaisissable({ context, modalitePublicIds: ['FR-TVA', 'OP-ORANGE'] })
     expect(result._unsafeUnwrap().map((modalite) => modalite.publicId)).toEqual([
       'OP-ORANGE',
       'FR-TVA',
@@ -144,21 +143,22 @@ describe.concurrent('checkCelluleComplete', () => {
   it('accepte une cellule sans modalité pour un indicateur sans axe', () => {
     const sansAxe = contexte({ axes: [], modalites: [] })
     expect(
-      checkCelluleComplete({ context: sansAxe, modalitePublicIds: [] })._unsafeUnwrap(),
+      checkCelluleSaisissable({ context: sansAxe, modalitePublicIds: [] })._unsafeUnwrap(),
     ).toEqual([])
   })
 
-  it('rejette une cellule à laquelle il manque un axe', () => {
-    const result = checkCelluleComplete({ context, modalitePublicIds: ['OP-ORANGE'] })
-    expect(result._unsafeUnwrapErr()).toEqual({ type: 'MODALITE_MANQUANTE', axes: ['FR'] })
+  it('accepte « Tous » sur un axe : l’axe est absent de la cellule', () => {
+    const result = checkCelluleSaisissable({ context, modalitePublicIds: ['FR-TVA'] })
+    expect(result._unsafeUnwrap().map((modalite) => modalite.publicId)).toEqual(['FR-TVA'])
   })
 
-  it('rejette une modalité qui n’est pas une feuille', () => {
-    const result = checkCelluleComplete({ context, modalitePublicIds: ['OP-ORANGE', 'FR-TOUS'] })
-    expect(result._unsafeUnwrapErr()).toEqual({
-      type: 'MODALITE_NON_FEUILLE',
-      modalites: ['FR-TOUS'],
-    })
+  it('accepte « Tous » sur chaque axe', () => {
+    expect(checkCelluleSaisissable({ context, modalitePublicIds: [] })._unsafeUnwrap()).toEqual([])
+  })
+
+  it('applique les contrôles des modalités déclarées', () => {
+    const result = checkCelluleSaisissable({ context, modalitePublicIds: ['AGE-JEUNE'] })
+    expect(result._unsafeUnwrapErr()).toEqual({ type: 'AXE_NON_DECLARE', modalites: ['AGE-JEUNE'] })
   })
 })
 

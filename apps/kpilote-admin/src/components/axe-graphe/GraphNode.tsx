@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 
 import { AddChildButton } from '@/components/axe-graphe/AddChildButton'
 import { KindMarker } from '@/components/axe-graphe/KindMarker'
@@ -32,7 +32,7 @@ export function GraphNode({
   isDimmed: boolean
   isMatch: boolean
   isSimulating: boolean
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
   saisie: string
   valeur: Cellule | undefined
   canAddChild: boolean

@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { mapValues } from 'es-toolkit'
 
 import { aggregate, parseSaisie, seededRandom } from '@/lib/aggregation'
@@ -45,7 +45,7 @@ const combineChildren = ({
   fonction,
 }: {
   cellules: ReadonlyArray<Cellule>
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
 }): Cellule => {
   const expectedCellules = cellules.filter((cellule) => cellule.statut !== 'absente')
   if (expectedCellules.length === 0) return ABSENTE
@@ -71,7 +71,7 @@ export const computeSerie = ({
 }: {
   arbre: Arbre
   saisies: SaisiesSerie
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
 }): Map<string, Cellule[]> => {
   const result = new Map<string, Cellule[]>()
   const visit = (id: string): Cellule[] => {
@@ -104,7 +104,7 @@ export const computeValeurs = ({
 }: {
   arbre: Arbre
   saisies: Readonly<Record<string, string>>
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
 }): Map<string, Cellule> => {
   const serie = computeSerie({
     arbre,

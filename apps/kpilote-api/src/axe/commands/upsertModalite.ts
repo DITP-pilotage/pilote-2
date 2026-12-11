@@ -2,7 +2,7 @@ import { type UpsertModaliteBody } from '@pilote/kpilote-shared/axe'
 import { err, ok, type Result, ResultAsync } from 'neverthrow'
 import { uuidv7 } from 'uuidv7'
 
-import { countValeursForModalite } from '@/axe/countValeursForModalite'
+import { countValeursCalculeesForModalite } from '@/axe/countValeursForModalite'
 import {
   type ChangementParentInterditError,
   checkModaliteDansAxe,
@@ -40,7 +40,10 @@ const loadParent = async ({ publicId }: { publicId: string | null }) => {
     axeId: parent.axeId,
     axePublicId: parent.axe.publicId,
     ordre: parent.niveauAxe.ordre,
-    nombreValeurs: await countValeursForModalite({ modaliteId: parent.id }),
+    nombreValeurs: await countValeursCalculeesForModalite({
+      modaliteId: parent.id,
+      axeId: parent.axeId,
+    }),
     nombreEnfants: parent._count.enfants,
   }
 }

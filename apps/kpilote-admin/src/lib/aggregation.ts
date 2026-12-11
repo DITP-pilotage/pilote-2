@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 
 export const parseSaisie = (raw: string | undefined): number | null => {
   const normalized = raw?.replace(',', '.').trim()
@@ -12,7 +12,7 @@ export const aggregate = ({
   fonction,
 }: {
   values: ReadonlyArray<number>
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
 }): number => {
   const sum = values.reduce((total, value) => total + value, 0)
   return fonction === 'SUM' ? sum : sum / values.length

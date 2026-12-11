@@ -213,24 +213,30 @@ describe.concurrent('PUT /indicateurs/{id}/valeurs:batch — contrat de l’impo
 
 describe.concurrent('PUT /indicateurs/{id}/valeurs — modalités', () => {
   it(
-    'répond 400 avec le code et les axes sans modalité',
+    'répond 400 avec le code et les modalités d’un axe non déclaré',
     integrationTest(async () => {
       const { indicateur, dept1, rawKey } = await indicateurAvecDeuxDepartements()
       const axe = testAxeId()
       await fixtures.modalite({ niveau: { axe: { publicId: axe } } })
       await fixtures.indicateurAxe({ indicateur: { publicId: indicateur }, axe: { publicId: axe } })
+      const autre = await fixtures.modalite({ niveau: { axe: { publicId: testAxeId() } } })
 
       const response = await buildApp().request(`/indicateurs/${indicateur}/valeurs`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${rawKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ individu: dept1, date: '2025-01-01', valeur: 1 }),
+        body: JSON.stringify({
+          individu: dept1,
+          modalites: [autre.publicId],
+          date: '2025-01-01',
+          valeur: 1,
+        }),
       })
 
       expect(response.status).toBe(400)
       expect(await response.json()).toEqual({
-        code: 'MODALITE_MANQUANTE',
-        message: expect.stringContaining(axe),
-        details: { axes: [axe] },
+        code: 'AXE_NON_DECLARE',
+        message: expect.stringContaining(autre.publicId),
+        details: { modalites: [autre.publicId] },
       })
       expect(await compterValeurs({ indicateur })).toBe(0)
     }),

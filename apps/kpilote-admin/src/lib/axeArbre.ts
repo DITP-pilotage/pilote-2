@@ -1,4 +1,8 @@
-import { type FonctionAgregationAxe, type ModaliteApiModel } from '@pilote/kpilote-shared/axe'
+import {
+  type FonctionAgregationAxe,
+  type FonctionCalculAxe,
+  type ModaliteApiModel,
+} from '@pilote/kpilote-shared/axe'
 import { pluralize } from '@pilote/kpilote-shared/texte'
 import { groupBy } from 'es-toolkit'
 
@@ -126,8 +130,13 @@ export const pluralizeCount = ({ count, word }: { count: number; word: string })
 
 export const pluralSuffix = (count: number): string => (count > 1 ? 's' : '')
 
-export const fonctionLabel = (fonction: FonctionAgregationAxe): string =>
-  fonction === 'SUM' ? 'somme' : 'moyenne'
+const FONCTION_LABEL: Record<FonctionAgregationAxe, string> = {
+  SUM: 'somme',
+  AVG: 'moyenne',
+  NONE: 'sans calcul',
+}
+
+export const fonctionLabel = (fonction: FonctionAgregationAxe): string => FONCTION_LABEL[fonction]
 
 // Formule lisible d'une parente : « A + B » en somme, « moyenne(A, B) » en moyenne.
 export const formulaOf = ({
@@ -135,7 +144,7 @@ export const formulaOf = ({
   fonction,
 }: {
   terms: ReadonlyArray<string>
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
 }): string => (fonction === 'AVG' ? `moyenne(${terms.join(', ')})` : terms.join(' + '))
 
 // « Tous » est la marginale d'un axe : avec plusieurs axes, son nom doit dire lequel.

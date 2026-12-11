@@ -9,7 +9,7 @@ import { upsertValeursAvancementBatch } from '@/valeurAvancement/commands/upsert
 import { fixtures } from '@/test/fixtures'
 import { indicateurWithTwoAxes, modalitesKey, valeursByModalites } from '@/test/indicateurWithAxes'
 import { integrationTest } from '@/test/integrationTest'
-import { testDeptId, testIndicateurId, testReferentielId } from '@/test/randomIds'
+import { testDeptId, testIndicateurId, testModaliteId, testReferentielId } from '@/test/randomIds'
 import { runAsPrincipal } from '@/test/runAsPrincipal'
 
 describe.concurrent('deleteValeurAvancement', () => {
@@ -324,9 +324,40 @@ describe.concurrent('suppression avec modalités', () => {
   )
 
   it(
-    'ne fait rien sur une combinaison jamais saisie, et refuse une cellule incomplète',
+    'supprime la valeur saisie sur « Tous », sans toucher aux modalités',
     integrationTest(async () => {
-      const { indicateurId, individuId, apiKey, axes, ids } = await indicateurWithTwoAxes()
+      const { indicateurId, individuId, apiKey, ids } = await indicateurWithTwoAxes()
+      await runAsPrincipal(apiKey.id, () =>
+        upsertValeursAvancementBatch({
+          indicateurPublicId: indicateurId,
+          body: {
+            items: [
+              { individu: individuId, modalites: [ids.sfr], date: DATE, valeur: 1 },
+              { individu: individuId, modalites: [ids.sfr, ids.tva], date: DATE, valeur: 2 },
+            ],
+          },
+        }),
+      )
+
+      const result = await runAsPrincipal(apiKey.id, () =>
+        deleteValeurAvancement({
+          indicateurPublicId: indicateurId,
+          body: { individu: individuId, modalites: [ids.sfr], date: DATE },
+        }),
+      )
+
+      expect(result.isOk()).toBe(true)
+      expect(await valeursByModalites(indicateurId)).toEqual(
+        new Map([[modalitesKey(ids.sfr, ids.tva), 2]]),
+      )
+    }),
+  )
+
+  it(
+    'ne fait rien sur une combinaison jamais saisie, et refuse une modalité inconnue',
+    integrationTest(async () => {
+      const { indicateurId, individuId, apiKey, ids } = await indicateurWithTwoAxes()
+      const unknownModalite = testModaliteId()
       const remove = (modalites: string[]) =>
         runAsPrincipal(apiKey.id, () =>
           deleteValeurAvancement({
@@ -336,9 +367,9 @@ describe.concurrent('suppression avec modalités', () => {
         )
 
       expect((await remove([ids.sfr, ids.ir])).isOk()).toBe(true)
-      expect((await remove([ids.sfr]))._unsafeUnwrapErr()).toEqual({
-        type: 'MODALITE_MANQUANTE',
-        axes: [axes.fraude.publicId],
+      expect((await remove([ids.sfr, unknownModalite]))._unsafeUnwrapErr()).toEqual({
+        type: 'MODALITE_INCONNUE',
+        modalites: [unknownModalite],
       })
     }),
   )
