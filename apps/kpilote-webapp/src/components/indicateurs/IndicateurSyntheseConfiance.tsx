@@ -9,7 +9,7 @@ import { LatestNiveauConfiancePill } from '@/components/indicateurs/commentaires
 import { useOpenNiveauConfianceModal } from '@/components/indicateurs/commentaires/NiveauConfianceModalProvider'
 import { useAddNiveauConfiance } from '@/components/indicateurs/commentaires/useAddNiveauConfiance'
 import { useCanEditCommentaire } from '@/components/indicateurs/commentaires/useCanEditCommentaire'
-import { INDICATEUR_SECTION_IDS } from '@/components/indicateurs/indicateurSections'
+import { useFocusCommentaire } from '@/components/indicateurs/commentaires/CommentaireFocusProvider'
 import { SyntheseLabel } from '@/components/indicateurs/SyntheseLabel'
 import { NON_RENSEIGNE } from '@/components/widgets/carteConfiance'
 import { Button } from '@pilote/kpilote-ui/Button'
@@ -24,6 +24,7 @@ export function IndicateurSyntheseConfiance() {
   const { data: brouillon } = useSuspenseQuery(config.brouillonQueryOptions('CONFIANCE'))
   const addNiveauConfiance = useAddNiveauConfiance()
   const openNiveauConfianceModal = useOpenNiveauConfianceModal()
+  const focusCommentaire = useFocusCommentaire()
   // L'API renvoie les commentaires du plus récent au plus ancien.
   const latest = publies[0] ?? null
   const canEdit = useCanEditCommentaire(latest)
@@ -64,12 +65,15 @@ export function IndicateurSyntheseConfiance() {
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
         {latest?.contenu ? (
-          <a
-            href={`#${INDICATEUR_SECTION_IDS.commentaires}`}
+          // Un bouton et non une ancre : il ouvre le commentaire dans l'historique et
+          // l'entoure, en plus d'y faire défiler la page.
+          <button
+            type="button"
+            onClick={() => focusCommentaire(latest.id)}
             className="text-ui font-medium text-primary underline"
           >
             Voir le commentaire au complet
-          </a>
+          </button>
         ) : null}
         {canWrite ? (
           <Button

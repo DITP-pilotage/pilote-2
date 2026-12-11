@@ -11,7 +11,9 @@ import {
   emptyTitleOfFil,
   FILTRE_TOUS,
   type FiltreFil,
+  filtreShowing,
 } from '@/components/indicateurs/commentaires/filCommentaires'
+import { useCommentaireFocus } from '@/components/indicateurs/commentaires/CommentaireFocusProvider'
 import { useOpenCommentaireModal } from '@/components/indicateurs/commentaires/CommentaireModalProvider'
 import { useOpenNiveauConfianceModal } from '@/components/indicateurs/commentaires/NiveauConfianceModalProvider'
 import { useAddCommentaire } from '@/components/indicateurs/commentaires/useAddCommentaire'
@@ -52,6 +54,7 @@ export function IndicateurHistorique({
     ],
   })
   const [filtre, setFiltre] = useState<FiltreFil>(FILTRE_TOUS)
+  const { focus, clearFocus } = useCommentaireFocus()
   const addNiveauConfiance = useAddNiveauConfiance()
   const addCommentaire = useAddCommentaire()
   const openNiveauConfianceModal = useOpenNiveauConfianceModal()
@@ -59,7 +62,12 @@ export function IndicateurHistorique({
 
   const individuNom = individus.find((candidat) => candidat.id === individuId)?.nom ?? ''
   const publies = [...publiesConfiance, ...publiesCommentaire]
-  const fil = buildFilCommentaires({ publies, filtre })
+  const shownFiltre = filtreShowing({
+    publies,
+    filtre,
+    commentaireId: focus?.commentaireId ?? null,
+  })
+  const fil = buildFilCommentaires({ publies, filtre: shownFiltre })
 
   return (
     <Section
@@ -71,7 +79,7 @@ export function IndicateurHistorique({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
           aria-label="Afficher par type"
-          value={filtre}
+          value={shownFiltre}
           onValueChange={setFiltre}
           options={buildFiltresFil(publies).map(({ value, label, count }) => ({
             value,
@@ -116,7 +124,7 @@ export function IndicateurHistorique({
 
       {fil.length === 0 ? (
         <div className="mt-3.5">
-          <EmptyState title={emptyTitleOfFil({ publies, filtre })} />
+          <EmptyState title={emptyTitleOfFil({ publies, filtre: shownFiltre })} />
         </div>
       ) : (
         // Un fil séparé par des filets : les entrées ne sont pas des cartes.
@@ -125,6 +133,8 @@ export function IndicateurHistorique({
             <FilCommentaireCard
               key={commentaire.id}
               commentaire={commentaire}
+              focusRequest={focus?.commentaireId === commentaire.id ? focus.request : null}
+              onFocusEnd={clearFocus}
               onModifier={() =>
                 typeAvecNiveauConfiance(commentaire.type)
                   ? openNiveauConfianceModal(commentaire)

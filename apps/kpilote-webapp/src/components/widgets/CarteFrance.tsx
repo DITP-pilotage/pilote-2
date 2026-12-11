@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import { type FranceGeoJson } from '@/assets/maps/geoJson'
 import { type CarteClasse } from '@/components/widgets/carteClasses'
+import { MapLegend } from '@/components/widgets/MapLegend'
 
 export type CartePoint = {
   joinValue: string
@@ -127,15 +128,9 @@ export function CarteFrance({
         type: 'piecewise' as const,
         // Seul le choroplèthe (série 0) est coloré par la valeur.
         seriesIndex: 0,
-        // Légende figée : un clic sur une classe ne masque pas ses individus.
-        selectedMode: false,
-        orient: 'horizontal' as const,
-        left: 'center',
-        bottom: 8,
-        itemWidth: 10,
-        itemHeight: 10,
-        itemGap: 12,
-        textStyle: { fontSize: 11 },
+        // La légende s'écrit en HTML sous la carte (`MapLegend`) : celle d'ECharts tient
+        // sur une ligne et tronque les libellés longs.
+        show: false,
         pieces: classes,
       },
       series: [
@@ -183,11 +178,16 @@ export function CarteFrance({
   )
 
   return (
-    <ReactECharts
-      option={option}
-      style={{ height: 560, cursor: onSelect ? 'pointer' : 'default' }}
-      onEvents={onEvents}
-      notMerge
-    />
+    <div className="space-y-2">
+      <ReactECharts
+        option={option}
+        // La légende est sortie du canvas : la carte rend sa place, la hauteur totale
+        // reste à peu près la même.
+        style={{ height: 530, cursor: onSelect ? 'pointer' : 'default' }}
+        onEvents={onEvents}
+        notMerge
+      />
+      <MapLegend classes={classes} />
+    </div>
   )
 }

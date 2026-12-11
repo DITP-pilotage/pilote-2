@@ -25,7 +25,7 @@ export function RepartitionConfiance({
   /** À côté d'une carte : la liste prend sa hauteur. */
   fillHeight: boolean
 }) {
-  const [tri, setTri] = useState<ConfianceTri>('niveau')
+  const [tri, setTri] = useState<ConfianceTri>('nom')
   const selectIndividu = useSelectIndividu({ referentielId, source: 'list' })
 
   return (

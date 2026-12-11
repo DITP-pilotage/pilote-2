@@ -9,9 +9,24 @@ import { clsxm } from '@/lib/clsxm'
 // Hauteur de l'aperçu replié (~3 lignes).
 const PEEK_PX = 72
 
-export function ContenuRepliable({ html }: { html: string }) {
+export function ContenuRepliable({
+  html,
+  openRequest = null,
+}: {
+  html: string
+  /** Change pour déplier le contenu depuis l'extérieur (un lien vers ce commentaire). */
+  openRequest?: number | null
+}) {
   const contenuRef = useRef<HTMLDivElement>(null)
-  const [ouvert, setOuvert] = useState(false)
+  // Monté avec une demande (l'entrée réapparaît quand un filtre la cachait) : déplié d'emblée.
+  const [ouvert, setOuvert] = useState(openRequest !== null)
+  // Une nouvelle demande déplie le contenu, puis le lecteur le replie s'il veut : l'état
+  // s'ajuste pendant le rendu plutôt que dans un effet, sans rendu intermédiaire replié.
+  const [lastOpenRequest, setLastOpenRequest] = useState(openRequest)
+  if (openRequest !== lastOpenRequest) {
+    setLastOpenRequest(openRequest)
+    if (openRequest !== null) setOuvert(true)
+  }
   // Hauteur réelle du contenu, mesurée sur le `div` interne non contraint.
   // `null` tant qu'on n'a pas mesuré.
   const [hauteur, setHauteur] = useState<number | null>(null)
