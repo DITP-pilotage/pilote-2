@@ -1,3 +1,4 @@
+import { FEATURE_TABLEAU_VALEURS } from '@pilote/kpilote-shared/feature'
 import { useNavigate } from '@tanstack/react-router'
 import { BarChart3, FileText, FolderOpen } from 'lucide-react'
 import { useMemo } from 'react'
@@ -28,7 +29,7 @@ const ICON_BY_TYPE = {
 export function useRecentlyVisitedCommands(open: boolean, close: () => void): Command[] {
   const navigate = useNavigate()
   const canImport = useCanImport()
-  const hasTableauValeurs = useFeature('TABLEAU_VALEURS')
+  const hasTableauValeurs = useFeature(FEATURE_TABLEAU_VALEURS)
   const { open: openImport } = useImportModal()
 
   // Relu à chaque (ré)ouverture de la palette : `open` en dépendance suffit à

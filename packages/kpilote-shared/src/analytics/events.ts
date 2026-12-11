@@ -197,6 +197,12 @@ export const analyticsEvents = {
       name: 'indicateur.resultats.view',
       context: { ...context },
     }),
+    valeursView: (context: IndicateurViewContext): AnalyticsEvent => ({
+      category: 'kpilote.indicateur',
+      action: 'view',
+      name: 'indicateur.valeurs.view',
+      context: { ...context },
+    }),
     metadonneesView: (context: IndicateurViewContext): AnalyticsEvent => ({
       category: 'kpilote.indicateur',
       action: 'view',

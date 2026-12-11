@@ -1,3 +1,4 @@
+import { FEATURE_TABLEAU_VALEURS } from '@pilote/kpilote-shared/feature'
 import { indicateurPublicIdSchema } from '@pilote/kpilote-shared/publicIds'
 import { individuPublicIdSchema } from '@pilote/kpilote-shared/individu'
 import { referentielPublicIdSchema } from '@pilote/kpilote-shared/referentiel'
@@ -48,6 +49,12 @@ const paramsSchema = z.object({
   id: indicateurPublicIdSchema,
 })
 
+const VIEW_EVENT_BY_ONGLET = {
+  resultats: analyticsEvents.indicateur.resultatsView,
+  valeurs: analyticsEvents.indicateur.valeursView,
+  metadonnees: analyticsEvents.indicateur.metadonneesView,
+} as const
+
 const searchSchema = z.object({
   individu: individuPublicIdSchema.optional(),
   referentiel: referentielPublicIdSchema.optional(),
@@ -75,6 +82,7 @@ export const Route = createFileRoute('/_authenticated/indicateurs/$id')({
     individu: search.individu,
     referentiel: search.referentiel,
     modalites: search.modalites,
+    isTableauValeurs: search.onglet === 'valeurs',
   }),
   loader: async ({ context, params, deps, location }) => {
     const { queryClient } = context
@@ -115,7 +123,7 @@ export const Route = createFileRoute('/_authenticated/indicateurs/$id')({
     })
 
     if (pair) {
-      await Promise.all([
+      const resultats = Promise.all([
         prefetchIndicateurValeursForIndividu({
           queryClient,
           indicateurId: params.id,
@@ -129,6 +137,11 @@ export const Route = createFileRoute('/_authenticated/indicateurs/$id')({
           individuId: pair.individu,
         }),
       ])
+      // Le tableau des valeurs ne lit rien de l'onglet Résultats : changer d'individu depuis
+      // sa barre n'attend pas ces lectures, qui partent quand même pour que Résultats soit prêt.
+      // Leur échec se dira dans l'onglet Résultats, pas à la place du tableau.
+      if (deps.isTableauValeurs) void resultats.catch(() => undefined)
+      else await resultats
     }
 
     return { indicateur }
@@ -153,17 +166,15 @@ function IndicateurDetailComponent() {
   // Les événements de consultation partent aussi à l'arrivée sur la page, pas
   // seulement au changement d'onglet : un lien profond ou l'onglet par défaut
   // sont des consultations que le seul `switch` manquerait.
+  const hasTableauValeurs = useFeature(FEATURE_TABLEAU_VALEURS)
+  // Un lien vers l'onglet Tableau des valeurs, sans la feature, retombe sur Résultats.
+  const onglet = search.onglet === 'valeurs' && !hasTableauValeurs ? 'resultats' : search.onglet
   useEffect(() => {
-    analytics.trackEvent(
-      search.onglet === 'metadonnees'
-        ? analyticsEvents.indicateur.metadonneesView({ entity_id: id })
-        : analyticsEvents.indicateur.resultatsView({ entity_id: id }),
-    )
-  }, [id, search.onglet])
+    analytics.trackEvent(VIEW_EVENT_BY_ONGLET[onglet]({ entity_id: id }))
+  }, [id, onglet])
 
   const canWrite = useCanWriteDataIndicateur(id)
   const { open, target } = useImportModal()
-  const hasTableauValeurs = useFeature('TABLEAU_VALEURS')
 
   const onFile = useCallback(
     (file: File) =>
@@ -212,9 +223,6 @@ function IndicateurDetailComponent() {
   const referentielId = search.referentiel
   const referentielIds = indicateur.referentiels.map((c) => c.id)
   const referentielNom = indicateur.referentiels.find((c) => c.id === referentielId)?.nom ?? null
-  // Un lien vers l'onglet Tableau des valeurs, sans la feature, retombe sur Résultats.
-  const onglet = search.onglet === 'valeurs' && !hasTableauValeurs ? 'resultats' : search.onglet
-
   // L'individu se choisit dans la barre de l'onglet Résultats et dans celle du tableau des
   // valeurs.
   const changeIndividu = ({ individu, referentiel }: { individu: string; referentiel: string }) => {
@@ -233,10 +241,10 @@ function IndicateurDetailComponent() {
     <Page title={indicateur.nom} titleHint={indicateur.id} back={back} actions={actionsFiche}>
       <Tabs
         value={onglet}
-        onValueChange={(onglet) => {
-          analytics.trackEvent(analyticsEvents.indicateur.onglet({ entity_id: id, onglet }))
+        onValueChange={(next) => {
+          analytics.trackEvent(analyticsEvents.indicateur.onglet({ entity_id: id, onglet: next }))
           void navigate({
-            search: (prev) => ({ ...prev, onglet: onglet as typeof search.onglet }),
+            search: (prev) => ({ ...prev, onglet: next as typeof search.onglet }),
           })
         }}
       >

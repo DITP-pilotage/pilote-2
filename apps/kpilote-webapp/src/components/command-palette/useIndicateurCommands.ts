@@ -1,3 +1,4 @@
+import { FEATURE_TABLEAU_VALEURS } from '@pilote/kpilote-shared/feature'
 import { useNavigate } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { BarChart3 } from 'lucide-react'
@@ -26,7 +27,7 @@ export function useIndicateurCommands(query: string, _open: boolean, close: () =
   const navigate = useNavigate()
   const { data } = useSuspenseQuery(allIndicateursQueryOptions())
   const canImport = useCanImport()
-  const hasTableauValeurs = useFeature('TABLEAU_VALEURS')
+  const hasTableauValeurs = useFeature(FEATURE_TABLEAU_VALEURS)
   const { open: openImport } = useImportModal()
 
   const allCommands = useMemo<Command[]>(
