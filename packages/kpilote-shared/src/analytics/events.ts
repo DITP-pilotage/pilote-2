@@ -18,6 +18,12 @@ export type DashboardIndividuChangeContext = {
   referentiel_id: string
 }
 
+// `filter` : la confiance ou l'alerte cliquée dans le bloc « En un coup d'œil ».
+export type DashboardSituationToggleContext = {
+  filter: string
+  selected: boolean
+}
+
 export type DashboardPaginationContext = {
   entity_type: AnalyticsEntityType
   page_size: number
@@ -175,6 +181,12 @@ export const analyticsEvents = {
       category: 'kpilote.dashboard',
       action: 'select',
       name: 'dashboard.pagination.size',
+      context: { ...context },
+    }),
+    situationToggle: (context: DashboardSituationToggleContext): AnalyticsEvent => ({
+      category: 'kpilote.dashboard',
+      action: 'filter',
+      name: 'dashboard.situation.toggle',
       context: { ...context },
     }),
   },

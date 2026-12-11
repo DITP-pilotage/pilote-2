@@ -1,10 +1,14 @@
-import { type ListIndicateursQuery } from '@pilote/kpilote-shared/indicateur'
+import {
+  type CountIndicateurSituationsQuery,
+  type ListIndicateursQuery,
+} from '@pilote/kpilote-shared/indicateur'
 import { MAX_PAGE_SIZE } from '@pilote/kpilote-shared/pagination'
 import { type QueryClient, queryOptions } from '@tanstack/react-query'
 
 import {
   fetchIndicateurById,
   fetchIndicateurs,
+  fetchIndicateurSituationCounts,
   fetchIndividusForIndicateur,
   fetchSyntheseIndividus,
   fetchTauxProgressionForIndicateur,
@@ -21,6 +25,21 @@ export const indicateursQueryOptions = (params: ListIndicateursQuery) =>
     queryFn: () => fetchIndicateurs(params),
     staleTime: DEFAULT_STALE_TIME,
   })
+
+export const indicateurSituationCountsQueryOptions = (params: CountIndicateurSituationsQuery) =>
+  queryOptions({
+    queryKey: ['indicateurs', 'compteurs', params],
+    queryFn: () => fetchIndicateurSituationCounts(params),
+    staleTime: DEFAULT_STALE_TIME,
+  })
+
+export const loadIndicateurSituationCounts = ({
+  queryClient,
+  query,
+}: {
+  queryClient: QueryClient
+  query: CountIndicateurSituationsQuery
+}) => queryClient.fetchQuery(indicateurSituationCountsQueryOptions(query))
 
 // Clé partielle de toutes les listes d'épinglés, quelle que soit la sélection.
 export const indicateursEpinglesKey = ['indicateurs', { epingle: true }] as const
