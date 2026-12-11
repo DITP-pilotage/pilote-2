@@ -64,6 +64,7 @@ import { PrismaActiviteComptesQuery } from "./infrastructure/queries/PrismaActiv
 import { PrismaUtilisateursQuery } from "./infrastructure/queries/PrismaUtilisateursQuery";
 import { PrismaStatutCompteQuery } from "./infrastructure/queries/PrismaStatutCompteQuery";
 import { MettreAJourLaDerniereConnexionUseCase } from "./usecases/MettreAJourLaDerniereConnexionUseCase";
+import { HistoriserLaConnexionUseCase } from "./usecases/HistoriserLaConnexionUseCase";
 
 type GestionUtilisateurExports = {
   activiteComptesQuery: PrismaActiviteComptesQuery;
@@ -114,6 +115,7 @@ type GestionUtilisateurCradle = GestionUtilisateurExports & {
   importerDesUtilisateursUseCase: ImporterDesUtilisateursUseCase;
   statutCompteQuery: PrismaStatutCompteQuery;
   mettreAJourLaDerniereConnexionUseCase: MettreAJourLaDerniereConnexionUseCase;
+  historiserLaConnexionUseCase: HistoriserLaConnexionUseCase;
 };
 
 export const gestionUtilisateurModule = defineModule<
@@ -234,6 +236,7 @@ export const gestionUtilisateurModule = defineModule<
       mettreAJourLaDerniereConnexionUseCase: asModuleClass(
         MettreAJourLaDerniereConnexionUseCase,
       ),
+      historiserLaConnexionUseCase: asModuleClass(HistoriserLaConnexionUseCase),
     } satisfies VerifyCradle<GestionUtilisateurCradle>);
   },
 });
