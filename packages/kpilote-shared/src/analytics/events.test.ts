@@ -36,6 +36,7 @@ const CONTRAT = [
     'kpilote.indicateur',
     'view',
   ],
+  ['indicateur.valeurs.view', analyticsEvents.indicateur.valeursView, 'kpilote.indicateur', 'view'],
   [
     'indicateur.metadonnees.view',
     analyticsEvents.indicateur.metadonneesView,
