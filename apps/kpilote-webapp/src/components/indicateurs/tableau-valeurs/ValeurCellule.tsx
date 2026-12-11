@@ -16,7 +16,7 @@ export function ValeurCellule({ cellule }: { cellule: CelluleValeur }) {
       return (
         <>
           {cellule.present < cellule.expected ? (
-            <span className="text-[10px] font-normal text-warning-425">
+            <span className="text-[10px] font-normal text-warning">
               {cellule.present}/{cellule.expected}
             </span>
           ) : null}

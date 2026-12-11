@@ -39,7 +39,7 @@ export function FixedAxeSelect({
               <SelectItem
                 key={node.id}
                 value={node.id}
-                className={clsxm(node.kind !== 'feuille' && 'font-semibold')}
+                className={clsxm(node.kind !== 'feuille' && 'font-medium')}
                 style={{ paddingLeft: `${0.625 + node.niveau * 0.875}rem` }}
               >
                 {node.nom}

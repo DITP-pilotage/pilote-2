@@ -8,7 +8,7 @@ export function CelluleReference({
   periode: string
 }) {
   return (
-    <dl className="m-0 flex flex-col gap-0.5 py-2">
+    <dl className="m-0 flex min-w-0 flex-1 flex-col gap-0.5 py-2">
       {lines.map((line) => (
         <div key={line.label} className="flex min-w-0 gap-1">
           <dt className="shrink-0 whitespace-nowrap text-text-subtle">{line.label} :</dt>
