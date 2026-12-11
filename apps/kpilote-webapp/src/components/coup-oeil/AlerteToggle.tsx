@@ -31,7 +31,7 @@ export function AlerteToggle({
         'flex cursor-pointer flex-col gap-1 rounded-md border bg-surface p-4 text-left transition-colors',
         'disabled:cursor-default disabled:opacity-60',
         isSelected
-          ? 'border-primary bg-primary-tinted ring-1 ring-primary'
+          ? 'border-primary ring-1 ring-primary'
           : 'border-border enabled:hover:border-primary',
       )}
     >
