@@ -1,0 +1,87 @@
+// Cas de recette du bloc « En un coup d'œil » du tableau de bord (PIL-2005).
+// ditp.admin lit ses indicateurs sur NAT-FR (individu racine) : c'est là que se
+// posent les niveaux de confiance, et c'est la moyenne ou la somme nationale qui
+// porte l'évolution.
+//
+// Avec le reste du seed, son bloc montre :
+// - les cinq niveaux de confiance, « Non renseigné » compris ;
+// - des évolutions défavorables à la baisse (IND-023, IND-033, générées) et à la
+//   hausse (IND-037, ci-dessous) ;
+// - des cibles à renseigner (IND-001, IND-003, IND-004, IND-005, IND-010,
+//   IND-033 : cible attendue, aucun objectif applicable sur NAT-FR).
+
+type IndiceConfiance =
+  'OBJECTIF_COMPROMIS' | 'APPUIS_NECESSAIRE' | 'OBJECTIF_ATTEIGNABLE' | 'OBJECTIF_SECURISE'
+
+export const NIVEAUX_CONFIANCE_INDIVIDU = 'NAT-FR'
+
+// Un commentaire CONFIANCE publié par indicateur, signé ditp.admin. Les autres
+// indicateurs de ditp.admin restent « Non renseigné ».
+export const niveauxConfianceSeed: ReadonlyArray<{
+  indicateur: string
+  indice: IndiceConfiance
+  texte: string
+}> = [
+  {
+    indicateur: 'IND-001',
+    indice: 'OBJECTIF_COMPROMIS',
+    texte:
+      'Le chômage remonte depuis deux trimestres, l’objectif de fin d’année est hors d’atteinte.',
+  },
+  {
+    indicateur: 'IND-023',
+    indice: 'OBJECTIF_COMPROMIS',
+    texte: 'Les délais repartent à la hausse faute de renforts dans les caisses.',
+  },
+  {
+    indicateur: 'IND-004',
+    indice: 'APPUIS_NECESSAIRE',
+    texte: 'Les délais baissent trop lentement : un appui des services centraux est demandé.',
+  },
+  {
+    indicateur: 'IND-003',
+    indice: 'OBJECTIF_ATTEIGNABLE',
+    texte: 'Le déploiement suit le rythme prévu, sous réserve des raccordements en zone rurale.',
+  },
+  {
+    indicateur: 'IND-037',
+    indice: 'OBJECTIF_ATTEIGNABLE',
+    texte: 'Indicateur de contexte, suivi sans difficulté particulière.',
+  },
+  {
+    indicateur: 'IND-002',
+    indice: 'OBJECTIF_SECURISE',
+    texte: 'La trajectoire est tenue, aucune action supplémentaire n’est nécessaire.',
+  },
+]
+
+// Indicateurs dont la dernière valeur générée de chaque individu s'écarte de la
+// précédente dans le sens contraire au sens souhaité : l'agrégat national suit.
+// Facteur appliqué à la dernière date de la série générée.
+const DERNIERE_VALEUR_DEFAVORABLE: ReadonlyMap<string, number> = new Map([
+  // À la hausse : la dernière valeur baisse de 10 %.
+  ['IND-037', 0.9],
+])
+
+type ValeurSeed = {
+  indicateurPublicId: string
+  individuPublicId: string
+  date: string
+  valeur: number
+}
+
+export const applyDerniereValeurDefavorable = <T extends ValeurSeed>(
+  valeurs: ReadonlyArray<T>,
+): ReadonlyArray<T> => {
+  const [premiere] = valeurs
+  const facteur = premiere
+    ? DERNIERE_VALEUR_DEFAVORABLE.get(premiere.indicateurPublicId)
+    : undefined
+  if (facteur === undefined) return valeurs
+  const derniereDate = valeurs.reduce((max, valeur) => (valeur.date > max ? valeur.date : max), '')
+  return valeurs.map((valeur) =>
+    valeur.date === derniereDate
+      ? { ...valeur, valeur: Math.round(valeur.valeur * facteur * 10) / 10 }
+      : valeur,
+  )
+}
