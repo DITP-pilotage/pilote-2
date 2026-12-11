@@ -13,13 +13,13 @@ import {
 } from '@/lib/grilleValeurs'
 
 // La cellule du tableau croisé qu'une ligne représente : sa combinaison et sa date.
-export type LigneCible = { ids: CombinaisonIds; periode: string }
+export type LigneTarget = { ids: CombinaisonIds; periode: string }
 
 export type LignesValeurs = {
   colonnes: ColonneGrille[]
   lignes: LigneGrille[]
-  // `cibles[ligne.index]` : la cellule de la ligne, pour l'expliquer dans la barre de formule.
-  cibles: LigneCible[]
+  // `targets[ligne.index]` : la cellule de la ligne, pour l'expliquer dans la barre de formule.
+  targets: LigneTarget[]
 }
 
 // Une valeur calculée (agrégat) se distingue d'une saisie par son pictogramme, pas par sa
@@ -27,10 +27,15 @@ export type LignesValeurs = {
 const MARKER_CALCULEE: CelluleMarker = { icon: Sigma, label: 'Valeur calculée' }
 
 // La vue en lignes est en lecture seule.
-const CELLULE_LUE = { tone: 'DEFAULT', marker: null, alignRight: false, isEditable: false } as const
+const READ_ONLY_CELLULE = {
+  tone: 'DEFAULT',
+  marker: null,
+  alignRight: false,
+  isEditable: false,
+} as const
 
 const toCelluleEntite = ({ id, nom }: { id: string; nom: string }): CelluleGrille => ({
-  ...CELLULE_LUE,
+  ...READ_ONLY_CELLULE,
   text: nom,
   identifiant: id,
 })
@@ -77,9 +82,9 @@ export const buildLignesValeurs = ({
       cellules: [
         toCelluleEntite(individu),
         ...ids.map((id, rang) => toCelluleEntite({ id, nom: axes[rang]?.tree.get(id)?.nom ?? id })),
-        { ...CELLULE_LUE, text: formatIsoDateFr(point.date), identifiant: null },
+        { ...READ_ONLY_CELLULE, text: formatIsoDateFr(point.date), identifiant: null },
         {
-          ...CELLULE_LUE,
+          ...READ_ONLY_CELLULE,
           text: formatNumberFrFull(point.valeur),
           identifiant: null,
           alignRight: true,
@@ -92,6 +97,6 @@ export const buildLignesValeurs = ({
   return {
     colonnes,
     lignes,
-    cibles: ordered.map(({ ids, point }) => ({ ids, periode: point.date })),
+    targets: ordered.map(({ ids, point }) => ({ ids, periode: point.date })),
   }
 }

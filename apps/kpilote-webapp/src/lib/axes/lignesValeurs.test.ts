@@ -61,7 +61,7 @@ describe('buildLignesValeurs', () => {
       ],
     })
 
-    const { colonnes, lignes, cibles } = buildLignesValeurs({
+    const { colonnes, lignes, targets } = buildLignesValeurs({
       context,
       individu: { id: 'DEPT-01', nom: 'Ain' },
     })
@@ -77,8 +77,8 @@ describe('buildLignesValeurs', () => {
       ['Ain', 'orange', '01/04/2025', '3'],
       ['Ain', 'sfr', '01/01/2025', '2'],
     ])
-    expect(cibles[1]).toEqual({ ids: ['ORANGE'], periode: '2025-04-01' })
-    expect(cibles.every((cible) => !cible.ids.includes(TOUS_ID))).toBe(true)
+    expect(targets[1]).toEqual({ ids: ['ORANGE'], periode: '2025-04-01' })
+    expect(targets.every((target) => !target.ids.includes(TOUS_ID))).toBe(true)
   })
 
   it('sans axe, donne la série de l’individu : une ligne par date', () => {
@@ -95,7 +95,7 @@ describe('buildLignesValeurs', () => {
       ],
     })
 
-    const { colonnes, lignes, cibles } = buildLignesValeurs({
+    const { colonnes, lignes, targets } = buildLignesValeurs({
       context,
       individu: { id: 'DEPT-01', nom: 'Ain' },
     })
@@ -106,7 +106,7 @@ describe('buildLignesValeurs', () => {
       ['Ain', '01/01/2025', '3'],
       ['Ain', '01/02/2025', '8'],
     ])
-    expect(cibles).toEqual([
+    expect(targets).toEqual([
       { ids: [], periode: '2025-01-01' },
       { ids: [], periode: '2025-02-01' },
     ])

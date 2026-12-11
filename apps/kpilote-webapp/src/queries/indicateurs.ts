@@ -1,6 +1,7 @@
 import { type ListIndicateursQuery } from '@pilote/kpilote-shared/indicateur'
 import { MAX_PAGE_SIZE } from '@pilote/kpilote-shared/pagination'
 import { type QueryClient, queryOptions } from '@tanstack/react-query'
+import { Semaphore } from 'es-toolkit'
 
 import {
   fetchIndicateurById,
@@ -12,6 +13,7 @@ import {
   fetchValeursForIndicateur,
   fetchValeursRemarquablesForIndicateur,
 } from '@/api/indicateurs'
+import { retryUnlessRefused } from '@/lib/apiError'
 
 import { latestTauxProgressionQueryOptions } from './tauxProgression'
 import { DEFAULT_STALE_TIME, fetchAllPaginatedItems } from './utils'
@@ -120,6 +122,12 @@ export const indicateurValeursQueryOptions = (
     staleTime: DEFAULT_STALE_TIME,
   })
 
+// Comparer les individus sur un axe déplié demande une lecture par modalité et par fratrie :
+// plus de cent d'un coup. On n'en laisse partir que quelques-unes à la fois, les autres
+// attendent leur tour, pour ne pas saturer l'API.
+const MAX_CONCURRENT_INDIVIDUS_READS = 6
+const individusReadSemaphore = new Semaphore(MAX_CONCURRENT_INDIVIDUS_READS)
+
 // Les séries de plusieurs individus sur une même combinaison, en une lecture (au plus
 // `MAX_INDIVIDUS_PAR_REQUETE` individus).
 export const indicateurValeursOfIndividusQueryOptions = ({
@@ -139,12 +147,19 @@ export const indicateurValeursOfIndividusQueryOptions = ({
       individuIds.join(','),
       ...modalitesKey(modalites),
     ],
-    queryFn: () =>
-      fetchValeursForIndicateur(indicateurId, {
-        individus: [...individuIds],
-        dateTrunc: 'month',
-        modalites: [...modalites],
-      }),
+    queryFn: async () => {
+      await individusReadSemaphore.acquire()
+      try {
+        return await fetchValeursForIndicateur(indicateurId, {
+          individus: [...individuIds],
+          dateTrunc: 'month',
+          modalites: [...modalites],
+        })
+      } finally {
+        individusReadSemaphore.release()
+      }
+    },
+    retry: retryUnlessRefused,
     staleTime: DEFAULT_STALE_TIME,
   })
 
@@ -162,6 +177,8 @@ export const indicateurValeursByCombinaisonQueryOptions = ({
         indicateurId,
         params: { individu: individuId, dateTrunc: 'month' },
       }),
+    // L'API refuse un indicateur à trop de combinaisons, ou dont la feature est inactive.
+    retry: retryUnlessRefused,
     staleTime: DEFAULT_STALE_TIME,
   })
 
