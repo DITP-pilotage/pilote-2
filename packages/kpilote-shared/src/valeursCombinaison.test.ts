@@ -19,7 +19,7 @@ const axes = [
 ]
 const axeIndexByModalite = buildAxeIndexByModalite(axes)
 
-const saisie = (date: string, valeur: number): ValeurAvancementApiModel => ({
+const saisie = ({ date, valeur }: { date: string; valeur: number }): ValeurAvancementApiModel => ({
   indicateur: 'IND',
   individu: 'D84',
   date,
@@ -75,8 +75,14 @@ describe('buildSeriesByCombinaison et listPeriodes', () => {
   it('indexe les séries par combinaison et réunit leurs dates', () => {
     const series = buildSeriesByCombinaison({
       items: [
-        { modalites: ['FT', 'TVA'], valeurs: [saisie('2025-03-01', 5), saisie('2025-01-01', 1)] },
-        { modalites: ['CAF', 'SOCIALE'], valeurs: [saisie('2025-02-01', 2)] },
+        {
+          modalites: ['FT', 'TVA'],
+          valeurs: [
+            saisie({ date: '2025-03-01', valeur: 5 }),
+            saisie({ date: '2025-01-01', valeur: 1 }),
+          ],
+        },
+        { modalites: ['CAF', 'SOCIALE'], valeurs: [saisie({ date: '2025-02-01', valeur: 2 })] },
       ],
       axeIndexByModalite,
       axesCount: 2,
@@ -87,10 +93,27 @@ describe('buildSeriesByCombinaison et listPeriodes', () => {
     expect(serie?.valeurs.map((point) => point.date)).toEqual(['2025-01-01', '2025-03-01'])
     expect(listPeriodes(series)).toEqual(['2025-01-01', '2025-02-01', '2025-03-01'])
   })
+
+  it('écarte une série dont une modalité est inconnue des axes', () => {
+    const series = buildSeriesByCombinaison({
+      items: [
+        { modalites: ['TVA'], valeurs: [saisie({ date: '2025-01-01', valeur: 9 })] },
+        { modalites: ['INCONNUE', 'TVA'], valeurs: [saisie({ date: '2025-01-01', valeur: 1 })] },
+      ],
+      axeIndexByModalite,
+      axesCount: 2,
+    })
+
+    expect([...series.keys()]).toEqual([combinaisonKey([TOUS_ID, 'TVA'])])
+    expect(series.get(combinaisonKey([TOUS_ID, 'TVA']))?.valeurs[0]?.valeur).toBe(9)
+  })
 })
 
 describe('resolveCellule', () => {
-  const valeurs = [saisie('2025-02-01', 4), saisie('2025-04-01', 6)]
+  const valeurs = [
+    saisie({ date: '2025-02-01', valeur: 4 }),
+    saisie({ date: '2025-04-01', valeur: 6 }),
+  ]
 
   it('distingue saisie, reportée, manquante et absente', () => {
     expect(resolveCellule({ valeurs, periode: '2025-02-01' })).toMatchObject({
@@ -147,7 +170,7 @@ describe('explainCellule', () => {
       cellule,
       ids: [TOUS_ID, 'SOCIALE'],
       axeIndexByModalite,
-      contributions: findContributions({ valeurs: [point], date: '2025-01-01' }),
+      read: findContributions({ valeurs: [point], individu: 'D84', date: '2025-01-01' }),
     })
 
     expect(explication).toMatchObject({
@@ -173,10 +196,10 @@ describe('explainCellule', () => {
     })
     const cellule = resolveCellule({ valeurs: [point], periode: '2025-01-01' })
 
-    const contributions = findContributions({ valeurs: [point], date: '2025-01-01' })
+    const read = findContributions({ valeurs: [point], individu: 'PACA', date: '2025-01-01' })
 
     expect(
-      explainCellule({ cellule, ids: ['FT', TOUS_ID], axeIndexByModalite, contributions }),
+      explainCellule({ cellule, ids: ['FT', TOUS_ID], axeIndexByModalite, read }),
     ).toMatchObject({
       kind: 'individus',
       termes: [
@@ -187,10 +210,18 @@ describe('explainCellule', () => {
   })
 
   it('explique une saisie reportée par la date de sa source', () => {
-    const cellule = resolveCellule({ valeurs: [saisie('2025-01-01', 7)], periode: '2025-03-01' })
+    const cellule = resolveCellule({
+      valeurs: [saisie({ date: '2025-01-01', valeur: 7 })],
+      periode: '2025-03-01',
+    })
 
     expect(
-      explainCellule({ cellule, ids: ['FT', 'TVA'], axeIndexByModalite, contributions: null }),
+      explainCellule({
+        cellule,
+        ids: ['FT', 'TVA'],
+        axeIndexByModalite,
+        read: { status: 'pending' },
+      }),
     ).toEqual({
       kind: 'reportee',
       date: '2025-01-01',
@@ -203,7 +234,37 @@ describe('explainCellule', () => {
     const cellule = resolveCellule({ valeurs: [point], periode: '2025-01-01' })
 
     expect(
-      explainCellule({ cellule, ids: [TOUS_ID, TOUS_ID], axeIndexByModalite, contributions: null }),
-    ).toEqual({ kind: 'chargement' })
+      explainCellule({
+        cellule,
+        ids: [TOUS_ID, TOUS_ID],
+        axeIndexByModalite,
+        read: { status: 'pending' },
+      }),
+    ).toEqual({ kind: 'pending' })
+  })
+
+  it('signale des contributions introuvables au lieu d’attendre sans fin', () => {
+    const point = derivee({ date: '2025-01-01', valeur: 4, contributions: [{ valeur: 4 }] })
+    const cellule = resolveCellule({ valeurs: [point], periode: '2025-01-01' })
+
+    const read = findContributions({ valeurs: [point], individu: 'D84', date: '2025-02-01' })
+
+    expect(explainCellule({ cellule, ids: [TOUS_ID, TOUS_ID], axeIndexByModalite, read })).toEqual({
+      kind: 'unavailable',
+    })
+  })
+})
+
+describe('findContributions', () => {
+  it('ne lit que le point de l’individu demandé', () => {
+    const valeurs = [
+      derivee({ date: '2025-01-01', valeur: 1, individu: 'D13', contributions: [{ valeur: 1 }] }),
+      derivee({ date: '2025-01-01', valeur: 2, individu: 'D84', contributions: [{ valeur: 2 }] }),
+    ]
+
+    expect(findContributions({ valeurs, individu: 'D84', date: '2025-01-01' })).toMatchObject({
+      status: 'loaded',
+      contributions: [{ individu: 'D84', valeur: 2 }],
+    })
   })
 })

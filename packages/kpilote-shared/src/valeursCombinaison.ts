@@ -1,10 +1,13 @@
+import { keyBy, uniq } from 'es-toolkit'
+
 import { type FonctionAgregation } from './indicateur'
 import { TOUS_ID } from './modaliteTree'
+import { toMap } from './record'
 import {
   type ContributionApiModel,
   type ContributionSource,
   type ValeurAvancementApiModel,
-  type ValeurAvancementResumeApiModel,
+  type ValeurAvancementSummaryApiModel,
   type ValeursCombinaisonApiModel,
 } from './valeurAvancement'
 
@@ -24,7 +27,8 @@ export const combinaisonKey = (ids: CombinaisonIds): string => ids.join('|')
 // - manquante : la combinaison a des valeurs, mais pas encore à cette période ;
 // - absente : jamais de valeur, elle n'existe pas pour l'individu et sort du calcul ;
 // - calculee : agrégée par l'API (modalité parente, « Tous » ou individu agrégé).
-export type StatutCellule = 'saisie' | 'reportee' | 'manquante' | 'absente' | 'calculee'
+export const STATUTS_CELLULE = ['saisie', 'reportee', 'manquante', 'absente', 'calculee'] as const
+export type StatutCellule = (typeof STATUTS_CELLULE)[number]
 
 export type CelluleValeur = {
   value: number | null
@@ -32,7 +36,7 @@ export type CelluleValeur = {
   present: number
   expected: number
   // Le point de l'API retenu à cette période (le dernier à cette date ou avant).
-  point: ValeurAvancementResumeApiModel | null
+  point: ValeurAvancementSummaryApiModel | null
 }
 
 const ABSENTE: CelluleValeur = {
@@ -70,12 +74,14 @@ export const toCombinaisonIds = ({
 
 export type SerieCombinaison = {
   ids: CombinaisonIds
-  valeurs: ReadonlyArray<ValeurAvancementResumeApiModel>
+  valeurs: ReadonlyArray<ValeurAvancementSummaryApiModel>
 }
 
 // Par `combinaisonKey` : la combinaison et sa série triée par date.
 export type SeriesByCombinaison = ReadonlyMap<string, SerieCombinaison>
 
+// Une série dont une modalité n'est pas connue des axes (axes lus avant sa création) est
+// écartée : placée sur « Tous », elle prendrait la clé d'une autre combinaison.
 export const buildSeriesByCombinaison = ({
   items,
   axeIndexByModalite,
@@ -84,21 +90,20 @@ export const buildSeriesByCombinaison = ({
   items: ReadonlyArray<ValeursCombinaisonApiModel>
   axeIndexByModalite: ReadonlyMap<string, number>
   axesCount: number
-}): SeriesByCombinaison =>
-  new Map(
-    items.map((item) => {
-      const ids = toCombinaisonIds({ modalites: item.modalites, axeIndexByModalite, axesCount })
-      const valeurs = item.valeurs.toSorted((left, right) => left.date.localeCompare(right.date))
-      return [combinaisonKey(ids), { ids, valeurs }]
-    }),
-  )
+}): SeriesByCombinaison => {
+  const series = items
+    .filter((item) => item.modalites.every((modalite) => axeIndexByModalite.has(modalite)))
+    .map((item) => ({
+      ids: toCombinaisonIds({ modalites: item.modalites, axeIndexByModalite, axesCount }),
+      valeurs: item.valeurs.toSorted((left, right) => left.date.localeCompare(right.date)),
+    }))
+  return toMap(keyBy(series, (serie) => combinaisonKey(serie.ids)))
+}
 
 // Les périodes du tableau : chaque date où au moins une combinaison a un point. Entre deux de
 // ces dates, aucune valeur ne change.
 export const listPeriodes = (series: SeriesByCombinaison): string[] =>
-  [
-    ...new Set([...series.values()].flatMap(({ valeurs }) => valeurs.map((point) => point.date))),
-  ].sort()
+  uniq([...series.values()].flatMap(({ valeurs }) => valeurs.map((point) => point.date))).sort()
 
 const findLastAtOrBefore = <T extends { date: string }>({
   valeurs,
@@ -112,7 +117,8 @@ export const resolveCellule = ({
   valeurs,
   periode,
 }: {
-  valeurs: ReadonlyArray<ValeurAvancementResumeApiModel> | undefined
+  // Triées par date, comme les rend `buildSeriesByCombinaison`.
+  valeurs: ReadonlyArray<ValeurAvancementSummaryApiModel> | undefined
   periode: string
 }): CelluleValeur => {
   if (!valeurs || valeurs.length === 0) return ABSENTE
@@ -146,7 +152,9 @@ export type ExplicationCellule =
   | { kind: 'manquante' }
   | { kind: 'absente' }
   // Calculée, mais ses contributions ne sont pas encore chargées.
-  | { kind: 'chargement' }
+  | { kind: 'pending' }
+  // Calculée, mais ses contributions n'ont pas pu être lues.
+  | { kind: 'unavailable' }
   | {
       // L'API descend un axe : les termes sont les modalités enfants de la cellule.
       kind: 'axe'
@@ -166,30 +174,43 @@ export type ExplicationCellule =
 const differingAxe = ({ ids, other }: { ids: CombinaisonIds; other: CombinaisonIds }): number =>
   ids.findIndex((id, index) => id !== other[index])
 
-// Les contributions du point dérivé à cette date, dans la série complète d'une combinaison
-// (`GET /indicateurs/{id}/valeurs`) ; la lecture du cube ne les porte pas.
+// Lecture des contributions du point retenu d'une cellule calculée ; la lecture du cube ne les
+// porte pas.
+export type ContributionsRead =
+  | { status: 'pending' }
+  // La lecture a échoué, ou n'a pas de point dérivé à cette date pour cet individu.
+  | { status: 'unavailable' }
+  | { status: 'loaded'; contributions: ReadonlyArray<ContributionApiModel> }
+
+// Les contributions du point dérivé d'un individu à cette date, dans une série complète
+// (`GET /indicateurs/{id}/valeurs`).
 export const findContributions = ({
   valeurs,
+  individu,
   date,
 }: {
   valeurs: ReadonlyArray<ValeurAvancementApiModel>
+  individu: string
   date: string
-}): ReadonlyArray<ContributionApiModel> | null => {
-  const point = valeurs.find((candidate) => candidate.date === date)
-  return point?.type === 'derivee' ? point.contributions : null
+}): ContributionsRead => {
+  const point = valeurs.find(
+    (candidate) => candidate.individu === individu && candidate.date === date,
+  )
+  if (point?.type !== 'derivee') return { status: 'unavailable' }
+  return { status: 'loaded', contributions: point.contributions }
 }
 
 export const explainCellule = ({
   cellule,
   ids,
   axeIndexByModalite,
-  contributions,
+  read,
 }: {
   cellule: CelluleValeur
   ids: CombinaisonIds
   axeIndexByModalite: ReadonlyMap<string, number>
-  // Celles du point retenu, quand il est dérivé ; `null` tant qu'elles ne sont pas chargées.
-  contributions: ReadonlyArray<ContributionApiModel> | null
+  // Celles du point retenu ; sans effet pour une cellule qui n'est pas calculée.
+  read: ContributionsRead
 }): ExplicationCellule => {
   const { point } = cellule
   if (!point) return { kind: cellule.statut === 'manquante' ? 'manquante' : 'absente' }
@@ -197,7 +218,8 @@ export const explainCellule = ({
     const kind = cellule.statut === 'reportee' ? 'reportee' : 'saisie'
     return { kind, date: point.date, valeur: point.valeur }
   }
-  if (!contributions) return { kind: 'chargement' }
+  if (read.status !== 'loaded') return { kind: read.status }
+  const { contributions } = read
   const termes = contributions.map((contribution): TermeExplication => ({
     ids: toCombinaisonIds({
       modalites: contribution.modalites ?? [],
