@@ -1,37 +1,44 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  hasSituationFilter,
   readSituationFilters,
+  toggleAlerte,
   toggleConfiance,
   writeSituationFilters,
 } from '@/lib/situationFilters'
 
+const NO_FILTER = { confiances: [], alertes: [] }
+
 describe.concurrent('situationFilters', () => {
-  it("lit les confiances de l'URL et ignore les valeurs inconnues", () => {
-    expect(readSituationFilters({ confiances: 'NON_RENSEIGNE,INCONNU' })).toEqual({
-      confiances: ['NON_RENSEIGNE'],
-    })
-    expect(readSituationFilters({})).toEqual({ confiances: [] })
+  it("lit les filtres de l'URL et ignore les valeurs inconnues", () => {
+    expect(
+      readSituationFilters({
+        confiances: 'NON_RENSEIGNE,INCONNU',
+        alertes: 'EVOLUTION_DEFAVORABLE',
+      }),
+    ).toEqual({ confiances: ['NON_RENSEIGNE'], alertes: ['EVOLUTION_DEFAVORABLE'] })
+    expect(readSituationFilters({})).toEqual(NO_FILTER)
   })
 
   it('ajoute puis retire une confiance', () => {
-    const ajoute = toggleConfiance({ filters: { confiances: [] }, confiance: 'OBJECTIF_COMPROMIS' })
-    expect(ajoute).toEqual({ confiances: ['OBJECTIF_COMPROMIS'] })
-    expect(toggleConfiance({ filters: ajoute, confiance: 'OBJECTIF_COMPROMIS' })).toEqual({
-      confiances: [],
-    })
+    const ajoute = toggleConfiance({ filters: NO_FILTER, confiance: 'OBJECTIF_COMPROMIS' })
+    expect(ajoute).toEqual({ ...NO_FILTER, confiances: ['OBJECTIF_COMPROMIS'] })
+    expect(toggleConfiance({ filters: ajoute, confiance: 'OBJECTIF_COMPROMIS' })).toEqual(NO_FILTER)
   })
 
-  it("écrit les confiances dans l'ordre des catégories, et rien sans filtre", () => {
-    expect(writeSituationFilters({ confiances: ['NON_RENSEIGNE', 'OBJECTIF_COMPROMIS'] })).toEqual({
-      confiances: 'OBJECTIF_COMPROMIS,NON_RENSEIGNE',
-    })
-    expect(writeSituationFilters({ confiances: [] })).toEqual({ confiances: undefined })
+  it('ajoute puis retire une alerte', () => {
+    const ajoute = toggleAlerte({ filters: NO_FILTER, alerte: 'EVOLUTION_DEFAVORABLE' })
+    expect(ajoute).toEqual({ ...NO_FILTER, alertes: ['EVOLUTION_DEFAVORABLE'] })
+    expect(toggleAlerte({ filters: ajoute, alerte: 'EVOLUTION_DEFAVORABLE' })).toEqual(NO_FILTER)
   })
 
-  it('dit si un filtre est actif', () => {
-    expect(hasSituationFilter({ confiances: [] })).toBe(false)
-    expect(hasSituationFilter({ confiances: ['NON_RENSEIGNE'] })).toBe(true)
+  it("écrit les filtres dans l'ordre des catégories, et rien sans filtre", () => {
+    expect(
+      writeSituationFilters({
+        confiances: ['NON_RENSEIGNE', 'OBJECTIF_COMPROMIS'],
+        alertes: ['EVOLUTION_DEFAVORABLE'],
+      }),
+    ).toEqual({ confiances: 'OBJECTIF_COMPROMIS,NON_RENSEIGNE', alertes: 'EVOLUTION_DEFAVORABLE' })
+    expect(writeSituationFilters(NO_FILTER)).toEqual({ confiances: undefined, alertes: undefined })
   })
 })

@@ -13,7 +13,7 @@ import { logger } from '@/framework/logger/logger'
 import { db } from '@/framework/persistence/dbStore'
 import { withIndicateurReadPermission } from '@/indicateur/permissions'
 import { computeVariation } from '@/valeurAvancement/computeVariation'
-import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
+import { loadDerniersPoints } from '@/valeurAvancement/loadDerniersPoints'
 import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCibles'
 
 const DEFAULT_DATE_TRUNC: DateTrunc = 'month'
@@ -48,16 +48,9 @@ const build = async ({
       const individu = individusCibles.get(indicateur.id)
       if (!individu) return null
 
-      const { serieOf } = await loadResolveSerieContext({
-        indicateurId: indicateur.id,
-        individusCibles: [individu],
-        dateTrunc,
-        lastPointCount: 2,
-      })
-      const serie = serieOf(individu)
-      const lastPoint = serie.at(-1)
-      if (!lastPoint) return null
-      const previousPoint = serie.at(-2)
+      const points = await loadDerniersPoints({ indicateurId: indicateur.id, individu, dateTrunc })
+      if (!points) return null
+      const { last: lastPoint, previous: previousPoint } = points
 
       const item: DerniereValeurApiModel = {
         indicateur: indicateur.publicId,
@@ -68,8 +61,7 @@ const build = async ({
         precedente: previousPoint
           ? { valeur: previousPoint.valeur.toNumber(), date: formatBucket(previousPoint.bucket) }
           : null,
-        // computeVariation attend [recente, precedente] ; la série est ASC par bucket.
-        variation: computeVariation(serie.slice(-2).reverse()),
+        variation: computeVariation(previousPoint ? [lastPoint, previousPoint] : [lastPoint]),
       }
       return item
     }),

@@ -2,7 +2,7 @@ import {
   type IndicateurListApiModel,
   type ListIndicateursQuery,
 } from '@pilote/kpilote-shared/indicateur'
-import { matchesSituationFilters } from '@pilote/kpilote-shared/situation'
+import { hasSituationFilter, matchesSituationFilters } from '@pilote/kpilote-shared/situation'
 import { ResultAsync } from 'neverthrow'
 
 import { db } from '@/framework/persistence/dbStore'
@@ -73,8 +73,8 @@ const withSituationFilters = async ({
   where: Prisma.IndicateurWhereInput
   query: ListIndicateursQuery
 }): Promise<Prisma.IndicateurWhereInput> => {
-  const filters = { confiances: query.confiances ?? [] }
-  if (filters.confiances.length === 0) return where
+  const filters = { confiances: query.confiances ?? [], alertes: query.alertes ?? [] }
+  if (!hasSituationFilter(filters)) return where
   const situations = await loadIndicateurSituations({ where, individus: query.individus })
   const retainedIds = [...situations]
     .filter(([, situation]) => matchesSituationFilters({ situation, filters }))

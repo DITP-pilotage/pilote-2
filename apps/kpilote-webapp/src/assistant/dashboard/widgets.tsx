@@ -1,6 +1,10 @@
 import type { DashboardWidget } from '@pilote/kpilote-shared/assistant/dashboard'
 import type { SensSouhaite, UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
-import { interpretDifference, interpretExtremes } from '@pilote/kpilote-shared/interpretation'
+import {
+  displayedDifferenceSign,
+  interpretDifference,
+  interpretExtremes,
+} from '@pilote/kpilote-shared/interpretation'
 import { DataTable } from '@pilote/kpilote-ui/DataTable'
 import { ProgressBar } from '@pilote/kpilote-ui/ProgressBar'
 import { queryOptions, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query'
@@ -14,7 +18,6 @@ import {
 } from '@/api/indicateurs'
 import { WidgetRenderer } from '@/components/widgets/WidgetRenderer'
 import {
-  displayedDifferenceSign,
   formatDifferenceFr,
   formatMonthYearNumericFr,
   formatMonthYearShortFr,

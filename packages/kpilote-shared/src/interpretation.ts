@@ -12,6 +12,18 @@ export const directionOfDifference = (difference: number): DirectionVariation =>
   return 'STABLE'
 }
 
+// Différence telle qu'elle s'affiche en français (au plus trois décimales, signe
+// hors zéro) : un écart écrit « 0 » n'a pas de signe et se lit comme nul. La carte,
+// la fiche, l'assistant et le compteur des évolutions défavorables lisent ce signe.
+const displayedDifference = new Intl.NumberFormat('fr-FR', { signDisplay: 'exceptZero' })
+
+export const displayedDifferenceSign = (difference: number): -1 | 0 | 1 => {
+  const types = displayedDifference.formatToParts(difference).map((part) => part.type)
+  if (types.includes('minusSign')) return -1
+  if (types.includes('plusSign')) return 1
+  return 0
+}
+
 // Interprète une différence signée (variation, écart à la médiane) selon le sens
 // souhaité de l'indicateur (PIL-1778) : plus haut est favorable à la hausse,
 // défavorable à la baisse ; une différence nulle est neutre dans les deux sens.

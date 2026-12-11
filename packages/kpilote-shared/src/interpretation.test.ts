@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { directionOfDifference, interpretDifference, interpretExtremes } from './interpretation'
+import {
+  directionOfDifference,
+  displayedDifferenceSign,
+  interpretDifference,
+  interpretExtremes,
+} from './interpretation'
 
 describe('interpretDifference', () => {
   it.each([
@@ -42,5 +47,17 @@ describe('directionOfDifference', () => {
     { difference: 0, expected: 'STABLE' },
   ] as const)('différence $difference → $expected', ({ difference, expected }) => {
     expect(directionOfDifference(difference)).toBe(expected)
+  })
+})
+
+describe('displayedDifferenceSign', () => {
+  it.each([
+    { difference: 0.0001, expected: 0 },
+    { difference: -0.0001, expected: 0 },
+    { difference: -0.8, expected: -1 },
+    { difference: 42.75, expected: 1 },
+    { difference: 0, expected: 0 },
+  ])('$difference → $expected', ({ difference, expected }) => {
+    expect(displayedDifferenceSign(difference)).toBe(expected)
   })
 })
