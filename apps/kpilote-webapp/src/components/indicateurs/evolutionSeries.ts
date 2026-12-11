@@ -4,6 +4,9 @@ import { type AxeWithModalites, type SelectionModalites } from '@/lib/axes/selec
 /** Axe décomposé et ses modalités affichées, ou `null` sans décomposition. */
 export type EvolutionDecomposition = { axe: AxeWithModalites; value: Decomposition } | null
 
+/** Clé de la sélection courante parmi les séries : l'« ensemble » des modalités décomposées. */
+export const ENSEMBLE_SERIE_KEY = 'ensemble'
+
 /** Une combinaison lue par l'évolution : une courbe du graphique, des lignes du tableau. */
 export type EvolutionSerie = {
   key: string
@@ -26,7 +29,7 @@ export const listEvolutionSeries = ({
   decomposition: EvolutionDecomposition
   showEnsemble: boolean
 }): EvolutionSerie[] => {
-  const ensemble: EvolutionSerie = { key: 'ensemble', modalites, selection }
+  const ensemble: EvolutionSerie = { key: ENSEMBLE_SERIE_KEY, modalites, selection }
   if (decomposition === null) return [ensemble]
   const modaliteSeries = decomposition.value.series.map((serie): EvolutionSerie => ({
     key: serie.modalite.id,

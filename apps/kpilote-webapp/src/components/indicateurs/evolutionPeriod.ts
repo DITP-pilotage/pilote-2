@@ -1,4 +1,4 @@
-import { Temporal } from '@js-temporal/polyfill'
+import { type Temporal } from '@js-temporal/polyfill'
 
 import {
   currentMonth,
@@ -64,12 +64,6 @@ export const findPeriodPreset = ({
       return isSameMonth(range.start, period.start) && isSameMonth(range.end, period.end)
     }) ?? null
   )
-}
-
-export const isMonthInRange = ({ month, range }: { month: Month; range: MonthRange }): boolean => {
-  const isAfterStart = Temporal.PlainDate.compare(month.bucket, range.start) >= 0
-  const isBeforeEnd = Temporal.PlainDate.compare(month.bucket, range.end) <= 0
-  return isAfterStart && isBeforeEnd
 }
 
 // « 12/2024 → 12/2025 »

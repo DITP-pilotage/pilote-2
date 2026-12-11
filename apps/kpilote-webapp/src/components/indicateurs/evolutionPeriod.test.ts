@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import {
   findPeriodPreset,
   formatMonthRange,
-  isMonthInRange,
   rangeOfZoom,
   resolvePeriodRange,
 } from '@/components/indicateurs/evolutionPeriod'
@@ -59,20 +58,6 @@ describe('findPeriodPreset', () => {
     const range = { start: month('2023-01-01'), end: month('2023-06-01') }
 
     expect(findPeriodPreset({ period: range, bounds })).toBeNull()
-  })
-})
-
-describe('isMonthInRange', () => {
-  const range = { start: month('2025-01-01'), end: month('2025-03-01') }
-
-  it('inclut les deux bornes', () => {
-    expect(isMonthInRange({ month: toMonth('2025-01-01'), range })).toBe(true)
-    expect(isMonthInRange({ month: toMonth('2025-03-01'), range })).toBe(true)
-  })
-
-  it('exclut les mois hors de la plage', () => {
-    expect(isMonthInRange({ month: toMonth('2024-12-01'), range })).toBe(false)
-    expect(isMonthInRange({ month: toMonth('2025-04-01'), range })).toBe(false)
   })
 })
 
