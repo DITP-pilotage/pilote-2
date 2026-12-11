@@ -11,12 +11,18 @@ export type Month = {
   key: string
 }
 
+/** Mois affichés, bornes incluses : le 1er de chaque mois. */
+export type MonthRange = { start: Temporal.PlainDate; end: Temporal.PlainDate }
+
+/** Rangs, dans l'axe des mois, du premier et du dernier mois affichés. */
+export type MonthZoom = { startIndex: number; endIndex: number }
+
 export type MonthlySeries = {
   months: ReadonlyArray<Month>
   values: ReadonlyArray<number | null>
   valeursCible: ReadonlyArray<number | null>
   tauxProgression: ReadonlyArray<number | null>
-  defaultWindow: { startIndex: number; endIndex: number }
+  zoom: MonthZoom
 }
 
 // Ramène une saisie (jour quelconque) au 1er de son mois, la grille mensuelle des API
@@ -60,13 +66,13 @@ const tauxByMonthKey = (
   return map
 }
 
-// Bornes temporelles de l'historique. `undefined` signifie « aucune valeur ».
-const monthBounds = (
-  valeurs: ReadonlyArray<ValeurDateApiModel>,
-): {
+export type MonthBounds = {
   earliest: Temporal.PlainDate | undefined
   latest: Temporal.PlainDate | undefined
-} => {
+}
+
+// Bornes temporelles de l'historique. `undefined` signifie « aucune valeur ».
+export const monthBoundsOf = (valeurs: ReadonlyArray<ValeurDateApiModel>): MonthBounds => {
   let earliest: Temporal.PlainDate | undefined
   let latest: Temporal.PlainDate | undefined
   for (const { date } of valeurs) {
@@ -95,32 +101,39 @@ const enumerateMonths = ({
   return months
 }
 
-const currentMonth = (): Temporal.PlainDate => bucketOfDate({ date: today(), dateTrunc: 'month' })
+export const currentMonth = (): Temporal.PlainDate =>
+  bucketOfDate({ date: today(), dateTrunc: 'month' })
 
-// Axe des mois consommé par le chart :
-// - ancre = mois de la dernière valeur, ou mois courant à défaut ;
-// - série = du plus ancien mois disponible (ou ancre−(windowSize−1) si pas
-//   d'historique antérieur) jusqu'à l'ancre, sans trou ;
-// - defaultWindow = derniers `windowSize` mois pour cadrer l'affichage initial,
-//   le reste reste accessible via le slider ECharts.
+const later = (a: Temporal.PlainDate, b: Temporal.PlainDate): Temporal.PlainDate =>
+  compareMonths(a, b) >= 0 ? a : b
+
+const indexOfMonth = ({
+  months,
+  month,
+}: {
+  months: ReadonlyArray<Month>
+  month: Temporal.PlainDate
+}): number => months.findIndex((candidate) => candidate.key === month.toString())
+
+// Axe des mois consommé par le chart : il couvre toutes les valeurs et la plage
+// demandée, sans trou, pour que le curseur puisse sortir de la plage. Le zoom cadre
+// l'affichage sur la plage.
 const buildMonthAxis = ({
   valeurs,
-  windowSize,
+  range,
 }: {
   valeurs: ReadonlyArray<ValeurDateApiModel>
-  windowSize: number
-}): Pick<MonthlySeries, 'months' | 'defaultWindow'> => {
-  const { earliest, latest } = monthBounds(valeurs)
-  const anchor = latest ?? currentMonth()
-  const minStart = anchor.subtract({ months: windowSize - 1 })
-  const start = earliest ? earlier(earliest, minStart) : minStart
-  const months = enumerateMonths({ start, end: anchor })
-  const lastIndex = months.length - 1
+  range: MonthRange
+}): Pick<MonthlySeries, 'months' | 'zoom'> => {
+  const { earliest, latest } = monthBoundsOf(valeurs)
+  const start = earliest ? earlier(earliest, range.start) : range.start
+  const end = latest ? later(latest, range.end) : range.end
+  const months = enumerateMonths({ start, end })
   return {
     months,
-    defaultWindow: {
-      startIndex: Math.max(0, lastIndex - (windowSize - 1)),
-      endIndex: lastIndex,
+    zoom: {
+      startIndex: Math.max(0, indexOfMonth({ months, month: range.start })),
+      endIndex: Math.max(0, indexOfMonth({ months, month: range.end })),
     },
   }
 }
@@ -141,14 +154,14 @@ const valuesOnMonths = ({
 export const buildMonthlySeries = ({
   valeurs,
   tauxProgression,
-  windowSize,
+  range,
 }: {
   valeurs: ReadonlyArray<ValeurDateApiModel>
   tauxProgression: ReadonlyArray<TauxProgressionPointApiModel>
-  windowSize: number
+  range: MonthRange
 }): MonthlySeries => {
   const tauxByKey = tauxByMonthKey(tauxProgression)
-  const { months, defaultWindow } = buildMonthAxis({ valeurs, windowSize })
+  const { months, zoom } = buildMonthAxis({ valeurs, range })
   const valeursCible = months.map(
     (month): number | null => tauxByKey.get(month.key)?.valeurCible ?? null,
   )
@@ -160,11 +173,11 @@ export const buildMonthlySeries = ({
     values: valuesOnMonths({ months, valeurs }),
     valeursCible,
     tauxProgression: taux,
-    defaultWindow,
+    zoom,
   }
 }
 
-export type MonthlyMultiSeries = Pick<MonthlySeries, 'months' | 'defaultWindow'> & {
+export type MonthlyMultiSeries = Pick<MonthlySeries, 'months' | 'zoom'> & {
   series: ReadonlyArray<{ key: string; name: string; values: ReadonlyArray<number | null> }>
 }
 
@@ -172,22 +185,22 @@ export type MonthlyMultiSeries = Pick<MonthlySeries, 'months' | 'defaultWindow'>
 // Une série sans valeur est écartée : elle n'apporterait qu'une entrée de légende vide.
 export const buildMonthlyMultiSeries = ({
   series,
-  windowSize,
+  range,
 }: {
   series: ReadonlyArray<{
     key: string
     name: string
     valeurs: ReadonlyArray<ValeurDateApiModel>
   }>
-  windowSize: number
+  range: MonthRange
 }): MonthlyMultiSeries => {
-  const { months, defaultWindow } = buildMonthAxis({
+  const { months, zoom } = buildMonthAxis({
     valeurs: series.flatMap((serie) => serie.valeurs),
-    windowSize,
+    range,
   })
   return {
     months,
-    defaultWindow,
+    zoom,
     series: series
       .filter((serie) => serie.valeurs.length > 0)
       .map((serie) => ({
