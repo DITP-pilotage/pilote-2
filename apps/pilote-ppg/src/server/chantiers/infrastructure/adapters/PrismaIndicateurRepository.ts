@@ -243,12 +243,12 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
             nombre_propositions_valeur_actuelle: true,
             meteo: true,
             est_applicable: true,
-            tendance: true,
             chantier_territoire_jalon: {
               select: {
                 taux_avancement: true,
                 jalon: true,
                 ecart: true,
+                tendance: true,
               },
             },
           },
@@ -447,7 +447,7 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
           chantierEcart: verifyValeurIsNotNullOrUndefined(
             chantierTerritoireJalonParDefaut?.ecart,
           ),
-          chantierTendance: indicateurPourExport.chantier_territoire.tendance,
+          chantierTendance: chantierTerritoireJalonParDefaut?.tendance ?? null,
           chantierCibleAttendue:
             indicateurPourExport.indicateur_identite.chantier_identite
               .cible_attendue,
@@ -611,7 +611,6 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
                 territoire_code: true,
                 est_applicable: true,
                 meteo: true,
-                tendance: true,
                 nombre_propositions_valeur_actuelle: true,
                 chantier_territoire_jalon: {
                   where: {
@@ -620,6 +619,7 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
                   select: {
                     taux_avancement: true,
                     ecart: true,
+                    tendance: true,
                   },
                 },
               },
@@ -719,7 +719,7 @@ export class PrismaIndicateurRepository implements IndicateurRepository {
                 chantierTerritoireJalonParDefaut?.ecart,
               ),
               chantierTendance:
-                indicateurPourExport.chantier_territoire.tendance,
+                chantierTerritoireJalonParDefaut?.tendance ?? null,
               chantierCibleAttendue:
                 indicateurIdentite.chantier_identite.cible_attendue,
               chantierAUnTauxAvancementDepartemental:

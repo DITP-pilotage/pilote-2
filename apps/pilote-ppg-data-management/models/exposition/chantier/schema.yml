@@ -11,6 +11,12 @@ models:
         description: "Jalon pour lequel le TA chantier est retourné"
       - name: taux_avancement
         description: "TA annuel du chantier pour le jalon."
+      - name: taux_avancement_precedent
+        description: "TA du chantier à la date de VA précédente, sur les VC du jalon (voir compute_tendance_ch_jalon)."
+      - name: date_taux_avancement_precedent
+        description: "Date du TA précédent."
+      - name: tendance
+        description: "Dernière évolution du TA du jalon : HAUSSE, BAISSE ou STAGNATION, nulle s'il manque un des deux taux. L'app affiche celle du jalon par défaut (date de bascule), quel que soit le jalon choisi."
   - name: chantier_identite
     description: |
         Table d'exposition (utilisée par l'app web) des chantiers et de leurs propriétés

@@ -7185,6 +7185,66 @@ describe("PrismaIndicateurRepository", () => {
 
     describe("données du jalon", () => {
       it(
+        "lit la tendance du chantier sur le jalon par défaut",
+        createIntegrationTest(async () => {
+          // Given
+          const chantier = await fixtures.chantierIdentite({
+            ministeres: ["MINEDU"],
+          });
+          await fixtures.chantierTerritoire({
+            id: chantier.id,
+            territoire_code: "NAT-FR",
+            code_insee: "FR",
+            maille: "NAT",
+            zone_id: "FRANCE",
+            est_applicable: true,
+          });
+          await fixtures.chantierTerritoireJalon({
+            id: chantier.id,
+            territoire_code: "NAT-FR",
+            code_insee: "FR",
+            maille: "NAT",
+            zone_id: "FRANCE",
+            jalon: 2025,
+            tendance: "HAUSSE",
+          });
+          await fixtures.chantierTerritoireJalon({
+            id: chantier.id,
+            territoire_code: "NAT-FR",
+            code_insee: "FR",
+            maille: "NAT",
+            zone_id: "FRANCE",
+            jalon: 2026,
+            tendance: "BAISSE",
+          });
+          const indicateur = await fixtures.indicateurIdentite({
+            chantier_id: chantier.id,
+          });
+          await fixtures.indicateurTerritoire({
+            id: indicateur.id,
+            chantier_id: chantier.id,
+            territoire_code: "NAT-FR",
+            code_insee: "FR",
+            maille: "NAT",
+            zone_id: "FRANCE",
+          });
+
+          // When
+          const result = await prismaIndicateurRepository.recupererPourExports(
+            chantier.id,
+            ["NAT-FR"],
+            2025,
+            2026,
+          );
+
+          // Then
+          expect(result).toEqual([
+            expect.objectContaining({ chantierTendance: "BAISSE" }),
+          ]);
+        }),
+      );
+
+      it(
         "doit retourner les valeurs (actuelle, cible, taux) correspondant au jalon spécifié",
         createIntegrationTest(async () => {
           // Given

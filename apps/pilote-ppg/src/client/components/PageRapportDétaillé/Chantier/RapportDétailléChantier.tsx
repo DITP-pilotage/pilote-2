@@ -59,10 +59,7 @@ const RapportDétailléChantier: FunctionComponent<
   const donneesComparaisonDuTauxDAvancement: DonneesComparaisonDuTauxDAvancementType =
     {
       ppgEcartMedian: chantier.ecart,
-      ppgTendanceChantier: chantier.tendance,
-      ppgTauxDAvancementValeurPrecedente: chantier.avancementPrecedent,
-      ppgDateTauxDAvancementValeurPrecedente:
-        chantier.dateTauxAvancementMandatValeurPrecedente,
+      derniereEvolution: chantier.derniereEvolution,
     };
 
   const indicateursApplicables = ffMasquerIndicateursNonApplicables

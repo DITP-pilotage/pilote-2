@@ -55,7 +55,9 @@ export const getChantiersInputSchema = z.object({
   tendance: z
     .enum(["HAUSSE", "BAISSE", "STAGNATION"])
     .optional()
-    .describe("Filtre optionnel sur la tendance"),
+    .describe(
+      "Filtre optionnel sur la tendance : la dernière évolution du taux d'avancement, toujours calculée sur le jalon par défaut, quel que soit le jalon demandé",
+    ),
   tri: z
     .enum([
       "ecart_croissant",
@@ -214,7 +216,7 @@ export function createGetChantiersTool({
     chantiersAccessibles: string[];
   }) => {
     return tool({
-      description: `Renvoie les chantiers de chaque territoire du périmètre à un jalon. Pour chacun : taux d'avancement, écart à la médiane en points, tendance, niveau de confiance, s'il est en retard ou en difficulté, et sa maille de pilotage.
+      description: `Renvoie les chantiers de chaque territoire du périmètre à un jalon. Pour chacun : taux d'avancement, écart à la médiane en points, tendance (la dernière évolution du taux d'avancement, toujours calculée sur le jalon par défaut quel que soit le jalon demandé, et absente quand elle n'est pas calculable), niveau de confiance, s'il est en retard ou en difficulté, et sa maille de pilotage.
 - \`view\`, \`tendance\` et \`chantier_ids\` se combinent.
 - \`non_applicable\` : les territoires où l'analyse demandée n'a pas de sens (pas de chantiers en retard au niveau national), avec la raison ; ce n'est pas une absence de résultat.
 - \`acces_refuse\` : l'utilisateur n'a accès à aucun des chantiers demandés.

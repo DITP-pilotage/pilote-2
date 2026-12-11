@@ -1,4 +1,5 @@
 import { Chantier } from "@/server/chantiers/domain/Chantier";
+import { DerniereEvolution } from "@/shared/chantier/Chantier.interface";
 import {
   ChantierRapportDetailleContrat,
   ListeTerritoiresDonnéeRapportDetailleContrat,
@@ -11,6 +12,15 @@ import {
 type DonneesTerritoire = ListeTerritoiresDonnéeRapportDetailleContrat[string];
 
 const TERRITOIRE_CODE = "DEPT-87";
+
+const DERNIERE_EVOLUTION_VIDE: DerniereEvolution = {
+  jalon: 2026,
+  tendance: null,
+  tauxAvancement: null,
+  dateTauxAvancement: null,
+  tauxAvancementPrecedent: null,
+  dateTauxAvancementPrecedent: null,
+};
 
 const buildChantier = ({
   id,
@@ -39,12 +49,11 @@ const buildChantier = ({
         dateDeMàjDonnéesQuantitatives: null,
         dateTauxAvancementAnnuel: null,
         avancement: { annuel: null, jalonParDefaut: null },
-        avancementPrecedent: null,
         responsableLocal: [],
         coordinateurTerritorial: [],
         météo: "SOLEIL",
         aUnePropositionsValeurAvancement: false,
-        dateTauxAvancementMandatValeurPrecedente: null,
+        derniereEvolution: DERNIERE_EVOLUTION_VIDE,
         ...territoire,
       },
     },
@@ -69,12 +78,11 @@ const buildChantier = ({
   météo: "SOLEIL",
   avancement: null,
   avancementJalonParDefaut: null,
-  avancementPrecedent: null,
   responsableLocalTerritoireSélectionné: [],
   coordinateurTerritorialTerritoireSélectionné: [],
   aUnePropositionsValeurAvancement: false,
   maillesApplicables: ["departementale"],
-  dateTauxAvancementMandatValeurPrecedente: null,
+  derniereEvolution: DERNIERE_EVOLUTION_VIDE,
   aUnTauxAvancementDepartemental,
 });
 

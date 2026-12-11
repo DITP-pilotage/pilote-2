@@ -97,6 +97,10 @@ const presenterTerritoireNational = (
 ): TerritoireDonnéeAccueilContrat => {
   const aUnePropositionsValeurAvancement =
     chantier.aUnePropositionValeurAvancementDansUnTerritoireEnfant;
+  const jalonParDefautTrouve =
+    chantierTerritoire.chantier_territoire_jalon.find(
+      (chantierJalon) => chantierJalon.jalon === jalonParDefaut,
+    );
 
   if (
     profil === ProfilEnum.DROM &&
@@ -104,7 +108,7 @@ const presenterTerritoireNational = (
   ) {
     return {
       ...chantierTerritoireVide(),
-      tendance: chantierTerritoire.tendance,
+      tendance: jalonParDefautTrouve?.tendance ?? null,
       estApplicable: chantierTerritoire.est_applicable,
       aUnePropositionsValeurAvancement,
     };
@@ -117,9 +121,7 @@ const presenterTerritoireNational = (
     avancement: {
       annuel: verifyValeurIsNotNullOrUndefined(jalon?.taux_avancement),
       jalonParDefaut: verifyValeurIsNotNullOrUndefined(
-        chantierTerritoire.chantier_territoire_jalon.find(
-          (chantierJalon) => chantierJalon.jalon === jalonParDefaut,
-        )?.taux_avancement,
+        jalonParDefautTrouve?.taux_avancement,
       ),
     },
     météo: (chantierTerritoire.meteo as Meteo) ?? "NON_RENSEIGNEE",
@@ -127,7 +129,7 @@ const presenterTerritoireNational = (
       jalonParDefaut: null,
       annuel: null,
     },
-    tendance: chantierTerritoire.tendance,
+    tendance: jalonParDefautTrouve?.tendance ?? null,
     dateDeMàjDonnéesQualitatives:
       chantierTerritoire.derniere_maj_date_qualitative?.toISOString() ?? null,
     dateDeMàjDonnéesQuantitatives:
@@ -156,7 +158,7 @@ const presenterTerritoireLocal = (
       annuel: jalon?.ecart ?? null,
       jalonParDefaut: jalonParDefautTrouve?.ecart ?? null,
     },
-    tendance: chantierTerritoire.tendance || null,
+    tendance: jalonParDefautTrouve?.tendance ?? null,
     dateDeMàjDonnéesQualitatives:
       chantierTerritoire.derniere_maj_date_qualitative?.toISOString() || null,
     dateDeMàjDonnéesQuantitatives:

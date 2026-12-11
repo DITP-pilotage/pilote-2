@@ -49,6 +49,7 @@ describe("GetChantiersQuery — view en_retard", () => {
       const [result] = await query.execute({
         territoireCodes: ["NAT-FR"],
         jalon: 2025,
+        jalonParDefaut: 2025,
         view: "en_retard",
       });
 
@@ -118,6 +119,7 @@ describe("GetChantiersQuery — view en_retard", () => {
       const [resultat2025] = await query.execute({
         territoireCodes: ["NAT-FR"],
         jalon: 2025,
+        jalonParDefaut: 2025,
         view: "en_retard",
       });
 
@@ -128,6 +130,7 @@ describe("GetChantiersQuery — view en_retard", () => {
       const [resultat2024] = await query.execute({
         territoireCodes: ["NAT-FR"],
         jalon: 2024,
+        jalonParDefaut: 2024,
         view: "en_retard",
       });
 
@@ -171,6 +174,7 @@ describe("GetChantiersQuery — view en_retard", () => {
       const [result] = await query.execute({
         territoireCodes: ["NAT-FR"],
         jalon: 2025,
+        jalonParDefaut: 2025,
         view: "en_retard",
       });
 
@@ -209,6 +213,7 @@ describe("GetChantiersQuery — view en_retard", () => {
       const [result] = await query.execute({
         territoireCodes: ["NAT-FR"],
         jalon: 2025,
+        jalonParDefaut: 2025,
         view: "en_retard",
       });
 
@@ -264,6 +269,7 @@ describe("GetChantiersQuery — view en_retard", () => {
       const [result] = await query.execute({
         territoireCodes: ["DEPT-75"],
         jalon: 2025,
+        jalonParDefaut: 2025,
         view: "en_retard",
       });
 
@@ -346,6 +352,7 @@ describe("GetChantiersQuery — view en_retard", () => {
       const [result] = await query.execute({
         territoireCodes: ["NAT-FR"],
         jalon: 2025,
+        jalonParDefaut: 2025,
         view: "en_retard",
       });
 
@@ -406,6 +413,7 @@ describe("GetChantiersQuery — view en_retard", () => {
       const [result] = await query.execute({
         territoireCodes: ["NAT-FR"],
         jalon: 2025,
+        jalonParDefaut: 2025,
         view: "en_retard",
       });
 
@@ -482,6 +490,7 @@ describe("GetChantiersQuery — view en_retard", () => {
       const [result] = await query.execute({
         territoireCodes: ["NAT-FR"],
         jalon: 2025,
+        jalonParDefaut: 2025,
         view: "en_retard",
       });
 
@@ -542,6 +551,7 @@ describe("GetChantiersQuery — view en_retard", () => {
       const [result] = await query.execute({
         territoireCodes: ["NAT-FR"],
         jalon: 2025,
+        jalonParDefaut: 2025,
         view: "en_retard",
       });
 
