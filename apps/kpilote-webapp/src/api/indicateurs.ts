@@ -20,6 +20,7 @@ import {
   type ListIndividusWithValeursQuery,
   type ListSyntheseIndividusQuery,
   type ListValeursByCombinaisonQuery,
+  type ListValeursByIndividuQuery,
   type ListValeursForIndicateurQuery,
   type ListValeursRemarquablesForIndicateurQuery,
   type SyntheseIndividusListApiModel,
@@ -28,6 +29,8 @@ import {
   valeurAvancementListApiModelSchema,
   type ValeursByCombinaisonListApiModel,
   valeursByCombinaisonListApiModelSchema,
+  type ValeursByIndividuListApiModel,
+  valeursByIndividuListApiModelSchema,
   type ValeursRemarquablesListApiModel,
   valeursRemarquablesListApiModelSchema,
 } from '@pilote/kpilote-shared/valeurAvancement'
@@ -103,6 +106,25 @@ export const fetchValeursByCombinaison = async ({
     .get(`indicateurs/${indicateurId}/valeurs-par-combinaison`, { searchParams: params })
     .json()
   return valeursByCombinaisonListApiModelSchema.parse(json)
+}
+
+export const fetchValeursByIndividu = async ({
+  indicateurId,
+  params,
+}: {
+  indicateurId: string
+  params: ListValeursByIndividuQuery
+}): Promise<ValeursByIndividuListApiModel> => {
+  const json = await apiClient
+    .get(`indicateurs/${indicateurId}/valeurs-par-individu`, {
+      searchParams: {
+        individus: params.individus.join(','),
+        ...(params.dateTrunc ? { dateTrunc: params.dateTrunc } : {}),
+        ...(params.modalites?.length ? { modalites: params.modalites.join(',') } : {}),
+      },
+    })
+    .json()
+  return valeursByIndividuListApiModelSchema.parse(json)
 }
 
 export const fetchValeursRemarquablesForIndicateur = async (

@@ -10,6 +10,7 @@ import {
   fetchSyntheseIndividus,
   fetchTauxProgressionForIndicateur,
   fetchValeursByCombinaison,
+  fetchValeursByIndividu,
   fetchValeursForIndicateur,
   fetchValeursRemarquablesForIndicateur,
 } from '@/api/indicateurs'
@@ -129,7 +130,8 @@ const MAX_CONCURRENT_INDIVIDUS_READS = 6
 const individusReadSemaphore = new Semaphore(MAX_CONCURRENT_INDIVIDUS_READS)
 
 // Les séries de plusieurs individus sur une même combinaison, en une lecture (au plus
-// `MAX_INDIVIDUS_PAR_REQUETE` individus).
+// `MAX_INDIVIDUS_PAR_REQUETE` individus), sans les contributions des points calculés : pour des
+// individus agrégés, elles pèsent bien plus que les séries elles-mêmes.
 export const indicateurValeursOfIndividusQueryOptions = ({
   indicateurId,
   individuIds,
@@ -150,10 +152,9 @@ export const indicateurValeursOfIndividusQueryOptions = ({
     queryFn: async () => {
       await individusReadSemaphore.acquire()
       try {
-        return await fetchValeursForIndicateur(indicateurId, {
-          individus: [...individuIds],
-          dateTrunc: 'month',
-          modalites: [...modalites],
+        return await fetchValeursByIndividu({
+          indicateurId,
+          params: { individus: [...individuIds], dateTrunc: 'month', modalites: [...modalites] },
         })
       } finally {
         individusReadSemaphore.release()
