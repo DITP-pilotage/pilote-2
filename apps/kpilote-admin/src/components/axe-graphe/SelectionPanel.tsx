@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe, type NiveauAxeApiModel } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe, type NiveauAxeApiModel } from '@pilote/kpilote-shared/axe'
 
 import { AddModaliteForm } from '@/components/axe-graphe/AddModaliteForm'
 import { ModaliteDetail } from '@/components/axe-graphe/ModaliteDetail'
@@ -28,7 +28,7 @@ export function SelectionPanel({
   niveaux: ReadonlyArray<NiveauAxeApiModel>
   niveauNomOf: (ordre: number) => string
   isSimulating: boolean
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
   valeurs: Map<string, Cellule>
   isEditing: boolean
   locked: boolean

@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { Dices, Eraser, Grid3x3 } from 'lucide-react'
 
 import { Segmented } from '@/components/axe-graphe/Segmented'
@@ -10,8 +10,8 @@ export function SimulationControls({
   onRandomize,
   onClear,
 }: {
-  fonction: FonctionAgregationAxe
-  onFonctionChange: (fonction: FonctionAgregationAxe) => void
+  fonction: FonctionCalculAxe
+  onFonctionChange: (fonction: FonctionCalculAxe) => void
   onRandomize: (full: boolean) => void
   onClear: () => void
 }) {

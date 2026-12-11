@@ -1,6 +1,6 @@
 import {
   type AxeApiModel,
-  type FonctionAgregationAxe,
+  type FonctionCalculAxe,
   type ModaliteApiModel,
 } from '@pilote/kpilote-shared/axe'
 import { ArrowLeft, Info, Plus, X } from 'lucide-react'
@@ -87,7 +87,7 @@ export function AxeGraphe({
   const [selection, setSelection] = useState<Selection>(null)
   const [mode, setMode] = useState<Mode>('edition')
   const [view, setView] = useState<View>('graphe')
-  const [fonction, setFonction] = useState<FonctionAgregationAxe>('SUM')
+  const [fonction, setFonction] = useState<FonctionCalculAxe>('SUM')
   const [seed, setSeed] = useState(1)
   const [saisies, setSaisies] = useState<Record<string, string>>({})
   const [saisiesSerie, setSaisiesSerie] = useState<SaisiesSerie>(() =>

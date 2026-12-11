@@ -145,13 +145,13 @@ describe.concurrent('PUT /indicateurs/{id} : axes', () => {
   )
 
   it(
-    'refuse (400) une fonction autre que SUM ou AVG',
+    'refuse (400) une fonction autre que SUM, AVG ou NONE',
     integrationTest(async () => {
       const { cle, indicateurId, operateur } = await contexte()
 
       const response = await put(cle, indicateurId, {
         ...BODY_BASE,
-        axes: [{ id: operateur.publicId, fonction: 'NONE' }],
+        axes: [{ id: operateur.publicId, fonction: 'MAX' }],
       })
 
       expect(response.status).toBe(400)

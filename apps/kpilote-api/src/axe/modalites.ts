@@ -1,4 +1,4 @@
-import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
+import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
 import { toMap } from '@pilote/kpilote-shared/record'
 import { groupBy, keyBy, mapValues, partition } from 'es-toolkit'
 
@@ -8,7 +8,8 @@ import { groupBy, keyBy, mapValues, partition } from 'es-toolkit'
 
 export type AxeCalcul = {
   id: string
-  fonction: Extract<FonctionAgregation, 'SUM' | 'AVG'>
+  // NONE : aucun niveau de l'axe ne se calcule, chacun se saisit.
+  fonction: FonctionAgregationAxe
 }
 
 export type ModaliteCalcul = {

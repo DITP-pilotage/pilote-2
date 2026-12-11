@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe, type NiveauAxeApiModel } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe, type NiveauAxeApiModel } from '@pilote/kpilote-shared/axe'
 
 import {
   type Arbre,
@@ -305,7 +305,7 @@ export const nodeMetaOf = ({
 }: {
   node: PlacedNode
   isSimulating: boolean
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
 }): string => {
   if (node.kind === 'feuille') return 'Saisie'
   if (node.children.length === 0) return 'Aucune modalité'

@@ -75,6 +75,46 @@ describe('buildCroisement', () => {
   })
 })
 
+describe('buildCroisement : axe sans calcul', () => {
+  const age: AxeCroise = {
+    id: 'AGE',
+    nom: 'Âge',
+    arbre: buildArbre([
+      modalite('JEUNES'),
+      { ...modalite('J1015'), parent: 'JEUNES', niveau: 2 },
+      { ...modalite('J1520'), parent: 'JEUNES', niveau: 2 },
+    ]),
+    fonction: 'NONE',
+  }
+
+  it('lit chaque niveau tel qu’il est saisi, « Tous » compris', () => {
+    const resolve = buildCroisement({
+      axes: [age],
+      saisies: {
+        [celluleKey([TOUS_ID])]: '100',
+        [celluleKey(['JEUNES'])]: '40',
+        [celluleKey(['J1015'])]: '10',
+      },
+    })
+
+    expect(resolve([TOUS_ID])).toMatchObject({ statut: 'saisie', value: 100, isSaisissable: true })
+    expect(resolve(['JEUNES'])).toMatchObject({ statut: 'saisie', value: 40 })
+    expect(resolve(['J1520'])).toMatchObject({ statut: 'absente', isSaisissable: true })
+  })
+
+  it('ne descend que l’axe calculé', () => {
+    const resolve = buildCroisement({
+      axes: [age, { ...operateurAvg, fonction: 'SUM' }],
+      saisies: {
+        [celluleKey([TOUS_ID, 'ORANGE'])]: '5',
+        [celluleKey(['J1015', 'SFR'])]: '1',
+      },
+    })
+
+    expect(resolve([TOUS_ID, TOUS_ID])).toMatchObject({ descendedAxe: 1, value: 5, expected: 1 })
+  })
+})
+
 describe('buildSampleCroise', () => {
   it('ne remplit rien quand un axe n’a aucune feuille', () => {
     expect(buildSampleCroise({ axes: [operateurAvg, axeVide], full: true })).toEqual({})

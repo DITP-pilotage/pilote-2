@@ -2,12 +2,12 @@ import { type DeleteValeurAvancementBody } from '@pilote/kpilote-shared/valeurAv
 import { err, ok, type Result, ResultAsync } from 'neverthrow'
 
 import { combinaisonKey } from '@/axe/combinaison'
-import { type SaisieModalitesError } from '@/axe/rules'
+import { type ModalitesDeclareesError } from '@/axe/rules'
 import { db } from '@/framework/persistence/dbStore'
 import { type IndividuInconnuError } from '@/individu/rules'
 import { resolveCelluleForWrite } from '@/valeurAvancement/resolveCelluleForWrite'
 
-export type DeleteValeurAvancementError = IndividuInconnuError | SaisieModalitesError
+export type DeleteValeurAvancementError = IndividuInconnuError | ModalitesDeclareesError
 
 type DeleteValeurAvancementParams = {
   indicateurPublicId: string

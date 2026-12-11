@@ -79,37 +79,24 @@ export const checkModalitesDeclarees = ({
   return ok(modaliteByAxe)
 }
 
-export type SaisieModalitesError =
-  | ModalitesDeclareesError
-  | { type: 'MODALITE_MANQUANTE'; axes: string[] }
-  | { type: 'MODALITE_NON_FEUILLE'; modalites: string[] }
-
-// Une valeur se saisit sur une cellule complète : exactement une modalité
-// feuille par axe déclaré (aucune pour un indicateur sans axe). Les niveaux
-// parents et « Tous » se calculent, ils ne se saisissent pas (spec D9).
-// Renvoie les modalités dans l'ordre de déclaration des axes.
-export const checkCelluleComplete = ({
+// Une valeur se saisit sur toute cellule de l'indicateur : au plus une modalité
+// par axe déclaré, feuille ou parente, et un axe sans modalité vaut « Tous »
+// (PIL-2152). On ne présuppose pas la règle qui donnerait un niveau agrégé : il
+// doit pouvoir se saisir. Quand l'axe le calcule (SUM, AVG), la saisie est gardée
+// mais pas lue (`isCombinaisonLue`), comme celle d'un individu agrégé. Renvoie
+// les modalités dans l'ordre de déclaration des axes.
+export const checkCelluleSaisissable = ({
   context,
   modalitePublicIds,
 }: {
   context: ModalitesContext
   modalitePublicIds: ReadonlyArray<string>
-}): Result<RequestedModalite[], SaisieModalitesError> =>
-  checkModalitesDeclarees({ context, modalitePublicIds }).andThen(
-    (modaliteByAxe): Result<RequestedModalite[], SaisieModalitesError> => {
-      const missingAxes = context.declaredAxes.filter((axe) => !modaliteByAxe.has(axe.id))
-      if (missingAxes.length > 0) {
-        return err({ type: 'MODALITE_MANQUANTE', axes: missingAxes.map((axe) => axe.publicId) })
-      }
-      const nonLeaves = [...modaliteByAxe.values()].filter((modalite) => !modalite.isLeaf)
-      if (nonLeaves.length > 0) {
-        return err({
-          type: 'MODALITE_NON_FEUILLE',
-          modalites: nonLeaves.map((modalite) => modalite.publicId).sort(),
-        })
-      }
-      return ok(context.declaredAxes.map((axe) => modaliteByAxe.get(axe.id)!))
-    },
+}): Result<RequestedModalite[], ModalitesDeclareesError> =>
+  checkModalitesDeclarees({ context, modalitePublicIds }).map((modaliteByAxe) =>
+    context.declaredAxes.flatMap((axe) => {
+      const modalite = modaliteByAxe.get(axe.id)
+      return modalite ? [modalite] : []
+    }),
   )
 
 export type ModaliteAutreAxeError = { type: 'MODALITE_AUTRE_AXE'; axe: string }
@@ -188,14 +175,17 @@ export type ParentPorteValeursError = {
   valeurs: number
 }
 
-// Une modalité qui a des enfants se calcule à partir d'eux : ses propres
-// saisies ne sont plus lues (`buildGrapheSerie`). Lui ajouter un premier enfant
-// ferait baisser les totaux sans prévenir. Une modalité déjà parente ne lit
-// déjà plus ses saisies : un enfant de plus ne change rien.
+// Sur un indicateur qui calcule l'axe (SUM, AVG), une modalité qui a des enfants
+// se calcule à partir d'eux : ses propres saisies ne sont plus lues
+// (`isCombinaisonLue`). Lui ajouter un premier enfant ferait baisser les totaux
+// sans prévenir. Une modalité déjà parente ne lit déjà plus ses saisies : un
+// enfant de plus ne change rien. Sur un axe sans calcul, ses saisies restent
+// lues : elles ne comptent pas.
 export const checkParentSansValeur = ({
   parent,
 }: {
-  // null : la modalité est créée au premier niveau.
+  // null : la modalité est créée au premier niveau. `nombreValeurs` : sans celles
+  // des indicateurs qui ne calculent pas l'axe.
   parent: { publicId: string; nombreValeurs: number; nombreEnfants: number } | null
 }): Result<void, ParentPorteValeursError> => {
   if (parent === null) return ok()

@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 
 import { ModaliteChip } from '@/components/axe-graphe/ModaliteChip'
 import {
@@ -21,7 +21,7 @@ export function ValueOrigin({
   node: ArbreNode
   childNodes: ReadonlyArray<ArbreNode>
   isSimulating: boolean
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
   valeurs: Map<string, Cellule>
   onSelect: (id: string) => void
 }) {
