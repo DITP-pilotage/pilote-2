@@ -5,7 +5,7 @@ import {
   groupVisibleIdsByParent,
   listPathIds,
   listVisibleIndividus,
-  MAX_INDIVIDUS_PAR_FRATRIE,
+  MAX_SIBLING_INDIVIDUS,
   resolveIndividusTree,
 } from '@/lib/axes/individusTree'
 
@@ -43,7 +43,7 @@ describe('resolveIndividusTree', () => {
     expect(resolveIndividusTree({ tree, individu })).toBe(tree)
   })
 
-  it('se réduit à l’individu choisi tant que la hiérarchie n’est pas chargée', () => {
+  it('se réduit à l’individu choisi quand la hiérarchie ne le contient pas', () => {
     const resolved = resolveIndividusTree({ tree: buildIndividusTree([]), individu })
 
     expect(resolved.roots).toEqual(['DEPT-01'])
@@ -51,7 +51,7 @@ describe('resolveIndividusTree', () => {
   })
 
   it('se réduit à l’individu choisi quand les racines sont trop nombreuses', () => {
-    const communes = Array.from({ length: MAX_INDIVIDUS_PAR_FRATRIE + 1 }, (_, index) => ({
+    const communes = Array.from({ length: MAX_SIBLING_INDIVIDUS + 1 }, (_, index) => ({
       id: `COM-${index}`,
       nom: `Commune ${index}`,
       parents: [],
@@ -75,11 +75,17 @@ describe('listPathIds', () => {
 
 describe('listVisibleIndividus', () => {
   it('déroule la hiérarchie en s’arrêtant aux individus repliés', () => {
-    const path = new Set(listPathIds({ tree, id: 'DEPT-01' }))
+    const pathIds = new Set(listPathIds({ tree, id: 'DEPT-01' }))
 
-    const visibles = listVisibleIndividus({ tree, isOpen: (id) => path.has(id) })
+    const visibleIndividus = listVisibleIndividus({
+      tree,
+      isOpen: (id) => pathIds.has(id),
+      pathIds,
+    })
 
-    expect(visibles.map(({ id, depth, kind, isOpen }) => ({ id, depth, kind, isOpen }))).toEqual([
+    expect(
+      visibleIndividus.map(({ id, depth, kind, isOpen }) => ({ id, depth, kind, isOpen })),
+    ).toEqual([
       { id: 'NAT-FR', depth: 0, kind: 'tous', isOpen: true },
       { id: 'REG-84', depth: 1, kind: 'parente', isOpen: true },
       { id: 'DEPT-01', depth: 2, kind: 'feuille', isOpen: null },
@@ -88,25 +94,51 @@ describe('listVisibleIndividus', () => {
     ])
   })
 
-  it('ne déplie pas une fratrie trop nombreuse', () => {
-    const communes = Array.from({ length: MAX_INDIVIDUS_PAR_FRATRIE + 1 }, (_, index) => ({
+  it('ne déplie pas une fratrie trop nombreuse, mais y garde l’individu choisi', () => {
+    const communes = Array.from({ length: MAX_SIBLING_INDIVIDUS + 1 }, (_, index) => ({
       id: `COM-${index}`,
       nom: `Commune ${index}`,
       parents: ['DEPT-01'],
     }))
     const large = buildIndividusTree([{ id: 'DEPT-01', nom: 'Ain', parents: [] }, ...communes])
+    const ain = { id: 'DEPT-01', nom: 'Ain', depth: 0, parent: null, kind: 'tous', isOpen: null }
 
-    expect(listVisibleIndividus({ tree: large, isOpen: () => true })).toEqual([
-      { id: 'DEPT-01', nom: 'Ain', depth: 0, parent: null, kind: 'tous', isOpen: null },
+    expect(
+      listVisibleIndividus({ tree: large, isOpen: () => true, pathIds: new Set(['DEPT-01']) }),
+    ).toEqual([ain])
+    expect(
+      listVisibleIndividus({
+        tree: large,
+        isOpen: () => true,
+        pathIds: new Set(listPathIds({ tree: large, id: 'COM-7' })),
+      }),
+    ).toEqual([
+      ain,
+      { id: 'COM-7', nom: 'Commune 7', depth: 1, parent: 'DEPT-01', kind: 'feuille', isOpen: null },
+    ])
+  })
+
+  it('ne marque « Tous » qu’une racine unique', () => {
+    const regions = buildIndividusTree(individus.filter((individu) => individu.id !== 'NAT-FR'))
+
+    const kinds = listVisibleIndividus({ tree: regions, isOpen: () => false, pathIds: new Set() })
+
+    expect(kinds.map(({ id, kind }) => ({ id, kind }))).toEqual([
+      { id: 'REG-84', kind: 'parente' },
+      { id: 'REG-11', kind: 'parente' },
     ])
   })
 })
 
 describe('groupVisibleIdsByParent', () => {
   it('regroupe les individus affichés par fratrie', () => {
-    const visibles = listVisibleIndividus({ tree, isOpen: () => true })
+    const visibleIndividus = listVisibleIndividus({
+      tree,
+      isOpen: () => true,
+      pathIds: new Set(),
+    })
 
-    expect(groupVisibleIdsByParent(visibles)).toEqual([
+    expect(groupVisibleIdsByParent(visibleIndividus)).toEqual([
       ['NAT-FR'],
       ['REG-84', 'REG-11'],
       ['DEPT-01', 'DEPT-03'],

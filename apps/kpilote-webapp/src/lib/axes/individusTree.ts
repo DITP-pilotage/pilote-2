@@ -18,7 +18,7 @@ export type IndividusTree = {
 
 // Au-delà, une fratrie donne trop de lignes et de lectures : on ne la déplie pas, et un
 // référentiel racine de cette taille ne se met pas en lignes.
-export const MAX_INDIVIDUS_PAR_FRATRIE = 200
+export const MAX_SIBLING_INDIVIDUS = 200
 
 const ROOT_KEY = ''
 
@@ -49,8 +49,8 @@ export const buildIndividusTree = (
   }
 }
 
-// L'arbre que montre le tableau : toute la hiérarchie, ou le seul individu choisi quand elle
-// n'est pas encore chargée ou que ses racines sont trop nombreuses.
+// L'arbre que montre le tableau : toute la hiérarchie, ou le seul individu choisi quand elle ne
+// le contient pas ou que ses racines sont trop nombreuses.
 export const resolveIndividusTree = ({
   tree,
   individu,
@@ -58,7 +58,7 @@ export const resolveIndividusTree = ({
   tree: IndividusTree
   individu: { id: string; nom: string }
 }): IndividusTree => {
-  const isComparable = tree.nodes.has(individu.id) && tree.roots.length <= MAX_INDIVIDUS_PAR_FRATRIE
+  const isComparable = tree.nodes.has(individu.id) && tree.roots.length <= MAX_SIBLING_INDIVIDUS
   if (isComparable) return tree
   return {
     roots: [individu.id],
@@ -77,7 +77,7 @@ export const listPathIds = ({ tree, id }: { tree: IndividusTree; id: string }): 
   return path
 }
 
-export type IndividuVisible = {
+export type VisibleIndividu = {
   id: string
   nom: string
   depth: number
@@ -89,32 +89,40 @@ export type IndividuVisible = {
   isOpen: boolean | null
 }
 
-const kindOf = (node: IndividuTreeNode): ModaliteKind => {
+// « Tous » ne vaut que pour une racine unique : plusieurs racines sont des sous-totaux.
+const kindOf = ({ node, tree }: { node: IndividuTreeNode; tree: IndividusTree }): ModaliteKind => {
   if (node.children.length === 0) return 'feuille'
-  return node.parent === null ? 'tous' : 'parente'
+  const isOnlyRoot = node.parent === null && tree.roots.length === 1
+  return isOnlyRoot ? 'tous' : 'parente'
 }
 
 // Ordre de lecture du tableau : chaque individu suivi de ses enfants quand il est déplié.
 export const listVisibleIndividus = ({
   tree,
   isOpen,
+  pathIds,
 }: {
   tree: IndividusTree
   isOpen: (id: string) => boolean
-}): IndividuVisible[] => {
-  const visit = ({ id, depth }: { id: string; depth: number }): IndividuVisible[] => {
+  // L'individu choisi et ses ancêtres : il reste affiché même dans une fratrie trop nombreuse
+  // pour être dépliée, seul de sa fratrie.
+  pathIds: ReadonlySet<string>
+}): VisibleIndividu[] => {
+  const visit = ({ id, depth }: { id: string; depth: number }): VisibleIndividu[] => {
     const node = tree.nodes.get(id)
     if (!node) return []
-    const canOpen = node.children.length > 0 && node.children.length <= MAX_INDIVIDUS_PAR_FRATRIE
+    const canOpen = node.children.length > 0 && node.children.length <= MAX_SIBLING_INDIVIDUS
     const isNodeOpen = canOpen && isOpen(id)
-    const children = isNodeOpen ? node.children : []
+    const openChildren = isNodeOpen ? node.children : []
+    const pathChildren = node.children.filter((child) => pathIds.has(child))
+    const children = canOpen ? openChildren : pathChildren
     return [
       {
         id,
         nom: node.nom,
         depth,
         parent: node.parent,
-        kind: kindOf(node),
+        kind: kindOf({ node, tree }),
         isOpen: canOpen ? isNodeOpen : null,
       },
       ...children.flatMap((child) => visit({ id: child, depth: depth + 1 })),
@@ -126,8 +134,8 @@ export const listVisibleIndividus = ({
 // Les individus affichés, une fratrie par groupe : chaque fratrie se lit à part, pour que
 // déplier un individu ne relise que ses enfants.
 export const groupVisibleIdsByParent = (
-  visibles: ReadonlyArray<{ id: string; parent: string | null }>,
+  visibleIndividus: ReadonlyArray<{ id: string; parent: string | null }>,
 ): string[][] =>
-  Object.values(groupBy(visibles, (visible) => visible.parent ?? ROOT_KEY)).map((fratrie) =>
-    fratrie.map((visible) => visible.id),
+  Object.values(groupBy(visibleIndividus, (individu) => individu.parent ?? ROOT_KEY)).map(
+    (siblings) => siblings.map((individu) => individu.id),
   )
