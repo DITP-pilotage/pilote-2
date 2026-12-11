@@ -31,7 +31,7 @@ const EVOLUTION_VIEW_OPTIONS = [
 ] as const satisfies ReadonlyArray<{ value: EvolutionView; label: string }>
 
 // En-tête : comment on regarde (graphique ou tableau). Barre d'outils : quelles données
-// (décomposition, période), communes aux deux vues.
+// (la décomposition, commune aux deux vues, et la période du graphique).
 export function IndicateurEvolutionCard({
   indicateurId,
   individuId,
@@ -94,7 +94,6 @@ export function IndicateurEvolutionCard({
         unite={unite}
         axes={listEvolutionTableAxes({ axes, decomposition })}
         series={series}
-        period={period}
       />
     </div>
   )
@@ -136,19 +135,23 @@ export function IndicateurEvolutionCard({
               onShowEnsembleChange={setShowEnsemble}
             />
           ) : null}
-          <div className="ml-auto">
-            {/* La plage se lit sur les valeurs : sans elles, on n'affiche pas encore la
-            période plutôt qu'une plage fausse. */}
-            <Suspense fallback={<div className="h-8" />}>
-              <EvolutionPeriodControl
-                indicateurId={indicateurId}
-                individuId={individuId}
-                series={series}
-                period={period}
-                onPeriodChange={setPeriod}
-              />
-            </Suspense>
-          </div>
+          {/* Le tableau se parcourt sur tout l'historique : la période ne règle que le
+              graphique. */}
+          {view === 'CHART' ? (
+            <div className="ml-auto">
+              {/* La plage se lit sur les valeurs : sans elles, on n'affiche pas encore la
+                  période plutôt qu'une plage fausse. */}
+              <Suspense fallback={<div className="h-8" />}>
+                <EvolutionPeriodControl
+                  indicateurId={indicateurId}
+                  individuId={individuId}
+                  series={series}
+                  period={period}
+                  onPeriodChange={setPeriod}
+                />
+              </Suspense>
+            </div>
+          ) : null}
         </div>
         <div className={clsxm('transition-opacity', isUpdating && 'opacity-50')}>
           <Suspense

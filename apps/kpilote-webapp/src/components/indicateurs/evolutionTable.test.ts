@@ -63,7 +63,69 @@ describe('listEvolutionColonnes', () => {
   })
 })
 
+const ensembleSerie = { key: 'ensemble', modalites: [], selection: new Map<string, string>() }
+const orangeSerie = {
+  key: 'OP-ORANGE',
+  modalites: ['OP-ORANGE'],
+  selection: new Map([['OPERATEUR', 'OP-ORANGE']]),
+}
+
 describe('buildEvolutionLignes', () => {
+  it('range les modalités sous l’ensemble : sans mois, une flèche, l’ensemble en gras', () => {
+    const lignes = buildEvolutionLignes({
+      series: [
+        { serie: ensembleSerie, monthly: monthlyOf([{ date: '2025-12-01', valeur: 10 }]) },
+        { serie: orangeSerie, monthly: monthlyOf([{ date: '2025-12-01', valeur: 4 }]) },
+      ],
+      axes: [operateur],
+      unite: null,
+      hasObjectif: false,
+      nombreColonnes: 4,
+    })
+
+    const [ensemble, orange] = lignes
+    expect(textsOf(lignes).slice(0, 2)).toEqual([
+      ['12/2025', 'Ensemble', '10', '-'],
+      ['', 'Orange', '4', '-'],
+    ])
+    expect(ensemble?.cellules.map((cellule) => cellule.tone)).toEqual([
+      'STRONG',
+      'STRONG',
+      'STRONG',
+      'MUTED',
+    ])
+    expect(orange?.cellules[1]?.marker?.label).toBe("Modalité de l'ensemble")
+    expect(orange?.cellules.some((cellule) => cellule.tone === 'STRONG')).toBe(false)
+  })
+
+  it('garde le mois d’une modalité quand l’ensemble n’a pas de ligne ce mois-là', () => {
+    const lignes = buildEvolutionLignes({
+      series: [
+        { serie: ensembleSerie, monthly: monthlyOf([{ date: '2025-12-01', valeur: 10 }]) },
+        { serie: orangeSerie, monthly: monthlyOf([{ date: '2025-11-01', valeur: 4 }]) },
+      ],
+      axes: [operateur],
+      unite: null,
+      hasObjectif: false,
+      nombreColonnes: 4,
+    })
+
+    expect(textsOf(lignes)[1]).toEqual(['11/2025', 'Orange', '4', '-'])
+    expect(lignes[1]?.cellules[1]?.marker).toBeNull()
+  })
+
+  it('sans modalité, l’ensemble seul n’est pas en gras', () => {
+    const lignes = buildEvolutionLignes({
+      series: [{ serie: ensembleSerie, monthly: monthlyOf([{ date: '2025-12-01', valeur: 10 }]) }],
+      axes: [],
+      unite: null,
+      hasObjectif: false,
+      nombreColonnes: 3,
+    })
+
+    expect(lignes[0]?.cellules.some((cellule) => cellule.tone === 'STRONG')).toBe(false)
+  })
+
   it('va du mois le plus récent au plus ancien, la variation depuis la valeur connue précédente', () => {
     const lignes = buildEvolutionLignes({
       series: [
@@ -76,7 +138,6 @@ describe('buildEvolutionLignes', () => {
         },
       ],
       axes: [],
-      range: ALL_MONTHS,
       unite: null,
       hasObjectif: false,
       nombreColonnes: 3,
@@ -97,7 +158,6 @@ describe('buildEvolutionLignes', () => {
         },
       ],
       axes: [],
-      range: ALL_MONTHS,
       unite: null,
       hasObjectif: false,
       nombreColonnes: 3,
@@ -131,7 +191,6 @@ describe('buildEvolutionLignes', () => {
         },
       ],
       axes: [operateur],
-      range: ALL_MONTHS,
       unite: null,
       hasObjectif: false,
       nombreColonnes: 4,
@@ -144,38 +203,12 @@ describe('buildEvolutionLignes', () => {
     ])
   })
 
-  it('ne garde que les mois de la période, la variation venant d’une valeur antérieure', () => {
-    const lignes = buildEvolutionLignes({
-      series: [
-        {
-          serie: { key: 'ensemble', modalites: [], selection: new Map() },
-          monthly: monthlyOf([
-            { date: '2024-12-01', valeur: 10 },
-            { date: '2025-12-01', valeur: 12 },
-          ]),
-        },
-      ],
-      axes: [],
-      range: {
-        start: Temporal.PlainDate.from('2025-01-01'),
-        end: Temporal.PlainDate.from('2025-12-01'),
-      },
-      unite: null,
-      hasObjectif: false,
-      nombreColonnes: 3,
-    })
-
-    expect(textsOf(lignes)[0]).toEqual(['12/2025', '12', '+2'])
-    expect(textsOf(lignes).filter((texts) => texts[0] === '12/2024')).toEqual([])
-  })
-
   it('sans aucune valeur, ne renvoie pas de ligne : la grille affiche son message', () => {
     const lignes = buildEvolutionLignes({
       series: [
         { serie: { key: 'ensemble', modalites: [], selection: new Map() }, monthly: monthlyOf([]) },
       ],
       axes: [],
-      range: ALL_MONTHS,
       unite: null,
       hasObjectif: false,
       nombreColonnes: 3,

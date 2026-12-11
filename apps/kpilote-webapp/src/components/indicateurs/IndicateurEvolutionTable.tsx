@@ -3,7 +3,7 @@ import { useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { GrilleValeurs } from '@/components/grille-valeurs/GrilleValeurs'
-import { type EvolutionPeriod, resolvePeriodRange } from '@/components/indicateurs/evolutionPeriod'
+import { resolvePeriodRange } from '@/components/indicateurs/evolutionPeriod'
 import { type EvolutionSerie } from '@/components/indicateurs/evolutionSeries'
 import {
   buildEvolutionLignes,
@@ -23,14 +23,12 @@ export function IndicateurEvolutionTable({
   unite,
   axes,
   series,
-  period,
 }: {
   indicateurId: string
   individuId: string
   unite: UniteIndicateurApiModel | null
   axes: ReadonlyArray<AxeWithModalites>
   series: ReadonlyArray<EvolutionSerie>
-  period: EvolutionPeriod
 }) {
   // Une lecture par combinaison, la même que celle des graphiques : le cache est partagé.
   const valeurs = useSuspenseQueries({
@@ -43,8 +41,9 @@ export function IndicateurEvolutionTable({
   )
   const [selection, setSelection] = useState<PositionCellule>({ ligne: 0, colonne: 0 })
 
+  // Le tableau se parcourt sur tout l'historique : il n'a pas de période.
   const range = resolvePeriodRange({
-    period,
+    period: 'ALL',
     bounds: monthBoundsOf(valeurs.flatMap((result) => result.data.items)),
   })
   const monthlySeries = series.map((serie, index) => ({
@@ -63,7 +62,6 @@ export function IndicateurEvolutionTable({
   const lignes = buildEvolutionLignes({
     series: monthlySeries,
     axes,
-    range,
     unite,
     hasObjectif,
     nombreColonnes: colonnes.length,
@@ -78,7 +76,7 @@ export function IndicateurEvolutionTable({
         lignes={lignes}
         selection={selection}
         onSelect={setSelection}
-        emptyMessage="Aucune valeur sur cette période."
+        emptyMessage="Aucune valeur pour cet individu."
         isFramed={false}
         showRowNumbers={false}
         showSelection={false}

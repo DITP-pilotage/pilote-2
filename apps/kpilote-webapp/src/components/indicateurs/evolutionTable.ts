@@ -1,17 +1,24 @@
 import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
+import { CornerDownRight } from 'lucide-react'
 
-import { isMonthInRange } from '@/components/indicateurs/evolutionPeriod'
 import {
+  ENSEMBLE_SERIE_KEY,
   type EvolutionDecomposition,
   type EvolutionSerie,
 } from '@/components/indicateurs/evolutionSeries'
-import { type MonthlySeries, type MonthRange } from '@/components/indicateurs/MonthlySeries'
+import { type MonthlySeries } from '@/components/indicateurs/MonthlySeries'
 import { type AxeWithModalites, type SelectionModalites } from '@/lib/axes/selection'
 import { formatDifferenceFr, formatMonthYearNumericFr, formatNumberFr } from '@/lib/format'
-import { type CelluleGrille, type ColonneGrille, type LigneGrille } from '@/lib/grilleValeurs'
+import {
+  type CelluleGrille,
+  type CelluleMarker,
+  type ColonneGrille,
+  type LigneGrille,
+} from '@/lib/grilleValeurs'
 
 // Le tableau d'évolution reprend les séries du graphique : une ligne par mois et par
-// combinaison qui a une valeur, du mois le plus récent au plus ancien.
+// combinaison qui a une valeur, du mois le plus récent au plus ancien, sur tout
+// l'historique (le tableau se parcourt, il n'a pas de période).
 
 const EMPTY_TEXT = '-'
 const ENSEMBLE_LABEL = 'Ensemble'
@@ -78,22 +85,60 @@ const numberCellOf = (text: string | null): CelluleGrille =>
 
 const EMPTY_CELL: CelluleGrille = { ...cellOf({ text: '', alignRight: false }), tone: 'DEFAULT' }
 
-type EvolutionRow = { monthKey: string; cellules: CelluleGrille[] }
+const NESTED_MARKER: CelluleMarker = {
+  icon: CornerDownRight,
+  label: "Modalité de l'ensemble",
+  isSubtle: true,
+}
+
+/**
+ * Place d'une ligne quand l'ensemble s'affiche avec ses modalités : la ligne de l'ensemble
+ * en gras, celles de ses modalités en dessous, sans le mois qu'elle porte déjà.
+ */
+type RowRole = 'ENSEMBLE' | 'NESTED' | 'PLAIN'
+
+// Le gras ne s'applique qu'aux valeurs : un « - » reste discret.
+const emphasize = (cellule: CelluleGrille): CelluleGrille =>
+  cellule.tone === 'DEFAULT' ? { ...cellule, tone: 'STRONG' } : cellule
+
+const buildCellules = ({
+  role,
+  monthLabel,
+  modaliteLabels,
+  valeurs,
+}: {
+  role: RowRole
+  monthLabel: string
+  modaliteLabels: ReadonlyArray<string>
+  /** Valeur, variation, puis objectif et taux s'il y a une cible. */
+  valeurs: ReadonlyArray<string | null>
+}): CelluleGrille[] => {
+  const numberCells = valeurs.map(numberCellOf)
+  if (role === 'NESTED') {
+    const [first, ...others] = modaliteLabels.map(textCellOf)
+    const nestedFirst = first ? [{ ...first, marker: NESTED_MARKER }] : []
+    return [EMPTY_CELL, ...nestedFirst, ...others, ...numberCells]
+  }
+  const cellules = [textCellOf(monthLabel), ...modaliteLabels.map(textCellOf), ...numberCells]
+  return role === 'ENSEMBLE' ? cellules.map(emphasize) : cellules
+}
+
+type EvolutionRow = { monthKey: string; serie: EvolutionSerie; cellules: CelluleGrille[] }
 
 const buildSerieRows = ({
   serie,
   monthly,
   axes,
-  range,
   unite,
   hasObjectif,
+  roleOf,
 }: {
   serie: EvolutionSerie
   monthly: MonthlySeries
   axes: ReadonlyArray<AxeWithModalites>
-  range: MonthRange
   unite: UniteIndicateurApiModel | null
   hasObjectif: boolean
+  roleOf: (monthKey: string) => RowRole
 }): EvolutionRow[] => {
   const formatValue = (value: number | null | undefined): string | null =>
     value === null || value === undefined ? null : formatNumberFr(value, unite)
@@ -104,7 +149,6 @@ const buildSerieRows = ({
   return monthly.months.flatMap((month, index): EvolutionRow[] => {
     const valeur = monthly.values[index]
     if (valeur === null || valeur === undefined) return []
-    if (!isMonthInRange({ month, range })) return []
     const previous = monthly.values.slice(0, index).findLast((value) => value !== null)
     const variation =
       previous === null || previous === undefined
@@ -115,27 +159,51 @@ const buildSerieRows = ({
     return [
       {
         monthKey: month.key,
-        cellules: [
-          textCellOf(formatMonthYearNumericFr(month.bucket)),
-          ...modaliteLabels.map(textCellOf),
-          numberCellOf(formatValue(valeur)),
-          numberCellOf(variation),
-          ...(hasObjectif
-            ? [numberCellOf(formatValue(monthly.valeursCible[index])), numberCellOf(tauxText)]
-            : []),
-        ],
+        serie,
+        cellules: buildCellules({
+          role: roleOf(month.key),
+          monthLabel: formatMonthYearNumericFr(month.bucket),
+          modaliteLabels,
+          valeurs: [
+            formatValue(valeur),
+            variation,
+            ...(hasObjectif ? [formatValue(monthly.valeursCible[index]), tauxText] : []),
+          ],
+        }),
       },
     ]
   })
 }
 
+const monthKeysWithValue = (monthly: MonthlySeries): ReadonlySet<string> =>
+  new Set(
+    monthly.months.flatMap((month, index) => {
+      const valeur = monthly.values[index]
+      return valeur === null || valeur === undefined ? [] : [month.key]
+    }),
+  )
+
+// Une modalité ne se range sous l'ensemble que le mois où l'ensemble a une ligne : sans
+// elle, sa ligne garde son mois.
+const buildRoleOf = (
+  series: ReadonlyArray<{ serie: EvolutionSerie; monthly: MonthlySeries }>,
+): ((serie: EvolutionSerie) => (monthKey: string) => RowRole) => {
+  const ensemble = series.find(({ serie }) => serie.key === ENSEMBLE_SERIE_KEY)
+  const hasModalites = series.some(({ serie }) => serie.key !== ENSEMBLE_SERIE_KEY)
+  if (!ensemble || !hasModalites) return () => () => 'PLAIN'
+  const ensembleMonthKeys = monthKeysWithValue(ensemble.monthly)
+  return (serie) => (monthKey) => {
+    if (serie.key === ENSEMBLE_SERIE_KEY) return 'ENSEMBLE'
+    return ensembleMonthKeys.has(monthKey) ? 'NESTED' : 'PLAIN'
+  }
+}
+
 // Du mois le plus récent au plus ancien ; les combinaisons d'un même mois gardent l'ordre
-// des séries (le tri est stable). Sans aucune valeur, pas de lignes vides : la grille
-// affiche son message.
+// des séries (le tri est stable), l'ensemble en tête. Sans aucune valeur, pas de lignes
+// vides : la grille affiche son message.
 export const buildEvolutionLignes = ({
   series,
   axes,
-  range,
   unite,
   hasObjectif,
   nombreColonnes,
@@ -143,15 +211,14 @@ export const buildEvolutionLignes = ({
   series: ReadonlyArray<{ serie: EvolutionSerie; monthly: MonthlySeries }>
   /** Axes qui ont une colonne : la modalité de chaque ligne y est écrite. */
   axes: ReadonlyArray<AxeWithModalites>
-  /** Période affichée : la variation se calcule quand même depuis une valeur antérieure. */
-  range: MonthRange
   unite: UniteIndicateurApiModel | null
   hasObjectif: boolean
   nombreColonnes: number
 }): LigneGrille[] => {
+  const roleOf = buildRoleOf(series)
   const rows = series
     .flatMap(({ serie, monthly }) =>
-      buildSerieRows({ serie, monthly, axes, range, unite, hasObjectif }),
+      buildSerieRows({ serie, monthly, axes, unite, hasObjectif, roleOf: roleOf(serie) }),
     )
     .toSorted((a, b) => b.monthKey.localeCompare(a.monthKey))
   if (rows.length === 0) return []
