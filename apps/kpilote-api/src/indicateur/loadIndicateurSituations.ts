@@ -5,6 +5,7 @@ import {
   CONFIANCE_NON_RENSEIGNEE,
   type IndicateurSituation,
 } from '@pilote/kpilote-shared/situation'
+import { groupBy } from 'es-toolkit'
 
 import { withConcurrency } from '@/framework/concurrency'
 import { db } from '@/framework/persistence/dbStore'
@@ -56,26 +57,24 @@ const hasCibleManquante = async ({ indicateur, individu }: Lecture): Promise<boo
   return latestTaux === null
 }
 
-const loadAlertes = async (lecture: Lecture): Promise<ReadonlyArray<AlerteIndicateur>> => {
-  const [evolutionDefavorable, cibleManquante] = await Promise.all([
-    hasEvolutionDefavorable(lecture),
-    hasCibleManquante(lecture),
-  ])
-  return [
-    ...(evolutionDefavorable ? (['EVOLUTION_DEFAVORABLE'] as const) : []),
-    ...(cibleManquante ? (['CIBLE_MANQUANTE'] as const) : []),
-  ]
+const ALERTE_CHECKS: Record<AlerteIndicateur, (lecture: Lecture) => Promise<boolean>> = {
+  EVOLUTION_DEFAVORABLE: hasEvolutionDefavorable,
+  CIBLE_MANQUANTE: hasCibleManquante,
 }
 
 // Situation de chaque indicateur lisible du périmètre, sur son individu lu,
 // avec les mêmes lectures que la carte indicateur. Un indicateur sans individu
 // lu est absent de la Map. Clé : id interne de l'indicateur.
+// Seules les `alertes` demandées sont évaluées : chacune résout une série par
+// indicateur, et une liste filtrée n'a besoin que des alertes qu'elle filtre.
 export const loadIndicateurSituations = async ({
   where,
   individus,
+  alertes,
 }: {
   where: Prisma.IndicateurWhereInput
   individus: ReadonlyArray<string> | undefined
+  alertes: ReadonlyArray<AlerteIndicateur>
 }): Promise<ReadonlyMap<string, IndicateurSituation>> => {
   const indicateurs = await db().indicateur.findMany({
     where,
@@ -89,22 +88,34 @@ export const loadIndicateurSituations = async ({
     const individu = individusCibles.get(indicateur.id)
     return individu ? [{ indicateur, individu }] : []
   })
-  const [indiceByIndicateur, alertesByLecture] = await Promise.all([
+  const checks = lectures.flatMap((lecture) => alertes.map((alerte) => ({ lecture, alerte })))
+  const [indiceByIndicateur, results] = await Promise.all([
     loadDerniersNiveauxConfiance(
       lectures.map(({ indicateur, individu }) => ({
         indicateurId: indicateur.id,
         individuId: individu.id,
       })),
     ),
-    // Un contexte de résolution par indicateur : on borne ceux qui vivent en même temps.
-    withConcurrency(lectures.map((lecture) => () => loadAlertes(lecture))),
+    // Une tâche par indicateur et par alerte, dans une seule file : chacune ouvre
+    // un contexte de résolution, on borne ceux qui vivent en même temps.
+    withConcurrency(
+      checks.map(({ lecture, alerte }) => async () => ({
+        indicateurId: lecture.indicateur.id,
+        alerte,
+        isRaised: await ALERTE_CHECKS[alerte](lecture),
+      })),
+    ),
   ])
+  const raisedByIndicateur = groupBy(
+    results.filter((result) => result.isRaised),
+    (result) => result.indicateurId,
+  )
   return new Map(
-    lectures.map(({ indicateur }, index) => [
+    lectures.map(({ indicateur }) => [
       indicateur.id,
       {
         confiance: indiceByIndicateur.get(indicateur.id) ?? CONFIANCE_NON_RENSEIGNEE,
-        alertes: alertesByLecture[index] ?? [],
+        alertes: (raisedByIndicateur[indicateur.id] ?? []).map((result) => result.alerte),
       },
     ]),
   )

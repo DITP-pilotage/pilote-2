@@ -1,5 +1,9 @@
 import { type CountIndicateurSituationsQuery } from '@pilote/kpilote-shared/indicateur'
-import { countSituations, type SituationCounts } from '@pilote/kpilote-shared/situation'
+import {
+  ALERTES_INDICATEUR,
+  countSituations,
+  type SituationCounts,
+} from '@pilote/kpilote-shared/situation'
 import { ResultAsync } from 'neverthrow'
 
 import { logger } from '@/framework/logger/logger'
@@ -19,6 +23,7 @@ const build = async ({ query }: CountIndicateurSituationsParams): Promise<Situat
   const situations = await loadIndicateurSituations({
     where: buildIndicateursWhere(query),
     individus: query.individus,
+    alertes: ALERTES_INDICATEUR,
   })
   const counts = countSituations({
     situations: [...situations.values()],

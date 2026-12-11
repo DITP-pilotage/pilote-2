@@ -21,6 +21,7 @@ export const ALERTE_AFFICHAGE: Record<AlerteIndicateur, AlerteAffichage> = {
     iconClassName: 'bg-error-tinted text-error',
   },
   CIBLE_MANQUANTE: {
+    filterLabel: 'Cibles à renseigner',
     singular: 'cible à renseigner',
     plural: 'cibles à renseigner',
     hint: 'Cible attendue, aucune cible saisie',
