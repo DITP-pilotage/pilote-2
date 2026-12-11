@@ -1,9 +1,25 @@
 import { type ReactNode } from 'react'
 
+import { clsxm } from './clsxm'
+
 // Barre de formule d'un tableau : la référence de la cellule choisie, puis d'où vient sa valeur.
-export function FormulaBar({ reference, children }: { reference: ReactNode; children: ReactNode }) {
+// Au-dessus du tableau par défaut ; `className` la place ailleurs (filet, hauteur).
+export function FormulaBar({
+  reference,
+  children,
+  className,
+}: {
+  reference: ReactNode
+  children: ReactNode
+  className?: string
+}) {
   return (
-    <div className="flex min-h-12 items-stretch border-b border-border bg-surface text-sm">
+    <div
+      className={clsxm(
+        'flex min-h-12 items-stretch border-b border-border bg-surface text-sm',
+        className,
+      )}
+    >
       <div className="flex w-72 shrink-0 items-center border-r border-border px-3 text-xs font-medium text-text-muted">
         {reference}
       </div>
