@@ -80,14 +80,14 @@
   --color-yellow-tournesol: #946700;
   --color-yellow-tournesol-tinted: #fdf9ea;
 
-  /* Niveaux de confiance en aplat (carte) : la teinte de chaque badge, d'après le ton moyen
-   * DSFR (main), désaturé. Le ton foncé du texte des badges assombrirait la carte, le ton clair de leur
-   * fond ne se distinguerait pas du blanc. */
-  --color-confiance-objectif-compromis: #ce3b45;
-  --color-confiance-appuis-necessaires: #d18361;
-  --color-confiance-objectif-atteignable: #bba559;
-  --color-confiance-objectif-securise: #46a46a;
-  --color-confiance-non-renseigne: #e0e0e0;
+  /* Niveaux de confiance en aplat (carte) : la teinte de chaque badge, en pastel. Le ton
+   * foncé du texte des badges alourdirait la carte, le ton de leur fond ne se
+   * distinguerait pas du blanc. */
+  --color-confiance-objectif-compromis: #f5b3ad;
+  --color-confiance-appuis-necessaires: #f9c9a7;
+  --color-confiance-objectif-atteignable: #fbe29a;
+  --color-confiance-objectif-securise: #b5e3c1;
+  --color-confiance-non-renseigne: #ebebeb;
 
   /* Display type scale */
   --text-display-xl: 4.5rem; /* 72px */
