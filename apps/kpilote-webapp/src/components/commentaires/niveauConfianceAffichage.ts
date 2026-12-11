@@ -8,9 +8,12 @@ export type NiveauConfianceAffichage = { indice: IndiceConfiance; label: string 
 //  - inactif : état non sélectionné (fond clair, texte coloré)
 //  - badge   : pastille de lecture seule (fond clair, texte coloré)
 //  - texte   : couleur de texte seule (affichage inline)
+//  - selection : pastille de filtre sélectionnée (fond clair gardé, contour marqué :
+//    le picto météo reste lisible)
 //  - barre   : aplat d'un segment de répartition, même teinte que la carte des niveaux
 export type CouleurIndice = {
   actif: string
+  selection: string
   inactif: string
   badge: string
   texte: string
@@ -20,6 +23,7 @@ export type CouleurIndice = {
 const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
   OBJECTIF_COMPROMIS: {
     actif: 'border-error bg-error text-white',
+    selection: 'border-error bg-error-tinted text-error ring-1 ring-error',
     inactif: 'border-error-tinted bg-error-tinted text-error hover:border-error',
     badge: 'bg-error-tinted text-error',
     texte: 'text-error',
@@ -27,6 +31,8 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
   },
   APPUIS_NECESSAIRE: {
     actif: 'border-orange-terre-battue bg-orange-terre-battue text-white',
+    selection:
+      'border-orange-terre-battue bg-orange-terre-battue-tinted text-orange-terre-battue ring-1 ring-orange-terre-battue',
     inactif:
       'border-orange-terre-battue-tinted bg-orange-terre-battue-tinted text-orange-terre-battue hover:border-orange-terre-battue',
     badge: 'bg-orange-terre-battue-tinted text-orange-terre-battue',
@@ -35,6 +41,8 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
   },
   OBJECTIF_ATTEIGNABLE: {
     actif: 'border-yellow-tournesol bg-yellow-tournesol text-white',
+    selection:
+      'border-yellow-tournesol bg-yellow-tournesol-tinted text-yellow-tournesol ring-1 ring-yellow-tournesol',
     inactif:
       'border-yellow-tournesol-tinted bg-yellow-tournesol-tinted text-yellow-tournesol hover:border-yellow-tournesol',
     badge: 'bg-yellow-tournesol-tinted text-yellow-tournesol',
@@ -43,6 +51,7 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
   },
   OBJECTIF_SECURISE: {
     actif: 'border-success bg-success text-white',
+    selection: 'border-success bg-success-tinted text-success ring-1 ring-success',
     inactif: 'border-success-tinted bg-success-tinted text-success hover:border-success',
     badge: 'bg-success-tinted text-success',
     texte: 'text-success',

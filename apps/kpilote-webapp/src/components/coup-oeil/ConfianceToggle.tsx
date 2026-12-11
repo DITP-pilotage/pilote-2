@@ -9,7 +9,7 @@ import {
 import { clsxm } from '@/lib/clsxm'
 
 const NON_RENSEIGNE_CLASSES = {
-  actif: 'border-text-muted bg-text-muted text-white',
+  selection: 'border-text-muted bg-surface-muted text-text-muted ring-1 ring-text-muted',
   inactif: 'border-surface-muted bg-surface-muted text-text-muted hover:border-text-muted',
 }
 
@@ -21,7 +21,7 @@ const toggleClassesOf = ({
   isSelected: boolean
 }): string => {
   const couleur = categorie === NON_RENSEIGNE ? NON_RENSEIGNE_CLASSES : couleurIndice(categorie)
-  return isSelected ? couleur.actif : couleur.inactif
+  return isSelected ? couleur.selection : couleur.inactif
 }
 
 // Une catégorie vide ne filtre rien : elle reste lisible mais ne se clique plus,
