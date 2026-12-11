@@ -28,12 +28,14 @@ import {
   withRows,
 } from '@/lib/axes/tableauValeurs'
 
-describe('layout', () => {
+describe('initialLayout', () => {
   it('part du premier axe en lignes, ou des individus quand l’indicateur n’a pas d’axe', () => {
     expect(initialLayout(2)).toEqual({ rows: 0, columns: DIMENSION_PERIODES })
     expect(initialLayout(0)).toEqual({ rows: DIMENSION_INDIVIDUS, columns: DIMENSION_PERIODES })
   })
+})
 
+describe('withRows et withColumns', () => {
   it('échange lignes et colonnes quand on choisit en lignes la dimension en colonnes', () => {
     expect(withRows({ layout: { rows: 0, columns: 1 }, dimension: 1 })).toEqual({
       rows: 1,
@@ -62,7 +64,9 @@ describe('layout', () => {
       }),
     ).toEqual({ rows: 0, columns: DIMENSION_INDIVIDUS })
   })
+})
 
+describe('parseDimension', () => {
   it('lit la dimension d’un sélecteur', () => {
     expect(parseDimension(DIMENSION_INDIVIDUS)).toBe(DIMENSION_INDIVIDUS)
     expect(parseDimension(DIMENSION_PERIODES)).toBe(DIMENSION_PERIODES)
@@ -113,7 +117,7 @@ describe('buildCellule', () => {
   })
 })
 
-describe('lectures des individus', () => {
+describe('listCombinaisonsToRead', () => {
   it('lit la seule combinaison fixée quand les individus croisent les périodes', () => {
     expect(
       listCombinaisonsToRead({
@@ -136,7 +140,9 @@ describe('lectures des individus', () => {
       ['FT', 'TVA'],
     ])
   })
+})
 
+describe('listReads', () => {
   it('lit chaque fratrie à part, par paquets que l’API accepte', () => {
     const departements = Array.from({ length: 101 }, (_, index) => `DEPT-${index}`)
 
@@ -148,7 +154,9 @@ describe('lectures des individus', () => {
     expect(reads.map((read) => read.individuIds.length)).toEqual([1, 100, 1])
     expect(reads.every((read) => read.ids[0] === TOUS_ID)).toBe(true)
   })
+})
 
+describe('listSerieKeysWhere', () => {
   it('repère les cellules des lectures marquées, en cours ou en échec', () => {
     const reads = [
       { ids: [TOUS_ID], individuIds: ['NAT-FR'] },
@@ -160,7 +168,9 @@ describe('lectures des individus', () => {
       `REG-11|${TOUS_ID}`,
     ])
   })
+})
 
+describe('buildSeriesByIndividu et listPeriodesOfIndividus', () => {
   it('range les séries lues par individu puis par combinaison, et réunit leurs périodes', () => {
     const point = ({ individu, date }: { individu: string; date: string }) => ({
       indicateur: 'IND',
