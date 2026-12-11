@@ -8,6 +8,7 @@ import {
 } from '@pilote/kpilote-shared/commentaire'
 import { type IndividuApiModel, individuApiModelSchema } from '@pilote/kpilote-shared/individu'
 import { type MeApiModel, meApiModelSchema } from '@pilote/kpilote-shared/me'
+import { type SituationCounts } from '@pilote/kpilote-shared/situation'
 import {
   type MePermissionsApiModel,
   mePermissionsApiModelSchema,
@@ -53,6 +54,18 @@ export const buildIndicateursList = (items: IndicateurApiModel[] = []) => ({
   items,
   pagination: { cursor: null, hasMore: false },
   total: items.length,
+})
+
+export const buildSituationCounts = (override: Partial<SituationCounts> = {}): SituationCounts => ({
+  total: 0,
+  confiances: {
+    OBJECTIF_COMPROMIS: 0,
+    APPUIS_NECESSAIRE: 0,
+    OBJECTIF_ATTEIGNABLE: 0,
+    OBJECTIF_SECURISE: 0,
+    NON_RENSEIGNE: 0,
+  },
+  ...override,
 })
 
 export const buildReferentiel = (

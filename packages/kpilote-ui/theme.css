@@ -80,6 +80,15 @@
   --color-yellow-tournesol: #946700;
   --color-yellow-tournesol-tinted: #fdf9ea;
 
+  /* Niveaux de confiance en aplat (carte) : la teinte de chaque badge, en pastel vif. Le ton
+   * foncé du texte des badges alourdirait la carte, le ton de leur fond ne se
+   * distinguerait pas du blanc. */
+  --color-confiance-objectif-compromis: #faa69e;
+  --color-confiance-appuis-necessaires: #fcbf96;
+  --color-confiance-objectif-atteignable: #fddf7c;
+  --color-confiance-objectif-securise: #95e5ad;
+  --color-confiance-non-renseigne: #ebebeb;
+
   /* Display type scale */
   --text-display-xl: 4.5rem; /* 72px */
   --text-display-xl--line-height: 1.05;

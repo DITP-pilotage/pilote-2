@@ -196,6 +196,10 @@
     "./centre-aide": {
       "types": "./src/centre-aide/index.ts",
       "default": "./src/centre-aide/index.ts"
+    },
+    "./StackedBar": {
+      "types": "./src/StackedBar.tsx",
+      "default": "./src/StackedBar.tsx"
     }
   },
   "files": [

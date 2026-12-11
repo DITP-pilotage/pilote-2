@@ -20,6 +20,7 @@ import {
   derniersNiveauxConfianceIndividusKeys,
   isDernierNiveauConfianceQueryFor,
 } from '@/queries/derniersNiveauxConfiance'
+import { invalidateIndicateurSituations } from '@/queries/indicateurs'
 import { niveauConfianceKeys, niveauConfianceCollectionKeys } from '@/queries/niveauConfiance'
 
 const messageErreur = {
@@ -91,6 +92,7 @@ export function useModifierCommentaire(
         void queryClient.invalidateQueries({
           queryKey: derniersNiveauxConfianceIndividusKeys.parIndicateur(indicateurId),
         })
+        void invalidateIndicateurSituations(queryClient)
       }
       toast({
         title:

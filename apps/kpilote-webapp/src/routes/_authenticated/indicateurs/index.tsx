@@ -1,10 +1,12 @@
 import {
+  type CountIndicateurSituationsQuery,
   type IndicateurApiModel,
   type ListIndicateursQuery,
 } from '@pilote/kpilote-shared/indicateur'
+import { type SituationFilters } from '@pilote/kpilote-shared/situation'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
-import { startTransition } from 'react'
+import { startTransition, Suspense } from 'react'
 import { z } from 'zod'
 import { joinCsv, splitCsv } from '@pilote/kpilote-shared/texte'
 
@@ -12,22 +14,32 @@ import { analyticsEvents } from '@pilote/kpilote-shared/analytics/events'
 import { DashboardStickybar } from '@/components/DashboardStickybar'
 import { DashboardSwitch } from '@/components/DashboardSwitch'
 import { analytics } from '@/analytics/tracker'
+import { CoupOeil } from '@/components/coup-oeil/CoupOeil'
+import { CoupOeilUnavailable } from '@/components/coup-oeil/CoupOeilUnavailable'
+import { FilteredIndicateursCount } from '@/components/coup-oeil/FilteredIndicateursCount'
+import { MesIndicateursEmptyState } from '@/components/coup-oeil/MesIndicateursEmptyState'
+import { SituationCountsErrorBoundary } from '@/components/coup-oeil/SituationCountsErrorBoundary'
 import { RouteError } from '@/components/RouteError'
 import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurCard } from '@/components/indicateurs/IndicateurCard'
 import { IndicateurPinButton } from '@/components/indicateurs/IndicateurPinButton'
 import { CardGrid } from '@pilote/kpilote-ui/CardGrid'
-import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
 import { Page } from '@pilote/kpilote-ui/Page'
 import { Section } from '@pilote/kpilote-ui/Section'
 import { ensureSelectionIndividus } from '@/lib/individus/ensureSelection'
 import { resolveIndicateurReading } from '@/lib/individus/selection'
+import {
+  hasSituationFilter,
+  readSituationFilters,
+  writeSituationFilters,
+} from '@/lib/situationFilters'
 import { DEFAULT_PAGE_SIZE, Pagination } from '@pilote/kpilote-ui/Pagination'
 import {
   indicateursEpinglesQueryOptions,
   indicateursQueryOptions,
   loadIndicateurs,
   loadIndicateursEpingles,
+  prefetchIndicateurSituationCounts,
 } from '@/queries/indicateurs'
 import {
   allReferentielsQueryOptions,
@@ -40,6 +52,8 @@ const indicateursSearchSchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).optional(),
   // Sélection d'individus, un par stack de référentiels (`DEPT-84,BV-05`).
   selectedIndividus: z.string().optional(),
+  // Filtres du bloc « En un coup d'œil » (`OBJECTIF_COMPROMIS,NON_RENSEIGNE`).
+  confiances: z.string().optional(),
 })
 
 type IndicateursSearch = z.infer<typeof indicateursSearchSchema>
@@ -47,18 +61,29 @@ type IndicateursSearch = z.infer<typeof indicateursSearchSchema>
 // Le tableau de bord n'affiche que les indicateurs attribués à l'utilisateur : les
 // indicateurs visibles seulement parce qu'ils sont publics n'y figurent pas (PIL-1976).
 // La sélection ordonne la liste : les indicateurs qu'elle concerne passent en tête.
-const toIndicateursQuery = ({
+// Les compteurs portent sur le même périmètre que la liste, sans pagination.
+const toSituationCountsQuery = ({
   selectedIndividus,
-  ...search
-}: IndicateursSearch): ListIndicateursQuery => {
+  confiances,
+}: IndicateursSearch): CountIndicateurSituationsQuery => {
   const selection = splitCsv(selectedIndividus)
+  const filters = readSituationFilters({ confiances })
   return {
-    ...search,
-    pageSize: search.pageSize ?? DEFAULT_PAGE_SIZE,
     acces: 'attribue',
     ...(selection.length > 0 ? { individus: selection } : {}),
+    ...(filters.confiances.length > 0 ? { confiances: [...filters.confiances] } : {}),
   }
 }
+
+const toIndicateursQuery = ({
+  cursor,
+  pageSize,
+  ...search
+}: IndicateursSearch): ListIndicateursQuery => ({
+  ...toSituationCountsQuery(search),
+  ...(cursor ? { cursor } : {}),
+  pageSize: pageSize ?? DEFAULT_PAGE_SIZE,
+})
 
 export const Route = createFileRoute('/_authenticated/indicateurs/')({
   staticData: { title: 'Indicateurs' },
@@ -83,6 +108,7 @@ export const Route = createFileRoute('/_authenticated/indicateurs/')({
     const [indicateurs] = await Promise.all([
       loadIndicateurs({ queryClient, query: toIndicateursQuery(deps) }),
       loadIndicateursEpingles({ queryClient, individus: splitCsv(deps.selectedIndividus) }),
+      prefetchIndicateurSituationCounts({ queryClient, query: toSituationCountsQuery(deps) }),
     ])
     return indicateurs
   },
@@ -102,6 +128,16 @@ function IndicateursListComponent() {
   const { data: epingles } = useSuspenseQuery(
     indicateursEpinglesQueryOptions({ individus: selection }),
   )
+  const situationFilters = readSituationFilters(search)
+  const isFiltered = hasSituationFilter(situationFilters)
+  const changeSituationFilters = (next: SituationFilters) => {
+    // Le curseur ne vaut que pour les filtres qui l'ont produit.
+    startTransition(() => {
+      void navigate({
+        search: (prev) => ({ ...prev, ...writeSituationFilters(next), cursor: undefined }),
+      })
+    })
+  }
   const pinnedIds = new Set(epingles.items.map((indicateur) => indicateur.id))
   const readingOf = (indicateur: IndicateurApiModel) =>
     resolveIndicateurReading({
@@ -130,6 +166,18 @@ function IndicateursListComponent() {
         />
       }
     >
+      <div className="mb-7">
+        <SituationCountsErrorBoundary fallback={<CoupOeilUnavailable />}>
+          <Suspense fallback={null}>
+            <CoupOeil
+              query={toSituationCountsQuery(search)}
+              filters={situationFilters}
+              onFiltersChange={changeSituationFilters}
+            />
+          </Suspense>
+        </SituationCountsErrorBoundary>
+      </div>
+
       {/* Sélecteur de vue discret, rapproché de la première section : sa marge remplace
           l'espace que Page pose entre deux sections. */}
       <div className="mb-7">
@@ -156,12 +204,28 @@ function IndicateursListComponent() {
         </Section>
       ) : null}
 
-      <Section tone="plain" title="Mes indicateurs" count={data.total}>
+      <Section
+        tone="plain"
+        title="Mes indicateurs"
+        count={isFiltered ? undefined : data.total}
+        description={
+          isFiltered ? (
+            <SituationCountsErrorBoundary fallback={null}>
+              <Suspense fallback={null}>
+                <FilteredIndicateursCount
+                  count={data.total}
+                  query={toSituationCountsQuery(search)}
+                />
+              </Suspense>
+            </SituationCountsErrorBoundary>
+          ) : undefined
+        }
+      >
         <div className="flex flex-col gap-3.5">
           {data.items.length === 0 ? (
-            <EmptyState
-              title="Vous n'avez encore accès à aucun indicateur KPILOTE."
-              description="Vous pouvez vous rapprocher de votre référent KPILOTE ou du support."
+            <MesIndicateursEmptyState
+              isFiltered={isFiltered}
+              onClear={() => changeSituationFilters({ confiances: [] })}
             />
           ) : (
             <CardGrid>

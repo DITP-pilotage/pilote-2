@@ -1,10 +1,14 @@
-import { type ListIndicateursQuery } from '@pilote/kpilote-shared/indicateur'
+import {
+  type CountIndicateurSituationsQuery,
+  type ListIndicateursQuery,
+} from '@pilote/kpilote-shared/indicateur'
 import { MAX_PAGE_SIZE } from '@pilote/kpilote-shared/pagination'
 import { type QueryClient, queryOptions } from '@tanstack/react-query'
 
 import {
   fetchIndicateurById,
   fetchIndicateurs,
+  fetchIndicateurSituationCounts,
   fetchIndividusForIndicateur,
   fetchSyntheseIndividus,
   fetchTauxProgressionForIndicateur,
@@ -21,6 +25,29 @@ export const indicateursQueryOptions = (params: ListIndicateursQuery) =>
     queryFn: () => fetchIndicateurs(params),
     staleTime: DEFAULT_STALE_TIME,
   })
+
+export const indicateurSituationCountsQueryOptions = (params: CountIndicateurSituationsQuery) =>
+  queryOptions({
+    queryKey: ['indicateurs', 'compteurs', params],
+    queryFn: () => fetchIndicateurSituationCounts(params),
+    staleTime: DEFAULT_STALE_TIME,
+  })
+
+// Les compteurs du bloc « En un coup d'œil » et les listes filtrées lisent la
+// situation des indicateurs : une saisie qui la change (niveau de confiance publié,
+// valeurs importées) les rend périmés comme les cartes.
+export const invalidateIndicateurSituations = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({ queryKey: ['indicateurs'] })
+
+// Attendu par le loader avec la liste, pour que la page s'affiche d'un coup ; un
+// `prefetchQuery` ne lève pas : une erreur de calcul ne fait tomber que le bloc.
+export const prefetchIndicateurSituationCounts = ({
+  queryClient,
+  query,
+}: {
+  queryClient: QueryClient
+  query: CountIndicateurSituationsQuery
+}) => queryClient.prefetchQuery(indicateurSituationCountsQueryOptions(query))
 
 // Clé partielle de toutes les listes d'épinglés, quelle que soit la sélection.
 export const indicateursEpinglesKey = ['indicateurs', { epingle: true }] as const

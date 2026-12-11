@@ -28,6 +28,12 @@ const CONTRAT = [
     'kpilote.dashboard',
     'select',
   ],
+  [
+    'dashboard.situation.toggle',
+    analyticsEvents.dashboard.situationToggle,
+    'kpilote.dashboard',
+    'filter',
+  ],
   ['indicateur.open', analyticsEvents.indicateur.open, 'kpilote.indicateur', 'open'],
   ['indicateur.onglet', analyticsEvents.indicateur.onglet, 'kpilote.indicateur', 'switch'],
   [
