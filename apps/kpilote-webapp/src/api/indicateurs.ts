@@ -38,18 +38,20 @@ import { apiClient } from '@/api/client'
 
 // ky filters out `undefined` values from object-form searchParams (see
 // Ky.#normalizeSearchParams). Les filtres de liste (`ids`, `individus`,
-// `confiances`) sont CSV côté API : on les sérialise explicitement, sinon ky les
+// `confiances`, `alertes`) sont CSV côté API : on les sérialise explicitement, sinon ky les
 // rendrait en multi-value `?ids=a&ids=b`.
 const toIndicateursSearchParams = ({
   ids,
   individus,
   confiances,
+  alertes,
   ...rest
 }: ListIndicateursQuery) => ({
   ...rest,
   ...(ids && ids.length > 0 ? { ids: ids.join(',') } : {}),
   ...(individus && individus.length > 0 ? { individus: individus.join(',') } : {}),
   ...(confiances && confiances.length > 0 ? { confiances: confiances.join(',') } : {}),
+  ...(alertes && alertes.length > 0 ? { alertes: alertes.join(',') } : {}),
 })
 
 export const fetchIndicateurs = async (

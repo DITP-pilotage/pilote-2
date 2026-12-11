@@ -36,16 +36,6 @@ export const formatDifferenceFr = (
   unite: UniteIndicateurApiModel | null = null,
 ): string => formatAvecUnite(differenceFr, value, unite)
 
-// Signe de la différence telle que formatDifferenceFr l'affiche, donc après arrondi :
-// une différence affichée « 0 » n'a pas de signe et se lit comme nulle. La couleur,
-// « STABLE » et « à la médiane » suivent ainsi le nombre lu.
-export const displayedDifferenceSign = (value: number): -1 | 0 | 1 => {
-  const types = differenceFr.formatToParts(value).map((part) => part.type)
-  if (types.includes('minusSign')) return -1
-  if (types.includes('plusSign')) return 1
-  return 0
-}
-
 // Lecture d'une différence selon le sens souhaité, à afficher à côté de sa couleur
 // (RGAA 3.1) ; une différence neutre ne s'annote pas.
 export const INTERPRETATION_LABEL_FR: Record<Interpretation, string | null> = {

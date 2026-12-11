@@ -22,7 +22,7 @@ const build = async ({ query }: CountIndicateurSituationsParams): Promise<Situat
   })
   const counts = countSituations({
     situations: [...situations.values()],
-    filters: { confiances: query.confiances ?? [] },
+    filters: { confiances: query.confiances ?? [], alertes: query.alertes ?? [] },
   })
   logger.info(
     {

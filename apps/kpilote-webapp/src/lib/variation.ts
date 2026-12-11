@@ -2,11 +2,10 @@ import { type SensSouhaite } from '@pilote/kpilote-shared/indicateur'
 import {
   type DirectionVariation,
   directionOfDifference,
+  displayedDifferenceSign,
   type Interpretation,
   interpretDifference,
 } from '@pilote/kpilote-shared/interpretation'
-
-import { displayedDifferenceSign } from '@/lib/format'
 
 // Lecture selon le sens souhaité (PIL-1778) : vert favorable, rouge défavorable,
 // noir neutre. Le mot affiché porte la même information sans la couleur (RGAA 3.1).

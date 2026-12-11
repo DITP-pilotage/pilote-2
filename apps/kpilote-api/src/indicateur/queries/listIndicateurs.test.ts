@@ -713,6 +713,40 @@ describe.concurrent('listIndicateurs', () => {
     )
 
     it(
+      'ne garde que les indicateurs dont l’évolution est défavorable',
+      integrationTest(async () => {
+        const { apiKey, individuId, compromis } = await setupDeuxIndicateursLisibles()
+        await fixtures.valeurAvancement(
+          {
+            indicateur: { publicId: compromis },
+            individu: { publicId: individuId },
+            date: '2026-01-01',
+            valeur: 10,
+          },
+          {
+            indicateur: { publicId: compromis },
+            individu: { publicId: individuId },
+            date: '2026-02-01',
+            valeur: 8,
+          },
+        )
+
+        const result = await runAsPrincipal(apiKey.id, () =>
+          listIndicateurs({
+            query: { individus: [individuId], alertes: ['EVOLUTION_DEFAVORABLE'] },
+          }),
+        )
+        const counts = await runAsPrincipal(apiKey.id, () =>
+          countIndicateurSituations({ query: { individus: [individuId] } }),
+        )
+
+        const value = result._unsafeUnwrap()
+        expect(value.items.map((item) => item.id)).toEqual([compromis])
+        expect(value.total).toBe(counts._unsafeUnwrap().alertes.EVOLUTION_DEFAVORABLE)
+      }),
+    )
+
+    it(
       'garde les indicateurs non lisibles sans filtre',
       integrationTest(async () => {
         const { apiKey, individuId, horsPerimetre } = await setupDeuxIndicateursLisibles()

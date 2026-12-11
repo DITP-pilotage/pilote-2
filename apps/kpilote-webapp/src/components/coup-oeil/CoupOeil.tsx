@@ -1,16 +1,21 @@
 import { analyticsEvents } from '@pilote/kpilote-shared/analytics/events'
 import { type CountIndicateurSituationsQuery } from '@pilote/kpilote-shared/indicateur'
-import { type SituationFilters } from '@pilote/kpilote-shared/situation'
+import {
+  ALERTES_INDICATEUR,
+  hasSituationFilter,
+  type SituationFilters,
+} from '@pilote/kpilote-shared/situation'
 import { pluralize } from '@pilote/kpilote-shared/texte'
 import { useSuspenseQuery } from '@tanstack/react-query'
 
 import { analytics } from '@/analytics/tracker'
 import { ActiveFilters } from '@/components/coup-oeil/ActiveFilters'
+import { AlerteToggle } from '@/components/coup-oeil/AlerteToggle'
 import { ConfianceRepartition } from '@/components/coup-oeil/ConfianceRepartition'
-import { hasSituationFilter, toggleConfiance } from '@/lib/situationFilters'
+import { toggleAlerte, toggleConfiance } from '@/lib/situationFilters'
 import { indicateurSituationCountsQueryOptions } from '@/queries/indicateurs'
 
-const NO_FILTER: SituationFilters = { confiances: [] }
+const NO_FILTER: SituationFilters = { confiances: [], alertes: [] }
 
 // Bloc « En un coup d'œil » : la situation des indicateurs lisibles du périmètre,
 // dont chaque compteur filtre la liste « Mes indicateurs ».
@@ -48,6 +53,23 @@ export function CoupOeil({
             onFiltersChange(toggleConfiance({ filters, confiance }))
           }}
         />
+        {ALERTES_INDICATEUR.map((alerte) => (
+          <AlerteToggle
+            key={alerte}
+            alerte={alerte}
+            count={counts.alertes[alerte]}
+            isSelected={filters.alertes.includes(alerte)}
+            onToggle={() => {
+              analytics.trackEvent(
+                analyticsEvents.dashboard.situationToggle({
+                  filter: alerte,
+                  selected: !filters.alertes.includes(alerte),
+                }),
+              )
+              onFiltersChange(toggleAlerte({ filters, alerte }))
+            }}
+          />
+        ))}
       </div>
       {hasSituationFilter(filters) ? (
         <ActiveFilters
@@ -55,6 +77,7 @@ export function CoupOeil({
           onRemoveConfiance={(confiance) =>
             onFiltersChange(toggleConfiance({ filters, confiance }))
           }
+          onRemoveAlerte={(alerte) => onFiltersChange(toggleAlerte({ filters, alerte }))}
           onClear={() => onFiltersChange(NO_FILTER)}
         />
       ) : null}

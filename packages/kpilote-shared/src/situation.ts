@@ -13,6 +13,16 @@ export const confianceSituationSchema = z
   )
 export type ConfianceSituation = z.infer<typeof confianceSituationSchema>
 
+export const ALERTES_INDICATEUR = ['EVOLUTION_DEFAVORABLE'] as const
+export const alerteIndicateurSchema = z
+  .enum(ALERTES_INDICATEUR)
+  .describe(
+    'Alerte levée par un indicateur lisible. `EVOLUTION_DEFAVORABLE` : sa dernière valeur ' +
+      's’écarte de la précédente dans le sens contraire au sens souhaité (écart lu tel qu’il ' +
+      's’affiche, un écart arrondi à zéro est stable).',
+  )
+export type AlerteIndicateur = z.infer<typeof alerteIndicateurSchema>
+
 export const situationFiltersQuerySchema = z.object({
   confiances: idsFilterSchema(
     confianceSituationSchema,
@@ -22,14 +32,25 @@ export const situationFiltersQuerySchema = z.object({
       'dont le dernier indice publié sur l’individu lu est l’une d’elles. Avec ce filtre, les ' +
       'indicateurs sans individu lu sont exclus. Vide ou absent : aucun filtre.',
   ),
+  alertes: idsFilterSchema(alerteIndicateurSchema, 'EVOLUTION_DEFAVORABLE').describe(
+    'Alertes retenues (CSV, ex. `EVOLUTION_DEFAVORABLE`) : un indicateur lisible qui lève l’une ' +
+      'd’elles. Combiné aux `confiances`, l’indicateur doit remplir les deux conditions. Vide ou ' +
+      'absent : aucun filtre.',
+  ),
 })
 export type SituationFiltersQuery = z.infer<typeof situationFiltersQuerySchema>
 
 // Situation d'un indicateur lisible, sur son individu lu : ce que le bloc
 // « En un coup d'œil » compte et ce que la liste filtre.
-export type IndicateurSituation = { confiance: ConfianceSituation }
+export type IndicateurSituation = {
+  confiance: ConfianceSituation
+  alertes: ReadonlyArray<AlerteIndicateur>
+}
 
-export type SituationFilters = { confiances: ReadonlyArray<ConfianceSituation> }
+export type SituationFilters = {
+  confiances: ReadonlyArray<ConfianceSituation>
+  alertes: ReadonlyArray<AlerteIndicateur>
+}
 
 const countSchema = z.number().int().min(0)
 
@@ -46,39 +67,77 @@ export const situationCountsApiModelSchema = z.object({
       NON_RENSEIGNE: countSchema,
     })
     .describe(
-      'Indicateurs lisibles par dernier indice de confiance. La répartition ne tient pas compte ' +
-        'des confiances sélectionnées.',
+      'Indicateurs lisibles par dernier indice de confiance, parmi ceux qui lèvent une alerte ' +
+        'sélectionnée. La répartition ne tient pas compte des confiances sélectionnées.',
+    ),
+  alertes: z
+    .object({ EVOLUTION_DEFAVORABLE: countSchema })
+    .describe(
+      'Indicateurs lisibles qui lèvent chaque alerte, parmi ceux des confiances sélectionnées. ' +
+        'Chaque compteur ne tient pas compte des alertes sélectionnées.',
     ),
 })
 export type SituationCounts = z.infer<typeof situationCountsApiModelSchema>
 
-// Plusieurs confiances sélectionnées retiennent l'une ou l'autre.
+export const hasSituationFilter = (filters: SituationFilters): boolean =>
+  filters.confiances.length > 0 || filters.alertes.length > 0
+
+const matchesConfiances = ({
+  situation,
+  confiances,
+}: {
+  situation: IndicateurSituation
+  confiances: ReadonlyArray<ConfianceSituation>
+}): boolean => confiances.length === 0 || confiances.includes(situation.confiance)
+
+const matchesAlertes = ({
+  situation,
+  alertes,
+}: {
+  situation: IndicateurSituation
+  alertes: ReadonlyArray<AlerteIndicateur>
+}): boolean => alertes.length === 0 || alertes.some((alerte) => situation.alertes.includes(alerte))
+
+// Dans une famille de filtres, l'un ou l'autre ; entre les familles, les deux.
 export const matchesSituationFilters = ({
   situation,
   filters,
 }: {
   situation: IndicateurSituation
   filters: SituationFilters
-}): boolean => filters.confiances.length === 0 || filters.confiances.includes(situation.confiance)
+}): boolean =>
+  matchesConfiances({ situation, confiances: filters.confiances }) &&
+  matchesAlertes({ situation, alertes: filters.alertes })
 
-// La répartition ignore les confiances sélectionnées : sinon, dès le premier
-// clic, toutes les autres tomberaient à zéro.
+// Chaque famille de compteurs suit les filtres de l'autre et ignore les siens :
+// sinon, dès le premier clic, les autres compteurs de la famille tomberaient à zéro.
 export const countSituations = ({
   situations,
+  filters,
 }: {
   situations: ReadonlyArray<IndicateurSituation>
   filters: SituationFilters
 }): SituationCounts => {
-  const countByConfiance = countBy(situations, (situation) => situation.confiance)
-  const countOf = (confiance: ConfianceSituation): number => countByConfiance[confiance] ?? 0
+  const forConfiances = situations.filter((situation) =>
+    matchesAlertes({ situation, alertes: filters.alertes }),
+  )
+  const forAlertes = situations.filter((situation) =>
+    matchesConfiances({ situation, confiances: filters.confiances }),
+  )
+  const countByConfiance = countBy(forConfiances, (situation) => situation.confiance)
+  const confianceCountOf = (confiance: ConfianceSituation): number =>
+    countByConfiance[confiance] ?? 0
+  const alerteCountOf = (alerte: AlerteIndicateur): number =>
+    forAlertes.filter((situation) => situation.alertes.includes(alerte)).length
   return {
     total: situations.length,
     confiances: {
-      OBJECTIF_COMPROMIS: countOf('OBJECTIF_COMPROMIS'),
-      APPUIS_NECESSAIRE: countOf('APPUIS_NECESSAIRE'),
-      OBJECTIF_ATTEIGNABLE: countOf('OBJECTIF_ATTEIGNABLE'),
-      OBJECTIF_SECURISE: countOf('OBJECTIF_SECURISE'),
-      NON_RENSEIGNE: countOf('NON_RENSEIGNE'),
+      OBJECTIF_COMPROMIS: confianceCountOf('OBJECTIF_COMPROMIS'),
+      APPUIS_NECESSAIRE: confianceCountOf('APPUIS_NECESSAIRE'),
+      OBJECTIF_ATTEIGNABLE: confianceCountOf('OBJECTIF_ATTEIGNABLE'),
+      OBJECTIF_SECURISE: confianceCountOf('OBJECTIF_SECURISE'),
+      NON_RENSEIGNE: confianceCountOf('NON_RENSEIGNE'),
     },
+    alertes: { EVOLUTION_DEFAVORABLE: alerteCountOf('EVOLUTION_DEFAVORABLE') },
   }
 }
