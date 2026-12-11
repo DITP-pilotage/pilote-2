@@ -18,6 +18,18 @@ class ErreurAuthJs extends Error {
   }
 }
 
+const reponseHttp = ({
+  status,
+  url,
+}: {
+  status: number;
+  url: string;
+}): Response => {
+  const reponse = new Response(null, { status });
+  Object.defineProperty(reponse, "url", { value: url });
+  return reponse;
+};
+
 describe("buildAuthJsErrorEvent", () => {
   it("prend le type Auth.js comme message, plus lisible que le nom de classe", () => {
     const erreur = new ErreurAuthJs({
@@ -51,6 +63,68 @@ describe("buildAuthJsErrorEvent", () => {
       provider: "proconnect",
       causeMessage: "Appel userinfo ProConnect en échec (502)",
     });
+  });
+
+  it("remonte l'erreur d'origine quand elle est elle-même la cause", () => {
+    const erreur = new ErreurAuthJs({
+      type: "InvalidCheck",
+      message: "pkceCodeVerifier value could not be parsed",
+      cause: new Error("pkceCodeVerifier cookie was missing"),
+    });
+
+    expect(buildAuthJsErrorEvent(erreur).context).toMatchObject({
+      causeMessage: "pkceCodeVerifier cookie was missing",
+    });
+  });
+
+  it("remonte le code HTTP et l'adresse appelée quand la cause est une réponse du fournisseur d'identité", () => {
+    const erreur = new Error("Réponse de découverte non conforme", {
+      cause: reponseHttp({
+        status: 503,
+        url: "https://idp.exemple.gouv.fr/api/v2/.well-known/openid-configuration",
+      }),
+    });
+
+    expect(buildAuthJsErrorEvent(erreur).context).toMatchObject({
+      causeStatus: 503,
+      causeUrl:
+        "https://idp.exemple.gouv.fr/api/v2/.well-known/openid-configuration",
+    });
+  });
+
+  it("remonte le code HTTP quand la réponse est portée par l'erreur d'origine", () => {
+    const origine = new Error("Réponse de découverte non conforme", {
+      cause: reponseHttp({
+        status: 503,
+        url: "https://idp.exemple.gouv.fr/api/v2/.well-known/openid-configuration",
+      }),
+    });
+    const erreur = new ErreurAuthJs({
+      type: "CallbackRouteError",
+      message: "Echec du callback",
+      cause: { err: origine, provider: "proconnect" },
+    });
+
+    expect(buildAuthJsErrorEvent(erreur).context).toMatchObject({
+      provider: "proconnect",
+      causeStatus: 503,
+    });
+  });
+
+  it("ne journalise pas les paramètres de l'adresse appelée, qui peuvent porter un code ou un jeton", () => {
+    const erreur = new Error("Réponse non conforme", {
+      cause: reponseHttp({
+        status: 400,
+        url: "https://idp.exemple.gouv.fr/api/v2/token?code=code-secret",
+      }),
+    });
+
+    const context = buildAuthJsErrorEvent(erreur).context;
+
+    expect(context).toMatchObject({
+      causeUrl: "https://idp.exemple.gouv.fr/api/v2/token",
+    });
+    expect(JSON.stringify(context)).not.toContain("code-secret");
   });
 
   it("expose la pile de la cause comme trace persistée", () => {
