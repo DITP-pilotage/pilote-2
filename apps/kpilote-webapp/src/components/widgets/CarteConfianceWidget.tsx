@@ -4,13 +4,14 @@ import { useMemo } from 'react'
 import { type FranceGeoJson } from '@/assets/maps/geoJson'
 import { CarteFrance } from '@/components/widgets/CarteFrance'
 import {
+  buildCarteConfianceClasses,
   buildIndividusCategories,
-  CARTE_CONFIANCE_CLASSES,
   formatValeurConfiance,
   valeurOfCategorie,
 } from '@/components/widgets/carteConfiance'
 import { buildCarteFranceBindings, findJoinValue } from '@/components/widgets/carteFranceData'
 import { useSelectIndividuOnCarte } from '@/components/widgets/useSelectIndividuOnCarte'
+import { readToken } from '@/lib/charts/chartTheme'
 import { derniersNiveauxConfianceIndividusQueryOptions } from '@/queries/derniersNiveauxConfiance'
 import { referentielIndividusQueryOptions } from '@/queries/referentiels'
 
@@ -47,6 +48,7 @@ export function CarteConfianceWidget({
     return buildCarteFranceBindings({ individus, valeurs })
   }, [individus, niveaux])
   const handleSelect = useSelectIndividuOnCarte({ referentielId, individuIdByJoinValue })
+  const classes = useMemo(() => buildCarteConfianceClasses({ readColor: readToken }), [])
 
   return (
     <CarteFrance
@@ -54,7 +56,7 @@ export function CarteConfianceWidget({
       geoJson={geoJson}
       frontieres={frontieres}
       points={points}
-      classes={CARTE_CONFIANCE_CLASSES}
+      classes={classes}
       selectedJoinValue={findJoinValue({ individus, individuId })}
       formatValeur={formatValeurConfiance}
       onSelect={handleSelect}

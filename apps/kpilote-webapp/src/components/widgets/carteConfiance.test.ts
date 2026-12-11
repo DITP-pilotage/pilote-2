@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  buildCarteConfianceClasses,
   buildCompteursConfiance,
   buildIndividusCategories,
-  CARTE_CONFIANCE_CLASSES,
   formatValeurConfiance,
   sortIndividusCategories,
   valeurOfCategorie,
@@ -27,14 +27,20 @@ describe('buildIndividusCategories', () => {
   })
 })
 
-describe('CARTE_CONFIANCE_CLASSES', () => {
-  it('donne une classe par catégorie, du plus dégradé au non renseigné', () => {
-    expect(CARTE_CONFIANCE_CLASSES.map(({ value, label }) => ({ value, label }))).toEqual([
-      { value: 0, label: 'Objectifs compromis' },
-      { value: 1, label: 'Appuis nécessaires' },
-      { value: 2, label: 'Objectifs atteignables' },
-      { value: 3, label: 'Objectifs sécurisés' },
-      { value: 4, label: 'Non renseigné' },
+describe('buildCarteConfianceClasses', () => {
+  it('donne une classe par catégorie, du plus dégradé au non renseigné, teinte du thème', () => {
+    const classes = buildCarteConfianceClasses({ readColor: (token) => token })
+
+    expect(classes).toEqual([
+      { value: 0, label: 'Objectifs compromis', color: '--color-confiance-objectif-compromis' },
+      { value: 1, label: 'Appuis nécessaires', color: '--color-confiance-appuis-necessaires' },
+      {
+        value: 2,
+        label: 'Objectifs atteignables',
+        color: '--color-confiance-objectif-atteignable',
+      },
+      { value: 3, label: 'Objectifs sécurisés', color: '--color-confiance-objectif-securise' },
+      { value: 4, label: 'Non renseigné', color: '--color-confiance-non-renseigne' },
     ])
   })
 })

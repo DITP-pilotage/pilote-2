@@ -21,13 +21,15 @@ export const CATEGORIES_CONFIANCE: ReadonlyArray<CategorieConfiance> = [
   NON_RENSEIGNE,
 ]
 
-// ECharts attend des couleurs, pas des classes Tailwind : teintes de la maquette.
-const COULEUR_CARTE_PAR_CATEGORIE: Record<CategorieConfiance, string> = {
-  OBJECTIF_COMPROMIS: '#da663b',
-  APPUIS_NECESSAIRE: '#f0a14c',
-  OBJECTIF_ATTEIGNABLE: '#a6da8b',
-  OBJECTIF_SECURISE: '#d3efdc',
-  NON_RENSEIGNE: '#ebebeb',
+// La carte reprend la teinte du badge de chaque niveau (`niveauConfianceAffichage.ts`),
+// en aplat : des tokens du thème, et non des couleurs écrites ici, qui ont divergé
+// (« Objectifs atteignables » en vert sur la carte, en jaune sur le badge).
+const COLOR_TOKEN_BY_CATEGORIE: Record<CategorieConfiance, `--${string}`> = {
+  OBJECTIF_COMPROMIS: '--color-confiance-objectif-compromis',
+  APPUIS_NECESSAIRE: '--color-confiance-appuis-necessaires',
+  OBJECTIF_ATTEIGNABLE: '--color-confiance-objectif-atteignable',
+  OBJECTIF_SECURISE: '--color-confiance-objectif-securise',
+  NON_RENSEIGNE: '--color-confiance-non-renseigne',
 }
 
 export const labelOfCategorie = (categorie: CategorieConfiance): string => {
@@ -65,13 +67,17 @@ export const formatValeurConfiance = (valeur: number): string => {
   return categorie ? labelOfCategorie(categorie) : '-'
 }
 
-export const CARTE_CONFIANCE_CLASSES: ReadonlyArray<CarteClasse> = CATEGORIES_CONFIANCE.map(
-  (categorie) => ({
+// ECharts attend des couleurs : `readColor` résout chaque token du thème.
+export const buildCarteConfianceClasses = ({
+  readColor,
+}: {
+  readColor: (token: `--${string}`) => string
+}): ReadonlyArray<CarteClasse> =>
+  CATEGORIES_CONFIANCE.map((categorie) => ({
     value: valeurOfCategorie(categorie),
     label: labelOfCategorie(categorie),
-    color: COULEUR_CARTE_PAR_CATEGORIE[categorie],
-  }),
-)
+    color: readColor(COLOR_TOKEN_BY_CATEGORIE[categorie]),
+  }))
 
 export type CompteurConfiance = { categorie: CategorieConfiance; count: number }
 

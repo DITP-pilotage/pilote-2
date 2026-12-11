@@ -31,7 +31,8 @@ const SERIES_TOKENS = [
   '--color-chart-8',
 ] as const
 
-const readToken = (name: `--${string}`): string =>
+// Valeur d'un token du thème : un canvas (ECharts) ne lit pas les classes Tailwind.
+export const readToken = (name: `--${string}`): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
 const readChartTokens = (): ChartTokens => ({
