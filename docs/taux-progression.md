@@ -57,7 +57,7 @@ Les agents ne saisissent qu'à leur propre niveau. Tout le reste est reconstruit
 
 Sans sélection, la série d'un individu est « Tous » sur chaque axe.
 
-**8. Le calcul est une fonction pure, le chargement suit le calcul.** `resolveSerieNoeud` ne touche pas à la base : il reçoit un graphe et des saisies. `loadResolveSerieContext` charge par lots, une fratrie à la fois, calcule le parent, puis oublie ce qui n'est pas demandé. Une lecture de plusieurs sélections pour un même individu (`loadSeriesBySelection`) les résout ensemble : chaque fratrie n'est chargée qu'une fois, et un nœud que plusieurs sélections partagent ne se calcule qu'une fois. La hiérarchie se parcourt en mémoire, sans requête récursive.
+**8. Le calcul est une fonction pure, le chargement suit le calcul.** `resolveSerieNoeud` ne touche pas à la base : il reçoit un graphe et des saisies. `loadResolveSerieContext` charge par lots, une fratrie à la fois, calcule le parent, puis oublie ce qui n'est pas demandé. Une lecture de plusieurs sélections pour un même individu (`loadSeriesBySelection`) les résout ensemble : chaque fratrie n'est chargée qu'une fois, et un nœud que plusieurs sélections partagent ne se calcule qu'une fois. Pour chaque individu, seules les sélections observées passent par le moteur : celles sous lesquelles tombe une combinaison saisie de l'individu ou d'un de ses descendants. Les autres n'ont aucun point et restent vides sans calcul. Sous un individu déjà calculé, le graphe ne reconstruit rien : sa série est relue telle quelle. La hiérarchie se parcourt en mémoire, sans requête récursive.
 
 **9. Les filtres de dates s'appliquent en sortie.** `dateDebut` et `dateFin` ne restreignent pas le chargement : un point reporte une valeur qui peut être antérieure à la fenêtre. Ils filtrent les points calculés.
 
@@ -150,6 +150,8 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 | --- | --- | --- |
 | `GET /indicateurs/{id}` | L'indicateur, dont son sens souhaité et sa cible attendue | `getIndicateurByPublicId` |
 | `GET /indicateurs/{id}/valeurs` | La série d'individus, saisie ou agrégée, avec contributions et couverture | `listValeursForIndicateur` |
+| `GET /indicateurs/{id}/valeurs-par-combinaison` | Les séries d'un individu sur toutes les combinaisons de modalités (« Tous », parentes et feuilles), sans contributions. Derrière la feature `TABLEAU_VALEURS` | `listValeursByCombinaison` |
+| `GET /indicateurs/{id}/valeurs-par-individu` | Les séries de plusieurs individus sur une même combinaison de modalités, sans contributions. Derrière la feature `TABLEAU_VALEURS` | `listValeursByIndividu` |
 | `GET /indicateurs/{id}/objectifs` | Les objectifs d'individus, saisis ou agrégés | `listObjectifsForIndicateur` |
 | `GET /indicateurs/{id}/taux-progression` | Un point de taux par bucket de valeur | `listTauxProgressionForIndicateur` |
 | `GET /indicateurs/{id}/synthese-individus` | Dernière valeur, variation et écart à la médiane par individu | `listSyntheseIndividus` |

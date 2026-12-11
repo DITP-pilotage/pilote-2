@@ -479,6 +479,21 @@ export const valeurAvancementApiModelSchema = z.discriminatedUnion('type', [
 ])
 export type ValeurAvancementApiModel = z.infer<typeof valeurAvancementApiModelSchema>
 
+// Sans les contributions : une lecture de tout le cube les répéterait sur chaque point dérivé.
+export const valeurDeriveeSummaryApiModelSchema = valeurDeriveeApiModelSchema
+  .omit({ contributions: true })
+  .describe(
+    'Point dérivé sans ses contributions. Pour les lire : `GET /indicateurs/{id}/valeurs` avec ' +
+      'les `modalites` de la combinaison.',
+  )
+export type ValeurDeriveeSummaryApiModel = z.infer<typeof valeurDeriveeSummaryApiModelSchema>
+
+export const valeurAvancementSummaryApiModelSchema = z.discriminatedUnion('type', [
+  valeurSaisieApiModelSchema,
+  valeurDeriveeSummaryApiModelSchema,
+])
+export type ValeurAvancementSummaryApiModel = z.infer<typeof valeurAvancementSummaryApiModelSchema>
+
 export const valeurAvancementListApiModelSchema = z.object({
   items: z
     .array(valeurAvancementApiModelSchema)
@@ -605,3 +620,75 @@ export const derniersTauxProgressionListApiModelSchema = z.object({
 export type DerniersTauxProgressionListApiModel = z.infer<
   typeof derniersTauxProgressionListApiModelSchema
 >
+
+// Plafond des combinaisons lues en une fois : au-delà, le produit des modalités des axes
+// devient coûteux à calculer et illisible à afficher.
+export const MAX_COMBINAISONS_PAR_LECTURE = 2000
+
+export const listValeursByCombinaisonQuerySchema = z.object({
+  individu: individuPublicIdSchema.describe('Individu dont on lit les combinaisons.'),
+  dateTrunc: dateTruncSchema
+    .optional()
+    .describe('Granularité de troncature des dates des points. Par défaut `month`.'),
+})
+export type ListValeursByCombinaisonQuery = z.infer<typeof listValeursByCombinaisonQuerySchema>
+
+export const valeursCombinaisonApiModelSchema = z.object({
+  modalites: z
+    .array(modalitePublicIdSchema)
+    .describe(
+      'Modalités fixées de la combinaison (feuilles ou parentes), dans l’ordre des axes. Un axe ' +
+        'non cité vaut « Tous » ; vide : « Tous » sur chaque axe.',
+    ),
+  valeurs: z
+    .array(valeurAvancementSummaryApiModelSchema)
+    .describe(
+      'Série de la combinaison, triée par date : mêmes points que `GET /indicateurs/{id}/valeurs` ' +
+        'avec ces `modalites`, sans les contributions des points dérivés.',
+    ),
+})
+export type ValeursCombinaisonApiModel = z.infer<typeof valeursCombinaisonApiModelSchema>
+
+export const valeursByCombinaisonListApiModelSchema = z.object({
+  items: z
+    .array(valeursCombinaisonApiModelSchema)
+    .describe(
+      'Une entrée par combinaison qui a au moins un point. Une combinaison absente n’a aucune ' +
+        'valeur pour l’individu (jamais saisie, ni calculable).',
+    ),
+})
+export type ValeursByCombinaisonListApiModel = z.infer<
+  typeof valeursByCombinaisonListApiModelSchema
+>
+
+export const listValeursByIndividuQuerySchema = z.object({
+  individus: individusCsvSchema.describe(
+    `Individus dont on lit la série, séparés par une virgule. 1..${MAX_INDIVIDUS_PAR_REQUETE} identifiants.`,
+  ),
+  modalites: modalitesCsvSchema.optional(),
+  dateTrunc: dateTruncSchema
+    .optional()
+    .describe('Granularité de troncature des dates des points. Par défaut `month`.'),
+})
+export type ListValeursByIndividuQuery = z.infer<typeof listValeursByIndividuQuerySchema>
+
+export const valeursIndividuApiModelSchema = z.object({
+  individu: individuPublicIdSchema.describe('Individu de la série.'),
+  valeurs: z
+    .array(valeurAvancementSummaryApiModelSchema)
+    .describe(
+      'Série de l’individu sur la combinaison demandée, triée par date : mêmes points que ' +
+        '`GET /indicateurs/{id}/valeurs`, sans les contributions des points dérivés.',
+    ),
+})
+export type ValeursIndividuApiModel = z.infer<typeof valeursIndividuApiModelSchema>
+
+export const valeursByIndividuListApiModelSchema = z.object({
+  items: z
+    .array(valeursIndividuApiModelSchema)
+    .describe(
+      'Une entrée par individu qui a au moins un point, dans l’ordre demandé. Un individu absent ' +
+        'n’a aucune valeur sur cette combinaison, ou est inconnu.',
+    ),
+})
+export type ValeursByIndividuListApiModel = z.infer<typeof valeursByIndividuListApiModelSchema>

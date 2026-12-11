@@ -35,6 +35,10 @@ Le statut feuille/agrégé n'est pas une propriété intrinsèque de l'individu 
 
 Exposer, pour un indicateur donné, la **série temporelle** de valeurs d'un individu — qu'il soit feuille (saisies directes) ou agrégé (valeurs reconstruites par agrégation hiérarchique de ses descendants). Tout passe par le même endpoint `GET /indicateurs/:id/valeurs` : un seul appel pour lire l'évolution dans le temps, quel que soit le niveau de l'individu dans la hiérarchie.
 
+`GET /indicateurs/:id/valeurs-par-combinaison` (`queries/listValeursByCombinaison.ts`, derrière la feature `TABLEAU_VALEURS`) lit en une passe les séries d'un individu sur toutes les combinaisons de modalités : « Tous », modalités parentes et feuilles, sur chaque axe. Il passe par le même moteur (`loadSeriesBySelection`) et rend les mêmes points que `/valeurs` avec les mêmes `modalites`, sans les contributions des points dérivés. Il refuse en 400 `TROP_DE_COMBINAISONS` un indicateur dont les axes donnent plus de `MAX_COMBINAISONS_PAR_LECTURE` combinaisons.
+
+`GET /indicateurs/:id/valeurs-par-individu` (`queries/listValeursByIndividu.ts`, même feature) lit les séries de plusieurs individus sur une combinaison : les mêmes points que `/valeurs`, sans les contributions des points dérivés. Comparer des individus agrégés les répéterait sur chaque point, pour chaque enfant.
+
 ## Architecture en couches
 
 ```
@@ -59,6 +63,7 @@ Le découpage isole le calcul (testable sans DB) du chargement (testable par tes
 2. **Chargement et calcul, fratrie par fratrie** — `loadResolveSerieContext` :
    - charge la hiérarchie (`loadSousArbre`, BFS itératif niveau par niveau sur la table `relation`) et les fonctions d'agrégation (`loadFonctionsAgregation`, map `referentielId → FonctionAgregation`) ;
    - descend sous un individu seulement si son référentiel agrège, charge les saisies d'une fratrie (les enfants directs d'un même parent) en une requête `$queryRawTyped`, déjà groupées par bucket, calcule le parent avec le moteur, puis oublie ce qui n'est pas une cible ;
+   - ne passe par le moteur que les sélections observées de chaque individu (une combinaison saisie de l'individu ou d'un de ses descendants tombe dessous) et ne reconstruit pas le graphe sous un individu déjà calculé (`resolvedIndividuIds`) : une lecture de tout le cube (`loadSeriesBySelection`) demande des centaines de sélections, la plupart jamais saisies ;
    - rend `serieOf(individu)` pour lire la série de chaque cible.
 3. **Conversion** — on filtre par `dateDebut`/`dateFin` en sortie, puis on convertit en `ValeurAvancementApiModel`.
 

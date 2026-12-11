@@ -7,6 +7,7 @@ import { valeurAvancementRoutes } from '@/valeurAvancement/routes'
 import { validationErrorApiModelSchema } from '@pilote/kpilote-shared/error'
 import {
   batchInvalidErrorDetailsApiModelSchema,
+  MAX_COMBINAISONS_PAR_LECTURE,
   upsertValeursAvancementBatchResultApiModelSchema,
 } from '@pilote/kpilote-shared/valeurAvancement'
 
@@ -20,6 +21,7 @@ import {
   testAxeId,
   testCollectionNumericId,
   testDeptIds,
+  testModaliteId,
   testReferentielId,
 } from '@/test/randomIds'
 
@@ -231,6 +233,169 @@ describe.concurrent('PUT /indicateurs/{id}/valeurs — modalités', () => {
         details: { axes: [axe] },
       })
       expect(await compterValeurs({ indicateur })).toBe(0)
+    }),
+  )
+})
+
+describe.concurrent('GET /indicateurs/{id}/valeurs-par-combinaison', () => {
+  // Un axe par entrée de `modalitesByAxe`, avec ce nombre de modalités.
+  const seedIndicateurWithAxes = async (modalitesByAxe: ReadonlyArray<number>) => {
+    const { indicateur, dept1, rawKey } = await indicateurAvecDeuxDepartements()
+    const modaliteIds: string[] = []
+    for (const [index, count] of modalitesByAxe.entries()) {
+      const axe = { publicId: testAxeId() }
+      for (const publicId of Array.from({ length: count }, testModaliteId)) {
+        await fixtures.modalite({ publicId, niveau: { axe } })
+        modaliteIds.push(publicId)
+      }
+      await fixtures.indicateurAxe({
+        indicateur: { publicId: indicateur },
+        axe,
+        fonction: 'SUM',
+        ordre: index + 1,
+      })
+    }
+    return { indicateur, individu: dept1, rawKey, modaliteIds }
+  }
+
+  const getValeursByCombinaison = ({
+    indicateur,
+    individu,
+    rawKey,
+  }: {
+    indicateur: string
+    individu: string
+    rawKey: string
+  }) =>
+    buildApp().request(`/indicateurs/${indicateur}/valeurs-par-combinaison?individu=${individu}`, {
+      headers: { Authorization: `Bearer ${rawKey}` },
+    })
+
+  it(
+    'répond 200 avec les séries par combinaison',
+    integrationTest(async () => {
+      await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
+      const { indicateur, individu, rawKey, modaliteIds } = await seedIndicateurWithAxes([1])
+      const [modalite = ''] = modaliteIds
+      await fixtures.valeurAvancement({
+        indicateur: { publicId: indicateur },
+        individu: { publicId: individu },
+        date: '2025-01-01',
+        valeur: 4,
+        combinaison: { modalites: [{ publicId: modalite }] },
+      })
+
+      const response = await getValeursByCombinaison({ indicateur, individu, rawKey })
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({
+        items: [
+          {
+            modalites: [],
+            valeurs: [
+              {
+                indicateur,
+                individu,
+                date: '2025-01-01',
+                valeur: 4,
+                type: 'derivee',
+                fonctionAgregation: 'SUM',
+                couverture: { nbEnfantsAvecValeur: 1, nbEnfantsTotal: 1 },
+              },
+            ],
+          },
+          {
+            modalites: [modalite],
+            valeurs: [{ indicateur, individu, date: '2025-01-01', valeur: 4, type: 'saisie' }],
+          },
+        ],
+      })
+    }),
+  )
+
+  it(
+    'répond 400 avec le code et le nombre de combinaisons au-delà du plafond',
+    integrationTest(async () => {
+      await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
+      // (45 + 1) × (45 + 1) = 2 116 combinaisons, « Tous » compris.
+      const { indicateur, individu, rawKey } = await seedIndicateurWithAxes([45, 45])
+
+      const response = await getValeursByCombinaison({ indicateur, individu, rawKey })
+
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({
+        code: 'TROP_DE_COMBINAISONS',
+        message: expect.stringContaining(String(MAX_COMBINAISONS_PAR_LECTURE)),
+        details: { combinaisons: 2116, max: MAX_COMBINAISONS_PAR_LECTURE },
+      })
+    }),
+  )
+
+  it(
+    'répond 404 tant que la feature est inactive',
+    integrationTest(async () => {
+      await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'DESACTIVE' })
+      const { indicateur, individu, rawKey } = await seedIndicateurWithAxes([1])
+
+      const response = await getValeursByCombinaison({ indicateur, individu, rawKey })
+
+      expect(response.status).toBe(404)
+    }),
+  )
+})
+
+describe.concurrent('GET /indicateurs/{id}/valeurs-par-individu', () => {
+  const getValeursByIndividu = ({
+    indicateur,
+    individus,
+    rawKey,
+  }: {
+    indicateur: string
+    individus: ReadonlyArray<string>
+    rawKey: string
+  }) =>
+    buildApp().request(
+      `/indicateurs/${indicateur}/valeurs-par-individu?individus=${individus.join(',')}`,
+      { headers: { Authorization: `Bearer ${rawKey}` } },
+    )
+
+  it(
+    'répond 200 avec la série de chaque individu qui a une valeur',
+    integrationTest(async () => {
+      await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
+      const { indicateur, dept1, dept2, rawKey } = await indicateurAvecDeuxDepartements()
+      await fixtures.valeurAvancement({
+        indicateur: { publicId: indicateur },
+        individu: { publicId: dept1 },
+        date: '2025-01-01',
+        valeur: 4,
+      })
+
+      const response = await getValeursByIndividu({ indicateur, individus: [dept1, dept2], rawKey })
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({
+        items: [
+          {
+            individu: dept1,
+            valeurs: [
+              { indicateur, individu: dept1, date: '2025-01-01', valeur: 4, type: 'saisie' },
+            ],
+          },
+        ],
+      })
+    }),
+  )
+
+  it(
+    'répond 404 tant que la feature est inactive',
+    integrationTest(async () => {
+      await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'DESACTIVE' })
+      const { indicateur, dept1, rawKey } = await indicateurAvecDeuxDepartements()
+
+      const response = await getValeursByIndividu({ indicateur, individus: [dept1], rawKey })
+
+      expect(response.status).toBe(404)
     }),
   )
 })

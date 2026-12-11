@@ -1,9 +1,15 @@
 import { type DateTrunc } from '@pilote/kpilote-shared/dates'
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
-import { chunk, partition, uniq, zip } from 'es-toolkit'
+import { chunk, partition, uniq } from 'es-toolkit'
 
 import { getEmptyCombinaisonId } from '@/axe/combinaison'
-import { type AxeCalcul, type ModaliteCalcul, type Selection } from '@/axe/modalites'
+import {
+  type ArbreModalites,
+  type AxeCalcul,
+  buildArbreModalites,
+  type ModaliteCalcul,
+  type Selection,
+} from '@/axe/modalites'
 import { type Bucket, parseBucket } from '@/framework/bucket'
 import { db } from '@/framework/persistence/dbStore'
 import { type IndicateurAxeModel, type ModaliteModel } from '@/generated/prisma/models'
@@ -71,10 +77,15 @@ type Resolution = {
   // Dans l'ordre de déclaration ; vide pour un indicateur sans axe.
   axes: ReadonlyArray<AxeCalcul>
   modalites: ReadonlyArray<ModaliteCalcul>
+  arbre: ArbreModalites
   // La combinaison vide seule pour un indicateur sans axe, null pour toutes.
   combinaisonIds: ReadonlyArray<string> | null
   // combinaisonId → (axeId → modaliteId), complété à chaque lot chargé.
   modalitesByCombinaison: Map<string, Map<string, string>>
+  // Rangs des sélections lues, par leur clé sur les axes de l'indicateur.
+  selectionIndexesByKey: ReadonlyMap<string, ReadonlyArray<number>>
+  // combinaisonId → rangs des sélections lues sous lesquelles elle tombe.
+  selectionIndexesByCombinaison: Map<string, ReadonlyArray<number>>
   // Une seule instance par date distincte : un `PlainDate` pèse plus que la
   // valeur qu'il date, et un historique n'a que quelques dizaines de dates.
   dateByIso: Map<string, Bucket>
@@ -129,6 +140,10 @@ const resolveSeries = async ({
   ])
   const hasAxes = declarations.length > 0
 
+  const axesCalcul = declarations.map((declaration) => ({
+    id: declaration.axeId,
+    fonction: declaration.fonction,
+  }))
   const resolution: Resolution = {
     indicateurId,
     dateTrunc,
@@ -142,13 +157,13 @@ const resolveSeries = async ({
         [...allNodes.values()].map((individu) => [individu.id, individu.referentielId]),
       ),
     },
-    axes: declarations.map((declaration) => ({
-      id: declaration.axeId,
-      fonction: declaration.fonction,
-    })),
+    axes: axesCalcul,
     modalites,
+    arbre: buildArbreModalites(modalites),
     combinaisonIds: hasAxes ? null : [await getEmptyCombinaisonId()],
     modalitesByCombinaison: new Map(),
+    selectionIndexesByKey: groupSelectionIndexesByKey({ axes: axesCalcul, selections }),
+    selectionIndexesByCombinaison: new Map(),
     dateByIso: new Map(),
     seriesByIndividu: new Map(),
   }
@@ -314,30 +329,157 @@ const resolveBatch = async ({
     modalites: resolution.modalites,
     cellules,
     modalitesByCombinaison: resolution.modalitesByCombinaison,
+    resolvedIndividuIds: new Set(resolved.map((individu) => individu.id)),
   })
+  const saisiIds = new Set(saisis.map((individu) => individu.id))
+  const indexesBySaisi = groupSelectionIndexesBySaisi({ resolution, cellules })
 
-  // Le moteur ne redescend pas sous un nœud présent dans son cache : les
-  // séries déjà résolues y entrent, et rien n'est chargé sous leurs individus.
   const cache = new Map<string, ReadonlyArray<PointInterne>>()
-  for (const individu of resolved) {
-    const series = resolution.seriesByIndividu.get(individu.id) ?? []
-    for (const [selection, serie] of zip(selections, series)) {
-      cache.set(noeud({ individu, selection }).key, serie)
-    }
-  }
-
   for (const individu of kept) {
-    const series: ReadonlyArray<PointInterne>[] = []
-    for (const selection of selections) {
+    const indexes = saisiIds.has(individu.id)
+      ? (indexesBySaisi.get(individu.id) ?? new Set<number>())
+      : listSelectionIndexesOfEnfants({ resolution, individu, indexesBySaisi })
+    const series = selections.map(() => EMPTY_SERIE)
+    for (const index of indexes) {
+      const selection = selections[index]
+      if (!selection) continue
+      // Le moteur ne redescend pas sous un nœud présent dans son cache : les séries déjà
+      // résolues y entrent, et rien n'est chargé sous leurs individus.
+      for (const enfant of resolved) {
+        const serie = resolution.seriesByIndividu.get(enfant.id)?.[index] ?? EMPTY_SERIE
+        cache.set(noeud({ individu: enfant, selection }).key, serie)
+      }
       const serie = await resolveSerieNoeud({
         noeud: noeud({ individu, selection }),
         graphe,
         cache,
       })
-      series.push(keepWindowPoints({ serie, window: resolution.window }))
+      series[index] = keepWindowPoints({ serie, window: resolution.window })
     }
     resolution.seriesByIndividu.set(individu.id, series)
   }
+}
+
+const EMPTY_SERIE: ReadonlyArray<PointInterne> = []
+
+// Une série n'a de points que sur une sélection observée : sous laquelle tombe au moins une
+// combinaison saisie de l'individu ou d'un de ses descendants. Les autres sélections restent
+// vides sans passer par le moteur. Une lecture de tout le cube (`loadSeriesBySelection`) en
+// demande des centaines pour chaque individu du sous-arbre, la plupart jamais saisies.
+
+// Clé d'une sélection sur les axes de l'indicateur, « Tous » compris.
+const TOUS_KEY = '*'
+const selectionKeyOf = (modaliteIds: ReadonlyArray<string>): string => modaliteIds.join('~')
+
+const groupSelectionIndexesByKey = ({
+  axes,
+  selections,
+}: {
+  axes: ReadonlyArray<AxeCalcul>
+  selections: ReadonlyArray<Selection>
+}): Map<string, number[]> => {
+  const indexesByKey = new Map<string, number[]>()
+  for (const [index, selection] of selections.entries()) {
+    const key = selectionKeyOf(axes.map((axe) => selection.get(axe.id) ?? TOUS_KEY))
+    indexesByKey.set(key, [...(indexesByKey.get(key) ?? []), index])
+  }
+  return indexesByKey
+}
+
+// Une modalité et ses ancêtres, de la plus fine à la racine.
+const listAncestors = ({
+  arbre,
+  modaliteId,
+}: {
+  arbre: ArbreModalites
+  modaliteId: string
+}): string[] => {
+  const ancestors: string[] = []
+  for (
+    let id: string | null = modaliteId;
+    id !== null;
+    id = arbre.modaliteById.get(id)?.parentId ?? null
+  ) {
+    ancestors.push(id)
+  }
+  return ancestors
+}
+
+// Rangs des sélections lues sous lesquelles tombe une combinaison : sur chaque axe, « Tous »,
+// sa modalité ou l'un de ses ancêtres (même règle que `isObserved`). On énumère ces
+// sélections au lieu de tester chacune de celles qu'on lit.
+const listSelectionIndexes = ({
+  resolution,
+  combinaisonId,
+}: {
+  resolution: Resolution
+  combinaisonId: string
+}): ReadonlyArray<number> => {
+  const known = resolution.selectionIndexesByCombinaison.get(combinaisonId)
+  if (known) return known
+  // Une combinaison absente de `modalitesByCombinaison` n'a pas de modalité (la combinaison vide).
+  const modaliteByAxe = resolution.modalitesByCombinaison.get(combinaisonId)
+  const keys = resolution.axes.reduce<string[][]>(
+    (prefixes, axe) => {
+      const modaliteId = modaliteByAxe?.get(axe.id)
+      const choices =
+        modaliteId === undefined
+          ? [TOUS_KEY]
+          : [TOUS_KEY, ...listAncestors({ arbre: resolution.arbre, modaliteId })]
+      return prefixes.flatMap((prefix) => choices.map((choice) => [...prefix, choice]))
+    },
+    [[]],
+  )
+  const indexes = keys.flatMap(
+    (key) => resolution.selectionIndexesByKey.get(selectionKeyOf(key)) ?? [],
+  )
+  resolution.selectionIndexesByCombinaison.set(combinaisonId, indexes)
+  return indexes
+}
+
+// Rangs des sélections observées de chaque individu saisi du lot.
+const groupSelectionIndexesBySaisi = ({
+  resolution,
+  cellules,
+}: {
+  resolution: Resolution
+  cellules: ReadonlyArray<SaisiesCellule>
+}): Map<string, Set<number>> => {
+  const indexesBySaisi = new Map<string, Set<number>>()
+  for (const cellule of cellules) {
+    if (cellule.saisies.length === 0) continue
+    const indexes = indexesBySaisi.get(cellule.individuId) ?? new Set<number>()
+    for (const index of listSelectionIndexes({
+      resolution,
+      combinaisonId: cellule.combinaisonId,
+    })) {
+      indexes.add(index)
+    }
+    indexesBySaisi.set(cellule.individuId, indexes)
+  }
+  return indexesBySaisi
+}
+
+// Rangs des sélections observées d'un individu agrégé : celles d'au moins un de ses enfants,
+// saisi dans le lot ou déjà résolu.
+const listSelectionIndexesOfEnfants = ({
+  resolution,
+  individu,
+  indexesBySaisi,
+}: {
+  resolution: Resolution
+  individu: IndividuRef
+  indexesBySaisi: ReadonlyMap<string, ReadonlySet<number>>
+}): Set<number> => {
+  const indexes = new Set<number>()
+  for (const enfant of resolution.hierarchy.enfantsByParent.get(individu.id) ?? []) {
+    for (const index of indexesBySaisi.get(enfant.id) ?? []) indexes.add(index)
+    const series = resolution.seriesByIndividu.get(enfant.id) ?? []
+    for (const [index, serie] of series.entries()) {
+      if (serie.length > 0) indexes.add(index)
+    }
+  }
+  return indexes
 }
 
 // Avec des saisies limitées, seuls les points demandés d'une série sont justes :
