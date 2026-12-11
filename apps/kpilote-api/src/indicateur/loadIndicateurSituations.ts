@@ -1,4 +1,4 @@
-import { type DateTrunc } from '@pilote/kpilote-shared/dates'
+import { type DateTrunc, today } from '@pilote/kpilote-shared/dates'
 import { displayedDifferenceSign, interpretDifference } from '@pilote/kpilote-shared/interpretation'
 import {
   type AlerteIndicateur,
@@ -11,6 +11,7 @@ import { db } from '@/framework/persistence/dbStore'
 import { type Prisma } from '@/generated/prisma/client'
 import { type SensSouhaite } from '@/generated/prisma/enums'
 import { loadDerniersNiveauxConfiance } from '@/niveauConfiance/loadDerniersNiveauxConfiance'
+import { computeLatestTauxProgression } from '@/valeurAvancement/computeTauxProgressionPoints'
 import { computeVariation } from '@/valeurAvancement/computeVariation'
 import { loadDerniersPoints } from '@/valeurAvancement/loadDerniersPoints'
 import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
@@ -20,7 +21,7 @@ import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCible
 const DATE_TRUNC: DateTrunc = 'month'
 
 type Lecture = {
-  indicateur: { id: string; sensSouhaite: SensSouhaite }
+  indicateur: { id: string; sensSouhaite: SensSouhaite; cibleAttendue: boolean }
   individu: IndividuRef
 }
 
@@ -41,8 +42,30 @@ const hasEvolutionDefavorable = async ({ indicateur, individu }: Lecture): Promi
   return interpretation === 'unfavorable'
 }
 
-const loadAlertes = async (lecture: Lecture): Promise<ReadonlyArray<AlerteIndicateur>> =>
-  (await hasEvolutionDefavorable(lecture)) ? ['EVOLUTION_DEFAVORABLE'] : []
+// Même lecture que le bloc « Cible » de la carte : sans dernier taux ni cible du
+// jour, la cible attendue manque. Une cible à zéro est renseignée.
+const hasCibleManquante = async ({ indicateur, individu }: Lecture): Promise<boolean> => {
+  if (!indicateur.cibleAttendue) return false
+  const latestTaux = await computeLatestTauxProgression({
+    indicateurId: indicateur.id,
+    sensSouhaite: indicateur.sensSouhaite,
+    individu,
+    dateTrunc: DATE_TRUNC,
+    today: today(),
+  })
+  return latestTaux === null
+}
+
+const loadAlertes = async (lecture: Lecture): Promise<ReadonlyArray<AlerteIndicateur>> => {
+  const [evolutionDefavorable, cibleManquante] = await Promise.all([
+    hasEvolutionDefavorable(lecture),
+    hasCibleManquante(lecture),
+  ])
+  return [
+    ...(evolutionDefavorable ? (['EVOLUTION_DEFAVORABLE'] as const) : []),
+    ...(cibleManquante ? (['CIBLE_MANQUANTE'] as const) : []),
+  ]
+}
 
 // Situation de chaque indicateur lisible du périmètre, sur son individu lu,
 // avec les mêmes lectures que la carte indicateur. Un indicateur sans individu
@@ -56,7 +79,7 @@ export const loadIndicateurSituations = async ({
 }): Promise<ReadonlyMap<string, IndicateurSituation>> => {
   const indicateurs = await db().indicateur.findMany({
     where,
-    select: { id: true, sensSouhaite: true },
+    select: { id: true, sensSouhaite: true, cibleAttendue: true },
   })
   const individusCibles = await resolveIndividusCibles({
     selectedPublicIds: individus,

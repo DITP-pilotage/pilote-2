@@ -1,5 +1,5 @@
 import { type AlerteIndicateur } from '@pilote/kpilote-shared/situation'
-import { type LucideIcon, TrendingDown } from 'lucide-react'
+import { type LucideIcon, Target, TrendingDown } from 'lucide-react'
 
 export type AlerteAffichage = {
   // Étiquette du filtre actif, sous le bloc.
@@ -19,5 +19,12 @@ export const ALERTE_AFFICHAGE: Record<AlerteIndicateur, AlerteAffichage> = {
     hint: 'Dernière valeur contre la précédente, selon le sens attendu',
     icon: TrendingDown,
     iconClassName: 'bg-error-tinted text-error',
+  },
+  CIBLE_MANQUANTE: {
+    singular: 'cible à renseigner',
+    plural: 'cibles à renseigner',
+    hint: 'Cible attendue, aucune cible saisie',
+    icon: Target,
+    iconClassName: 'bg-orange-terre-battue-tinted text-orange-terre-battue',
   },
 }

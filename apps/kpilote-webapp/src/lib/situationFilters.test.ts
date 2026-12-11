@@ -36,9 +36,12 @@ describe.concurrent('situationFilters', () => {
     expect(
       writeSituationFilters({
         confiances: ['NON_RENSEIGNE', 'OBJECTIF_COMPROMIS'],
-        alertes: ['EVOLUTION_DEFAVORABLE'],
+        alertes: ['CIBLE_MANQUANTE', 'EVOLUTION_DEFAVORABLE'],
       }),
-    ).toEqual({ confiances: 'OBJECTIF_COMPROMIS,NON_RENSEIGNE', alertes: 'EVOLUTION_DEFAVORABLE' })
+    ).toEqual({
+      confiances: 'OBJECTIF_COMPROMIS,NON_RENSEIGNE',
+      alertes: 'EVOLUTION_DEFAVORABLE,CIBLE_MANQUANTE',
+    })
     expect(writeSituationFilters(NO_FILTER)).toEqual({ confiances: undefined, alertes: undefined })
   })
 })
