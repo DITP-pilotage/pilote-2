@@ -2,7 +2,9 @@ import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
 import { TOUS_ID } from '@pilote/kpilote-shared/modaliteTree'
 import { type ValeurAvancementListApiModel } from '@pilote/kpilote-shared/valeurAvancement'
 import {
+  type CelluleValeur,
   combinaisonKey,
+  type ContributionsRead,
   explainCellule,
   findContributions,
   resolveCellule,
@@ -12,14 +14,14 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 import { FormulaBar } from '@pilote/kpilote-ui/FormulaBar'
 import { SegmentedControl } from '@pilote/kpilote-ui/SegmentedControl'
 import { HTTPError } from 'ky'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { FieldIndividuSelect } from '@/components/indicateurs/FieldIndividuSelect'
 import { CelluleReference } from '@/components/indicateurs/tableau-valeurs/CelluleReference'
 import { ExplicationCellule } from '@/components/indicateurs/tableau-valeurs/ExplicationCellule'
+import { LignesView } from '@/components/indicateurs/tableau-valeurs/LignesView'
 import { TableauCroise } from '@/components/indicateurs/tableau-valeurs/TableauCroise'
 import { TableauCroiseControls } from '@/components/indicateurs/tableau-valeurs/TableauCroiseControls'
-import { VueLignes } from '@/components/indicateurs/tableau-valeurs/VueLignes'
 import { listPrecedentKeys, referenceLinesOf } from '@/lib/axes/explicationCellule'
 import {
   groupVisibleIdsByParent,
@@ -31,27 +33,28 @@ import { type AxeWithModalites } from '@/lib/axes/selection'
 import {
   buildSeriesByIndividu,
   buildTableauValeursContext,
-  type CelluleCible,
+  type CelluleTarget,
   describeEmptyState,
   DIMENSION_INDIVIDUS,
   hasDimension,
   initialCollapsed,
   initialLayout,
+  isCelluleDisplayed,
   type Layout,
   listCombinaisonsToRead,
-  listLectures,
-  listPendingKeys,
   listPeriodesOfIndividus,
+  listReads,
+  listSerieKeysWhere,
   listVisibleModaliteIds,
   modalitesOf,
   resolveLayout,
   resolvePeriode,
   type SeriesByIndividu,
   type TableauEmptyState,
-  toggleIn,
 } from '@/lib/axes/tableauValeurs'
 import { clsxm } from '@/lib/clsxm'
 import { formatMonthYearShortFr } from '@/lib/format'
+import { toggleIn } from '@/lib/set'
 import {
   indicateurValeursByCombinaisonQueryOptions,
   indicateurValeursOfIndividusQueryOptions,
@@ -80,19 +83,37 @@ const errorDetailOf = (error: Error | null): { status: number | null; body: unkn
 }
 
 // Hors du composant : une fonction stable laisse useQueries mémoriser le résultat.
-const combineLectures = (results: ReadonlyArray<UseQueryResult<ValeurAvancementListApiModel>>) => ({
+const combineReads = (results: ReadonlyArray<UseQueryResult<ValeurAvancementListApiModel>>) => ({
   items: results.map((result) => result.data?.items),
   pending: results.map((result) => result.isPending),
-  // Tant que rien n'est revenu. Ensuite le tableau s'affiche, et les cellules des lectures en
-  // cours attendent seules.
-  isPending: results.length > 0 && results.every((result) => result.isPending),
+  failed: results.map((result) => result.isError),
+  isPending: results.some((result) => result.isPending),
   error: results.find((result) => result.error)?.error ?? null,
 })
+
+// Où en est la lecture des contributions de la cellule expliquée, quand elle est calculée.
+const contributionsReadOf = ({
+  detail,
+  target,
+  cellule,
+}: {
+  detail: { data: ValeurAvancementListApiModel | undefined; isError: boolean }
+  target: CelluleTarget | null
+  cellule: CelluleValeur | null
+}): ContributionsRead => {
+  if (detail.isError) return { status: 'unavailable' }
+  if (!detail.data || !target || !cellule?.point) return { status: 'pending' }
+  return findContributions({
+    valeurs: detail.data.items,
+    individu: target.individu,
+    date: cellule.point.date,
+  })
+}
 
 // Le tableau des valeurs d'un indicateur. La présentation, la disposition et les modalités
 // fixées restent en place quand on change d'individu : seules les valeurs changent.
 export function TableauValeurs({
-  axesDeclares,
+  declaredAxes,
   indicateurId,
   individuId,
   referentielIds,
@@ -101,7 +122,7 @@ export function TableauValeurs({
   onIndividuChange,
 }: {
   // Dans l'ordre de déclaration sur l'indicateur.
-  axesDeclares: ReadonlyArray<AxeWithModalites & { fonction: FonctionAgregationAxe }>
+  declaredAxes: ReadonlyArray<AxeWithModalites & { fonction: FonctionAgregationAxe }>
   indicateurId: string
   individuId: string
   referentielIds: ReadonlyArray<string>
@@ -112,12 +133,12 @@ export function TableauValeurs({
   onIndividuChange: (next: { individu: string; referentiel: string }) => void
 }) {
   const [view, setView] = useState<View>('croise')
-  const [chosenLayout, setChosenLayout] = useState<Layout>(() => initialLayout(axesDeclares.length))
+  const [chosenLayout, setChosenLayout] = useState<Layout>(() => initialLayout(declaredAxes.length))
   const canCompareIndividus = individusTree.nodes.size > 1
   const layout = resolveLayout({
     layout: chosenLayout,
     canCompareIndividus,
-    axesCount: axesDeclares.length,
+    axesCount: declaredAxes.length,
   })
   // Individus en lignes ou en colonnes : on lit leurs séries, une combinaison à la fois. Sinon,
   // le cube du seul individu choisi, qui sert aussi la vue en lignes.
@@ -131,8 +152,8 @@ export function TableauValeurs({
     enabled: !comparesIndividus,
   })
   const context = useMemo(
-    () => buildTableauValeursContext({ axes: axesDeclares, items: cube.data?.items ?? [] }),
-    [axesDeclares, cube.data],
+    () => buildTableauValeursContext({ axes: declaredAxes, items: cube.data?.items ?? [] }),
+    [declaredAxes, cube.data],
   )
   const { axes, axeIndexByModalite } = context
 
@@ -141,7 +162,7 @@ export function TableauValeurs({
   const [collapsedByAxe, setCollapsedByAxe] = useState<Record<string, ReadonlySet<string>>>(() =>
     Object.fromEntries(axes.map((axe) => [axe.id, initialCollapsed(axe.tree)])),
   )
-  const [active, setActive] = useState<CelluleCible | null>(null)
+  const [chosenActive, setActive] = useState<CelluleTarget | null>(null)
 
   // L'arbre des individus s'ouvre sur l'individu choisi : lui et ses ancêtres sont dépliés,
   // le reste est replié. `toggledIndividus` garde ce qu'on a déplié ou replié à la main.
@@ -152,11 +173,12 @@ export function TableauValeurs({
     () => new Set(listPathIds({ tree: individusTree, id: individuId })),
     [individusTree, individuId],
   )
-  const individusVisibles = useMemo(
+  const visibleIndividus = useMemo(
     () =>
       listVisibleIndividus({
         tree: individusTree,
         isOpen: (id) => toggledIndividus.get(id) ?? pathIds.has(id),
+        pathIds,
       }),
     [individusTree, toggledIndividus, pathIds],
   )
@@ -170,71 +192,99 @@ export function TableauValeurs({
     setToggledIndividus((current) => new Map([...current].filter(([id]) => !pathIds.has(id))))
   }
 
-  const lectures = useMemo(() => {
-    if (!comparesIndividus) return []
-    const headerIdsOf = (axeIndex: number): string[] => {
+  // Les modalités affichées d'un axe, dans l'état de son arbre (déplié ou non).
+  const headerIdsOf = useCallback(
+    (axeIndex: number): string[] => {
       const axe = axes[axeIndex]
       if (!axe) return []
       return listVisibleModaliteIds({
         tree: axe.tree,
         collapsed: collapsedByAxe[axe.id] ?? new Set(),
       })
-    }
-    return listLectures({
+    },
+    [axes, collapsedByAxe],
+  )
+  const reads = useMemo(() => {
+    if (!comparesIndividus) return []
+    return listReads({
       combinaisons: listCombinaisonsToRead({ layout, fixedIds, headerIdsOf }),
-      fratries: groupVisibleIdsByParent(individusVisibles),
+      siblingGroups: groupVisibleIdsByParent(visibleIndividus),
     })
-  }, [comparesIndividus, axes, collapsedByAxe, layout, fixedIds, individusVisibles])
-  const lus = useQueries({
-    queries: lectures.map((lecture) =>
+  }, [comparesIndividus, layout, fixedIds, headerIdsOf, visibleIndividus])
+  const readResults = useQueries({
+    queries: reads.map((read) =>
       indicateurValeursOfIndividusQueryOptions({
         indicateurId,
-        individuIds: lecture.individuIds,
-        modalites: modalitesOf(lecture.ids),
+        individuIds: read.individuIds,
+        modalites: modalitesOf(read.ids),
       }),
     ),
-    combine: combineLectures,
+    combine: combineReads,
   })
 
   const seriesByIndividu = useMemo<SeriesByIndividu>(() => {
     if (!comparesIndividus) return new Map([[individuId, context.series]])
     return buildSeriesByIndividu(
-      lectures.map((lecture, index) => ({ ids: lecture.ids, items: lus.items[index] ?? [] })),
+      reads.map((read, index) => ({ ids: read.ids, items: readResults.items[index] ?? [] })),
     )
-  }, [comparesIndividus, individuId, context.series, lectures, lus.items])
+  }, [comparesIndividus, individuId, context.series, reads, readResults.items])
+  // Une lecture en cours ou en échec ne masque pas le tableau : seules ses cellules le disent.
   const pendingKeys = useMemo(
-    () => listPendingKeys({ lectures, pending: lus.pending }),
-    [lectures, lus.pending],
+    () => listSerieKeysWhere({ reads, flags: readResults.pending }),
+    [reads, readResults.pending],
+  )
+  const failedKeys = useMemo(
+    () => listSerieKeysWhere({ reads, flags: readResults.failed }),
+    [reads, readResults.failed],
   )
   const periodes = useMemo(
     () => (comparesIndividus ? listPeriodesOfIndividus(seriesByIndividu) : context.periodes),
     [comparesIndividus, seriesByIndividu, context.periodes],
   )
-  const source = comparesIndividus ? lus : cube
+  const source = comparesIndividus ? readResults : cube
   const emptyState = describeEmptyState({
     isPending: source.isPending,
     error: errorDetailOf(source.error),
     periodes,
   })
 
+  // La cellule expliquée sort du tableau croisé quand on replie sa ligne ou sa colonne : elle
+  // n'est alors plus lue, et son explication dirait à tort qu'elle n'a pas de valeur.
+  const visibleIndividuIds = useMemo(
+    () => new Set(visibleIndividus.map((individu) => individu.id)),
+    [visibleIndividus],
+  )
+  const displayedActiveOf = (): CelluleTarget | null => {
+    if (chosenActive === null) return null
+    if (view === 'lignes') return chosenActive
+    const isDisplayed = isCelluleDisplayed({
+      layout,
+      target: chosenActive,
+      visibleIndividuIds,
+      headerIdsOf,
+    })
+    return isDisplayed ? chosenActive : null
+  }
+  const active = displayedActiveOf()
+
   const periode = resolvePeriode({ periodes, chosen: chosenPeriode })
-  const fixed = useMemo<CelluleCible>(
+  const fixed = useMemo<CelluleTarget>(
     () => ({ individu: individuId, ids: fixedIds, periode }),
     [individuId, fixedIds, periode],
   )
   const individuNom = nomOfIndividu(individuId)
   const individu = useMemo(() => ({ id: individuId, nom: individuNom }), [individuId, individuNom])
 
-  const celluleOf = (cible: CelluleCible) =>
+  const celluleOf = (target: CelluleTarget) =>
     resolveCellule({
-      valeurs: seriesByIndividu.get(cible.individu)?.get(combinaisonKey(cible.ids))?.valeurs,
-      periode: cible.periode,
+      valeurs: seriesByIndividu.get(target.individu)?.get(combinaisonKey(target.ids))?.valeurs,
+      periode: target.periode,
     })
   const activeCellule = active ? celluleOf(active) : null
   // Les contributions d'une valeur calculée se lisent à la demande, pour la seule cellule
   // cliquée : sur la série complète de son individu et de sa combinaison.
   const isCalculee = activeCellule?.point?.type === 'derivee'
-  const { data: detail } = useQuery({
+  const detail = useQuery({
     ...indicateurValeursQueryOptions(
       indicateurId,
       active?.individu ?? individuId,
@@ -242,17 +292,13 @@ export function TableauValeurs({
     ),
     enabled: isCalculee,
   })
-  const contributions =
-    detail && activeCellule?.point
-      ? findContributions({ valeurs: detail.items, date: activeCellule.point.date })
-      : null
   const explication =
     active && activeCellule
       ? explainCellule({
           cellule: activeCellule,
           ids: active.ids,
           axeIndexByModalite,
-          contributions,
+          read: contributionsReadOf({ detail, target: active, cellule: activeCellule }),
         })
       : null
   const precedents = listPrecedentKeys(explication)
@@ -261,7 +307,7 @@ export function TableauValeurs({
     view === 'croise' ? (
       <TableauCroise
         axes={axes}
-        individus={individusVisibles}
+        individus={visibleIndividus}
         layout={layout}
         periodes={periodes}
         fixed={fixed}
@@ -269,13 +315,14 @@ export function TableauValeurs({
         active={active}
         precedents={precedents}
         pendingKeys={pendingKeys}
+        failedKeys={failedKeys}
         celluleOf={celluleOf}
         nomOfIndividu={nomOfIndividu}
         formatPeriode={formatPeriode}
         onToggle={({ axeId, id }) =>
           setCollapsedByAxe((current) => ({
             ...current,
-            [axeId]: toggleIn({ set: current[axeId] ?? new Set(), id }),
+            [axeId]: toggleIn({ set: current[axeId] ?? new Set<string>(), value: id }),
           }))
         }
         onToggleIndividu={({ id, isOpen }) =>
@@ -284,7 +331,7 @@ export function TableauValeurs({
         onActivate={setActive}
       />
     ) : (
-      <VueLignes key={individuId} context={context} individu={individu} onActivate={setActive} />
+      <LignesView key={individuId} context={context} individu={individu} onActivate={setActive} />
     )
 
   return (

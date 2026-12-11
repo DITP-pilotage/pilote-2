@@ -2,23 +2,23 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { GrilleValeurs } from '@/components/grille-valeurs/GrilleValeurs'
 import { buildLignesValeurs } from '@/lib/axes/lignesValeurs'
-import { type CelluleCible, type TableauValeursContext } from '@/lib/axes/tableauValeurs'
+import { type CelluleTarget, type TableauValeursContext } from '@/lib/axes/tableauValeurs'
 import { type PositionCellule } from '@/lib/grilleValeurs'
 
 const NO_SELECTION: PositionCellule = { ligne: -1, colonne: 0 }
 
 // Le cube de l'individu décomposé en lignes, comme dans la grille d'import. Une ligne
 // sélectionnée s'explique dans la barre de formule, comme une cellule du tableau croisé.
-export function VueLignes({
+export function LignesView({
   context,
   individu,
   onActivate,
 }: {
   context: TableauValeursContext
   individu: { id: string; nom: string }
-  onActivate: (cible: CelluleCible) => void
+  onActivate: (target: CelluleTarget) => void
 }) {
-  const { colonnes, lignes, cibles } = useMemo(
+  const { colonnes, lignes, targets } = useMemo(
     () => buildLignesValeurs({ context, individu }),
     [context, individu],
   )
@@ -28,10 +28,10 @@ export function VueLignes({
   const select = useCallback(
     (position: PositionCellule) => {
       setSelection(position)
-      const cible = cibles[position.ligne]
-      if (cible) onActivate({ ...cible, individu: individu.id })
+      const target = targets[position.ligne]
+      if (target) onActivate({ ...target, individu: individu.id })
     },
-    [cibles, individu.id, onActivate],
+    [targets, individu.id, onActivate],
   )
   return (
     <div className="flex min-h-0 flex-1 flex-col">
