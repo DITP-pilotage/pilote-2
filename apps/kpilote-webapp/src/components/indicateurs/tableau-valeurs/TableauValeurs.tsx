@@ -1,6 +1,9 @@
 import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
 import { TOUS_ID } from '@pilote/kpilote-shared/modaliteTree'
-import { type ValeurAvancementListApiModel } from '@pilote/kpilote-shared/valeurAvancement'
+import {
+  type ValeurAvancementListApiModel,
+  type ValeursByIndividuListApiModel,
+} from '@pilote/kpilote-shared/valeurAvancement'
 import {
   type CelluleValeur,
   combinaisonKey,
@@ -83,7 +86,7 @@ const errorDetailOf = (error: Error | null): { status: number | null; body: unkn
 }
 
 // Hors du composant : une fonction stable laisse useQueries mémoriser le résultat.
-const combineReads = (results: ReadonlyArray<UseQueryResult<ValeurAvancementListApiModel>>) => ({
+const combineReads = (results: ReadonlyArray<UseQueryResult<ValeursByIndividuListApiModel>>) => ({
   items: results.map((result) => result.data?.items),
   pending: results.map((result) => result.isPending),
   failed: results.map((result) => result.isError),
