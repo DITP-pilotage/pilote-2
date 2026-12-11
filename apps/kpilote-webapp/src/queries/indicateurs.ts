@@ -33,13 +33,20 @@ export const indicateurSituationCountsQueryOptions = (params: CountIndicateurSit
     staleTime: DEFAULT_STALE_TIME,
   })
 
-export const loadIndicateurSituationCounts = ({
+// Les compteurs du bloc « En un coup d'œil » et les listes filtrées lisent la
+// situation des indicateurs : une saisie qui la change (niveau de confiance publié,
+// valeurs importées) les rend périmés comme les cartes.
+export const invalidateIndicateurSituations = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({ queryKey: ['indicateurs'] })
+
+// Préchargé sans être attendu : la liste s'affiche sans attendre le calcul des compteurs.
+export const prefetchIndicateurSituationCounts = ({
   queryClient,
   query,
 }: {
   queryClient: QueryClient
   query: CountIndicateurSituationsQuery
-}) => queryClient.fetchQuery(indicateurSituationCountsQueryOptions(query))
+}) => queryClient.prefetchQuery(indicateurSituationCountsQueryOptions(query))
 
 // Clé partielle de toutes les listes d'épinglés, quelle que soit la sélection.
 export const indicateursEpinglesKey = ['indicateurs', { epingle: true }] as const

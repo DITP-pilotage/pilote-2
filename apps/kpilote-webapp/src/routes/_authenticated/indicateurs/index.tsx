@@ -6,7 +6,7 @@ import {
 import { type SituationFilters } from '@pilote/kpilote-shared/situation'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
-import { startTransition } from 'react'
+import { startTransition, Suspense } from 'react'
 import { z } from 'zod'
 import { joinCsv, splitCsv } from '@pilote/kpilote-shared/texte'
 
@@ -15,8 +15,11 @@ import { DashboardStickybar } from '@/components/DashboardStickybar'
 import { DashboardSwitch } from '@/components/DashboardSwitch'
 import { analytics } from '@/analytics/tracker'
 import { CoupOeil } from '@/components/coup-oeil/CoupOeil'
+import { CoupOeilSkeleton } from '@/components/coup-oeil/CoupOeilSkeleton'
+import { CoupOeilUnavailable } from '@/components/coup-oeil/CoupOeilUnavailable'
 import { FilteredIndicateursCount } from '@/components/coup-oeil/FilteredIndicateursCount'
 import { MesIndicateursEmptyState } from '@/components/coup-oeil/MesIndicateursEmptyState'
+import { SituationCountsErrorBoundary } from '@/components/coup-oeil/SituationCountsErrorBoundary'
 import { RouteError } from '@/components/RouteError'
 import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurCard } from '@/components/indicateurs/IndicateurCard'
@@ -37,7 +40,7 @@ import {
   indicateursQueryOptions,
   loadIndicateurs,
   loadIndicateursEpingles,
-  loadIndicateurSituationCounts,
+  prefetchIndicateurSituationCounts,
 } from '@/queries/indicateurs'
 import {
   allReferentielsQueryOptions,
@@ -103,10 +106,10 @@ export const Route = createFileRoute('/_authenticated/indicateurs/')({
       },
     })
 
+    void prefetchIndicateurSituationCounts({ queryClient, query: toSituationCountsQuery(deps) })
     const [indicateurs] = await Promise.all([
       loadIndicateurs({ queryClient, query: toIndicateursQuery(deps) }),
       loadIndicateursEpingles({ queryClient, individus: splitCsv(deps.selectedIndividus) }),
-      loadIndicateurSituationCounts({ queryClient, query: toSituationCountsQuery(deps) }),
     ])
     return indicateurs
   },
@@ -165,11 +168,15 @@ function IndicateursListComponent() {
       }
     >
       <div className="mb-7">
-        <CoupOeil
-          query={toSituationCountsQuery(search)}
-          filters={situationFilters}
-          onFiltersChange={changeSituationFilters}
-        />
+        <SituationCountsErrorBoundary fallback={<CoupOeilUnavailable />}>
+          <Suspense fallback={<CoupOeilSkeleton />}>
+            <CoupOeil
+              query={toSituationCountsQuery(search)}
+              filters={situationFilters}
+              onFiltersChange={changeSituationFilters}
+            />
+          </Suspense>
+        </SituationCountsErrorBoundary>
       </div>
 
       {/* Sélecteur de vue discret, rapproché de la première section : sa marge remplace
@@ -204,7 +211,14 @@ function IndicateursListComponent() {
         count={isFiltered ? undefined : data.total}
         description={
           isFiltered ? (
-            <FilteredIndicateursCount count={data.total} query={toSituationCountsQuery(search)} />
+            <SituationCountsErrorBoundary fallback={null}>
+              <Suspense fallback={null}>
+                <FilteredIndicateursCount
+                  count={data.total}
+                  query={toSituationCountsQuery(search)}
+                />
+              </Suspense>
+            </SituationCountsErrorBoundary>
           ) : undefined
         }
       >
