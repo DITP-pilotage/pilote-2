@@ -385,7 +385,19 @@ export function TableauValeurs({
         ) : null}
       </div>
 
+      {emptyState ? (
+        <p className={clsxm('flex-1 p-6 text-sm', EMPTY_STATE_CLASS[emptyState.tone])}>
+          {emptyState.text}
+        </p>
+      ) : (
+        table
+      )}
+
+      {/* Sous le tableau, hors de la zone qui défile, et plafonnée : l'explication d'un agrégat
+          tient parfois sur plusieurs lignes de contributions. Elle ne déplace pas le tableau,
+          et défile dans la barre au-delà de sa hauteur. */}
       <FormulaBar
+        className="max-h-48 shrink-0 overflow-y-auto border-t border-b-0"
         reference={
           active ? (
             <CelluleReference
@@ -409,14 +421,6 @@ export function TableauValeurs({
           nomOfIndividu={nomOfIndividu}
         />
       </FormulaBar>
-
-      {emptyState ? (
-        <p className={clsxm('p-6 text-sm', EMPTY_STATE_CLASS[emptyState.tone])}>
-          {emptyState.text}
-        </p>
-      ) : (
-        table
-      )}
     </div>
   )
 }
