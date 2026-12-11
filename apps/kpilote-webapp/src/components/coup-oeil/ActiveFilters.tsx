@@ -26,7 +26,7 @@ export function ActiveFilters({
       {filters.alertes.map((alerte) => (
         <ActiveFilterTag
           key={alerte}
-          label={ALERTE_AFFICHAGE[alerte].plural}
+          label={ALERTE_AFFICHAGE[alerte].filterLabel}
           onRemove={() => onRemoveAlerte(alerte)}
         />
       ))}
