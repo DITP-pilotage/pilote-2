@@ -1,14 +1,21 @@
+import { isFonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { toMap } from '@pilote/kpilote-shared/record'
 import { groupBy, mapValues } from 'es-toolkit'
 
-import { type ArbreModalites, type AxeCalcul, descendsFrom, type Selection } from '@/axe/modalites'
+import {
+  type ArbreModalites,
+  type AxeCalcul,
+  descendsFrom,
+  isLeaf,
+  type Selection,
+} from '@/axe/modalites'
 import { type Cellule } from '@/valeurAvancement/cellule'
 
 // Ce qui a été saisi pour un individu, toutes dates confondues (le « cube
 // creux ») : seules les modalités observées au moins une fois sont attendues.
 
-// Combinaison qui porte au moins une valeur pour un individu : une modalité
-// feuille par axe (aucune pour la combinaison vide).
+// Combinaison lue qui porte au moins une valeur pour un individu (aucune
+// modalité pour la combinaison vide).
 export type ObservedCombinaison = {
   combinaisonId: string
   modaliteByAxe: ReadonlyMap<string, string>
@@ -35,26 +42,64 @@ export const groupObservedCombinaisons = ({
     ),
   )
 
-// Une sélection est attendue si une combinaison observée de l'individu tombe
-// dessous : sur chaque axe choisi, sa modalité est la modalité choisie ou l'une
-// de ses descendantes.
+// Une saisie n'est lue que si rien ne calcule sa cellule : sur un axe calculé
+// (SUM, AVG), sa modalité est une feuille ; sur un axe sans calcul (NONE), tout
+// niveau convient, « Tous » compris. Une saisie sur un niveau calculé est gardée
+// mais ignorée, comme celle d'un individu agrégé.
+export const isCombinaisonLue = ({
+  axes,
+  arbre,
+  modaliteByAxe,
+}: {
+  axes: ReadonlyArray<AxeCalcul>
+  arbre: ArbreModalites
+  modaliteByAxe: ReadonlyMap<string, string>
+}): boolean =>
+  axes.every((axe) => {
+    if (!isFonctionCalculAxe(axe.fonction)) return true
+    const modaliteId = modaliteByAxe.get(axe.id)
+    if (modaliteId === undefined) return false
+    return isLeaf({ arbre, modaliteId })
+  })
+
+// Une combinaison lue tombe sous une sélection si, sur chaque axe calculé, sa
+// modalité est la modalité choisie ou l'une de ses descendantes (« Tous »
+// couvre tout) ; sur un axe sans calcul, la sélection se lit telle quelle : sa
+// modalité est exactement celle choisie, ou l'axe est absent des deux.
+export const fallsUnder = ({
+  axes,
+  arbre,
+  modaliteByAxe,
+  selection,
+}: {
+  axes: ReadonlyArray<AxeCalcul>
+  arbre: ArbreModalites
+  modaliteByAxe: ReadonlyMap<string, string>
+  selection: Selection
+}): boolean =>
+  axes.every((axe) => {
+    const observedModalite = modaliteByAxe.get(axe.id)
+    const selectedModalite = selection.get(axe.id)
+    if (!isFonctionCalculAxe(axe.fonction)) return observedModalite === selectedModalite
+    if (selectedModalite === undefined) return true
+    if (observedModalite === undefined) return false
+    return descendsFrom({ arbre, modaliteId: observedModalite, ancestor: selectedModalite })
+  })
+
+// Une sélection est attendue si une combinaison observée de l'individu tombe dessous.
 export const isObserved = ({
+  axes,
   arbre,
   observed,
   selection,
 }: {
+  axes: ReadonlyArray<AxeCalcul>
   arbre: ArbreModalites
   observed: ReadonlyArray<ObservedCombinaison>
   selection: Selection
 }): boolean =>
   observed.some((combinaison) =>
-    [...selection].every(([axeId, modaliteId]) => {
-      const observedModalite = combinaison.modaliteByAxe.get(axeId)
-      return (
-        observedModalite !== undefined &&
-        descendsFrom({ arbre, modaliteId: observedModalite, ancestor: modaliteId })
-      )
-    }),
+    fallsUnder({ axes, arbre, modaliteByAxe: combinaison.modaliteByAxe, selection }),
   )
 
 // La combinaison observée qui correspond exactement à une sélection complète

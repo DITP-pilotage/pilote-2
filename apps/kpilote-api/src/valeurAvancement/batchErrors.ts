@@ -5,14 +5,14 @@ import {
 import { type Result } from 'neverthrow'
 
 import { type RequestedModalite } from '@/axe/requestedModalites'
-import { type SaisieModalitesError } from '@/axe/rules'
+import { type ModalitesDeclareesError } from '@/axe/rules'
 import { type IndividuInconnuError } from '@/individu/rules'
 
 // Erreurs d'un lot de valeurs, calculées sans base : chaque fonction reçoit les
 // items et, pour chacun, le résultat de la validation de ses modalités.
 
 type BatchItems = UpsertValeursAvancementBatchBody['items']
-export type ModalitesByItem = ReadonlyArray<Result<RequestedModalite[], SaisieModalitesError>>
+export type ModalitesByItem = ReadonlyArray<Result<RequestedModalite[], ModalitesDeclareesError>>
 
 // Détecte les cellules `(individu, modalites, date)` qui apparaissent plus d'une fois dans
 // le payload. Un import « propre » n'a pas de doublon ; on refuse explicitement plutôt que
@@ -84,7 +84,6 @@ export const aggregateModalitesErrors = ({
     switch (error.type) {
       case 'MODALITE_INCONNUE':
       case 'AXE_NON_DECLARE':
-      case 'MODALITE_NON_FEUILLE':
         for (const modalite of error.modalites) {
           addIndex({
             key: `${error.type}|${modalite}`,
@@ -99,15 +98,6 @@ export const aggregateModalitesErrors = ({
           index,
           create: () => ({ code: error.type, indices: [], axe: error.axe }),
         })
-        return
-      case 'MODALITE_MANQUANTE':
-        for (const axe of error.axes) {
-          addIndex({
-            key: `${error.type}|${axe}`,
-            index,
-            create: () => ({ code: error.type, indices: [], axe }),
-          })
-        }
         return
     }
   })

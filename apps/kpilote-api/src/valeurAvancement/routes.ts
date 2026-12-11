@@ -203,9 +203,11 @@ const getValeursByCombinaisonRoute = createRoute({
 // --- PUT /indicateurs/:id/valeurs --------------------------------------------
 
 const MODALITES_WRITE_DESCRIPTION =
-  'Indicateur à axes : `modalites` porte exactement une modalité feuille par axe déclaré ' +
-  '(sinon 400 `MODALITE_INCONNUE`, `AXE_NON_DECLARE`, `MODALITES_MEME_AXE`, `MODALITE_MANQUANTE` ' +
-  'ou `MODALITE_NON_FEUILLE`). Indicateur sans axe : `modalites` absent ou vide.'
+  'Indicateur à axes : `modalites` porte au plus une modalité par axe déclaré, feuille ou ' +
+  'parente ; un axe sans modalité vaut « Tous » (sinon 400 `MODALITE_INCONNUE`, ' +
+  '`AXE_NON_DECLARE` ou `MODALITES_MEME_AXE`). Une valeur saisie sur un niveau que l’axe calcule ' +
+  '(`SUM`, `AVG`) est enregistrée mais pas lue : la lecture rend la valeur calculée. Indicateur ' +
+  'sans axe : `modalites` absent ou vide.'
 
 const upsertValeurAvancementRoute = createRoute({
   method: 'put',
@@ -300,7 +302,7 @@ const upsertValeursAvancementBatchRoute = createRoute({
         "Lot invalide. Aucune valeur n'a été appliquée. " +
         '`BATCH_INVALID` (lot rejeté par la validation métier) — `details.errors` détaille les causes ' +
         '(`INVALID_ITEM`, `INDIVIDU_INCONNU`, `DUPLICATE_KEY`, `MODALITE_INCONNUE`, `AXE_NON_DECLARE`, ' +
-        '`MODALITES_MEME_AXE`, `MODALITE_MANQUANTE`, `MODALITE_NON_FEUILLE`) avec leurs `indices` dans `items`. ' +
+        '`MODALITES_MEME_AXE`) avec leurs `indices` dans `items`. ' +
         '`VALIDATION_ERROR` (payload JSON/schema invalide en amont du handler).',
     },
     403: erreur403,

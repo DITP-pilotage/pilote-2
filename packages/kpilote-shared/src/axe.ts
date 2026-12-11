@@ -7,13 +7,20 @@ export { axePublicIdSchema, modalitePublicIdSchema } from './publicIds'
 
 // --- Axe ---------------------------------------------------------------------
 
-export const FONCTIONS_AGREGATION_AXE = ['SUM', 'AVG'] as const
+export const FONCTIONS_AGREGATION_AXE = ['SUM', 'AVG', 'NONE'] as const
 export const fonctionAgregationAxeSchema = z
   .enum(FONCTIONS_AGREGATION_AXE)
   .describe(
-    'Fonction d’un axe pour un indicateur : `SUM` (somme) ou `AVG` (moyenne). Elle calcule une modalité parente à partir de ses enfants, à chaque niveau, puis « Tous » à partir du premier niveau.',
+    'Fonction d’un axe pour un indicateur : `SUM` (somme), `AVG` (moyenne) ou `NONE` (aucune). `SUM` et `AVG` calculent une modalité parente à partir de ses enfants, à chaque niveau, puis « Tous » à partir du premier niveau : une valeur saisie à ces niveaux est gardée mais n’est pas lue. Avec `NONE`, rien ne se calcule : chaque niveau, « Tous » compris, se saisit.',
   )
 export type FonctionAgregationAxe = z.infer<typeof fonctionAgregationAxeSchema>
+
+// Les fonctions qui calculent les niveaux agrégés d'un axe : toutes sauf NONE.
+export type FonctionCalculAxe = Exclude<FonctionAgregationAxe, 'NONE'>
+
+export const isFonctionCalculAxe = (
+  fonction: FonctionAgregationAxe,
+): fonction is FonctionCalculAxe => fonction !== 'NONE'
 
 export const niveauAxeApiModelSchema = z.object({
   ordre: z

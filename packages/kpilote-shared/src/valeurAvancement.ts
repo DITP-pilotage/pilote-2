@@ -142,18 +142,6 @@ export const batchInvalidErrorEntryApiModelSchema = z.discriminatedUnion('code',
     ),
     axe: axePublicIdSchema,
   }),
-  z.object({
-    code: z.literal('MODALITE_MANQUANTE'),
-    indices: errorIndicesSchema.describe('Les index des entrées sans modalité pour cet axe.'),
-    axe: axePublicIdSchema,
-  }),
-  z.object({
-    code: z.literal('MODALITE_NON_FEUILLE'),
-    indices: errorIndicesSchema.describe('Tous les index où cette modalité apparaît.'),
-    modalite: modalitePublicIdSchema.describe(
-      'Modalité qui a des enfants : sa valeur se calcule, elle ne se saisit pas.',
-    ),
-  }),
 ])
 export type BatchInvalidErrorEntryApiModel = z.infer<typeof batchInvalidErrorEntryApiModelSchema>
 

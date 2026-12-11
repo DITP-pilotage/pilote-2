@@ -1,3 +1,4 @@
+import { isFonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { useId } from 'react'
 
 import { Field } from '@pilote/kpilote-ui/Field'
@@ -13,6 +14,9 @@ import { type AxeCroise } from '@/lib/axesCroises'
 import { clsxm } from '@/lib/clsxm'
 
 const effectOf = ({ axe, id }: { axe: AxeCroise; id: string }): string => {
+  if (!isFonctionCalculAxe(axe.fonction)) {
+    return 'Axe sans calcul : les cases du tableau deviennent saisissables, à ce niveau.'
+  }
   const childCount = axe.arbre.get(id)?.children.length ?? 0
   if (childCount === 0) return 'Une feuille : les cases du tableau deviennent saisissables.'
   const modalites = pluralizeCount({ count: childCount, word: 'modalité' })

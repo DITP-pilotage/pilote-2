@@ -1,10 +1,10 @@
-import { type SaisieModalitesError } from '@/axe/rules'
+import { type ModalitesDeclareesError } from '@/axe/rules'
 import { db } from '@/framework/persistence/dbStore'
 
 // Modalités citées par un appel (lecture `modalites=` ou écriture `modalites`),
 // confrontées aux axes que l'indicateur déclare. Le chargement est fait une
 // fois, pour une écriture comme pour un lot entier ; les contrôles sont des
-// règles pures (`checkModalitesDeclarees`, `checkCelluleComplete` dans `axe/rules.ts`).
+// règles pures (`checkModalitesDeclarees`, `checkCelluleSaisissable` dans `axe/rules.ts`).
 
 export type DeclaredAxe = { id: string; publicId: string }
 
@@ -13,7 +13,6 @@ export type RequestedModalite = {
   publicId: string
   axeId: string
   axePublicId: string
-  isLeaf: boolean
 }
 
 export type ModalitesContext = {
@@ -40,7 +39,7 @@ export const loadModalitesContext = async ({
       ? []
       : db().modalite.findMany({
           where: { publicId: { in: [...new Set(modalitePublicIds)] } },
-          include: { axe: true, _count: { select: { enfants: true } } },
+          include: { axe: true },
         }),
   ])
   return {
@@ -53,14 +52,13 @@ export const loadModalitesContext = async ({
           publicId: modalite.publicId,
           axeId: modalite.axeId,
           axePublicId: modalite.axe.publicId,
-          isLeaf: modalite._count.enfants === 0,
         },
       ]),
     ),
   }
 }
 
-export const modalitesErrorMessage = (error: SaisieModalitesError): string => {
+export const modalitesErrorMessage = (error: ModalitesDeclareesError): string => {
   switch (error.type) {
     case 'MODALITE_INCONNUE':
       return `Modalités inconnues : ${error.modalites.join(', ')}.`
@@ -68,9 +66,5 @@ export const modalitesErrorMessage = (error: SaisieModalitesError): string => {
       return `Ces modalités appartiennent à un axe que l’indicateur ne déclare pas : ${error.modalites.join(', ')}.`
     case 'MODALITES_MEME_AXE':
       return `Une seule modalité par axe : ${error.modalites.join(', ')} appartiennent toutes à l’axe ${error.axe}.`
-    case 'MODALITE_MANQUANTE':
-      return `Une valeur se saisit avec une modalité pour chaque axe de l’indicateur. Axes sans modalité : ${error.axes.join(', ')}.`
-    case 'MODALITE_NON_FEUILLE':
-      return `Une valeur se saisit sur des modalités feuilles ; ces modalités se calculent à partir de leurs enfants : ${error.modalites.join(', ')}.`
   }
 }

@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { FormulaBar } from '@pilote/kpilote-ui/FormulaBar'
 
 import { TableurExplanation } from '@/components/axe-graphe/TableurExplanation'
@@ -15,7 +15,7 @@ export function TableurFormulaBar({
 }: {
   arbre: Arbre
   active: CelluleRef | null
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
   saisies: SaisiesSerie
   serie: Map<string, Cellule[]>
 }) {

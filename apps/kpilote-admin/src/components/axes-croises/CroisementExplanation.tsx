@@ -1,3 +1,4 @@
+import { isFonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { UncomputedExplanation } from '@/components/axes-croises/UncomputedExplanation'
 import { fonctionLabel, formatValue, formulaOf, pluralSuffix } from '@/lib/axeArbre'
 import { type AxeCroise, type CelluleCroisee, type CelluleIds } from '@/lib/axesCroises'
@@ -24,7 +25,8 @@ export function CroisementExplanation({
   }
   const index = cellule.descendedAxe
   const axe = axes[index]
-  if (!axe) return null
+  // Seul un axe calculé se descend.
+  if (!axe || !isFonctionCalculAxe(axe.fonction)) return null
   const children = cellule.children.map((ids) => {
     const id = ids[index] ?? ''
     return { nom: axe.arbre.get(id)?.nom ?? id, cellule: resolve(ids) }

@@ -12,7 +12,7 @@ KPilote suit des indicateurs dans le temps, sur des individus organisés en hié
 - quelle cible vise-t-il ;
 - quelle part du chemin a-t-il parcourue.
 
-Les agents ne saisissent qu'à leur propre niveau. Tout le reste est reconstruit : la valeur d'une région à partir de ses départements, l'ensemble d'un axe à partir de ses modalités, le taux à partir de la valeur et de la cible, le taux d'une collection à partir de ceux de ses indicateurs.
+Les agents ne saisissent qu'à leur propre niveau. Tout le reste est reconstruit : la valeur d'une région à partir de ses départements, l'ensemble d'un axe à partir de ses modalités quand l'axe a une méthode de calcul, le taux à partir de la valeur et de la cible, le taux d'une collection à partir de ceux de ses indicateurs.
 
 ## Vocabulaire
 
@@ -22,8 +22,8 @@ Les agents ne saisissent qu'à leur propre niveau. Tout le reste est reconstruit
 | Référentiel | Une liste d'individus du même type (départements, régions). Un indicateur déclare ses référentiels par `IndicateurReferentiel`, qui porte une fonction d'agrégation. |
 | Individu | Un élément d'un référentiel. On ne parle ni de territoire ni de maille. |
 | Relation | Lien parent / enfant entre deux individus. Forme la hiérarchie. |
-| Axe, modalité | Un axe d'analyse et ses valeurs possibles, rangées en niveaux. Un indicateur déclare ses axes dans un ordre, chacun avec une fonction. |
-| Combinaison | Un jeu de modalités, une par axe. La combinaison vide désigne un indicateur sans axe. |
+| Axe, modalité | Un axe d'analyse et ses valeurs possibles, rangées en niveaux. Un indicateur déclare ses axes dans un ordre, chacun avec une fonction : `SUM`, `AVG`, ou `NONE` (aucun niveau ne se calcule). |
+| Combinaison | Un jeu de modalités, au plus une par axe ; un axe absent vaut « Tous ». La combinaison vide désigne un indicateur sans axe, ou « Tous » sur chaque axe. |
 | Cellule | Un couple (individu, combinaison) d'un indicateur : l'unité de saisie. |
 | Saisie | Une valeur d'avancement enregistrée : (indicateur, individu, combinaison, date) et sa valeur. |
 | Objectif | Une valeur cible à une date cible, pour un indicateur et un individu. Un objectif ne porte pas de modalité. |
@@ -52,10 +52,12 @@ Les agents ne saisissent qu'à leur propre niveau. Tout le reste est reconstruit
 **7. Les axes se combinent avant la hiérarchie des individus.** Pour un individu et une sélection de modalités, le graphe de calcul (`buildGrapheSerie`, `decideRule`) applique la première règle qui convient :
 
 1. l'individu est agrégé : ses enfants sont la même sélection chez chacun de ses individus enfants, combinés par la fonction du référentiel ;
-2. sinon, un axe reste à détailler (à « Tous » ou sur une modalité parente) : on le descend d'un niveau, en ne gardant que les sélections observées pour cet individu, combinées par la fonction de l'axe. Parmi plusieurs axes, on détaille le dernier déclaré ;
-3. sinon, la sélection est complète : le nœud est saisi.
+2. sinon, un axe calculé (`SUM`, `AVG`) reste à détailler (à « Tous » ou sur une modalité parente) : on le descend d'un niveau, en ne gardant que les sélections observées pour cet individu, combinées par la fonction de l'axe. Parmi plusieurs axes, on détaille le dernier déclaré ;
+3. sinon, le nœud est saisi : une modalité feuille sur chaque axe calculé, et n'importe quel niveau, « Tous » compris, sur un axe sans calcul (`NONE`).
 
 Sans sélection, la série d'un individu est « Tous » sur chaque axe.
+
+**7 bis. Une valeur se saisit à tout niveau d'un axe ; la méthode de calcul de l'axe décide si elle est lue.** On ne présuppose pas la règle qui donnerait un niveau agrégé (PIL-2152) : une saisie peut porter sur une modalité feuille ou parente, ou sur « Tous » (l'axe absent de la combinaison), en saisie manuelle comme en import. Sur un axe calculé (`SUM`, `AVG`), la saisie d'un niveau agrégé est gardée mais pas lue : la valeur calculée s'affiche, comme pour un individu agrégé (règle 3). Sur un axe sans calcul (`NONE`), chaque niveau se lit tel qu'il est saisi : rien ne le recalcule, rien ne vérifie la cohérence entre niveaux, et un niveau sans saisie reste vide même si ses enfants en ont. L'observation suit la même règle : sur un axe sans calcul, une saisie ne fait attendre que sa propre sélection (une saisie de « 10-15 ans » ne fait pas attendre « Jeunes »). La saisie qui n'est pas lue n'est pas chargée dans le graphe (`isCombinaisonLue`) : elle ne compte ni dans les sélections observées ni dans la couverture.
 
 **8. Le calcul est une fonction pure, le chargement suit le calcul.** `resolveSerieNoeud` ne touche pas à la base : il reçoit un graphe et des saisies. `loadResolveSerieContext` charge par lots, une fratrie à la fois, calcule le parent, puis oublie ce qui n'est pas demandé. Une lecture de plusieurs sélections pour un même individu (`loadSeriesBySelection`) les résout ensemble : chaque fratrie n'est chargée qu'une fois, et un nœud que plusieurs sélections partagent ne se calcule qu'une fois. Pour chaque individu, seules les sélections observées passent par le moteur : celles sous lesquelles tombe une combinaison saisie de l'individu ou d'un de ses descendants. Les autres n'ont aucun point et restent vides sans calcul. Sous un individu déjà calculé, le graphe ne reconstruit rien : sa série est relue telle quelle. La hiérarchie se parcourt en mémoire, sans requête récursive.
 
@@ -96,7 +98,7 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 
 **15. La lecture du dernier taux rend la cible d'un individu qui n'a pas de valeur.** La série de taux reste vide, mais `GET /taux-progression/indicateurs` renvoie quand même l'individu, avec sa cible et `tauxProgression: null` : une cible saisie existe avant la première valeur, et un écran doit pouvoir la montrer. Faute de valeur, l'objectif applicable se choisit par rapport à la date du jour (à Paris), avec la règle 12 : le premier dont l'échéance n'est pas passée, sinon le dernier. Un individu sans valeur ni objectif reste omis.
 
-**16. Pour un indicateur à axes, le taux se lit sur « Tous ».** L'objectif porte sur l'individu, sans modalité : on lui rapporte la série d'ensemble de l'individu. Il n'y a pas de taux par modalité.
+**16. Pour un indicateur à axes, le taux se lit sur « Tous ».** L'objectif porte sur l'individu, sans modalité : on lui rapporte la série d'ensemble de l'individu. Il n'y a pas de taux par modalité. Sur un axe sans calcul, c'est la valeur saisie sur « Tous » (règle 7 bis).
 
 **17. À la hausse, le taux rapporte la valeur à la cible.** `min(100, valeur / valeurCible × 100)`. Pas de taux si la cible vaut 0. Le taux est plafonné à 100 mais n'a pas de plancher : la règle suppose une valeur et une cible positives (voir les limites).
 
@@ -130,6 +132,8 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 | --- | --- |
 | Saisi ou agrégé, fonctions `SUM` et `AVG` | `indicateur/resolveAgregation.ts` |
 | Graphe de calcul, règles des axes | `valeurAvancement/buildGrapheSerie.ts` |
+| Cellule saisissable (tout niveau d'un axe) | `axe/rules.ts` (`checkCelluleSaisissable`) |
+| Saisie lue ou ignorée selon la fonction de l'axe, sélections observées | `axe/observationsIndividu.ts` (`isCombinaisonLue`, `fallsUnder`) |
 | Série d'un nœud, report permissif, couverture | `valeurAvancement/resolveSerieNoeud.ts` |
 | Chargement par lots, derniers points et premier point d'une série, séries de plusieurs sélections | `valeurAvancement/loadResolveSerieContext.ts` |
 | Saisies tronquées par bucket | `prisma/sql/getValeursTronqueesForIndividus.sql` et `getPremieresValeursTronqueesForIndividus.sql` (sous `apps/kpilote-api`) |
@@ -208,6 +212,8 @@ Les séries de valeurs agrégées (report permissif) et les objectifs agrégés 
 - La cible attendue n'alimente encore aucun compteur : le repérage des cibles manquantes est l'objet de PIL-2008.
 - Les cycles dans `Relation` ne sont pas détectés.
 - Les objectifs ne se détaillent pas par modalité, et il n'y a pas de taux par modalité.
+- Un axe a une seule fonction pour tous ses niveaux : on ne peut pas calculer « Jeunes » à partir de ses tranches et saisir « Tous ». Il faut choisir pour l'axe entier.
+- Changer la fonction d'un axe (de `SUM` à `NONE` ou l'inverse) change les valeurs lues sans rien supprimer : les saisies des niveaux agrégés réapparaissent ou disparaissent.
 
 ## Quand on modifie
 

@@ -73,7 +73,9 @@ La mémoire d'une requête est celle d'une fratrie et des séries gardées, pas 
 
 ### Distinction feuille / agrégé
 
-`getFonctionAgregationActive` (`indicateur/resolveAgregation.ts`) : un individu est agrégé pour cet indicateur s'il a **au moins un enfant direct** *et* que son référentiel est lié à l'indicateur avec une `fonctionAgregation ≠ NONE`. Sinon il est feuille — sa série, ce sont ses saisies. Pour un indicateur à axes, la série d'une feuille sur « Tous » ou sur une modalité parente est elle aussi dérivée : `buildGrapheSerie` (règle 2 de `decideRule`) la calcule à partir des modalités enfants observées, avec la fonction de l'axe.
+`getFonctionAgregationActive` (`indicateur/resolveAgregation.ts`) : un individu est agrégé pour cet indicateur s'il a **au moins un enfant direct** *et* que son référentiel est lié à l'indicateur avec une `fonctionAgregation ≠ NONE`. Sinon il est feuille — sa série, ce sont ses saisies. Pour un indicateur à axes, la série d'une feuille sur « Tous » ou sur une modalité parente est elle aussi dérivée quand l'axe a une méthode de calcul (`SUM`, `AVG`) : `buildGrapheSerie` (règle 2 de `decideRule`) la calcule à partir des modalités enfants observées, avec la fonction de l'axe. Sur un axe sans calcul (`NONE`), chaque niveau, « Tous » compris, est saisi : sa série, ce sont ses saisies.
+
+Une valeur se saisit à tout niveau d'un axe (PIL-2152). Sur un axe calculé, la saisie d'un niveau agrégé est gardée mais pas lue : `loadCellules` écarte les combinaisons que l'axe calcule (`isCombinaisonLue`), avant le graphe et le calcul des sélections observées. Sur un axe sans calcul, l'observation est exacte (`fallsUnder`) : une saisie ne fait attendre que sa propre sélection sur cet axe.
 
 Conséquence importante : si un individu intermédiaire (ex. région) a des saisies *mais* que l'indicateur est configuré avec `SUM` sur les régions, ses saisies sont **ignorées**. La série exposée est toujours la dérivée. Cela évite l'ambiguïté sémantique d'avoir deux sources de vérité, en attendant le blocage strict de la saisie côté commande.
 

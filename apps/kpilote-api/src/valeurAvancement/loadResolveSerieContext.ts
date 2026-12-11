@@ -1,3 +1,4 @@
+import { isFonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { type DateTrunc } from '@pilote/kpilote-shared/dates'
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 import { chunk, partition, uniq } from 'es-toolkit'
@@ -10,6 +11,7 @@ import {
   type ModaliteCalcul,
   type Selection,
 } from '@/axe/modalites'
+import { isCombinaisonLue } from '@/axe/observationsIndividu'
 import { type Bucket, parseBucket } from '@/framework/bucket'
 import { db } from '@/framework/persistence/dbStore'
 import { type IndicateurAxeModel, type ModaliteModel } from '@/generated/prisma/models'
@@ -405,9 +407,10 @@ const listAncestors = ({
   return ancestors
 }
 
-// Rangs des sélections lues sous lesquelles tombe une combinaison : sur chaque axe, « Tous »,
-// sa modalité ou l'un de ses ancêtres (même règle que `isObserved`). On énumère ces
-// sélections au lieu de tester chacune de celles qu'on lit.
+// Rangs des sélections lues sous lesquelles tombe une combinaison : sur chaque axe calculé,
+// « Tous », sa modalité ou l'un de ses ancêtres ; sur un axe sans calcul, sa modalité seule, ou
+// « Tous » si elle n'en a pas (même règle que `fallsUnder`). On énumère ces sélections au lieu
+// de tester chacune de celles qu'on lit.
 const listSelectionIndexes = ({
   resolution,
   combinaisonId,
@@ -421,11 +424,11 @@ const listSelectionIndexes = ({
   const modaliteByAxe = resolution.modalitesByCombinaison.get(combinaisonId)
   const keys = resolution.axes.reduce<string[][]>(
     (prefixes, axe) => {
-      const modaliteId = modaliteByAxe?.get(axe.id)
-      const choices =
-        modaliteId === undefined
-          ? [TOUS_KEY]
-          : [TOUS_KEY, ...listAncestors({ arbre: resolution.arbre, modaliteId })]
+      const choices = listSelectionChoices({
+        arbre: resolution.arbre,
+        axe,
+        modaliteId: modaliteByAxe?.get(axe.id),
+      })
       return prefixes.flatMap((prefix) => choices.map((choice) => [...prefix, choice]))
     },
     [[]],
@@ -435,6 +438,21 @@ const listSelectionIndexes = ({
   )
   resolution.selectionIndexesByCombinaison.set(combinaisonId, indexes)
   return indexes
+}
+
+// Les choix d'un axe sous lesquels tombe une modalité de combinaison (absente : « Tous »).
+const listSelectionChoices = ({
+  arbre,
+  axe,
+  modaliteId,
+}: {
+  arbre: ArbreModalites
+  axe: AxeCalcul
+  modaliteId: string | undefined
+}): string[] => {
+  if (modaliteId === undefined) return [TOUS_KEY]
+  if (!isFonctionCalculAxe(axe.fonction)) return [modaliteId]
+  return [TOUS_KEY, ...listAncestors({ arbre, modaliteId })]
 }
 
 // Rangs des sélections observées de chaque individu saisi du lot.
@@ -531,17 +549,26 @@ const loadCellules = async ({
   const newCombinaisonIds = uniq(cellules.map((cellule) => cellule.combinaisonId)).filter(
     (combinaisonId) => !modalitesByCombinaison.has(combinaisonId),
   )
-  if (newCombinaisonIds.length === 0) return cellules
-
-  const rows = await db().combinaisonModalite.findMany({
-    where: { combinaisonId: { in: newCombinaisonIds } },
-  })
-  for (const row of rows) {
-    const modaliteByAxe = modalitesByCombinaison.get(row.combinaisonId) ?? new Map<string, string>()
-    modaliteByAxe.set(row.axeId, row.modaliteId)
-    modalitesByCombinaison.set(row.combinaisonId, modaliteByAxe)
+  if (newCombinaisonIds.length > 0) {
+    const rows = await db().combinaisonModalite.findMany({
+      where: { combinaisonId: { in: newCombinaisonIds } },
+    })
+    // La combinaison vide n'a pas de ligne : elle reste sans modalité.
+    for (const combinaisonId of newCombinaisonIds) {
+      modalitesByCombinaison.set(combinaisonId, new Map())
+    }
+    for (const row of rows) {
+      modalitesByCombinaison.get(row.combinaisonId)?.set(row.axeId, row.modaliteId)
+    }
   }
-  return cellules
+  // Une saisie sur un niveau qu'un axe calcule est gardée, mais pas lue.
+  return cellules.filter((cellule) =>
+    isCombinaisonLue({
+      axes: resolution.axes,
+      arbre: resolution.arbre,
+      modaliteByAxe: modalitesByCombinaison.get(cellule.combinaisonId) ?? new Map(),
+    }),
+  )
 }
 
 type SaisiesTronqueesParams = {
