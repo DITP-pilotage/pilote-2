@@ -49,8 +49,8 @@ export function CarteConfianceWidget({
   }, [individus, niveaux])
   const handleSelect = useSelectIndividuOnCarte({ referentielId, individuIdByJoinValue })
   const classes = useMemo(() => buildCarteConfianceClasses({ readColor: readToken }), [])
-  // Le jaune par défaut se confondrait avec « Objectifs atteignables » : bleu France.
-  const selectionColor = useMemo(() => readToken('--color-primary'), [])
+  // Le jaune par défaut se confondrait avec « Objectifs atteignables » : un bleu doux.
+  const selectionColor = useMemo(() => readToken('--color-blue-cumulus'), [])
 
   return (
     <CarteFrance
