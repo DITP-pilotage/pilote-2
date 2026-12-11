@@ -36,7 +36,7 @@ import { RenduContenuCentreAide } from '@pilote/kpilote-ui/centre-aide'
 | Actions       | `Button`, `IconButton`, `CopyButton`, `BackLink`                                                                                                                   |
 | Formulaires   | `Field`, `FieldInput`, `FieldSelect`, `FieldTextarea`, `Select`, `SearchField`, `Picker`, `PickerOptionNomId`, `SegmentedControl`, `SegmentedField`, `MultiToggle` |
 | Mise en page  | `Page`, `Section`, `Card`, `CardGrid`, `EntityCard`, `StatCard`, `StatGrid`, `DescriptionList`, `Typography`, `Subtitle`                                           |
-| Données       | `Table`, `DataTable`, `Pagination`, `ProgressBar`, `Pill`, `EmptyState`                                                                                            |
+| Données       | `Table`, `DataTable`, `PivotTable`, `FormulaBar`, `Pagination`, `ProgressBar`, `Pill`, `EmptyState`                                                                |
 | Surcouches    | `Dialog`, `Modale`, `ModaleForm`, `DropdownMenu`, `Toast`                                                                                                          |
 | Divulgation   | `Accordeon`, `Collapsible`, `Tabs`                                                                                                                                 |
 | Divers        | `Callout`, `FadeIn`, `Marianne`, `clsxm`                                                                                                                           |
