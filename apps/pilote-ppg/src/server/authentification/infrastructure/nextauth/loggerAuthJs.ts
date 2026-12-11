@@ -7,23 +7,67 @@ const SOURCE = "authjs";
 
 type AuthJsLogContext = Record<string, unknown> & { categorie: CategorieLog };
 
+type HttpResponseContext = { causeStatus: number; causeUrl?: string };
+
+const withoutQueryString = (url: string): string | undefined => {
+  if (!URL.canParse(url)) {
+    return undefined;
+  }
+  const { origin, pathname } = new URL(url);
+  return `${origin}${pathname}`;
+};
+
 /**
- * Auth.js range l'erreur d'origine dans `cause.err` et y ajoute des données
- * libres, qui peuvent contenir le profil OIDC ou des jetons. Le reste de la
- * cause n'est donc pas recopié : ces logs sont lisibles depuis le panel
- * administrateur, `provider` est la seule donnée dont on ait besoin pour
- * distinguer un échec ProConnect d'un échec Keycloak.
+ * Quand le fournisseur d'identité répond autre chose que ce qu'attend le
+ * protocole, la cause est la réponse HTTP elle-même. Elle est reconnue à sa
+ * forme et non par `instanceof` : la classe `Response` peut différer d'un
+ * contexte d'exécution à l'autre. Le corps n'est jamais lu, et l'adresse est
+ * amputée de ses paramètres, qui peuvent porter un code ou un jeton.
+ */
+const readHttpResponse = (value: unknown): HttpResponseContext | undefined => {
+  if (typeof value !== "object" || value === null) {
+    return undefined;
+  }
+  const { status, url } = value as { status?: unknown; url?: unknown };
+  if (typeof status !== "number") {
+    return undefined;
+  }
+  const causeUrl =
+    typeof url === "string" ? withoutQueryString(url) : undefined;
+  return { causeStatus: status, ...(causeUrl ? { causeUrl } : {}) };
+};
+
+/**
+ * La cause prend trois formes : l'erreur d'origine elle-même, la réponse HTTP
+ * du fournisseur d'identité, ou un objet qui range l'erreur d'origine dans
+ * `err` et y ajoute des données libres, qui peuvent contenir le profil OIDC ou
+ * des jetons. Ces données ne sont donc pas recopiées : ces logs sont lisibles
+ * depuis le panel administrateur, `provider` est la seule dont on ait besoin
+ * pour distinguer un échec ProConnect d'un échec Keycloak.
  */
 const readCause = (
   cause: unknown,
-): { originalError?: Error; provider?: string } => {
+): {
+  originalError?: Error;
+  provider?: string;
+  httpResponse?: HttpResponseContext;
+} => {
+  if (cause instanceof Error) {
+    return {
+      originalError: cause,
+      httpResponse: readHttpResponse(cause.cause),
+    };
+  }
   if (typeof cause !== "object" || cause === null) {
     return {};
   }
   const { err, provider } = cause as { err?: unknown; provider?: unknown };
+  const originalError = err instanceof Error ? err : undefined;
   return {
-    originalError: err instanceof Error ? err : undefined,
+    originalError,
     provider: typeof provider === "string" ? provider : undefined,
+    httpResponse:
+      readHttpResponse(originalError?.cause) ?? readHttpResponse(cause),
   };
 };
 
@@ -32,7 +76,7 @@ export const buildAuthJsErrorEvent = (
 ): { message: string; context: AuthJsLogContext } => {
   const type = (error as { type?: unknown }).type;
   const nom = typeof type === "string" ? type : error.name;
-  const { originalError, provider } = readCause(error.cause);
+  const { originalError, provider, httpResponse } = readCause(error.cause);
 
   return {
     message: `Échec du flux d'authentification : ${nom}`,
@@ -43,6 +87,7 @@ export const buildAuthJsErrorEvent = (
       errorMessage: error.message,
       ...(provider ? { provider } : {}),
       ...(originalError ? { causeMessage: originalError.message } : {}),
+      ...httpResponse,
       errorStack: originalError?.stack ?? error.stack,
     },
   };
