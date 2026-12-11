@@ -151,6 +151,7 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 | `GET /indicateurs/{id}` | L'indicateur, dont son sens souhaité et sa cible attendue | `getIndicateurByPublicId` |
 | `GET /indicateurs/{id}/valeurs` | La série d'individus, saisie ou agrégée, avec contributions et couverture | `listValeursForIndicateur` |
 | `GET /indicateurs/{id}/valeurs-par-combinaison` | Les séries d'un individu sur toutes les combinaisons de modalités (« Tous », parentes et feuilles), sans contributions. Derrière la feature `TABLEAU_VALEURS` | `listValeursByCombinaison` |
+| `GET /indicateurs/{id}/valeurs-par-individu` | Les séries de plusieurs individus sur une même combinaison de modalités, sans contributions. Derrière la feature `TABLEAU_VALEURS` | `listValeursByIndividu` |
 | `GET /indicateurs/{id}/objectifs` | Les objectifs d'individus, saisis ou agrégés | `listObjectifsForIndicateur` |
 | `GET /indicateurs/{id}/taux-progression` | Un point de taux par bucket de valeur | `listTauxProgressionForIndicateur` |
 | `GET /indicateurs/{id}/synthese-individus` | Dernière valeur, variation et écart à la médiane par individu | `listSyntheseIndividus` |

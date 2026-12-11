@@ -14,6 +14,7 @@ import {
   listIndividusWithValeursQuerySchema,
   listSyntheseIndividusQuerySchema,
   listValeursByCombinaisonQuerySchema,
+  listValeursByIndividuQuerySchema,
   listValeursForIndicateurQuerySchema,
   MAX_COMBINAISONS_PAR_LECTURE,
   listValeursRemarquablesForIndicateurQuerySchema,
@@ -24,6 +25,7 @@ import {
   valeurAvancementListApiModelSchema,
   valeurSaisieApiModelSchema,
   valeursByCombinaisonListApiModelSchema,
+  valeursByIndividuListApiModelSchema,
   valeursRemarquablesListApiModelSchema,
 } from '@pilote/kpilote-shared/valeurAvancement'
 import {
@@ -65,6 +67,7 @@ import {
   describeListValeursByCombinaisonError,
   listValeursByCombinaison,
 } from '@/valeurAvancement/queries/listValeursByCombinaison'
+import { listValeursByIndividu } from '@/valeurAvancement/queries/listValeursByIndividu'
 import { listValeursForIndicateur } from '@/valeurAvancement/queries/listValeursForIndicateur'
 import { listValeursRemarquablesForIndicateur } from '@/valeurAvancement/queries/listValeursRemarquablesForIndicateur'
 
@@ -74,6 +77,9 @@ const ValeurAvancementListApiModelSchema = valeurAvancementListApiModelSchema.op
 )
 const ValeursByCombinaisonListApiModelSchema = valeursByCombinaisonListApiModelSchema.openapi(
   'ValeursByCombinaisonListApiModel',
+)
+const ValeursByIndividuListApiModelSchema = valeursByIndividuListApiModelSchema.openapi(
+  'ValeursByIndividuListApiModel',
 )
 const UpsertValeurAvancementBodySchema = upsertValeurAvancementBodySchema.openapi(
   'UpsertValeurAvancementBody',
@@ -298,6 +304,36 @@ const upsertValeursAvancementBatchRoute = createRoute({
         '`VALIDATION_ERROR` (payload JSON/schema invalide en amont du handler).',
     },
     403: erreur403,
+  },
+})
+
+// --- GET /indicateurs/:id/valeurs-par-individu --------------------------------
+
+const getValeursByIndividuRoute = createRoute({
+  method: 'get',
+  path: '/indicateurs/{id}/valeurs-par-individu',
+  tags: ['Indicateur'],
+  summary: 'Lister les séries de plusieurs individus sur une combinaison de modalités',
+  description:
+    'Pour chaque individu demandé, sa série sur la combinaison donnée par `modalites` (sans ' +
+    '`modalites` : « Tous » sur chaque axe). Chaque série est celle que renvoie ' +
+    '`GET /indicateurs/{id}/valeurs` pour cet individu et ces `modalites`. Les points dérivés ' +
+    'n’ont pas leurs `contributions` : les lire par `GET /indicateurs/{id}/valeurs`. Un individu ' +
+    'sans aucun point, ou inconnu, est omis. Erreurs 400 : `MODALITE_INCONNUE`, ' +
+    '`AXE_NON_DECLARE`, `MODALITES_MEME_AXE`. Erreur 404 tant que la feature `TABLEAU_VALEURS` ' +
+    'est inactive pour l’appelant.',
+  middleware: [requireAuthentication],
+  request: {
+    params: indicateurParamsSchema,
+    query: listValeursByIndividuQuerySchema,
+  },
+  responses: {
+    200: {
+      content: { 'application/json': { schema: ValeursByIndividuListApiModelSchema } },
+      description: 'Séries des individus demandés sur la combinaison',
+    },
+    400: erreur400,
+    404: erreur404,
   },
 })
 
@@ -556,6 +592,25 @@ valeurAvancementRoutes.openapi(getValeursByCombinaisonRoute, async (context) =>
       }),
     (error) => {
       const { status, message, details } = describeListValeursByCombinaisonError(error)
+      return jsonResponseError({
+        context,
+        error: { code: error.type, message, details },
+        schema: ErrorApiModelSchema,
+        status,
+      })
+    },
+  ),
+)
+
+valeurAvancementRoutes.openapi(getValeursByIndividuRoute, async (context) =>
+  listValeursByIndividu({
+    indicateurPublicId: context.req.valid('param').id,
+    params: context.req.valid('query'),
+  }).match(
+    (data) =>
+      jsonResponseOk({ context, data, schema: ValeursByIndividuListApiModelSchema, status: 200 }),
+    (error) => {
+      const { status, message, details } = describeSelectionError(error)
       return jsonResponseError({
         context,
         error: { code: error.type, message, details },

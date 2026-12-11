@@ -660,3 +660,35 @@ export const valeursByCombinaisonListApiModelSchema = z.object({
 export type ValeursByCombinaisonListApiModel = z.infer<
   typeof valeursByCombinaisonListApiModelSchema
 >
+
+export const listValeursByIndividuQuerySchema = z.object({
+  individus: individusCsvSchema.describe(
+    `Individus dont on lit la série, séparés par une virgule. 1..${MAX_INDIVIDUS_PAR_REQUETE} identifiants.`,
+  ),
+  modalites: modalitesCsvSchema.optional(),
+  dateTrunc: dateTruncSchema
+    .optional()
+    .describe('Granularité de troncature des dates des points. Par défaut `month`.'),
+})
+export type ListValeursByIndividuQuery = z.infer<typeof listValeursByIndividuQuerySchema>
+
+export const valeursIndividuApiModelSchema = z.object({
+  individu: individuPublicIdSchema.describe('Individu de la série.'),
+  valeurs: z
+    .array(valeurAvancementSummaryApiModelSchema)
+    .describe(
+      'Série de l’individu sur la combinaison demandée, triée par date : mêmes points que ' +
+        '`GET /indicateurs/{id}/valeurs`, sans les contributions des points dérivés.',
+    ),
+})
+export type ValeursIndividuApiModel = z.infer<typeof valeursIndividuApiModelSchema>
+
+export const valeursByIndividuListApiModelSchema = z.object({
+  items: z
+    .array(valeursIndividuApiModelSchema)
+    .describe(
+      'Une entrée par individu qui a au moins un point, dans l’ordre demandé. Un individu absent ' +
+        'n’a aucune valeur sur cette combinaison, ou est inconnu.',
+    ),
+})
+export type ValeursByIndividuListApiModel = z.infer<typeof valeursByIndividuListApiModelSchema>

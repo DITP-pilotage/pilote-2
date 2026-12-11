@@ -343,3 +343,59 @@ describe.concurrent('GET /indicateurs/{id}/valeurs-par-combinaison', () => {
     }),
   )
 })
+
+describe.concurrent('GET /indicateurs/{id}/valeurs-par-individu', () => {
+  const getValeursByIndividu = ({
+    indicateur,
+    individus,
+    rawKey,
+  }: {
+    indicateur: string
+    individus: ReadonlyArray<string>
+    rawKey: string
+  }) =>
+    buildApp().request(
+      `/indicateurs/${indicateur}/valeurs-par-individu?individus=${individus.join(',')}`,
+      { headers: { Authorization: `Bearer ${rawKey}` } },
+    )
+
+  it(
+    'répond 200 avec la série de chaque individu qui a une valeur',
+    integrationTest(async () => {
+      await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
+      const { indicateur, dept1, dept2, rawKey } = await indicateurAvecDeuxDepartements()
+      await fixtures.valeurAvancement({
+        indicateur: { publicId: indicateur },
+        individu: { publicId: dept1 },
+        date: '2025-01-01',
+        valeur: 4,
+      })
+
+      const response = await getValeursByIndividu({ indicateur, individus: [dept1, dept2], rawKey })
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({
+        items: [
+          {
+            individu: dept1,
+            valeurs: [
+              { indicateur, individu: dept1, date: '2025-01-01', valeur: 4, type: 'saisie' },
+            ],
+          },
+        ],
+      })
+    }),
+  )
+
+  it(
+    'répond 404 tant que la feature est inactive',
+    integrationTest(async () => {
+      await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'DESACTIVE' })
+      const { indicateur, dept1, rawKey } = await indicateurAvecDeuxDepartements()
+
+      const response = await getValeursByIndividu({ indicateur, individus: [dept1], rawKey })
+
+      expect(response.status).toBe(404)
+    }),
+  )
+})

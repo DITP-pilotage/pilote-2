@@ -37,6 +37,8 @@ Exposer, pour un indicateur donné, la **série temporelle** de valeurs d'un ind
 
 `GET /indicateurs/:id/valeurs-par-combinaison` (`queries/listValeursByCombinaison.ts`, derrière la feature `TABLEAU_VALEURS`) lit en une passe les séries d'un individu sur toutes les combinaisons de modalités : « Tous », modalités parentes et feuilles, sur chaque axe. Il passe par le même moteur (`loadSeriesBySelection`) et rend les mêmes points que `/valeurs` avec les mêmes `modalites`, sans les contributions des points dérivés. Il refuse en 400 `TROP_DE_COMBINAISONS` un indicateur dont les axes donnent plus de `MAX_COMBINAISONS_PAR_LECTURE` combinaisons.
 
+`GET /indicateurs/:id/valeurs-par-individu` (`queries/listValeursByIndividu.ts`, même feature) lit les séries de plusieurs individus sur une combinaison : les mêmes points que `/valeurs`, sans les contributions des points dérivés. Comparer des individus agrégés les répéterait sur chaque point, pour chaque enfant.
+
 ## Architecture en couches
 
 ```
