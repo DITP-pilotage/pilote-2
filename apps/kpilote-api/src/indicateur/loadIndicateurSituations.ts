@@ -1,6 +1,7 @@
 import { type DateTrunc, today } from '@pilote/kpilote-shared/dates'
 import { displayedDifferenceSign, interpretDifference } from '@pilote/kpilote-shared/interpretation'
 import {
+  ALERTES_INDICATEUR,
   type AlerteIndicateur,
   CONFIANCE_NON_RENSEIGNEE,
   type IndicateurSituation,
@@ -88,7 +89,9 @@ export const loadIndicateurSituations = async ({
     const individu = individusCibles.get(indicateur.id)
     return individu ? [{ indicateur, individu }] : []
   })
-  const checks = lectures.flatMap((lecture) => alertes.map((alerte) => ({ lecture, alerte })))
+  // Chaque alerte une seule fois, quel que soit le nombre de fois où la requête la répète.
+  const wantedAlertes = ALERTES_INDICATEUR.filter((alerte) => alertes.includes(alerte))
+  const checks = lectures.flatMap((lecture) => wantedAlertes.map((alerte) => ({ lecture, alerte })))
   const [indiceByIndicateur, results] = await Promise.all([
     loadDerniersNiveauxConfiance(
       lectures.map(({ indicateur, individu }) => ({
