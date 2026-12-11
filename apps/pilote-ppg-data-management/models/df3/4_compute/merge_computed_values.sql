@@ -4,7 +4,7 @@
 ) }}
 
 -- On fait la jointure des:
---  VACA, VACG, VCA, VCG, VIG
+--  VACA, VCA, VIG
 
 WITH current_year_vca AS (
     SELECT
@@ -26,9 +26,6 @@ SELECT
     pivot_mesures.va,
     pivot_mesures.vc,
     vaca.vaca,
-    vacg.vacg,
-    vacp.vacp,
-    vacp.metric_date AS date_valeur_proposition,
     -- VCA pour l'année COURANTE (rule::620)
     current_year_vca.vca AS vca_courant,
     current_year_vca.vca_date AS vca_courant_date,
@@ -37,9 +34,7 @@ SELECT
     vca_jalon.vca AS vca_adate,
     vca_jalon.vca_date AS vca_adate_date,
     get_vig.vig,
-    get_vig.vig_date,
-    get_vcg.vcg,
-    get_vcg.vcg_date
+    get_vig.vig_date
 FROM {{ ref('pivot_mesures') }} AS pivot_mesures
 LEFT JOIN
     {{ ref('compute_vaca') }} AS vaca
@@ -47,17 +42,6 @@ LEFT JOIN
         pivot_mesures.indic_id = vaca.indic_id
         AND pivot_mesures.zone_id = vaca.zone_id
         AND pivot_mesures.metric_date = vaca.metric_date
-LEFT JOIN
-    {{ ref('compute_vacg') }} AS vacg
-    ON
-        pivot_mesures.indic_id = vacg.indic_id
-        AND pivot_mesures.zone_id = vacg.zone_id
-        AND pivot_mesures.metric_date = vacg.metric_date
-LEFT JOIN
-    {{ ref('compute_vacp') }} AS vacp
-    ON
-        pivot_mesures.indic_id = vacp.indic_id
-        AND pivot_mesures.zone_id = vacp.zone_id
 -- La VCA ici est à l'année de la VA (année de pivot_mesures.metric_date)
 LEFT JOIN
     {{ ref('get_vca_jalon') }} AS vca_jalon
@@ -76,8 +60,3 @@ LEFT JOIN
     ON
         pivot_mesures.indic_id = get_vig.indic_id
         AND pivot_mesures.zone_id = get_vig.zone_id
-LEFT JOIN
-    {{ ref('get_vcg') }} AS get_vcg
-    ON
-        pivot_mesures.indic_id = get_vcg.indic_id
-        AND pivot_mesures.zone_id = get_vcg.zone_id
