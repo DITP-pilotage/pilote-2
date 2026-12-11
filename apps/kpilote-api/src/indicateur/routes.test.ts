@@ -264,3 +264,24 @@ describe.concurrent('PUT et DELETE /indicateurs/:id/epingle', () => {
     }),
   )
 })
+
+describe.concurrent('GET /compteurs-indicateurs', () => {
+  it(
+    'renvoie les compteurs de situation et valide les confiances',
+    integrationTest(async () => {
+      const cle = await cleAdmin()
+      const app = buildApp()
+      const headers = { Authorization: `Bearer ${cle}` }
+
+      const ok = await app.request('/compteurs-indicateurs?confiances=NON_RENSEIGNE', { headers })
+      expect(ok.status).toBe(200)
+      expect(await ok.json()).toMatchObject({
+        total: expect.any(Number),
+        confiances: { NON_RENSEIGNE: expect.any(Number) },
+      })
+
+      const invalide = await app.request('/compteurs-indicateurs?confiances=INCONNU', { headers })
+      expect(invalide.status).toBe(400)
+    }),
+  )
+})

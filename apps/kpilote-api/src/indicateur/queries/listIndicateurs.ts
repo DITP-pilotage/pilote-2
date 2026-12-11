@@ -2,13 +2,14 @@ import {
   type IndicateurListApiModel,
   type ListIndicateursQuery,
 } from '@pilote/kpilote-shared/indicateur'
+import { matchesSituationFilters } from '@pilote/kpilote-shared/situation'
 import { ResultAsync } from 'neverthrow'
 
-import { isAdminPrincipal, requireCurrentPrincipalId } from '@/framework/auth/userContext'
 import { db } from '@/framework/persistence/dbStore'
 import { paginateBySegments } from '@/framework/persistence/paginateBySegments'
 import { type Prisma } from '@/generated/prisma/client'
-import { withIndicateurReadPermission } from '@/indicateur/permissions'
+import { buildIndicateursWhere } from '@/indicateur/buildIndicateursWhere'
+import { loadIndicateurSituations } from '@/indicateur/loadIndicateurSituations'
 import { indicateurApiModelInclude, toIndicateurApiModel } from '@/indicateur/utils'
 import { loadSelectedIndividus } from '@/individu/loadSelectedIndividus'
 
@@ -21,34 +22,9 @@ export const listIndicateurs = (
 ): ResultAsync<IndicateurListApiModel, never> => ResultAsync.fromSafePromise(build(params))
 
 const build = async ({ query }: ListIndicateursParams): Promise<IndicateurListApiModel> => {
-  const principalId = requireCurrentPrincipalId()
-  const filters: Prisma.IndicateurWhereInput = {}
-  if (query.recherche) {
-    filters.nom = { contains: query.recherche, mode: 'insensitive' }
-  }
-  const publicId: Prisma.StringFilter<'Indicateur'> = {}
-  if (query.rechercheIdentifiant) {
-    publicId.contains = query.rechercheIdentifiant
-    publicId.mode = 'insensitive'
-  }
-  if (query.ids && query.ids.length > 0) {
-    publicId.in = query.ids
-  }
-  if (Object.keys(publicId).length > 0) filters.publicId = publicId
-  // Toutes les actions de permission donnent la lecture : avoir une permission suffit.
-  // Le filtre s'ajoute au contrôle de lecture et s'applique aussi aux admins.
-  if (query.acces === 'attribue') {
-    filters.OR = [
-      { permissions: { some: { principalId } } },
-      { collections: { some: { collection: { permissions: { some: { principalId } } } } } },
-    ]
-  }
-  // L'id d'un utilisateur est celui de son principal ; une clé API n'a pas d'épingle.
-  if (query.epingle === true) filters.epingles = { some: { utilisateurId: principalId } }
-  if (query.epingle === false) filters.epingles = { none: { utilisateurId: principalId } }
-  // Le bypass ADMIN (administre PUBLIC + PRIVÉ) est géré dans withIndicateurReadPermission.
-  const where = withIndicateurReadPermission(filters, principalId, {
-    isAdmin: isAdminPrincipal(),
+  const where = await withSituationFilters({
+    where: buildIndicateursWhere(query),
+    query,
   })
 
   const segments = await buildSegments({ where, selectedPublicIds: query.individus })
@@ -86,6 +62,24 @@ const build = async ({ query }: ListIndicateursParams): Promise<IndicateurListAp
     pagination: page.pagination,
     total,
   }
+}
+
+// Avec un filtre de situation, la liste ne garde que les indicateurs lisibles
+// qu'il retient : les indicateurs sans individu lu n'ont pas de situation.
+const withSituationFilters = async ({
+  where,
+  query,
+}: {
+  where: Prisma.IndicateurWhereInput
+  query: ListIndicateursQuery
+}): Promise<Prisma.IndicateurWhereInput> => {
+  const filters = { confiances: query.confiances ?? [] }
+  if (filters.confiances.length === 0) return where
+  const situations = await loadIndicateurSituations({ where, individus: query.individus })
+  const retainedIds = [...situations]
+    .filter(([, situation]) => matchesSituationFilters({ situation, filters }))
+    .map(([indicateurId]) => indicateurId)
+  return { AND: [where, { id: { in: retainedIds } }] }
 }
 
 // Avec une sélection, les indicateurs qu'elle concerne passent en tête : ceux

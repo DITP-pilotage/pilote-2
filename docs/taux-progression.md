@@ -160,6 +160,8 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 | `GET /taux-progression/indicateurs` | Par lot : dernier taux de chaque indicateur, ou sa cible seule sans valeur | `listDerniersTauxProgression` |
 | `GET /taux-progression/collections` | Par lot : taux de chaque collection | `listCollectionTauxProgression` |
 | `GET /collections/{id}/taux-progression` | Taux d'une collection et contributions de ses indicateurs | `getCollectionTauxProgression` |
+| `GET /compteurs-indicateurs` | Indicateurs lisibles du périmètre comptés par situation (dernier indice de confiance), sur leur individu lu | `countIndicateurSituations` |
+| `GET /indicateurs?confiances=…` | La liste restreinte aux indicateurs lisibles dont la situation est retenue | `listIndicateurs` |
 
 Les outils de l'assistant (`assistant/tools/getSyntheseIndicateur.ts`, `getEvolutionIndicateur.ts`, `getSyntheseCollection.ts`) appellent les mêmes fonctions de calcul. Ils n'ont pas de règle propre.
 
@@ -218,7 +220,7 @@ Une modification d'une règle de ce document touche en général plusieurs endro
 3. **Les contrats.** Schémas et descriptions de `kpilote-shared`, descriptions des routes.
 4. **Les collections.** Leur taux dépend de celui des indicateurs.
 5. **L'assistant.** Descriptions des outils, glossaire du prompt système, gabarits et formats des rapports, widgets du tableau de bord (`apps/kpilote-webapp/src/assistant/dashboard`). Il redit les règles en clair : il doit dire la même chose que le code.
-6. **La webapp.** Les blocs qui affichent une valeur, une cible ou un taux (`components/indicateurs`, dont `IndicateurCible`, et `components/collections`).
+6. **La webapp.** Les blocs qui affichent une valeur, une cible ou un taux (`components/indicateurs`, dont `IndicateurCible`, et `components/collections`). Le bloc « En un coup d'œil » du tableau de bord compte et filtre les indicateurs par situation (`indicateur/loadIndicateurSituations.ts`) : la situation doit lire la même chose que la carte.
 7. **Le back-office**, quand la règle dépend d'un paramètre de l'indicateur (sens souhaité, cible attendue).
 8. **Le seed**, quand la recette doit montrer le nouveau cas.
 9. **Ce document**, et le document détaillé concerné.
