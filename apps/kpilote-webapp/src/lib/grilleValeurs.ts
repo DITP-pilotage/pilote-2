@@ -14,10 +14,11 @@ export type ColonneGrille =
 export type PositionCellule = { ligne: number; colonne: number }
 
 // Couleur du texte et du fond. L'écran décide de ce que chaque ton veut dire.
-export type CelluleTone = 'DEFAULT' | 'WARNING' | 'MUTED'
+export type CelluleTone = 'DEFAULT' | 'WARNING' | 'MUTED' | 'STRONG'
 
-// Pictogramme affiché avant le texte, avec son libellé pour les lecteurs d'écran.
-export type CelluleMarker = { icon: LucideIcon; label: string }
+// Pictogramme affiché avant le texte, avec son libellé pour les lecteurs d'écran. Discret,
+// il est gris au lieu de la couleur d'accent : un repère de structure, pas un signal.
+export type CelluleMarker = { icon: LucideIcon; label: string; isSubtle?: boolean }
 
 export type CelluleGrille = {
   text: string

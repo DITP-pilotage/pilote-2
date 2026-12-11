@@ -70,6 +70,8 @@ export function GrilleValeurs({
   onCloseEditor = noop,
   emptyMessage,
   isFramed = true,
+  showRowNumbers = true,
+  showSelection = true,
 }: {
   label: string
   colonnes: ReadonlyArray<ColonneGrille>
@@ -84,6 +86,10 @@ export function GrilleValeurs({
   emptyMessage: string
   // Sans cadre : la grille occupe tout son conteneur.
   isFramed?: boolean
+  // Les numéros renvoient aux lignes d'un fichier ; une grille de consultation s'en passe.
+  showRowNumbers?: boolean
+  // En lecture seule, la cellule sélectionnée ne mène à rien : son anneau ne fait que distraire.
+  showSelection?: boolean
 }) {
   // Deux grilles d'une même page n'ont pas d'`id` de cellule en commun.
   const gridId = useId()
@@ -137,19 +143,21 @@ export function GrilleValeurs({
     >
       <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
         <colgroup>
-          <col className="w-12" />
+          {showRowNumbers ? <col className="w-12" /> : null}
           {colonnes.map((colonne, index) => (
             <col key={index} className={COLUMN_WIDTH[colonne.type]} />
           ))}
         </colgroup>
         <thead>
           <tr>
-            <th
-              scope="col"
-              className="sticky top-0 z-[2] border-b border-r border-border-strong bg-surface-muted"
-            >
-              <span className="sr-only">Ligne</span>
-            </th>
+            {showRowNumbers ? (
+              <th
+                scope="col"
+                className="sticky top-0 z-[2] border-b border-r border-border-strong bg-surface-muted"
+              >
+                <span className="sr-only">Ligne</span>
+              </th>
+            ) : null}
             {colonnes.map((colonne, index) => (
               <ColonneEntete key={index} colonne={colonne} />
             ))}
@@ -169,6 +177,8 @@ export function GrilleValeurs({
                 onSelect={onSelect}
                 onEdit={onEdit}
                 onCloseEditor={onCloseEditor}
+                showRowNumber={showRowNumbers}
+                showSelection={showSelection}
               />
             )
           })}

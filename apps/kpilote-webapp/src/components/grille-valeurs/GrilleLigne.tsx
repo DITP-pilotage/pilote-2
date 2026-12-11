@@ -14,6 +14,8 @@ export const GrilleLigne = memo(function GrilleLigne({
   onSelect,
   onEdit,
   onCloseEditor,
+  showRowNumber,
+  showSelection,
 }: {
   gridId: string
   ligne: LigneGrille
@@ -26,15 +28,19 @@ export const GrilleLigne = memo(function GrilleLigne({
   onSelect: (position: PositionCellule) => void
   onEdit: ((position: PositionCellule) => void) | undefined
   onCloseEditor: () => void
+  showRowNumber: boolean
+  showSelection: boolean
 }) {
   return (
     <tr className="bg-surface">
-      <th
-        scope="row"
-        className="border-b border-r border-border bg-surface-muted text-center text-xs font-normal text-text-muted"
-      >
-        {ligne.numero}
-      </th>
+      {showRowNumber ? (
+        <th
+          scope="row"
+          className="border-b border-r border-border bg-surface-muted text-center text-xs font-normal text-text-muted"
+        >
+          {ligne.numero}
+        </th>
+      ) : null}
       {ligne.cellules.map((cellule, colonne) => {
         const isSelected = selectedColonne === colonne
         return (
@@ -49,6 +55,7 @@ export const GrilleLigne = memo(function GrilleLigne({
             onSelect={onSelect}
             onEdit={onEdit}
             onCloseEditor={onCloseEditor}
+            showSelection={showSelection}
           />
         )
       })}

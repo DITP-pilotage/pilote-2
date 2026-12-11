@@ -5,6 +5,13 @@ const TEXT_CLASS_BY_TONE: Record<CelluleTone, string> = {
   DEFAULT: 'text-text',
   WARNING: 'font-medium text-warning',
   MUTED: 'text-text-muted',
+  STRONG: 'font-semibold text-text',
+}
+
+const markerClassOf = ({ cellule }: { cellule: CelluleGrille }): string => {
+  if (cellule.tone === 'WARNING') return 'text-warning'
+  if (cellule.marker?.isSubtle) return 'text-text-subtle'
+  return 'text-blue-cumulus'
 }
 
 export function CelluleContenu({ cellule }: { cellule: CelluleGrille }) {
@@ -14,10 +21,7 @@ export function CelluleContenu({ cellule }: { cellule: CelluleGrille }) {
       {marker === null ? null : (
         <marker.icon
           aria-label={marker.label}
-          className={clsxm(
-            'size-3.5 shrink-0',
-            cellule.tone === 'WARNING' ? 'text-warning' : 'text-blue-cumulus',
-          )}
+          className={clsxm('size-3.5 shrink-0', markerClassOf({ cellule }))}
         />
       )}
       <span

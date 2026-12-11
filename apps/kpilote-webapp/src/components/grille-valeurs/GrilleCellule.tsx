@@ -15,6 +15,7 @@ export function GrilleCellule({
   onSelect,
   onEdit,
   onCloseEditor,
+  showSelection,
 }: {
   gridId: string
   cellule: CelluleGrille
@@ -28,8 +29,14 @@ export function GrilleCellule({
   // Absent : la grille est en lecture seule.
   onEdit: ((position: PositionCellule) => void) | undefined
   onCloseEditor: () => void
+  showSelection: boolean
 }) {
   const id = cellDomId({ gridId, position })
+  // Sans sélection affichée, l'anneau ne reste que pour le clavier : sans lui, une cellule
+  // focalisée n'aurait aucun repère (`focus:outline-none`).
+  const selectionRing = showSelection
+    ? 'ring-2 ring-inset ring-primary'
+    : 'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'
 
   // Une cellule focalisée sans être sélectionnée n'aurait aucun repère visuel
   // (`focus:outline-none`) : entrer dans la grille par Tab la sélectionne.
@@ -66,7 +73,7 @@ export function GrilleCellule({
         cellule.alignRight && 'justify-end',
         cellule.tone === 'WARNING' && 'bg-warning-tinted',
         // Un anneau intérieur, qui ne déborde pas sur les bordures des cellules voisines.
-        isSelected && 'ring-2 ring-inset ring-primary',
+        isSelected && selectionRing,
       )}
     >
       <CelluleContenu cellule={cellule} />
