@@ -66,12 +66,16 @@ export const resolveIndividusTree = ({
   }
 }
 
-// L'individu et ses ancêtres : ce qu'il faut déplier pour le voir, lui et ses enfants.
+// L'individu et ses ancêtres : ce qu'il faut déplier pour le voir, lui et ses enfants. L'API
+// refuse un cycle de parents à l'écriture ; s'il en restait un en base, on s'arrête au premier
+// individu déjà rencontré au lieu de tourner sans fin.
 export const listPathIds = ({ tree, id }: { tree: IndividusTree; id: string }): string[] => {
   const path: string[] = []
+  const seen = new Set<string>()
   let current = tree.nodes.get(id)
-  while (current) {
+  while (current && !seen.has(current.id)) {
     path.push(current.id)
+    seen.add(current.id)
     current = current.parent === null ? undefined : tree.nodes.get(current.parent)
   }
   return path

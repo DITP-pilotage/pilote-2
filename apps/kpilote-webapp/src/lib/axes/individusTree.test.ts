@@ -71,6 +71,15 @@ describe('listPathIds', () => {
     expect(listPathIds({ tree, id: 'DEPT-01' })).toEqual(['DEPT-01', 'REG-84', 'NAT-FR'])
     expect(listPathIds({ tree, id: 'INCONNU' })).toEqual([])
   })
+
+  it('s’arrête sur un cycle de parents', () => {
+    const cycle = buildIndividusTree([
+      { id: 'A', nom: 'A', parents: ['B'] },
+      { id: 'B', nom: 'B', parents: ['A'] },
+    ])
+
+    expect(listPathIds({ tree: cycle, id: 'A' })).toEqual(['A', 'B'])
+  })
 })
 
 describe('listVisibleIndividus', () => {
