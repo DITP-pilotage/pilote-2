@@ -1,3 +1,4 @@
+import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 import { describe, expect, it } from 'vitest'
 
 import { type AxeCalcul, type ModaliteCalcul } from '@/axe/modalites'
@@ -307,5 +308,35 @@ describe('buildGrapheSerie — deux axes', () => {
 
   it('sélection complète : la saisie', async () => {
     expect(await valeurOf(operateurFirst, D84, { [OP]: 'sfr', [FR]: 'tva' })).toBe(30)
+  })
+})
+
+describe('buildGrapheSerie — individus déjà résolus', () => {
+  it('ne construit rien sous un individu déjà résolu, qui reste un nœud dérivé', () => {
+    const REF_PAYS = 'ref-pays'
+    const FRANCE: IndividuRef = { id: 'fr', publicId: 'FR', referentielId: REF_PAYS }
+    const { graphe, noeud } = buildGrapheSerie({
+      individus: [FRANCE, PACA, D84, D13],
+      enfantsByParent: new Map([
+        [FRANCE.id, [PACA]],
+        [PACA.id, [D84, D13]],
+      ]),
+      fonctionAgregationByReferentiel: new Map<string, FonctionAgregation>([
+        [REF_PAYS, 'SUM'],
+        [REF_REG, 'SUM'],
+      ]),
+      axes: [],
+      modalites: [],
+      cellules: [],
+      modalitesByCombinaison: new Map(),
+      resolvedIndividuIds: new Set([PACA.id]),
+    })
+
+    const france = noeud({ individu: FRANCE })
+    const paca = noeud({ individu: PACA })
+
+    expect(graphe.agregationByNoeud.get(france.key)?.enfants).toEqual([paca])
+    expect(graphe.agregationByNoeud.get(paca.key)).toEqual({ fonction: 'SUM', enfants: [] })
+    expect(graphe.agregationByNoeud.size).toBe(2)
   })
 })

@@ -70,6 +70,7 @@ type Context = {
   }
   observedByIndividu: ReadonlyMap<string, ReadonlyArray<ObservedCombinaison>>
   saisiesByCellule: ReadonlyMap<string, ReadonlyArray<SaisieTronquee>>
+  resolvedIndividuIds: ReadonlySet<string>
 }
 
 // Le graphe en cours de construction, rempli au fil des nœuds.
@@ -87,6 +88,7 @@ export const buildGrapheSerie = ({
   modalites,
   cellules,
   modalitesByCombinaison,
+  resolvedIndividuIds = new Set(),
 }: {
   individus: Iterable<IndividuRef>
   enfantsByParent: ReadonlyMap<string, ReadonlyArray<IndividuRef>>
@@ -98,6 +100,9 @@ export const buildGrapheSerie = ({
   cellules: ReadonlyArray<SaisiesCellule>
   // combinaisonId → (axeId → modaliteId) ; vide pour un indicateur sans axe.
   modalitesByCombinaison: ReadonlyMap<string, ReadonlyMap<string, string>>
+  // Individus dont l'appelant a déjà la série et la met dans le cache du moteur : on ne
+  // construit rien sous leurs nœuds.
+  resolvedIndividuIds?: ReadonlySet<string>
 }): {
   graphe: GrapheSerie
   noeud: (params: { individu: IndividuRef; selection?: Selection }) => Noeud
@@ -121,6 +126,7 @@ export const buildGrapheSerie = ({
     saisiesByCellule: new Map(
       cellulesSaisies.map((cellule) => [celluleKey(cellule), cellule.saisies]),
     ),
+    resolvedIndividuIds,
   }
   const graphe: GrapheInProgress = {
     agregationByNoeud: new Map(),
@@ -154,22 +160,29 @@ const buildNoeud = ({
   if (graphe.built.has(noeud.key)) return noeud
   graphe.built.add(noeud.key)
 
+  // Série déjà dans le cache du moteur : le nœud garde sa nature (dérivé ou saisi, que lisent
+  // les contributions de son parent), mais on ne construit rien dessous.
+  const isResolved = context.resolvedIndividuIds.has(individu.id)
   const rule = decideRule({ context, individu, selection })
   switch (rule.type) {
     case 'agregationIndividus':
       graphe.agregationByNoeud.set(noeud.key, {
         fonction: rule.fonction,
-        enfants: rule.enfants.map((enfant) =>
-          buildNoeud({ context, graphe, individu: enfant, selection }),
-        ),
+        enfants: isResolved
+          ? []
+          : rule.enfants.map((enfant) =>
+              buildNoeud({ context, graphe, individu: enfant, selection }),
+            ),
       })
       break
     case 'agregationAxe':
       graphe.agregationByNoeud.set(noeud.key, {
         fonction: rule.axe.fonction,
-        enfants: rule.selections.map((detail) =>
-          buildNoeud({ context, graphe, individu, selection: detail }),
-        ),
+        enfants: isResolved
+          ? []
+          : rule.selections.map((detail) =>
+              buildNoeud({ context, graphe, individu, selection: detail }),
+            ),
       })
       break
     case 'saisie': {
