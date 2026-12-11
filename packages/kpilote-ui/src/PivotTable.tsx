@@ -48,6 +48,8 @@ export function PivotTable({
             <th
               key={column.id}
               scope="col"
+              // Le nom de l'en-tête, sans le libellé du bouton qui le replie.
+              aria-label={column.name}
               title={column.title ?? column.name}
               className={clsxm(
                 'sticky top-0 z-20 min-w-28 border-r border-b border-border-strong px-3 py-2 text-right align-bottom text-xs whitespace-nowrap text-text',
@@ -65,6 +67,7 @@ export function PivotTable({
           <tr key={row.id}>
             <th
               scope="row"
+              aria-label={row.name}
               title={row.title ?? row.name}
               className={clsxm(
                 'sticky left-0 z-10 max-w-md border-r border-b border-r-border-strong border-b-border px-2 py-1 text-left text-sm',
