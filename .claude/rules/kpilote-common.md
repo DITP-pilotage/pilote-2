@@ -150,6 +150,14 @@ Un commentaire explique une contrainte, un invariant ou un choix (verrou, cascad
 Pourquoi : pratique constante de l'API ; les bons noms remplacent les commentaires descriptifs.
 - À faire : `// Supprimer une modalité qui précise des valeurs les rendrait orphelines.` (`deleteModalite.ts`)
 
+## Tests
+
+### Un `describe` porte le nom de ce qu'il teste
+Le titre d'un `describe` est l'identifiant de ce qu'on teste, tel qu'on le chercherait dans le code : la fonction (`describe('depthFirst', …)`), la query ou la command (`describe.concurrent('listValeursByCombinaison', …)`), la route (`'GET /indicateurs/{id}/valeurs'`). Un cas se précise après un tiret (`'buildGrapheSerie — deux axes'`), et deux fonctions testées ensemble se nomment toutes les deux (`'buildSeriesByCombinaison et listPeriodes'`). Le comportement attendu se dit dans le titre du `it`, en français.
+Pourquoi : on retrouve les tests d'une fonction en cherchant son nom, et le rapport d'un test en échec dit quelle fonction casse. Un mot qui décrit un thème ne dit ni l'un ni l'autre.
+- À faire : `describe('depthFirst', …)`, `describe('withRows et withColumns', …)`
+- À éviter : `describe('parcours', …)`, `describe('layout', …)`, `describe('lectures des individus', …)`
+
 ## Formatage et lint
 
 ### Prettier sur les fichiers modifiés uniquement
