@@ -44,7 +44,8 @@ export const orderTermes = ({
   ].map(toDisplayedTerme)
 }
 
-export type ReferenceLine = { label: string; value: string }
+// `key` : deux axes peuvent porter le même nom, pas le même identifiant.
+export type ReferenceLine = { key: string; label: string; value: string }
 
 // La référence d'une cellule : son individu, puis un axe par ligne (« Opérateur : Orange »).
 export const referenceLinesOf = ({
@@ -56,11 +57,11 @@ export const referenceLinesOf = ({
   ids: CombinaisonIds
   individuNom: string
 }): ReferenceLine[] => [
-  { label: 'Individu', value: individuNom },
+  { key: 'individu', label: 'Individu', value: individuNom },
   ...ids.map((id, index) => {
     const axe = axes[index]
     const nom = id === TOUS_ID ? 'Tous' : (axe?.tree.get(id)?.nom ?? id)
-    return { label: axe?.nom ?? '', value: nom }
+    return { key: `axe-${axe?.id ?? index}`, label: axe?.nom ?? '', value: nom }
   }),
 ]
 

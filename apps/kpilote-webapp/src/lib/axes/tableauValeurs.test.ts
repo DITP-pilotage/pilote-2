@@ -174,9 +174,14 @@ describe('lectures des individus', () => {
       {
         ids: ['FT'],
         items: [
-          point({ individu: 'DEPT-02', date: '2025-02-01' }),
-          point({ individu: 'DEPT-01', date: '2025-03-01' }),
-          point({ individu: 'DEPT-01', date: '2025-01-01' }),
+          { individu: 'DEPT-02', valeurs: [point({ individu: 'DEPT-02', date: '2025-02-01' })] },
+          {
+            individu: 'DEPT-01',
+            valeurs: [
+              point({ individu: 'DEPT-01', date: '2025-03-01' }),
+              point({ individu: 'DEPT-01', date: '2025-01-01' }),
+            ],
+          },
         ],
       },
     ])

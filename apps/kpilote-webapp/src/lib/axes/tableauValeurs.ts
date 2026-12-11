@@ -10,8 +10,8 @@ import {
 import { toMap } from '@pilote/kpilote-shared/record'
 import { pluralize } from '@pilote/kpilote-shared/texte'
 import {
-  type ValeurAvancementSummaryApiModel,
   type ValeursCombinaisonApiModel,
+  type ValeursIndividuApiModel,
 } from '@pilote/kpilote-shared/valeurAvancement'
 import {
   buildAxeIndexByModalite,
@@ -195,7 +195,8 @@ export const serieKey = ({ individu, ids }: { individu: string; ids: Combinaison
 // Les séries que montre le tableau, par individu puis par combinaison.
 export type SeriesByIndividu = ReadonlyMap<string, SeriesByCombinaison>
 
-// Une lecture de `GET /indicateurs/{id}/valeurs` : une combinaison, quelques individus.
+// Une lecture de `GET /indicateurs/{id}/valeurs-par-individu` : une combinaison, quelques
+// individus.
 export type IndividusRead = { ids: CombinaisonIds; individuIds: ReadonlyArray<string> }
 
 // Les combinaisons à lire quand on compare les individus : celle des sélecteurs, ou une par
@@ -250,13 +251,10 @@ export const listSerieKeysWhere = ({
   )
 
 export const buildSeriesByIndividu = (
-  reads: ReadonlyArray<{
-    ids: CombinaisonIds
-    items: ReadonlyArray<ValeurAvancementSummaryApiModel>
-  }>,
+  reads: ReadonlyArray<{ ids: CombinaisonIds; items: ReadonlyArray<ValeursIndividuApiModel> }>,
 ): SeriesByIndividu => {
   const series = reads.flatMap(({ ids, items }) =>
-    Object.entries(groupBy(items, (item) => item.individu)).map(([individu, valeurs]) => ({
+    items.map(({ individu, valeurs }) => ({
       individu,
       ids,
       valeurs: sortBy(valeurs, [(point) => point.date]),

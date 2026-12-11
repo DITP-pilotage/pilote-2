@@ -76,9 +76,9 @@ describe('referenceLinesOf', () => {
         individuNom: 'Ain',
       }),
     ).toEqual([
-      { label: 'Individu', value: 'Ain' },
-      { label: 'Opérateur', value: 'Orange' },
-      { label: 'Fraude', value: 'Tous' },
+      { key: 'individu', label: 'Individu', value: 'Ain' },
+      { key: 'axe-OP', label: 'Opérateur', value: 'Orange' },
+      { key: 'axe-FR', label: 'Fraude', value: 'Tous' },
     ])
   })
 })
