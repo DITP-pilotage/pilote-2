@@ -36,9 +36,17 @@ const ensureMapRegistered = ({
   registeredMaps.set(mapName, geoJson)
 }
 
-// Contour de l'individu affiché sur la fiche : un jaune vif, absent des bleus du
-// choroplèthe comme des teintes des niveaux de confiance.
-const SELECTION_OUTLINE = { borderColor: '#ffcc00', borderWidth: 3 }
+// Contour de l'individu affiché sur la fiche : par défaut un jaune vif, absent des bleus
+// du choroplèthe des valeurs. Une carte qui a du jaune dans ses classes en passe un autre.
+const DEFAULT_SELECTION_COLOR = '#ffcc00'
+
+// Couches des séries, de bas en haut. Au survol, ECharts passe la zone survolée au premier
+// plan de sa couche : sans couches séparées, elle recouvrait les frontières blanches et
+// débordait sur ses voisines, comme agrandie.
+const Z_CHOROPLETHE = 2
+const Z_FRONTIERES = 3
+const Z_SELECTION = 4
+const SELECTION_BORDER_WIDTH = 3
 
 export function CarteFrance({
   mapName,
@@ -48,6 +56,7 @@ export function CarteFrance({
   classes,
   formatValeur,
   selectedJoinValue,
+  selectionColor = DEFAULT_SELECTION_COLOR,
   onSelect,
 }: {
   mapName: string
@@ -60,6 +69,8 @@ export function CarteFrance({
   formatValeur: (valeur: number) => string
   /** Zone à entourer : celle de l'individu affiché. Null hors d'une fiche, ou sans zone. */
   selectedJoinValue: string | null
+  /** Couleur du contour de la zone sélectionnée : absente des classes de la carte. */
+  selectionColor?: string
   onSelect?: (joinValue: string) => void
 }) {
   const frontieresMapName = `${mapName}__frontieres`
@@ -81,6 +92,7 @@ export function CarteFrance({
     const frontieresSeries = {
       type: 'map' as const,
       map: frontieresMapName,
+      z: Z_FRONTIERES,
       ...LAYOUT,
       roam: false,
       silent: true,
@@ -101,6 +113,7 @@ export function CarteFrance({
       type: 'map' as const,
       map: selectionMapName,
       nameProperty: 'code',
+      z: Z_SELECTION,
       ...LAYOUT,
       roam: false,
       silent: true,
@@ -109,7 +122,14 @@ export function CarteFrance({
       tooltip: { show: false },
       itemStyle: { areaColor: 'transparent', borderWidth: 0 },
       data: [
-        { name: selectedJoinValue, itemStyle: { areaColor: 'transparent', ...SELECTION_OUTLINE } },
+        {
+          name: selectedJoinValue,
+          itemStyle: {
+            areaColor: 'transparent',
+            borderColor: selectionColor,
+            borderWidth: SELECTION_BORDER_WIDTH,
+          },
+        },
       ],
     }
 
@@ -138,6 +158,7 @@ export function CarteFrance({
           type: 'map' as const,
           map: mapName,
           nameProperty: 'code',
+          z: Z_CHOROPLETHE,
           roam: false,
           ...LAYOUT,
           itemStyle: {
@@ -164,6 +185,7 @@ export function CarteFrance({
     classes,
     formatValeur,
     selectedJoinValue,
+    selectionColor,
   ])
 
   const onEvents = useMemo(

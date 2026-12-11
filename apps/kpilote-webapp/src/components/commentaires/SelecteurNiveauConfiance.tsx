@@ -16,7 +16,9 @@ export function SelecteurNiveauConfiance({
   disabled?: boolean
 }) {
   return (
-    <div className="flex flex-wrap gap-2.5">
+    // Deux colonnes, deux rangées : les quatre niveaux se lisent en carré, d'égale largeur,
+    // au lieu d'une rangée qui en renvoie un seul à la ligne.
+    <div className="grid grid-cols-2 gap-2.5">
       {NIVEAUX_CONFIANCE.map(({ indice, label }) => {
         const actif = value === indice
         return (
