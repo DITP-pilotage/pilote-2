@@ -2,7 +2,6 @@ import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 import { TOUS_ID } from '@pilote/kpilote-shared/modaliteTree'
 import {
   type CombinaisonIds,
-  combinaisonKey,
   type ExplicationCellule,
   type TermeExplication,
 } from '@pilote/kpilote-shared/valeursCombinaison'
@@ -10,11 +9,12 @@ import { keyBy, partition, sumBy } from 'es-toolkit'
 
 import { type AxeTableau, serieKey } from '@/lib/axes/tableauValeurs'
 
-export type TermeAffiche = {
+export type DisplayedTerme = {
   key: string
   nom: string
   valeur: number | null
-  // Part du total, seulement en somme : une moyenne n'a pas de part.
+  // Part du total, seulement pour une somme de termes positifs : une moyenne n'a pas de part,
+  // et un terme négatif donnerait des parts hors de 0 à 100 %.
   part: number | null
 }
 
@@ -27,12 +27,13 @@ export const orderTermes = ({
   termes: ReadonlyArray<TermeExplication>
   fonction: FonctionAgregation
   nomOf: (terme: TermeExplication) => string
-}): TermeAffiche[] => {
+}): DisplayedTerme[] => {
   const [withValeur, withoutValeur] = partition(termes, (terme) => terme.valeur !== null)
   const total = sumBy(withValeur, (terme) => terme.valeur ?? 0)
-  const hasPart = fonction === 'SUM' && total > 0
-  const toAffiche = (terme: TermeExplication): TermeAffiche => ({
-    key: `${terme.individu}|${combinaisonKey(terme.ids)}`,
+  const hasNegativeTerme = withValeur.some((terme) => (terme.valeur ?? 0) < 0)
+  const hasPart = fonction === 'SUM' && total > 0 && !hasNegativeTerme
+  const toDisplayedTerme = (terme: TermeExplication): DisplayedTerme => ({
+    key: serieKey(terme),
     nom: nomOf(terme),
     valeur: terme.valeur,
     part: hasPart && terme.valeur !== null ? terme.valeur / total : null,
@@ -40,7 +41,7 @@ export const orderTermes = ({
   return [
     ...withValeur.toSorted((first, second) => (second.valeur ?? 0) - (first.valeur ?? 0)),
     ...withoutValeur,
-  ].map(toAffiche)
+  ].map(toDisplayedTerme)
 }
 
 export type ReferenceLine = { label: string; value: string }

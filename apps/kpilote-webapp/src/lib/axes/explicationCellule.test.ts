@@ -38,6 +38,19 @@ describe('orderTermes', () => {
     expect(ordered.map((item) => item.part)).toEqual([0.75, 0.25, null])
   })
 
+  it('ne donne pas de part quand un terme est négatif', () => {
+    const ordered = orderTermes({
+      termes: [
+        terme({ individu: 'REG-01', valeur: 30 }),
+        terme({ individu: 'REG-02', valeur: -10 }),
+      ],
+      fonction: 'SUM',
+      nomOf: (item) => item.individu,
+    })
+
+    expect(ordered.map((item) => item.part)).toEqual([null, null])
+  })
+
   it('ne donne pas de part en moyenne', () => {
     const ordered = orderTermes({ termes, fonction: 'AVG', nomOf: (item) => item.individu })
 
@@ -47,7 +60,7 @@ describe('orderTermes', () => {
 
 describe('referenceLinesOf', () => {
   it('nomme l’individu, puis chaque axe avec sa modalité, « Tous » quand il n’est pas précisé', () => {
-    const axe = (id: string, nom: string): AxeTableau => ({
+    const axe = ({ id, nom }: { id: string; nom: string }): AxeTableau => ({
       id,
       nom,
       fonction: 'SUM',
@@ -58,7 +71,7 @@ describe('referenceLinesOf', () => {
 
     expect(
       referenceLinesOf({
-        axes: [axe('OP', 'Opérateur'), axe('FR', 'Fraude')],
+        axes: [axe({ id: 'OP', nom: 'Opérateur' }), axe({ id: 'FR', nom: 'Fraude' })],
         ids: ['ORANGE', TOUS_ID],
         individuNom: 'Ain',
       }),

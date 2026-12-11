@@ -7,8 +7,10 @@ import {
   type ModaliteTree,
   TOUS_ID,
 } from '@pilote/kpilote-shared/modaliteTree'
+import { toMap } from '@pilote/kpilote-shared/record'
+import { pluralize } from '@pilote/kpilote-shared/texte'
 import {
-  type ValeurAvancementResumeApiModel,
+  type ValeurAvancementSummaryApiModel,
   type ValeursCombinaisonApiModel,
 } from '@pilote/kpilote-shared/valeurAvancement'
 import {
@@ -18,10 +20,9 @@ import {
   type CombinaisonIds,
   combinaisonKey,
   listPeriodes,
-  type SerieCombinaison,
   type SeriesByCombinaison,
 } from '@pilote/kpilote-shared/valeursCombinaison'
-import { chunk, groupBy, sortBy } from 'es-toolkit'
+import { chunk, groupBy, keyBy, mapValues, sortBy, uniq } from 'es-toolkit'
 
 import { type AxeWithModalites } from '@/lib/axes/selection'
 import { formatNumberFr } from '@/lib/format'
@@ -135,12 +136,12 @@ export const resolveLayout = ({
 }
 
 // Une cellule du tableau : un individu, une combinaison, une période.
-export type CelluleCible = { individu: string; ids: CombinaisonIds; periode: string }
+export type CelluleTarget = { individu: string; ids: CombinaisonIds; periode: string }
 
 const withHeader = (
-  cellule: CelluleCible,
+  cellule: CelluleTarget,
   { dimension, id }: { dimension: Dimension; id: string },
-): CelluleCible => {
+): CelluleTarget => {
   if (dimension === DIMENSION_INDIVIDUS) return { ...cellule, individu: id }
   if (dimension === DIMENSION_PERIODES) return { ...cellule, periode: id }
   return {
@@ -158,14 +159,35 @@ export const buildCellule = ({
   column,
 }: {
   layout: Layout
-  fixed: CelluleCible
+  fixed: CelluleTarget
   row: string
   column: string
-}): CelluleCible =>
+}): CelluleTarget =>
   [
     { dimension: layout.rows, id: row },
     { dimension: layout.columns, id: column },
   ].reduce(withHeader, fixed)
+
+// La cellule est-elle encore dans le tableau : son individu et sa modalité sur chaque bord
+// peuvent avoir disparu quand on a replié leur parent.
+export const isCelluleDisplayed = ({
+  layout,
+  target,
+  visibleIndividuIds,
+  headerIdsOf,
+}: {
+  layout: Layout
+  target: CelluleTarget
+  visibleIndividuIds: ReadonlySet<string>
+  // Les modalités affichées d'un axe, dans l'état de son arbre (déplié ou non).
+  headerIdsOf: (axeIndex: number) => ReadonlyArray<string>
+}): boolean =>
+  [layout.rows, layout.columns].every((dimension) => {
+    if (dimension === DIMENSION_INDIVIDUS) return visibleIndividuIds.has(target.individu)
+    if (dimension === DIMENSION_PERIODES) return true
+    const id = target.ids[dimension]
+    return id !== undefined && headerIdsOf(dimension).includes(id)
+  })
 
 export const serieKey = ({ individu, ids }: { individu: string; ids: CombinaisonIds }): string =>
   `${individu}|${combinaisonKey(ids)}`
@@ -174,7 +196,7 @@ export const serieKey = ({ individu, ids }: { individu: string; ids: Combinaison
 export type SeriesByIndividu = ReadonlyMap<string, SeriesByCombinaison>
 
 // Une lecture de `GET /indicateurs/{id}/valeurs` : une combinaison, quelques individus.
-export type LectureIndividus = { ids: CombinaisonIds; individuIds: ReadonlyArray<string> }
+export type IndividusRead = { ids: CombinaisonIds; individuIds: ReadonlyArray<string> }
 
 // Les combinaisons à lire quand on compare les individus : celle des sélecteurs, ou une par
 // en-tête quand un axe est sur l'autre bord.
@@ -197,61 +219,60 @@ export const listCombinaisonsToRead = ({
 
 // Une lecture par combinaison et par fratrie affichée, découpée quand la fratrie dépasse ce que
 // l'API lit en une fois (`MAX_INDIVIDUS_PAR_REQUETE`).
-export const listLectures = ({
+export const listReads = ({
   combinaisons,
-  fratries,
+  siblingGroups,
 }: {
   combinaisons: ReadonlyArray<CombinaisonIds>
-  fratries: ReadonlyArray<ReadonlyArray<string>>
-}): LectureIndividus[] =>
+  siblingGroups: ReadonlyArray<ReadonlyArray<string>>
+}): IndividusRead[] =>
   combinaisons.flatMap((ids) =>
-    fratries.flatMap((fratrie) =>
-      chunk([...fratrie], MAX_INDIVIDUS_PAR_REQUETE).map((part) => ({ ids, individuIds: part })),
+    siblingGroups.flatMap((siblings) =>
+      chunk([...siblings], MAX_INDIVIDUS_PAR_REQUETE).map((part) => ({ ids, individuIds: part })),
     ),
   )
 
-// Les cellules dont la lecture n'est pas encore revenue, par `serieKey` : le tableau reste
-// affiché pendant qu'on déplie un individu ou une modalité, seules ces cellules attendent.
-export const listPendingKeys = ({
-  lectures,
-  pending,
+// Les cellules des lectures marquées, par `serieKey` : celles qui ne sont pas encore revenues
+// (le tableau reste affiché pendant qu'on déplie un individu ou une modalité, seules ces
+// cellules attendent), ou celles qui ont échoué.
+export const listSerieKeysWhere = ({
+  reads,
+  flags,
 }: {
-  lectures: ReadonlyArray<LectureIndividus>
+  reads: ReadonlyArray<IndividusRead>
   // Dans l'ordre des lectures.
-  pending: ReadonlyArray<boolean>
+  flags: ReadonlyArray<boolean>
 }): Set<string> =>
   new Set(
-    lectures.flatMap((lecture, index) =>
-      pending[index]
-        ? lecture.individuIds.map((individu) => serieKey({ individu, ids: lecture.ids }))
-        : [],
+    reads.flatMap((read, index) =>
+      flags[index] ? read.individuIds.map((individu) => serieKey({ individu, ids: read.ids })) : [],
     ),
   )
 
 export const buildSeriesByIndividu = (
-  lectures: ReadonlyArray<{
+  reads: ReadonlyArray<{
     ids: CombinaisonIds
-    items: ReadonlyArray<ValeurAvancementResumeApiModel>
+    items: ReadonlyArray<ValeurAvancementSummaryApiModel>
   }>,
 ): SeriesByIndividu => {
-  const series = new Map<string, Map<string, SerieCombinaison>>()
-  for (const { ids, items } of lectures) {
-    const byIndividu = groupBy(items, (item) => item.individu)
-    for (const [individu, valeurs] of Object.entries(byIndividu)) {
-      const byCombinaison = series.get(individu) ?? new Map<string, SerieCombinaison>()
-      byCombinaison.set(combinaisonKey(ids), {
-        ids,
-        valeurs: sortBy(valeurs, [(point) => point.date]),
-      })
-      series.set(individu, byCombinaison)
-    }
-  }
-  return series
+  const series = reads.flatMap(({ ids, items }) =>
+    Object.entries(groupBy(items, (item) => item.individu)).map(([individu, valeurs]) => ({
+      individu,
+      ids,
+      valeurs: sortBy(valeurs, [(point) => point.date]),
+    })),
+  )
+  return toMap(
+    mapValues(
+      groupBy(series, (serie) => serie.individu),
+      (seriesOfIndividu) => toMap(keyBy(seriesOfIndividu, (serie) => combinaisonKey(serie.ids))),
+    ),
+  )
 }
 
 // Chaque date où au moins un individu a un point, sur au moins une combinaison.
 export const listPeriodesOfIndividus = (series: SeriesByIndividu): string[] =>
-  [...new Set([...series.values()].flatMap((byCombinaison) => listPeriodes(byCombinaison)))].sort()
+  uniq([...series.values()].flatMap((byCombinaison) => listPeriodes(byCombinaison))).sort()
 
 // Les modalités affichées d'un axe : celles de son arbre, sans les enfants d'une modalité
 // repliée.
@@ -270,13 +291,6 @@ export const initialCollapsed = (tree: ModaliteTree): ReadonlySet<string> => {
   if (tree.size - 1 <= AUTO_COLLAPSE_AT) return new Set()
   const roots = tree.get(TOUS_ID)?.children ?? []
   return new Set(roots.filter((id) => tree.get(id)?.kind === 'parente'))
-}
-
-export const toggleIn = ({ set, id }: { set: ReadonlySet<string>; id: string }): Set<string> => {
-  const next = new Set(set)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
-  return next
 }
 
 // La période montrée quand un axe est en colonnes : celle qu'on a choisie tant que l'individu
@@ -344,16 +358,21 @@ export const describeCelluleValeur = (cellule: CelluleValeur): string => {
       return `${valeur}, valeur reportée`
     case 'saisie':
       return `${valeur}, valeur saisie`
-    case 'calculee':
-      return cellule.present < cellule.expected
-        ? `${valeur}, valeur calculée, ${cellule.present} enfants sur ${cellule.expected} ont une valeur`
-        : `${valeur}, valeur calculée`
+    case 'calculee': {
+      if (cellule.present >= cellule.expected) return `${valeur}, valeur calculée`
+      const subject = pluralize({
+        count: cellule.present,
+        singular: `enfant sur ${cellule.expected} a`,
+        plural: `enfants sur ${cellule.expected} ont`,
+      })
+      return `${valeur}, valeur calculée, ${cellule.present} ${subject} une valeur`
+    }
   }
 }
 
 // Le message d'un échec de lecture du cube : celui de l'API quand elle refuse (trop de
 // combinaisons), sinon un message générique qui ne présume pas de la cause.
-export const describeChargementError = ({
+export const describeLoadError = ({
   status,
   body,
 }: {
@@ -368,8 +387,10 @@ export const describeChargementError = ({
 
 export type TableauEmptyState = { text: string; tone: 'muted' | 'error' }
 
-// Ce que l'onglet dit à la place du tableau : la lecture en cours, son échec, ou aucune valeur
-// pour ce qu'on affiche. `null` quand il y a des valeurs à montrer.
+// Ce que l'onglet dit à la place du tableau, tant qu'il n'a aucune valeur à montrer : des
+// lectures sont en cours, la lecture a échoué, ou il n'y a rien pour ce qu'on affiche. `null`
+// dès qu'il y a des valeurs : une lecture en cours ou en échec se signale alors dans ses
+// cellules, sans masquer les autres.
 export const describeEmptyState = ({
   isPending,
   error,
@@ -379,8 +400,8 @@ export const describeEmptyState = ({
   error: { status: number | null; body: unknown } | null
   periodes: ReadonlyArray<string>
 }): TableauEmptyState | null => {
-  if (error) return { text: describeChargementError(error), tone: 'error' }
+  if (periodes.length > 0) return null
   if (isPending) return { text: 'Chargement des valeurs…', tone: 'muted' }
-  if (periodes.length === 0) return { text: 'Aucune valeur à afficher.', tone: 'muted' }
-  return null
+  if (error) return { text: describeLoadError(error), tone: 'error' }
+  return { text: 'Aucune valeur à afficher.', tone: 'muted' }
 }

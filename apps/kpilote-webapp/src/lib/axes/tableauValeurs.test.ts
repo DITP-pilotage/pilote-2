@@ -7,23 +7,23 @@ import {
   buildTableauValeursContext,
   celluleLabelOf,
   describeCelluleValeur,
-  describeChargementError,
+  describeLoadError,
   describeEmptyState,
   DIMENSION_INDIVIDUS,
   DIMENSION_PERIODES,
   initialCollapsed,
+  isCelluleDisplayed,
   initialLayout,
   type Layout,
   listCombinaisonsToRead,
-  listLectures,
-  listPendingKeys,
+  listReads,
+  listSerieKeysWhere,
   listPeriodesOfIndividus,
   modalitesOf,
   parseDimension,
   resolveLayout,
   resolvePeriode,
   serieKey,
-  toggleIn,
   withColumns,
   withRows,
 } from '@/lib/axes/tableauValeurs'
@@ -140,22 +140,22 @@ describe('lectures des individus', () => {
   it('lit chaque fratrie à part, par paquets que l’API accepte', () => {
     const departements = Array.from({ length: 101 }, (_, index) => `DEPT-${index}`)
 
-    const lectures = listLectures({
+    const reads = listReads({
       combinaisons: [[TOUS_ID]],
-      fratries: [['NAT-FR'], departements],
+      siblingGroups: [['NAT-FR'], departements],
     })
 
-    expect(lectures.map((lecture) => lecture.individuIds.length)).toEqual([1, 100, 1])
-    expect(lectures.every((lecture) => lecture.ids[0] === TOUS_ID)).toBe(true)
+    expect(reads.map((read) => read.individuIds.length)).toEqual([1, 100, 1])
+    expect(reads.every((read) => read.ids[0] === TOUS_ID)).toBe(true)
   })
 
-  it('repère les cellules des lectures encore en cours', () => {
-    const lectures = [
+  it('repère les cellules des lectures marquées, en cours ou en échec', () => {
+    const reads = [
       { ids: [TOUS_ID], individuIds: ['NAT-FR'] },
       { ids: [TOUS_ID], individuIds: ['REG-84', 'REG-11'] },
     ]
 
-    expect([...listPendingKeys({ lectures, pending: [false, true] })]).toEqual([
+    expect([...listSerieKeysWhere({ reads, flags: [false, true] })]).toEqual([
       `REG-84|${TOUS_ID}`,
       `REG-11|${TOUS_ID}`,
     ])
@@ -192,6 +192,41 @@ describe('lectures des individus', () => {
   })
 })
 
+describe('isCelluleDisplayed', () => {
+  const target = { individu: 'DEPT-01', ids: ['FT', 'TVA'], periode: '2025-01-01' }
+  const layout = { rows: DIMENSION_INDIVIDUS, columns: 1 } as const
+
+  it('garde une cellule dont l’individu et la modalité sont affichés', () => {
+    expect(
+      isCelluleDisplayed({
+        layout,
+        target,
+        visibleIndividuIds: new Set(['REG-84', 'DEPT-01']),
+        headerIdsOf: () => [TOUS_ID, 'FISCALE', 'TVA'],
+      }),
+    ).toBe(true)
+  })
+
+  it('écarte une cellule dont l’individu ou la modalité a été replié', () => {
+    expect(
+      isCelluleDisplayed({
+        layout,
+        target,
+        visibleIndividuIds: new Set(['REG-84']),
+        headerIdsOf: () => [TOUS_ID, 'FISCALE', 'TVA'],
+      }),
+    ).toBe(false)
+    expect(
+      isCelluleDisplayed({
+        layout,
+        target,
+        visibleIndividuIds: new Set(['REG-84', 'DEPT-01']),
+        headerIdsOf: () => [TOUS_ID, 'FISCALE'],
+      }),
+    ).toBe(false)
+  })
+})
+
 describe('initialCollapsed', () => {
   it('déplie un petit arbre', () => {
     const tree = buildModaliteTree({
@@ -221,14 +256,6 @@ describe('initialCollapsed', () => {
   })
 })
 
-describe('toggleIn', () => {
-  it('ajoute puis retire un id', () => {
-    const once = toggleIn({ set: new Set(), id: 'A' })
-    expect([...once]).toEqual(['A'])
-    expect([...toggleIn({ set: once, id: 'A' })]).toEqual([])
-  })
-})
-
 describe('buildTableauValeursContext', () => {
   it('range les séries par combinaison et réunit les périodes', () => {
     const modalite = (id: string) => ({
@@ -239,7 +266,7 @@ describe('buildTableauValeursContext', () => {
       createdAt: '2025-01-01T00:00:00.000Z',
       updatedAt: '2025-01-01T00:00:00.000Z',
     })
-    const point = (date: string, valeur: number) => ({
+    const point = ({ date, valeur }: { date: string; valeur: number }) => ({
       indicateur: 'IND',
       individu: 'D84',
       date,
@@ -253,8 +280,8 @@ describe('buildTableauValeursContext', () => {
         { id: 'TYPE', nom: 'Type', fonction: 'AVG', modalites: [modalite('TVA')] },
       ],
       items: [
-        { modalites: ['FT', 'TVA'], valeurs: [point('2025-02-01', 2)] },
-        { modalites: ['TVA'], valeurs: [point('2025-01-01', 1)] },
+        { modalites: ['FT', 'TVA'], valeurs: [point({ date: '2025-02-01', valeur: 2 })] },
+        { modalites: ['TVA'], valeurs: [point({ date: '2025-01-01', valeur: 1 })] },
       ],
     })
 
@@ -325,17 +352,17 @@ describe('modalitesOf', () => {
   })
 })
 
-describe('describeChargementError', () => {
+describe('describeLoadError', () => {
   it('reprend le message de l’API quand elle refuse la lecture', () => {
     const body = { code: 'TROP_DE_COMBINAISONS', message: '2 400 combinaisons, au-delà de 2 000.' }
 
-    expect(describeChargementError({ status: 400, body })).toBe(body.message)
+    expect(describeLoadError({ status: 400, body })).toBe(body.message)
   })
 
   it('ne présume pas de la cause d’une autre erreur', () => {
-    expect(describeChargementError({ status: 404, body: null })).toContain('pas disponible')
-    expect(describeChargementError({ status: 500, body: null })).toContain('pas pu être chargées')
-    expect(describeChargementError({ status: null, body: null })).toContain('pas pu être chargées')
+    expect(describeLoadError({ status: 404, body: null })).toContain('pas disponible')
+    expect(describeLoadError({ status: 500, body: null })).toContain('pas pu être chargées')
+    expect(describeLoadError({ status: null, body: null })).toContain('pas pu être chargées')
   })
 })
 
@@ -389,8 +416,22 @@ describe('describeEmptyState', () => {
     const error = { status: 404, body: null }
 
     expect(describeEmptyState({ isPending: false, error, periodes: [] })).toEqual({
-      text: describeChargementError(error),
+      text: describeLoadError(error),
       tone: 'error',
     })
+  })
+
+  it('garde le tableau quand une lecture échoue ou tarde alors que d’autres ont des valeurs', () => {
+    const error = { status: 500, body: null }
+
+    expect(describeEmptyState({ isPending: true, error, periodes })).toBeNull()
+  })
+
+  it('attend les lectures en cours avant de conclure à un échec ou à l’absence de valeur', () => {
+    const error = { status: 500, body: null }
+
+    expect(describeEmptyState({ isPending: true, error, periodes: [] })?.text).toBe(
+      'Chargement des valeurs…',
+    )
   })
 })
