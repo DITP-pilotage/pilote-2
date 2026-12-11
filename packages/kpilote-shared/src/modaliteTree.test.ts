@@ -30,7 +30,7 @@ describe('buildModaliteTree', () => {
   })
 })
 
-describe('parcours', () => {
+describe('depthFirst', () => {
   const tree = buildModaliteTree({ modalites })
 
   it('lit chaque parente suivie de sa descendance, sauf si elle est repliée', () => {
