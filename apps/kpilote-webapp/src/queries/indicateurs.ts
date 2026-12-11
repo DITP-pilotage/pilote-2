@@ -39,7 +39,8 @@ export const indicateurSituationCountsQueryOptions = (params: CountIndicateurSit
 export const invalidateIndicateurSituations = (queryClient: QueryClient) =>
   queryClient.invalidateQueries({ queryKey: ['indicateurs'] })
 
-// Préchargé sans être attendu : la liste s'affiche sans attendre le calcul des compteurs.
+// Attendu par le loader avec la liste, pour que la page s'affiche d'un coup ; un
+// `prefetchQuery` ne lève pas : une erreur de calcul ne fait tomber que le bloc.
 export const prefetchIndicateurSituationCounts = ({
   queryClient,
   query,

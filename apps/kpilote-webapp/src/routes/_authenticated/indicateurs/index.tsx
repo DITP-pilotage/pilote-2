@@ -15,7 +15,6 @@ import { DashboardStickybar } from '@/components/DashboardStickybar'
 import { DashboardSwitch } from '@/components/DashboardSwitch'
 import { analytics } from '@/analytics/tracker'
 import { CoupOeil } from '@/components/coup-oeil/CoupOeil'
-import { CoupOeilSkeleton } from '@/components/coup-oeil/CoupOeilSkeleton'
 import { CoupOeilUnavailable } from '@/components/coup-oeil/CoupOeilUnavailable'
 import { FilteredIndicateursCount } from '@/components/coup-oeil/FilteredIndicateursCount'
 import { MesIndicateursEmptyState } from '@/components/coup-oeil/MesIndicateursEmptyState'
@@ -106,10 +105,10 @@ export const Route = createFileRoute('/_authenticated/indicateurs/')({
       },
     })
 
-    void prefetchIndicateurSituationCounts({ queryClient, query: toSituationCountsQuery(deps) })
     const [indicateurs] = await Promise.all([
       loadIndicateurs({ queryClient, query: toIndicateursQuery(deps) }),
       loadIndicateursEpingles({ queryClient, individus: splitCsv(deps.selectedIndividus) }),
+      prefetchIndicateurSituationCounts({ queryClient, query: toSituationCountsQuery(deps) }),
     ])
     return indicateurs
   },
@@ -169,7 +168,7 @@ function IndicateursListComponent() {
     >
       <div className="mb-7">
         <SituationCountsErrorBoundary fallback={<CoupOeilUnavailable />}>
-          <Suspense fallback={<CoupOeilSkeleton />}>
+          <Suspense fallback={null}>
             <CoupOeil
               query={toSituationCountsQuery(search)}
               filters={situationFilters}
