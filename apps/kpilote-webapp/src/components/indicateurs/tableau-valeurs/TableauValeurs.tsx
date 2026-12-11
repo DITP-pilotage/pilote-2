@@ -1,19 +1,9 @@
 import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
 import { TOUS_ID } from '@pilote/kpilote-shared/modaliteTree'
-import {
-  type ValeurAvancementListApiModel,
-  type ValeursByIndividuListApiModel,
-} from '@pilote/kpilote-shared/valeurAvancement'
-import {
-  type CelluleValeur,
-  combinaisonKey,
-  type ContributionsRead,
-  explainCellule,
-  findContributions,
-  resolveCellule,
-} from '@pilote/kpilote-shared/valeursCombinaison'
+import { type ValeursByIndividuListApiModel } from '@pilote/kpilote-shared/valeurAvancement'
+import { combinaisonKey, resolveCellule } from '@pilote/kpilote-shared/valeursCombinaison'
 import { Temporal } from '@js-temporal/polyfill'
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { FormulaBar } from '@pilote/kpilote-ui/FormulaBar'
 import { SegmentedControl } from '@pilote/kpilote-ui/SegmentedControl'
 import { HTTPError } from 'ky'
@@ -25,6 +15,7 @@ import { ExplicationCellule } from '@/components/indicateurs/tableau-valeurs/Exp
 import { LignesView } from '@/components/indicateurs/tableau-valeurs/LignesView'
 import { TableauCroise } from '@/components/indicateurs/tableau-valeurs/TableauCroise'
 import { TableauCroiseControls } from '@/components/indicateurs/tableau-valeurs/TableauCroiseControls'
+import { useCelluleExplication } from '@/components/indicateurs/tableau-valeurs/useCelluleExplication'
 import { listPrecedentKeys, referenceLinesOf } from '@/lib/axes/explicationCellule'
 import {
   groupVisibleIdsByParent,
@@ -61,7 +52,6 @@ import { toggleIn } from '@/lib/set'
 import {
   indicateurValeursByCombinaisonQueryOptions,
   indicateurValeursOfIndividusQueryOptions,
-  indicateurValeursQueryOptions,
 } from '@/queries/indicateurs'
 
 type View = 'croise' | 'lignes'
@@ -93,25 +83,6 @@ const combineReads = (results: ReadonlyArray<UseQueryResult<ValeursByIndividuLis
   isPending: results.some((result) => result.isPending),
   error: results.find((result) => result.error)?.error ?? null,
 })
-
-// Où en est la lecture des contributions de la cellule expliquée, quand elle est calculée.
-const contributionsReadOf = ({
-  detail,
-  target,
-  cellule,
-}: {
-  detail: { data: ValeurAvancementListApiModel | undefined; isError: boolean }
-  target: CelluleTarget | null
-  cellule: CelluleValeur | null
-}): ContributionsRead => {
-  if (detail.isError) return { status: 'unavailable' }
-  if (!detail.data || !target || !cellule?.point) return { status: 'pending' }
-  return findContributions({
-    valeurs: detail.data.items,
-    individu: target.individu,
-    date: cellule.point.date,
-  })
-}
 
 // Le tableau des valeurs d'un indicateur. La présentation, la disposition et les modalités
 // fixées restent en place quand on change d'individu : seules les valeurs changent.
@@ -149,11 +120,15 @@ export function TableauValeurs({
     view === 'croise' && hasDimension({ layout, dimension: DIMENSION_INDIVIDUS })
 
   // `useQuery` plutôt que la suspense : la barre du tableau reste affichée pendant la lecture
-  // et après un refus de l'API (trop de combinaisons).
+  // et après un refus de l'API (trop de combinaisons). Quand on change d'individu, le tableau
+  // garde les valeurs du précédent, estompées, jusqu'à l'arrivée des nouvelles : il ne
+  // disparaît pas derrière un message de chargement.
   const cube = useQuery({
     ...indicateurValeursByCombinaisonQueryOptions({ indicateurId, individuId }),
     enabled: !comparesIndividus,
+    placeholderData: keepPreviousData,
   })
+  const isShowingPrevious = !comparesIndividus && cube.isPlaceholderData
   const context = useMemo(
     () => buildTableauValeursContext({ axes: declaredAxes, items: cube.data?.items ?? [] }),
     [declaredAxes, cube.data],
@@ -240,11 +215,19 @@ export function TableauValeurs({
     () => listSerieKeysWhere({ reads, flags: readResults.failed }),
     [reads, readResults.failed],
   )
-  const periodes = useMemo(
+  const readPeriodes = useMemo(
     () => (comparesIndividus ? listPeriodesOfIndividus(seriesByIndividu) : context.periodes),
     [comparesIndividus, seriesByIndividu, context.periodes],
   )
   const source = comparesIndividus ? readResults : cube
+  // Changer une modalité fixée ou la disposition relit tout : tant que rien n'est revenu, le
+  // tableau garde ses colonnes de périodes et ses cellules attendent, au lieu de disparaître.
+  const [lastPeriodes, setLastPeriodes] = useState<ReadonlyArray<string>>([])
+  if (readPeriodes.length > 0 && readPeriodes.join() !== lastPeriodes.join()) {
+    setLastPeriodes(readPeriodes)
+  }
+  const isWaitingForPeriodes = readPeriodes.length === 0 && source.isPending
+  const periodes = isWaitingForPeriodes ? lastPeriodes : readPeriodes
   const emptyState = describeEmptyState({
     isPending: source.isPending,
     error: errorDetailOf(source.error),
@@ -283,28 +266,14 @@ export function TableauValeurs({
       valeurs: seriesByIndividu.get(target.individu)?.get(combinaisonKey(target.ids))?.valeurs,
       periode: target.periode,
     })
-  const activeCellule = active ? celluleOf(active) : null
-  // Les contributions d'une valeur calculée se lisent à la demande, pour la seule cellule
-  // cliquée : sur la série complète de son individu et de sa combinaison.
-  const isCalculee = activeCellule?.point?.type === 'derivee'
-  const detail = useQuery({
-    ...indicateurValeursQueryOptions(
-      indicateurId,
-      active?.individu ?? individuId,
-      modalitesOf(active?.ids ?? []),
-    ),
-    enabled: isCalculee,
+  const explained = useCelluleExplication({
+    indicateurId,
+    individuId,
+    active,
+    celluleOf,
+    axeIndexByModalite,
   })
-  const explication =
-    active && activeCellule
-      ? explainCellule({
-          cellule: activeCellule,
-          ids: active.ids,
-          axeIndexByModalite,
-          read: contributionsReadOf({ detail, target: active, cellule: activeCellule }),
-        })
-      : null
-  const precedents = listPrecedentKeys(explication)
+  const precedents = listPrecedentKeys(explained.explication)
 
   const table =
     view === 'croise' ? (
@@ -317,6 +286,7 @@ export function TableauValeurs({
         collapsedByAxe={collapsedByAxe}
         active={active}
         precedents={precedents}
+        precedentsPeriode={explained.target?.periode ?? null}
         pendingKeys={pendingKeys}
         failedKeys={failedKeys}
         celluleOf={celluleOf}
@@ -390,23 +360,31 @@ export function TableauValeurs({
           {emptyState.text}
         </p>
       ) : (
-        table
+        <div
+          aria-busy={isShowingPrevious}
+          className={clsxm('flex min-h-0 flex-1 flex-col', isShowingPrevious && 'opacity-60')}
+        >
+          {table}
+        </div>
       )}
 
       {/* Sous le tableau, hors de la zone qui défile, et plafonnée : l'explication d'un agrégat
           tient parfois sur plusieurs lignes de contributions. Elle ne déplace pas le tableau,
           et défile dans la barre au-delà de sa hauteur. */}
       <FormulaBar
-        className="max-h-48 shrink-0 overflow-y-auto border-t border-b-0"
+        className={clsxm(
+          'max-h-48 shrink-0 overflow-y-auto border-t border-b-0',
+          explained.isWaiting && 'opacity-60',
+        )}
         reference={
-          active ? (
+          explained.target ? (
             <CelluleReference
               lines={referenceLinesOf({
                 axes,
-                ids: active.ids,
-                individuNom: nomOfIndividu(active.individu),
+                ids: explained.target.ids,
+                individuNom: nomOfIndividu(explained.target.individu),
               })}
-              periode={formatPeriode(active.periode)}
+              periode={formatPeriode(explained.target.periode)}
             />
           ) : (
             'Aucune cellule'
@@ -415,9 +393,9 @@ export function TableauValeurs({
       >
         <ExplicationCellule
           axes={axes}
-          explication={explication}
-          cellule={activeCellule}
-          periode={active?.periode ?? null}
+          explication={explained.explication}
+          cellule={explained.cellule}
+          periode={explained.target?.periode ?? null}
           nomOfIndividu={nomOfIndividu}
         />
       </FormulaBar>

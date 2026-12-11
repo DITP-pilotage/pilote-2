@@ -49,6 +49,7 @@ export function TableauCroise({
   collapsedByAxe,
   active,
   precedents,
+  precedentsPeriode,
   pendingKeys,
   failedKeys,
   celluleOf,
@@ -67,8 +68,9 @@ export function TableauCroise({
   fixed: CelluleTarget
   collapsedByAxe: Readonly<Record<string, ReadonlySet<string>>>
   active: CelluleTarget | null
-  // `serieKey` des cellules qui alimentent la cellule active, à sa période.
+  // `serieKey` des cellules qui alimentent la cellule expliquée, à sa période.
   precedents: ReadonlySet<string>
+  precedentsPeriode: string | null
   // `serieKey` des cellules dont la lecture est en cours.
   pendingKeys: ReadonlySet<string>
   // `serieKey` des cellules dont la lecture a échoué.
@@ -162,7 +164,7 @@ export function TableauCroise({
     const cellule = celluleOf(target)
     const isSamePeriode = active?.periode === target.periode
     const isActive = active !== null && isSamePeriode && serieKey(active) === key
-    const isPrecedent = isSamePeriode && precedents.has(key)
+    const isPrecedent = precedentsPeriode === target.periode && precedents.has(key)
     return {
       content: <ValeurCellule cellule={cellule} />,
       className: STATUT_CELL_CLASS[cellule.statut],
