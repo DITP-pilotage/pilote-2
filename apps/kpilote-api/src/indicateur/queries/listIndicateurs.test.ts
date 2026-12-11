@@ -747,6 +747,44 @@ describe.concurrent('listIndicateurs', () => {
     )
 
     it(
+      'retient l’une ou l’autre des alertes sélectionnées',
+      integrationTest(async () => {
+        const { apiKey, individuId, compromis, sansNiveau } = await setupDeuxIndicateursLisibles()
+        await fixtures.indicateur({ publicId: sansNiveau, cibleAttendue: true })
+        await fixtures.valeurAvancement(
+          {
+            indicateur: { publicId: compromis },
+            individu: { publicId: individuId },
+            date: '2026-01-01',
+            valeur: 10,
+          },
+          {
+            indicateur: { publicId: compromis },
+            individu: { publicId: individuId },
+            date: '2026-02-01',
+            valeur: 8,
+          },
+        )
+
+        const result = await runAsPrincipal(apiKey.id, () =>
+          listIndicateurs({
+            query: {
+              individus: [individuId],
+              alertes: ['EVOLUTION_DEFAVORABLE', 'CIBLE_MANQUANTE'],
+            },
+          }),
+        )
+
+        expect(
+          result
+            ._unsafeUnwrap()
+            .items.map((item) => item.id)
+            .sort(),
+        ).toEqual([compromis, sansNiveau].sort())
+      }),
+    )
+
+    it(
       'garde les indicateurs non lisibles sans filtre',
       integrationTest(async () => {
         const { apiKey, individuId, horsPerimetre } = await setupDeuxIndicateursLisibles()

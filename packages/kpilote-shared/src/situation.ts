@@ -13,13 +13,14 @@ export const confianceSituationSchema = z
   )
 export type ConfianceSituation = z.infer<typeof confianceSituationSchema>
 
-export const ALERTES_INDICATEUR = ['EVOLUTION_DEFAVORABLE'] as const
+export const ALERTES_INDICATEUR = ['EVOLUTION_DEFAVORABLE', 'CIBLE_MANQUANTE'] as const
 export const alerteIndicateurSchema = z
   .enum(ALERTES_INDICATEUR)
   .describe(
     'Alerte levée par un indicateur lisible. `EVOLUTION_DEFAVORABLE` : sa dernière valeur ' +
       's’écarte de la précédente dans le sens contraire au sens souhaité (écart lu tel qu’il ' +
-      's’affiche, un écart arrondi à zéro est stable).',
+      's’affiche, un écart arrondi à zéro est stable). `CIBLE_MANQUANTE` : l’indicateur attend ' +
+      'une cible et aucune n’est disponible sur l’individu lu (une cible à zéro est renseignée).',
   )
 export type AlerteIndicateur = z.infer<typeof alerteIndicateurSchema>
 
@@ -32,8 +33,11 @@ export const situationFiltersQuerySchema = z.object({
       'dont le dernier indice publié sur l’individu lu est l’une d’elles. Avec ce filtre, les ' +
       'indicateurs sans individu lu sont exclus. Vide ou absent : aucun filtre.',
   ),
-  alertes: idsFilterSchema(alerteIndicateurSchema, 'EVOLUTION_DEFAVORABLE').describe(
-    'Alertes retenues (CSV, ex. `EVOLUTION_DEFAVORABLE`) : un indicateur lisible qui lève l’une ' +
+  alertes: idsFilterSchema(
+    alerteIndicateurSchema,
+    'EVOLUTION_DEFAVORABLE,CIBLE_MANQUANTE',
+  ).describe(
+    'Alertes retenues (CSV, ex. `EVOLUTION_DEFAVORABLE,CIBLE_MANQUANTE`) : un indicateur lisible qui lève l’une ' +
       'd’elles. Combiné aux `confiances`, l’indicateur doit remplir les deux conditions. Vide ou ' +
       'absent : aucun filtre.',
   ),
@@ -71,7 +75,7 @@ export const situationCountsApiModelSchema = z.object({
         'sélectionnée. La répartition ne tient pas compte des confiances sélectionnées.',
     ),
   alertes: z
-    .object({ EVOLUTION_DEFAVORABLE: countSchema })
+    .object({ EVOLUTION_DEFAVORABLE: countSchema, CIBLE_MANQUANTE: countSchema })
     .describe(
       'Indicateurs lisibles qui lèvent chaque alerte, parmi ceux des confiances sélectionnées. ' +
         'Chaque compteur ne tient pas compte des alertes sélectionnées.',
@@ -138,6 +142,9 @@ export const countSituations = ({
       OBJECTIF_SECURISE: confianceCountOf('OBJECTIF_SECURISE'),
       NON_RENSEIGNE: confianceCountOf('NON_RENSEIGNE'),
     },
-    alertes: { EVOLUTION_DEFAVORABLE: alerteCountOf('EVOLUTION_DEFAVORABLE') },
+    alertes: {
+      EVOLUTION_DEFAVORABLE: alerteCountOf('EVOLUTION_DEFAVORABLE'),
+      CIBLE_MANQUANTE: alerteCountOf('CIBLE_MANQUANTE'),
+    },
   }
 }

@@ -73,7 +73,7 @@ const getIndicateursRoute = createRoute({
   tags: ['Indicateur'],
   summary: 'Lister les indicateurs',
   description:
-    "Retourne la liste paginée des indicateurs avec un filtre de recherche par nom. La pagination est cursor-based : passez `cursor` (renvoyé dans la réponse précédente) pour obtenir la page suivante. `hasMore` indique s'il reste des pages. Chaque item inclut `referentielIds` (triés par identifiant public ASC). Avec `individus`, les indicateurs liés au référentiel d'un individu sélectionné passent en tête de liste. Avec `confiances`, la liste ne garde que les indicateurs lisibles (qui ont un individu lu) dont le dernier indice de confiance publié est l'un de ceux demandés ; `total` compte alors ces indicateurs.",
+    "Retourne la liste paginée des indicateurs avec un filtre de recherche par nom. La pagination est cursor-based : passez `cursor` (renvoyé dans la réponse précédente) pour obtenir la page suivante. `hasMore` indique s'il reste des pages. Chaque item inclut `referentielIds` (triés par identifiant public ASC). Avec `individus`, les indicateurs liés au référentiel d'un individu sélectionné passent en tête de liste. Avec `confiances` ou `alertes`, la liste ne garde que les indicateurs lisibles (qui ont un individu lu) dont la situation est retenue : dernier indice de confiance publié parmi ceux demandés, alerte levée parmi celles demandées (`EVOLUTION_DEFAVORABLE`, `CIBLE_MANQUANTE`) ; l'un ou l'autre dans une famille, les deux entre familles. `total` compte alors ces indicateurs.",
   middleware: [requireAuthentication],
   request: { query: listIndicateursQuerySchema },
   responses: {
@@ -93,7 +93,7 @@ const countIndicateurSituationsRoute = createRoute({
   tags: ['Indicateur'],
   summary: 'Compter les indicateurs par situation',
   description:
-    'Compte les indicateurs lisibles du périmètre (mêmes filtres que `GET /indicateurs`) par dernier indice de confiance publié sur leur individu lu (règle des lectures par lot : individu racine sans sélection, premier individu sélectionné lié sinon). Un indicateur sans individu lu n’est pas compté. La répartition ne tient pas compte des `confiances` sélectionnées.',
+    'Compte les indicateurs lisibles du périmètre (mêmes filtres que `GET /indicateurs`), sur leur individu lu (individu racine sans sélection, premier individu sélectionné lié sinon) : par dernier indice de confiance publié, et par alerte levée (`EVOLUTION_DEFAVORABLE` : dernière valeur contre la précédente, selon le sens souhaité ; `CIBLE_MANQUANTE` : cible attendue sans cible disponible). Un indicateur sans individu lu n’est pas compté. Recalcul croisé : la répartition des confiances suit les `alertes` sélectionnées, les compteurs d’alerte suivent les `confiances` sélectionnées ; aucune famille ne suit ses propres filtres.',
   middleware: [requireAuthentication],
   request: { query: countIndicateurSituationsQuerySchema },
   responses: {

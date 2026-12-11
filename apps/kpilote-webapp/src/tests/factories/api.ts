@@ -65,7 +65,7 @@ export const buildSituationCounts = (override: Partial<SituationCounts> = {}): S
     OBJECTIF_SECURISE: 0,
     NON_RENSEIGNE: 0,
   },
-  alertes: { EVOLUTION_DEFAVORABLE: 0 },
+  alertes: { EVOLUTION_DEFAVORABLE: 0, CIBLE_MANQUANTE: 0 },
   ...override,
 })
 
