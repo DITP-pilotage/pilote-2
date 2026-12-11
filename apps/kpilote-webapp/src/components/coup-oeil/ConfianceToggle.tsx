@@ -45,7 +45,7 @@ export function ConfianceToggle({
       disabled={isEmpty}
       onClick={onToggle}
       className={clsxm(
-        'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-bold uppercase transition-colors',
+        'inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-bold uppercase transition-colors',
         'disabled:cursor-default disabled:opacity-45 disabled:hover:border-transparent',
         toggleClassesOf({ categorie, isSelected }),
       )}

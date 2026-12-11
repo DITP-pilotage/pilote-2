@@ -22,13 +22,13 @@ export function ActiveFilters({
           type="button"
           onClick={() => onRemoveConfiance(confiance)}
           aria-label={`Retirer le filtre ${labelOfCategorie(confiance)}`}
-          className="inline-flex items-center gap-1.5 rounded-full bg-primary-tinted px-3 py-1 font-medium text-primary hover:underline"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary-tinted px-3 py-1 font-medium text-primary hover:underline"
         >
           {labelOfCategorie(confiance)}
           <X className="size-3.5" aria-hidden />
         </button>
       ))}
-      <button type="button" onClick={onClear} className="text-primary underline">
+      <button type="button" onClick={onClear} className="cursor-pointer text-primary underline">
         Tout effacer
       </button>
     </div>
