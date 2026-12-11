@@ -480,19 +480,19 @@ export const valeurAvancementApiModelSchema = z.discriminatedUnion('type', [
 export type ValeurAvancementApiModel = z.infer<typeof valeurAvancementApiModelSchema>
 
 // Sans les contributions : une lecture de tout le cube les répéterait sur chaque point dérivé.
-export const valeurDeriveeResumeApiModelSchema = valeurDeriveeApiModelSchema
+export const valeurDeriveeSummaryApiModelSchema = valeurDeriveeApiModelSchema
   .omit({ contributions: true })
   .describe(
     'Point dérivé sans ses contributions. Pour les lire : `GET /indicateurs/{id}/valeurs` avec ' +
       'les `modalites` de la combinaison.',
   )
-export type ValeurDeriveeResumeApiModel = z.infer<typeof valeurDeriveeResumeApiModelSchema>
+export type ValeurDeriveeSummaryApiModel = z.infer<typeof valeurDeriveeSummaryApiModelSchema>
 
-export const valeurAvancementResumeApiModelSchema = z.discriminatedUnion('type', [
+export const valeurAvancementSummaryApiModelSchema = z.discriminatedUnion('type', [
   valeurSaisieApiModelSchema,
-  valeurDeriveeResumeApiModelSchema,
+  valeurDeriveeSummaryApiModelSchema,
 ])
-export type ValeurAvancementResumeApiModel = z.infer<typeof valeurAvancementResumeApiModelSchema>
+export type ValeurAvancementSummaryApiModel = z.infer<typeof valeurAvancementSummaryApiModelSchema>
 
 export const valeurAvancementListApiModelSchema = z.object({
   items: z
@@ -641,7 +641,7 @@ export const valeursCombinaisonApiModelSchema = z.object({
         'non cité vaut « Tous » ; vide : « Tous » sur chaque axe.',
     ),
   valeurs: z
-    .array(valeurAvancementResumeApiModelSchema)
+    .array(valeurAvancementSummaryApiModelSchema)
     .describe(
       'Série de la combinaison, triée par date : mêmes points que `GET /indicateurs/{id}/valeurs` ' +
         'avec ces `modalites`, sans les contributions des points dérivés.',

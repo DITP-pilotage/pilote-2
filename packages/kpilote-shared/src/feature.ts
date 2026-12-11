@@ -14,6 +14,10 @@ export const featureKeySchema = z
   .regex(/^[A-Z_]+$/, 'La clé doit être en majuscules (A-Z et `_` uniquement).')
   .describe('Clé technique référencée dans le code (ex. `NOUVEAU_DASHBOARD`).')
 
+// L'onglet « Tableau des valeurs » de la fiche indicateur et la lecture par combinaison qui le
+// sert.
+export const FEATURE_TABLEAU_VALEURS = 'TABLEAU_VALEURS'
+
 export const featureApiModelSchema = z
   .object({
     id: z.string().uuid().describe('Identifiant du feature flipping.'),

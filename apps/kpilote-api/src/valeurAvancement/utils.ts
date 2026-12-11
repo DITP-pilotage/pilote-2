@@ -1,6 +1,6 @@
 import {
   type IndividuAvecValeursApiModel,
-  type ValeurAvancementResumeApiModel,
+  type ValeurAvancementSummaryApiModel,
   type ValeurSaisieApiModel,
 } from '@pilote/kpilote-shared/valeurAvancement'
 
@@ -11,7 +11,7 @@ import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
 
 // Sans les contributions des points dérivés : `GET /indicateurs/{id}/valeurs-par-combinaison`
 // les répéterait sur chaque point du cube.
-export const toValeurAvancementResumeApiModel = ({
+export const toValeurAvancementSummaryApiModel = ({
   indicateurPublicId,
   individuPublicId,
   point,
@@ -19,7 +19,7 @@ export const toValeurAvancementResumeApiModel = ({
   indicateurPublicId: string
   individuPublicId: string
   point: PointInterne
-}): ValeurAvancementResumeApiModel => {
+}): ValeurAvancementSummaryApiModel => {
   const base = {
     indicateur: indicateurPublicId,
     individu: individuPublicId,

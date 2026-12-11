@@ -18,7 +18,7 @@ import { listValeursByCombinaison } from '@/valeurAvancement/queries/listValeurs
 
 // Deux axes en somme : Opérateur (France Travail, CAF) puis Type de fraude (Fiscale > TVA,
 // Sociale). La CAF n'a jamais de valeur en TVA.
-const deuxAxes = async () => {
+const seedTwoAxes = async () => {
   const indicateur = { publicId: testIndicateurNumericId() }
   const individu = { publicId: testDeptId() }
   const operateur = { publicId: testAxeId() }
@@ -86,12 +86,12 @@ describe.concurrent('listValeursByCombinaison', () => {
     'renvoie la série de chaque combinaison observée, « Tous » et parentes comprises',
     integrationTest(async () => {
       await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
-      const contexte = await deuxAxes()
+      const context = await seedTwoAxes()
 
-      const result = await runAsPrincipal(contexte.apiKeyId, () =>
+      const result = await runAsPrincipal(context.apiKeyId, () =>
         listValeursByCombinaison({
-          indicateurPublicId: contexte.indicateurId,
-          params: { individu: contexte.individuId },
+          indicateurPublicId: context.indicateurId,
+          params: { individu: context.individuId },
         }),
       )
 
@@ -99,15 +99,15 @@ describe.concurrent('listValeursByCombinaison', () => {
       const byKey = Object.fromEntries(items.map((item) => [item.modalites.join(','), item]))
       // 3 × 4 combinaisons, moins CAF × TVA et CAF × Fiscale, jamais saisies.
       expect(items).toHaveLength(10)
-      expect(byKey[[contexte.caf, contexte.tva].join(',')]).toBeUndefined()
-      expect(byKey[[contexte.caf, contexte.fiscale].join(',')]).toBeUndefined()
+      expect(byKey[[context.caf, context.tva].join(',')]).toBeUndefined()
+      expect(byKey[[context.caf, context.fiscale].join(',')]).toBeUndefined()
       expect(byKey['']?.valeurs.map(({ date, valeur, type }) => ({ date, valeur, type }))).toEqual([
         { date: '2025-01-01', valeur: 5, type: 'derivee' },
         { date: '2025-02-01', valeur: 7, type: 'derivee' },
         { date: '2025-03-01', valeur: 11, type: 'derivee' },
       ])
       expect(
-        byKey[[contexte.franceTravail, contexte.tva].join(',')]?.valeurs.map(
+        byKey[[context.franceTravail, context.tva].join(',')]?.valeurs.map(
           ({ date, valeur, type }) => ({
             date,
             valeur,
@@ -118,7 +118,7 @@ describe.concurrent('listValeursByCombinaison', () => {
         { date: '2025-01-01', valeur: 1, type: 'saisie' },
         { date: '2025-03-01', valeur: 5, type: 'saisie' },
       ])
-      expect(byKey[contexte.sociale]?.valeurs.map(({ valeur }) => valeur)).toEqual([4, 6])
+      expect(byKey[context.sociale]?.valeurs.map(({ valeur }) => valeur)).toEqual([4, 6])
     }),
   )
 
@@ -249,19 +249,19 @@ describe.concurrent('listValeursByCombinaison', () => {
     'renvoie les points dérivés sans leurs contributions',
     integrationTest(async () => {
       await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
-      const contexte = await deuxAxes()
+      const context = await seedTwoAxes()
 
-      const result = await runAsPrincipal(contexte.apiKeyId, () =>
+      const result = await runAsPrincipal(context.apiKeyId, () =>
         listValeursByCombinaison({
-          indicateurPublicId: contexte.indicateurId,
-          params: { individu: contexte.individuId },
+          indicateurPublicId: context.indicateurId,
+          params: { individu: context.individuId },
         }),
       )
 
       const tous = result._unsafeUnwrap().items.find((item) => item.modalites.length === 0)
       expect(tous?.valeurs[0]).toEqual({
-        indicateur: contexte.indicateurId,
-        individu: contexte.individuId,
+        indicateur: context.indicateurId,
+        individu: context.individuId,
         date: '2025-01-01',
         valeur: 5,
         type: 'derivee',
@@ -275,11 +275,11 @@ describe.concurrent('listValeursByCombinaison', () => {
     'renvoie une liste vide pour un individu inconnu',
     integrationTest(async () => {
       await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
-      const contexte = await deuxAxes()
+      const context = await seedTwoAxes()
 
-      const result = await runAsPrincipal(contexte.apiKeyId, () =>
+      const result = await runAsPrincipal(context.apiKeyId, () =>
         listValeursByCombinaison({
-          indicateurPublicId: contexte.indicateurId,
+          indicateurPublicId: context.indicateurId,
           params: { individu: testDeptId() },
         }),
       )
@@ -292,16 +292,53 @@ describe.concurrent('listValeursByCombinaison', () => {
     'renvoie 404 quand la feature est désactivée',
     integrationTest(async () => {
       await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'DESACTIVE' })
-      const contexte = await deuxAxes()
+      const context = await seedTwoAxes()
 
       await expect(
-        runAsPrincipal(contexte.apiKeyId, () =>
+        runAsPrincipal(context.apiKeyId, () =>
           listValeursByCombinaison({
-            indicateurPublicId: contexte.indicateurId,
-            params: { individu: contexte.individuId },
+            indicateurPublicId: context.indicateurId,
+            params: { individu: context.individuId },
           }),
         ),
       ).rejects.toBeInstanceOf(NotFoundError)
+    }),
+  )
+
+  it(
+    'refuse un indicateur dont les axes donnent trop de combinaisons',
+    integrationTest(async () => {
+      await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
+      const indicateur = { publicId: testIndicateurNumericId() }
+      const individu = { publicId: testDeptId() }
+      const [operateur, type] = [{ publicId: testAxeId() }, { publicId: testAxeId() }]
+      // 45 modalités par axe : (45 + 1) × (45 + 1) = 2 116 combinaisons, « Tous » compris.
+      for (const axe of [operateur, type]) {
+        for (const publicId of Array.from({ length: 45 }, testModaliteId)) {
+          await fixtures.modalite({ publicId, niveau: { axe } })
+        }
+      }
+      await fixtures.indicateurAxe(
+        { indicateur, axe: operateur, fonction: 'SUM', ordre: 1 },
+        { indicateur, axe: type, fonction: 'SUM', ordre: 2 },
+      )
+      await fixtures.individu(individu)
+      const apiKey = await fixtures.apiKey({
+        permissions: [{ indicateur, action: IndicateurPermissionAction.READ }],
+      })
+
+      const result = await runAsPrincipal(apiKey.id, () =>
+        listValeursByCombinaison({
+          indicateurPublicId: indicateur.publicId,
+          params: { individu: individu.publicId },
+        }),
+      )
+
+      expect(result._unsafeUnwrapErr()).toEqual({
+        type: 'TROP_DE_COMBINAISONS',
+        combinaisons: 2116,
+        max: 2000,
+      })
     }),
   )
 })

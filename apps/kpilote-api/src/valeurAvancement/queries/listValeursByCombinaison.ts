@@ -1,11 +1,12 @@
 import { type DateTrunc } from '@pilote/kpilote-shared/dates'
+import { FEATURE_TABLEAU_VALEURS } from '@pilote/kpilote-shared/feature'
 import {
   type ListValeursByCombinaisonQuery,
   MAX_COMBINAISONS_PAR_LECTURE,
   type ValeursByCombinaisonListApiModel,
   type ValeursCombinaisonApiModel,
 } from '@pilote/kpilote-shared/valeurAvancement'
-import { groupBy, keyBy, zip } from 'es-toolkit'
+import { groupBy, keyBy, mapValues, sortBy, zip } from 'es-toolkit'
 import { err, ok, type Result, ResultAsync } from 'neverthrow'
 
 import { type Selection } from '@/axe/modalites'
@@ -19,10 +20,9 @@ import {
   loadAxesIndicateur,
   loadSeriesBySelection,
 } from '@/valeurAvancement/loadResolveSerieContext'
-import { toValeurAvancementResumeApiModel } from '@/valeurAvancement/utils'
+import { toValeurAvancementSummaryApiModel } from '@/valeurAvancement/utils'
 
 const DEFAULT_DATE_TRUNC: DateTrunc = 'month'
-const FEATURE_TABLEAU_VALEURS = 'TABLEAU_VALEURS'
 
 export type ListValeursByCombinaisonError = {
   type: 'TROP_DE_COMBINAISONS'
@@ -80,11 +80,13 @@ const performList = async ({
 
   const axes = await loadAxesIndicateur(indicateur.id)
   const axeIds = axes.declarations.map((declaration) => declaration.axeId)
-  const modaliteIdsByAxe = Object.fromEntries(
-    Object.entries(groupBy(axes.modalites, (modalite) => modalite.axeId)).map(([axeId, liste]) => [
-      axeId,
-      liste.map((modalite) => modalite.id),
-    ]),
+  // Triées : l'ordre des combinaisons de la réponse ne dépend pas de celui de la base.
+  const modaliteIdsByAxe = mapValues(
+    groupBy(
+      sortBy(axes.modalites, [(modalite) => modalite.publicId]),
+      (modalite) => modalite.axeId,
+    ),
+    (modalites) => modalites.map((modalite) => modalite.id),
   )
   const combinaisons = countCombinaisons({ axeIds, modaliteIdsByAxe })
   if (combinaisons > MAX_COMBINAISONS_PAR_LECTURE) {
@@ -111,7 +113,7 @@ const performList = async ({
         return modalite ? [modalite.publicId] : []
       }),
       valeurs: serie.map((point) =>
-        toValeurAvancementResumeApiModel({
+        toValeurAvancementSummaryApiModel({
           indicateurPublicId,
           individuPublicId: individu.publicId,
           point,
