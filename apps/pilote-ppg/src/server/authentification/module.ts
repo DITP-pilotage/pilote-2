@@ -15,6 +15,10 @@ import { CreerTokenAPIUseCase } from "@/server/authentification/usecases/CreerTo
 import { ListerTokenAPIInformationUseCase } from "@/server/authentification/usecases/ListerTokenAPIInformationUseCase";
 import { RecupererTokenAPIInformationUseCase } from "@/server/authentification/usecases/RecupererTokenAPIInformationUseCase";
 import { SupprimerTokenAPIUseCase } from "@/server/authentification/usecases/SupprimerTokenAPIUseCase";
+import { CodeVerificationConnexionRepository } from "@/server/authentification/domain/ports/CodeVerificationConnexionRepository";
+import { PrismaCodeVerificationConnexionRepository } from "@/server/authentification/infrastructure/adapters/PrismaCodeVerificationConnexionRepository";
+import { EnvoyerCodeVerificationConnexionUseCase } from "@/server/authentification/usecases/EnvoyerCodeVerificationConnexionUseCase";
+import { VerifierCodeVerificationConnexionUseCase } from "@/server/authentification/usecases/VerifierCodeVerificationConnexionUseCase";
 import { configuration } from "@/config";
 import {
   defineModule,
@@ -35,6 +39,9 @@ type AuthentificationCradle = {
   listerTokenAPIInformationUseCase: ListerTokenAPIInformationUseCase;
   recupererTokenAPIInformationUseCase: RecupererTokenAPIInformationUseCase;
   supprimerTokenAPIUseCase: SupprimerTokenAPIUseCase;
+  codeVerificationConnexionRepository: CodeVerificationConnexionRepository;
+  envoyerCodeVerificationConnexionUseCase: EnvoyerCodeVerificationConnexionUseCase;
+  verifierCodeVerificationConnexionUseCase: VerifierCodeVerificationConnexionUseCase;
 };
 
 export const authentificationModule = defineModule<
@@ -91,6 +98,15 @@ export const authentificationModule = defineModule<
       ).scoped(),
       supprimerTokenAPIUseCase: asModuleClass(
         SupprimerTokenAPIUseCase,
+      ).scoped(),
+      codeVerificationConnexionRepository: asModuleClass(
+        PrismaCodeVerificationConnexionRepository,
+      ).scoped(),
+      envoyerCodeVerificationConnexionUseCase: asModuleClass(
+        EnvoyerCodeVerificationConnexionUseCase,
+      ).scoped(),
+      verifierCodeVerificationConnexionUseCase: asModuleClass(
+        VerifierCodeVerificationConnexionUseCase,
       ).scoped(),
     } satisfies VerifyCradle<AuthentificationCradle>);
   },
