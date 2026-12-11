@@ -1,12 +1,9 @@
 import { type ConfianceSituation, type SituationCounts } from '@pilote/kpilote-shared/situation'
 import { StackedBar } from '@pilote/kpilote-ui/StackedBar'
 
-import {
-  couleurIndice,
-  NIVEAUX_CONFIANCE,
-} from '@/components/commentaires/niveauConfianceAffichage'
+import { couleurIndice } from '@/components/commentaires/niveauConfianceAffichage'
 import { ConfianceToggle } from '@/components/coup-oeil/ConfianceToggle'
-import { CATEGORIES_CONFIANCE } from '@/components/widgets/carteConfiance'
+import { CATEGORIES_CONFIANCE, NON_RENSEIGNE } from '@/components/widgets/carteConfiance'
 
 export function ConfianceRepartition({
   counts,
@@ -17,11 +14,12 @@ export function ConfianceRepartition({
   selected: ReadonlyArray<ConfianceSituation>
   onToggle: (confiance: ConfianceSituation) => void
 }) {
-  // La barre suit la répartition affichée ; « Non renseigné » reste la piste grise.
-  const segments = NIVEAUX_CONFIANCE.map(({ indice }) => ({
-    key: indice,
-    value: counts.confiances[indice],
-    className: couleurIndice(indice).barre,
+  // Même aplat que la carte des niveaux de confiance, « Non renseigné » compris.
+  const segments = CATEGORIES_CONFIANCE.map((categorie) => ({
+    key: categorie,
+    value: counts.confiances[categorie],
+    className:
+      categorie === NON_RENSEIGNE ? 'bg-confiance-non-renseigne' : couleurIndice(categorie).barre,
   }))
   const total = CATEGORIES_CONFIANCE.reduce(
     (sum, categorie) => sum + counts.confiances[categorie],

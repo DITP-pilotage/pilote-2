@@ -8,7 +8,7 @@ export type NiveauConfianceAffichage = { indice: IndiceConfiance; label: string 
 //  - inactif : état non sélectionné (fond clair, texte coloré)
 //  - badge   : pastille de lecture seule (fond clair, texte coloré)
 //  - texte   : couleur de texte seule (affichage inline)
-//  - barre   : fond plein d'un segment de répartition
+//  - barre   : aplat d'un segment de répartition, même teinte que la carte des niveaux
 export type CouleurIndice = {
   actif: string
   inactif: string
@@ -23,7 +23,7 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
     inactif: 'border-error-tinted bg-error-tinted text-error hover:border-error',
     badge: 'bg-error-tinted text-error',
     texte: 'text-error',
-    barre: 'bg-error',
+    barre: 'bg-confiance-objectif-compromis',
   },
   APPUIS_NECESSAIRE: {
     actif: 'border-orange-terre-battue bg-orange-terre-battue text-white',
@@ -31,7 +31,7 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
       'border-orange-terre-battue-tinted bg-orange-terre-battue-tinted text-orange-terre-battue hover:border-orange-terre-battue',
     badge: 'bg-orange-terre-battue-tinted text-orange-terre-battue',
     texte: 'text-orange-terre-battue',
-    barre: 'bg-orange-terre-battue',
+    barre: 'bg-confiance-appuis-necessaires',
   },
   OBJECTIF_ATTEIGNABLE: {
     actif: 'border-yellow-tournesol bg-yellow-tournesol text-white',
@@ -39,14 +39,14 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
       'border-yellow-tournesol-tinted bg-yellow-tournesol-tinted text-yellow-tournesol hover:border-yellow-tournesol',
     badge: 'bg-yellow-tournesol-tinted text-yellow-tournesol',
     texte: 'text-yellow-tournesol',
-    barre: 'bg-yellow-tournesol',
+    barre: 'bg-confiance-objectif-atteignable',
   },
   OBJECTIF_SECURISE: {
     actif: 'border-success bg-success text-white',
     inactif: 'border-success-tinted bg-success-tinted text-success hover:border-success',
     badge: 'bg-success-tinted text-success',
     texte: 'text-success',
-    barre: 'bg-success',
+    barre: 'bg-confiance-objectif-securise',
   },
 }
 
