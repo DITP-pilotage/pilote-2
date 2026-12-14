@@ -123,7 +123,9 @@ describe.concurrent('lectures de valeurs : seule la combinaison vide est lue', (
           route.path(contexte, contexte.avecOrange),
         )
 
-        expect(JSON.stringify(temoin)).not.toContain('999')
+        // La valeur 999 en nombre JSON : les identifiants de test, aléatoires, peuvent
+        // contenir « 999 » en texte.
+        expect(JSON.stringify(temoin)).not.toMatch(/:999(?!\d)/)
         expect(avecOrange).toEqual(temoin)
       }),
     )
