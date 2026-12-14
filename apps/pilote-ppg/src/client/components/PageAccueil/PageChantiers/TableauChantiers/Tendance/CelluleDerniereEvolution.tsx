@@ -9,7 +9,7 @@ export const CelluleDerniereEvolution: FunctionComponent<{
   if (tendance === null) {
     return (
       <span className="text-dsfr-mention-grey">
-        <span aria-hidden="true">–</span>
+        <span aria-hidden="true">-</span>
         <span className="sr-only">Non calculable</span>
       </span>
     );

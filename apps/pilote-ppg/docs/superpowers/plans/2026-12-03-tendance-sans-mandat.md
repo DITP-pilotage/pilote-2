@@ -314,25 +314,21 @@ Sauf mention contraire, les commandes se lancent depuis `apps/pilote-ppg` du wor
 - Modifier :
   - `useTableauChantiers.tsx` (l.189-209) et `libellesTriChantiers.ts` (l.9 : « Dernière évolution ») ;
   - `src/client/components/PageRapportDétaillé/VueDEnsemble/RapportDétailléTableauChantiers/useRapportDétailléTableauChantiers.tsx` (l.68-80) ;
-  - `Tuile/Chantier/TableauChantiersTuileChantier.tsx` (l.32, 47-52) ;
   - `src/client/constants/infobulles.tsx` (l.130-134).
-- Supprimer : `src/client/components/_commons/PictoTendance/PictoTendance.tsx`, si la tuile était son seul utilisateur.
+- Garder : `TableauChantiersTuileChantier.tsx` et `PictoTendance.tsx`, inchangés (décision de Triko du 2026-12-14).
 
 **Interfaces :**
 - Consomme : `ChantierVueDEnsemble.derniereEvolution` (tâche 5), `jalonParDefaut` de `usePageAccueilContext()`.
 - Produit :
   - `CelluleDerniereEvolution: FC<{ derniereEvolution: DerniereEvolution; estArchive: boolean }>` :
-    - si `tendance` est `null` : un tiret gris et `<span className="sr-only">Non calculable</span>` ;
+    - si `tendance` est `null` : un tiret simple « - » gris et `<span className="sr-only">Non calculable</span>` ;
     - sinon : `BadgeTendance` dans le déclencheur de `src/client/components/shared/Tooltip.tsx`. Le contenu de l'infobulle tient sur deux lignes : « {précédent}% ({MM/yyyy}) → {actuel}% ({MM/yyyy}) », puis la note.
   - `listeDesChantiersHeaderTendance` devient `(jalonParDefaut: number) => explicationDerniereEvolution(jalonParDefaut)`.
 
 - [ ] **Étape 1 : colonnes des tableaux.**
   - `useTableauChantiers` : l'en-tête devient « Dernière évolution » avec son infobulle, et la cellule devient `CelluleDerniereEvolution`. On garde `id: "tendance"`, que le tri par URL utilise.
   - Le tableau du rapport fait la même chose (en-tête texte « Dernière évolution », sans infobulle, comme aujourd'hui).
-- [ ] **Étape 2 : tuile mobile.**
-  - Retirer la colonne `PictoTendance` de la grille (l.32 : trois colonnes).
-  - Ajouter sous la grille, comme sur le canevas, une ligne « Dernière évolution » avec `BadgeTendance` à droite, puis la phrase « {précédent}% en {MM/yyyy} → {actuel}% en {MM/yyyy} (taux {jalon}) ».
-  - Si `tendance` est `null`, afficher « Non calculable » à la place du badge, sans phrase.
+- [ ] **Étape 2 : tuile mobile.** Rien à changer : la tuile garde la flèche `PictoTendance` dans sa grille, qui lit déjà la tendance du jalon par défaut (décision de Triko du 2026-12-14, qui remplace la ligne « Dernière évolution » du 2026-12-07).
 - [ ] **Étape 3 :** `tsc`, limité à ces fichiers. Attendu : aucune erreur.
 
 ### Task 11: vérification d'ensemble
