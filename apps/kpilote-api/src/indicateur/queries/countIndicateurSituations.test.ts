@@ -22,6 +22,7 @@ const ZERO_CONFIANCES = {
 }
 
 const ZERO_ALERTES = { EVOLUTION_DEFAVORABLE: 0 }
+const NO_ALERTE_INDICATEURS = { EVOLUTION_DEFAVORABLE: [] }
 
 const linkIndicateur = ({
   indicateurId,
@@ -44,7 +45,7 @@ const apiKeyReading = (indicateurIds: ReadonlyArray<string>) =>
   })
 
 // Un indicateur lisible sur un individu, avec ses valeurs mensuelles dans l'ordre.
-const countEvolution = async ({
+const countEvolutionOf = async ({
   sensSouhaite,
   valeurs,
 }: {
@@ -69,8 +70,11 @@ const countEvolution = async ({
   const result = await runAsPrincipal(apiKey.id, () =>
     countIndicateurSituations({ query: { acces: 'attribue' } }),
   )
-  return result._unsafeUnwrap().alertes.EVOLUTION_DEFAVORABLE
+  return { indicateurId, counts: result._unsafeUnwrap() }
 }
+
+const countEvolution = async (params: Parameters<typeof countEvolutionOf>[0]) =>
+  (await countEvolutionOf(params)).counts.alertes.EVOLUTION_DEFAVORABLE
 
 // Les cas limites de la règle (stable, favorable, écart écrit « 0 ») se testent sur
 // isUnfavorableVariation, dans kpilote-shared : ici, seulement le câblage.
@@ -79,6 +83,19 @@ describe.concurrent('countIndicateurSituations : évolutions défavorables', () 
     'compte un indicateur à la hausse qui passe de 10 à 8',
     integrationTest(async () => {
       expect(await countEvolution({ sensSouhaite: 'HAUSSE', valeurs: [10, 8] })).toBe(1)
+    }),
+  )
+
+  it(
+    'nomme les indicateurs dont l’évolution est défavorable',
+    integrationTest(async () => {
+      const { indicateurId, counts } = await countEvolutionOf({
+        sensSouhaite: 'HAUSSE',
+        valeurs: [10, 8],
+      })
+      expect(counts.alerteIndicateurs.EVOLUTION_DEFAVORABLE).toEqual([
+        { id: indicateurId, nom: 'Indicateur de test' },
+      ])
     }),
   )
 
@@ -125,6 +142,7 @@ describe.concurrent('countIndicateurSituations', () => {
         scopeTotal: 2,
         confiances: { ...ZERO_CONFIANCES, OBJECTIF_COMPROMIS: 1, NON_RENSEIGNE: 1 },
         alertes: ZERO_ALERTES,
+        alerteIndicateurs: NO_ALERTE_INDICATEURS,
       })
     }),
   )
@@ -158,6 +176,7 @@ describe.concurrent('countIndicateurSituations', () => {
         scopeTotal: 1,
         confiances: { ...ZERO_CONFIANCES, NON_RENSEIGNE: 1 },
         alertes: ZERO_ALERTES,
+        alerteIndicateurs: NO_ALERTE_INDICATEURS,
       })
     }),
   )
@@ -183,6 +202,7 @@ describe.concurrent('countIndicateurSituations', () => {
         scopeTotal: 2,
         confiances: { ...ZERO_CONFIANCES, NON_RENSEIGNE: 1 },
         alertes: ZERO_ALERTES,
+        alerteIndicateurs: NO_ALERTE_INDICATEURS,
       })
     }),
   )
@@ -209,6 +229,7 @@ describe.concurrent('countIndicateurSituations', () => {
         scopeTotal: 1,
         confiances: ZERO_CONFIANCES,
         alertes: ZERO_ALERTES,
+        alerteIndicateurs: NO_ALERTE_INDICATEURS,
       })
     }),
   )

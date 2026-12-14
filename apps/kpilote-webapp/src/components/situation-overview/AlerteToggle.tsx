@@ -1,4 +1,7 @@
-import { type AlerteIndicateur } from '@pilote/kpilote-shared/situation'
+import {
+  type AlerteIndicateur,
+  type AlerteIndicateurApiModel,
+} from '@pilote/kpilote-shared/situation'
 import { pluralize } from '@pilote/kpilote-shared/texte'
 import { Check } from 'lucide-react'
 
@@ -10,11 +13,14 @@ import { clsxm } from '@/lib/clsxm'
 export function AlerteToggle({
   alerte,
   count,
+  indicateurs,
   isSelected,
   onToggle,
 }: {
   alerte: AlerteIndicateur
   count: number
+  // Premiers indicateurs concernés, par nom : le compteur dit le total.
+  indicateurs: ReadonlyArray<AlerteIndicateurApiModel>
   isSelected: boolean
   onToggle: () => void
 }) {
@@ -28,7 +34,7 @@ export function AlerteToggle({
       disabled={isEmpty}
       onClick={onToggle}
       className={clsxm(
-        'relative flex cursor-pointer items-center gap-2.5 rounded-md border bg-surface px-3 py-1.5 text-left transition-colors',
+        'relative flex cursor-pointer items-start gap-2.5 rounded-md border bg-surface py-2 pr-7 pl-3 text-left transition-colors',
         'disabled:cursor-default disabled:opacity-60',
         isSelected
           ? 'border-primary ring-1 ring-primary'
@@ -48,7 +54,12 @@ export function AlerteToggle({
           <span className="text-lg font-extrabold tabular-nums">{count}</span>{' '}
           {pluralize({ count, singular: display.singular, plural: display.plural })}
         </span>
-        <span className="truncate text-xs text-text-muted">{display.hint}</span>
+        {indicateurs.length > 0 ? (
+          <span className="line-clamp-2 text-xs text-text-muted">
+            {indicateurs.map((indicateur) => indicateur.nom).join(', ')}
+            {count > indicateurs.length ? ', …' : null}
+          </span>
+        ) : null}
       </span>
       {isSelected ? (
         <Check className="absolute top-2 right-2 size-4 text-primary" aria-hidden />

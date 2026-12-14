@@ -46,7 +46,7 @@ export function SituationOverview({
           Tout effacer
         </button>
       </div>
-      <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
+      <div className="grid gap-3 md:grid-cols-[auto_minmax(0,1fr)]">
         <ConfianceDistribution
           counts={counts}
           selected={filters.confiances}
@@ -62,13 +62,14 @@ export function SituationOverview({
         />
         <div className="flex flex-col gap-2 rounded-md border border-border bg-surface px-5 pt-3.5 pb-4">
           <h3 className="text-sm font-bold">À surveiller</h3>
-          {/* Les tuiles se partagent la hauteur de la carte, alignée sur celle de la confiance. */}
-          <div className="grid flex-1 auto-rows-fr gap-2">
+          {/* Les tuiles côte à côte prennent la hauteur de la carte, alignée sur celle de la confiance. */}
+          <div className="grid flex-1 gap-2 sm:grid-cols-2">
             {ALERTES_INDICATEUR.map((alerte) => (
               <AlerteToggle
                 key={alerte}
                 alerte={alerte}
                 count={counts.alertes[alerte]}
+                indicateurs={counts.alerteIndicateurs[alerte]}
                 isSelected={filters.alertes.includes(alerte)}
                 onToggle={() => {
                   analytics.trackEvent(

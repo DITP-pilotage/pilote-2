@@ -22,7 +22,7 @@ import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCible
 const DATE_TRUNC: DateTrunc = 'month'
 
 type Reading = {
-  indicateur: { id: string; sensSouhaite: SensSouhaite }
+  indicateur: { id: string; publicId: string; nom: string; sensSouhaite: SensSouhaite }
   individu: IndividuRef
 }
 
@@ -58,7 +58,7 @@ export const loadIndicateurSituations = async ({
 }): Promise<ReadonlyMap<string, IndicateurSituation>> => {
   const indicateurs = await db().indicateur.findMany({
     where,
-    select: { id: true, sensSouhaite: true },
+    select: { id: true, publicId: true, nom: true, sensSouhaite: true },
   })
   const individusCibles = await resolveIndividusCibles({
     selectedPublicIds: individus,
@@ -96,6 +96,7 @@ export const loadIndicateurSituations = async ({
     readings.map(({ indicateur, individu }) => [
       indicateur.id,
       {
+        indicateur: { id: indicateur.publicId, nom: indicateur.nom },
         confiance:
           indiceOf({ indicateurId: indicateur.id, individuId: individu.id }) ??
           CONFIANCE_NON_RENSEIGNEE,

@@ -69,6 +69,7 @@ export const buildSituationCounts = (
     NON_RENSEIGNE: 0,
   },
   alertes: { EVOLUTION_DEFAVORABLE: 0 },
+  alerteIndicateurs: { EVOLUTION_DEFAVORABLE: [] },
   ...override,
 })
 

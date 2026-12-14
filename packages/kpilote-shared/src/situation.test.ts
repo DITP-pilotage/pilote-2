@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  ALERTE_INDICATEURS_LIMIT,
   countSituations,
   hasSituationFilter,
   type IndicateurSituation,
@@ -8,14 +9,28 @@ import {
   type SituationFilters,
 } from './situation'
 
-const compromis: IndicateurSituation = { confiance: 'OBJECTIF_COMPROMIS', alertes: [] }
-const securise: IndicateurSituation = { confiance: 'OBJECTIF_SECURISE', alertes: [] }
-const nonRenseigne: IndicateurSituation = { confiance: 'NON_RENSEIGNE', alertes: [] }
+const compromis: IndicateurSituation = {
+  indicateur: { id: 'IND-C', nom: 'compromis' },
+  confiance: 'OBJECTIF_COMPROMIS',
+  alertes: [],
+}
+const securise: IndicateurSituation = {
+  indicateur: { id: 'IND-S', nom: 'securise' },
+  confiance: 'OBJECTIF_SECURISE',
+  alertes: [],
+}
+const nonRenseigne: IndicateurSituation = {
+  indicateur: { id: 'IND-N', nom: 'nonRenseigne' },
+  confiance: 'NON_RENSEIGNE',
+  alertes: [],
+}
 const compromisDefavorable: IndicateurSituation = {
+  indicateur: { id: 'IND-CD', nom: 'compromisDefavorable' },
   confiance: 'OBJECTIF_COMPROMIS',
   alertes: ['EVOLUTION_DEFAVORABLE'],
 }
 const securiseDefavorable: IndicateurSituation = {
+  indicateur: { id: 'IND-SD', nom: 'securiseDefavorable' },
   confiance: 'OBJECTIF_SECURISE',
   alertes: ['EVOLUTION_DEFAVORABLE'],
 }
@@ -51,6 +66,34 @@ describe.concurrent('matchesSituationFilters', () => {
   })
 })
 
+describe.concurrent('countSituations : indicateurs des alertes', () => {
+  it('liste par nom les indicateurs de chaque alerte, comme ses compteurs', () => {
+    const autre: IndicateurSituation = {
+      indicateur: { id: 'IND-A', nom: 'Accueil' },
+      confiance: 'NON_RENSEIGNE',
+      alertes: ['EVOLUTION_DEFAVORABLE'],
+    }
+    const counts = countSituations({
+      situations: [securiseDefavorable, autre, compromisDefavorable],
+      filters: { confiances: ['OBJECTIF_COMPROMIS', 'NON_RENSEIGNE'], alertes: [] },
+    })
+    expect(counts.alerteIndicateurs.EVOLUTION_DEFAVORABLE).toEqual([
+      { id: 'IND-A', nom: 'Accueil' },
+      { id: 'IND-CD', nom: 'compromisDefavorable' },
+    ])
+  })
+
+  it(`s'arrête aux ${ALERTE_INDICATEURS_LIMIT} premiers`, () => {
+    const situations = Array.from({ length: ALERTE_INDICATEURS_LIMIT + 3 }, (_, index) => ({
+      ...compromisDefavorable,
+      indicateur: { id: `IND-${index}`, nom: `Indicateur ${String(index).padStart(2, '0')}` },
+    }))
+    const counts = countSituations({ situations, filters: NO_FILTER })
+    expect(counts.alertes.EVOLUTION_DEFAVORABLE).toBe(ALERTE_INDICATEURS_LIMIT + 3)
+    expect(counts.alerteIndicateurs.EVOLUTION_DEFAVORABLE).toHaveLength(ALERTE_INDICATEURS_LIMIT)
+  })
+})
+
 describe.concurrent('hasSituationFilter', () => {
   it('dit si une confiance ou une alerte est sélectionnée', () => {
     expect(hasSituationFilter(NO_FILTER)).toBe(false)
@@ -76,6 +119,9 @@ describe.concurrent('countSituations', () => {
         NON_RENSEIGNE: 2,
       },
       alertes: { EVOLUTION_DEFAVORABLE: 1 },
+      alerteIndicateurs: {
+        EVOLUTION_DEFAVORABLE: [{ id: 'IND-CD', nom: 'compromisDefavorable' }],
+      },
     })
   })
 

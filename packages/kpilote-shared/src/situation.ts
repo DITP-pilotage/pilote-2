@@ -1,8 +1,9 @@
-import { countBy } from 'es-toolkit'
+import { countBy, sortBy } from 'es-toolkit'
 import { z } from 'zod'
 
 import { indiceConfianceSchema } from './indiceConfiance'
 import { idsFilterSchema } from './pagination'
+import { indicateurPublicIdSchema } from './publicIds'
 
 export const CONFIANCE_NON_RENSEIGNEE = 'NON_RENSEIGNE'
 
@@ -43,6 +44,7 @@ export type SituationFiltersQuery = z.infer<typeof situationFiltersQuerySchema>
 // Situation d'un indicateur lisible, sur son individu lu : ce que le bloc
 // « En un coup d'œil » compte et ce que la liste filtre.
 export type IndicateurSituation = {
+  indicateur: AlerteIndicateurApiModel
   confiance: ConfianceSituation
   alertes: ReadonlyArray<AlerteIndicateur>
 }
@@ -53,6 +55,16 @@ export type SituationFilters = {
 }
 
 const countSchema = z.number().int().min(0)
+
+// Nombre d'indicateurs nommés par alerte : de quoi remplir une tuile, le compteur dit
+// le total.
+export const ALERTE_INDICATEURS_LIMIT = 10
+
+export const alerteIndicateurApiModelSchema = z.object({
+  id: indicateurPublicIdSchema,
+  nom: z.string().describe('Nom de l’indicateur.'),
+})
+export type AlerteIndicateurApiModel = z.infer<typeof alerteIndicateurApiModelSchema>
 
 export const situationCountsApiModelSchema = z.object({
   total: countSchema.describe(
@@ -81,6 +93,12 @@ export const situationCountsApiModelSchema = z.object({
       'Indicateurs lisibles qui lèvent chaque alerte, parmi ceux des confiances sélectionnées ' +
         '(tous sans confiance sélectionnée). Chaque compteur ne tient pas compte des alertes ' +
         'sélectionnées.',
+    ),
+  alerteIndicateurs: z
+    .object({ EVOLUTION_DEFAVORABLE: z.array(alerteIndicateurApiModelSchema) })
+    .describe(
+      `Premiers indicateurs (au plus ${ALERTE_INDICATEURS_LIMIT}, par nom) qui lèvent chaque ` +
+        'alerte, avec les mêmes règles que les compteurs d’alerte.',
     ),
 })
 export type SituationCountsApiModel = z.infer<typeof situationCountsApiModelSchema>
@@ -133,8 +151,13 @@ export const countSituations = ({
   const countByConfiance = countBy(forConfiances, (situation) => situation.confiance)
   const confianceCountOf = (confiance: ConfianceSituation): number =>
     countByConfiance[confiance] ?? 0
-  const alerteCountOf = (alerte: AlerteIndicateur): number =>
-    forAlertes.filter((situation) => situation.alertes.includes(alerte)).length
+  const raisingOf = (alerte: AlerteIndicateur): IndicateurSituation[] =>
+    forAlertes.filter((situation) => situation.alertes.includes(alerte))
+  const alerteCountOf = (alerte: AlerteIndicateur): number => raisingOf(alerte).length
+  const alerteIndicateursOf = (alerte: AlerteIndicateur): AlerteIndicateurApiModel[] =>
+    sortBy(raisingOf(alerte), [(situation) => situation.indicateur.nom])
+      .slice(0, ALERTE_INDICATEURS_LIMIT)
+      .map((situation) => situation.indicateur)
   return {
     total: situations.length,
     confiances: {
@@ -146,6 +169,9 @@ export const countSituations = ({
     },
     alertes: {
       EVOLUTION_DEFAVORABLE: alerteCountOf('EVOLUTION_DEFAVORABLE'),
+    },
+    alerteIndicateurs: {
+      EVOLUTION_DEFAVORABLE: alerteIndicateursOf('EVOLUTION_DEFAVORABLE'),
     },
   }
 }
