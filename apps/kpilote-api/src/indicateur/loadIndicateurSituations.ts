@@ -27,11 +27,11 @@ export const loadIndicateurSituations = async ({
     indicateurId,
     individuId: individu.id,
   }))
-  const indiceByIndicateur = await loadDerniersNiveauxConfiance(lectures)
+  const indiceOf = await loadDerniersNiveauxConfiance(lectures)
   return new Map(
-    lectures.map(({ indicateurId }) => [
-      indicateurId,
-      { confiance: indiceByIndicateur.get(indicateurId) ?? CONFIANCE_NON_RENSEIGNEE },
+    lectures.map((lecture) => [
+      lecture.indicateurId,
+      { confiance: indiceOf(lecture) ?? CONFIANCE_NON_RENSEIGNEE },
     ]),
   )
 }

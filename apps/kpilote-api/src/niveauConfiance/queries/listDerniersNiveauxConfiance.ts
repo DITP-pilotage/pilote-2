@@ -37,7 +37,7 @@ const build = async ({
     const individu = individusCibles.get(indicateur.id)
     return individu ? [{ indicateur, individu }] : []
   })
-  const indiceByIndicateur = await loadDerniersNiveauxConfiance(
+  const indiceOf = await loadDerniersNiveauxConfiance(
     lectures.map(({ indicateur, individu }) => ({
       indicateurId: indicateur.id,
       individuId: individu.id,
@@ -45,7 +45,7 @@ const build = async ({
   )
 
   const items = lectures.flatMap(({ indicateur, individu }) => {
-    const indice = indiceByIndicateur.get(indicateur.id)
+    const indice = indiceOf({ indicateurId: indicateur.id, individuId: individu.id })
     if (!indice) return []
     const item: DernierNiveauConfianceApiModel = {
       indicateur: indicateur.publicId,

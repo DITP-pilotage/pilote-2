@@ -1,18 +1,25 @@
-import { type IndiceConfiance } from '@/generated/prisma/enums'
+import { keyBy } from 'es-toolkit'
+
 import { db } from '@/framework/persistence/dbStore'
+import { type IndiceConfiance } from '@/generated/prisma/enums'
 import { getDerniersNiveauxConfiance } from '@/generated/prisma/sql'
 
-// Dernier indice publié de chaque indicateur sur son individu lu : une lecture
-// au plus par indicateur. Un indicateur sans niveau publié est absent de la Map.
+type Lecture = { indicateurId: string; individuId: string }
+
+const keyOf = ({ indicateurId, individuId }: Lecture): string => `${indicateurId}:${individuId}`
+
+// Dernier indice publié de chaque couple (indicateur, individu) demandé. Un couple
+// sans niveau publié rend `undefined`.
 export const loadDerniersNiveauxConfiance = async (
-  lectures: ReadonlyArray<{ indicateurId: string; individuId: string }>,
-): Promise<ReadonlyMap<string, IndiceConfiance>> => {
-  if (lectures.length === 0) return new Map()
+  lectures: ReadonlyArray<Lecture>,
+): Promise<(lecture: Lecture) => IndiceConfiance | undefined> => {
+  if (lectures.length === 0) return () => undefined
   const niveaux = await db().$queryRawTyped(
     getDerniersNiveauxConfiance(
       lectures.map((lecture) => lecture.indicateurId),
       lectures.map((lecture) => lecture.individuId),
     ),
   )
-  return new Map(niveaux.map((niveau) => [niveau.indicateurId, niveau.indice]))
+  const niveauByKey = keyBy(niveaux, keyOf)
+  return (lecture) => niveauByKey[keyOf(lecture)]?.indice
 }
