@@ -19,8 +19,7 @@ import {
   presenterEnInformationIndicateurContrat,
 } from "@/server/app/contrats/InformationIndicateurContrat";
 import { getFiltresActifs } from "@/stores/useFiltresStore/useFiltresStore";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
-import { configuration } from "@/config";
+import { recupererJalonParDefaut } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/recupererJalon";
 import { getContainer } from "@/server/dependances";
 
 const loadSearchParams = createLoader({
@@ -53,10 +52,7 @@ export async function getServerSideProps(
     };
   }
   const searchParams = loadSearchParams(query);
-  const jalonParDefaut = getAnneeDateDeBascule(
-    new Date(),
-    configuration().dateBasculeAffichageValeursAnneePrecedente,
-  );
+  const jalonParDefaut = recupererJalonParDefaut();
   const jalon = searchParams.jalon ?? jalonParDefaut;
 
   const session = await auth(context);
