@@ -311,7 +311,13 @@ const AvancementChantier: FunctionComponent<AvancementChantierProps> = ({
           <p className="text-sm print:text-base ml-1 mb-2">
             {derniereEvolution.jalon}
           </p>
-          <BadgeTendance tendance={derniereEvolution.tendance} />
+          {derniereEvolution.tendance === null ? (
+            <p className="text-xs print:text-base m-0 font-bold text-primary">
+              Non calculable
+            </p>
+          ) : (
+            <BadgeTendance tendance={derniereEvolution.tendance} />
+          )}
           <div className="m-[var(--text-spacing)] text-xs print:text-base mb-0 mt-2 text-center">
             <strong className="mr-1">tendance</strong>
             du taux d'avancement {derniereEvolution.jalon} par rapport au taux

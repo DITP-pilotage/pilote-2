@@ -72,10 +72,14 @@ export const ColonneSituation: FunctionComponent = () => {
           <strong className="mb-0 text-center">Evolution temporelle</strong>
           <span>{derniereEvolution.jalon}</span>
         </div>
-        <BadgeTendance
-          estArchive={estArchive}
-          tendance={derniereEvolution.tendance}
-        />
+        {derniereEvolution.tendance === null ? (
+          <p className="mb-0 font-bold text-primary">Non calculable</p>
+        ) : (
+          <BadgeTendance
+            estArchive={estArchive}
+            tendance={derniereEvolution.tendance}
+          />
+        )}
         <div className="text-sm text-center">
           <strong className="mr-1">tendance</strong>
           du taux d'avancement par rapport au taux précédemment mesuré

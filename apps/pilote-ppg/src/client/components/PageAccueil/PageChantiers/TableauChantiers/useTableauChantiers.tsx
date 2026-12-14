@@ -24,7 +24,7 @@ import TableauRéformesAvancement from "@/components/PageAccueil/TableauRéforme
 import TableauRéformesMétéo from "@/components/PageAccueil/TableauRéformes/Météo/TableauRéformesMétéo";
 import { calculerMoyenne } from "@/client/utils/statistiques/statistiques";
 import TypologiesPictos from "@/components/PageAccueil/PageChantiers/TableauChantiers/TypologiesPictos/TypologiesPictos";
-import { BadgeTendance } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/BadgeTendance";
+import { CelluleTendance } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/CelluleTendance";
 import TableauChantiersEcart from "@/components/PageAccueil/PageChantiers/TableauChantiers/Écart/TableauChantiersÉcart";
 import { Ministère } from "@/shared/ministere/Ministere.interface";
 import { Infobulle } from "@/components/shared/Infobulle";
@@ -197,7 +197,7 @@ export const useTableauChantiers = (
           ),
           id: "tendance",
           cell: (cellContext) => (
-            <BadgeTendance
+            <CelluleTendance
               estArchive={chantiersSontArchives}
               tendance={cellContext.getValue()}
             />

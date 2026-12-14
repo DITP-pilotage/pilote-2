@@ -144,7 +144,9 @@ Décision de Triko : cette PR garde le calcul de la tendance et du taux précéd
 Dans cette PR, l'affichage est donc celui de dev, branché sur la tendance du jalon par défaut :
 - accueil, rapport détaillé et tuiles : colonne « Tendance », `BadgeTendance` et infobulles de dev ;
 - page chantier et rapport détaillé : bloc « Evolution temporelle » de dev, qui lit `derniereEvolution` (tendance, taux précédent et sa date) au lieu des colonnes du mandat ;
-- seul écart avec dev : l'année affichée sous « Evolution temporelle » est celle du jalon par défaut (`derniereEvolution.jalon`), et non le jalon sélectionné ni « 2026 » en dur, pour rester celle de la tendance affichée.
+- écarts avec dev :
+  - l'année affichée sous « Evolution temporelle » est celle du jalon par défaut (`derniereEvolution.jalon`), et non le jalon sélectionné ni « 2026 » en dur, pour rester celle de la tendance affichée ;
+  - tendance non calculable (décision de Triko du 2026-12-14) : dans les tableaux, le tiret simple « - » gris, lu « Non calculable » (`CelluleTendance`) ; dans les blocs « Evolution temporelle », « Non calculable » à la place du badge, la phrase de dev restant dessous. Sur dev, rien ne s'affichait.
 
 ## Affichage
 
