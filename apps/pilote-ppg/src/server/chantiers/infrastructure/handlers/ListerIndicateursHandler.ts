@@ -1,8 +1,7 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import { getContainer } from "@/server/dependances";
 import { presenterEnDonneeIndicateurContrat } from "@/server/chantiers/app/contrats/DonneeIndicateurContrat";
-import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
-import { configuration } from "@/config";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 
 export const handleListerIndicateurs = async ({
   request,
@@ -11,10 +10,7 @@ export const handleListerIndicateurs = async ({
   request: NextApiRequest;
   response: NextApiResponse;
 }) => {
-  const jalon = getAnneeDateDeBascule(
-    new Date(),
-    configuration().dateBasculeAffichageValeursAnneePrecedente,
-  );
+  const jalon = recupererJalonParDefaut();
   const listeDonneesIndicateurs = await getContainer("chantiers")
     .resolve("listerDonneesIndicateurParIndicIdUseCase")
     .run({

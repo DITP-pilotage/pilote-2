@@ -11,8 +11,7 @@ import {
   type TypeAlerteChantier,
 } from "@/server/chantiers/app/contrats/TypeAlerteChantier";
 import { territoireCodeVersMailleCodeInsee } from "@/server/utils/territoires";
-import { configuration } from "@/config";
-import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 import {
   libelleCategorieSignalement,
   libelleNiveauDeConfiance,
@@ -176,10 +175,7 @@ Ne l'utilise pas pour :
           (typeAlerte) => !typesAlerteApplicables.includes(typeAlerte),
         );
 
-        const jalonEnCours = getAnneeDateDeBascule(
-          new Date(),
-          configuration().dateBasculeAffichageValeursAnneePrecedente,
-        );
+        const jalonEnCours = recupererJalonParDefaut();
 
         const resultats =
           typesAlerteAInterroger.length === 0

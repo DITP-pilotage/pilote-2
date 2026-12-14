@@ -25,8 +25,7 @@ import {
 } from "@/server/chantiers/domain/ChantierPourExport";
 import { IndicateurRepository } from "@/server/chantiers/domain/ports/IndicateurRepository";
 import type { Inject } from "@/server/chantiers/module";
-import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
-import { configuration } from "@/config";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 
 const presenterEnIndicateurExportContrat = (
   indicateurPourExport: IndicateurPourExport,
@@ -265,10 +264,7 @@ export class ExportCsvDesIndicateursUseCase {
       const estAvecCadrage =
         optionsExport.listeOptionsExport.includes("cadrage");
 
-      const jalonParDefaut = getAnneeDateDeBascule(
-        new Date(),
-        configuration().dateBasculeAffichageValeursAnneePrecedente,
-      );
+      const jalonParDefaut = recupererJalonParDefaut();
 
       const input = partialChantierIds.map((id) =>
         this.indicateurRepository

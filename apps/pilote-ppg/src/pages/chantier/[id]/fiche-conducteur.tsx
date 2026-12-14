@@ -7,8 +7,7 @@ import { auth } from "@/server/authentification/infrastructure/nextauth/[...next
 import { FicheConducteurContrat } from "@/server/fiche-conducteur/app/contrats/FicheConducteurContrat";
 import { PageFicheConducteur } from "@/components/PageFicheConducteur/PageFicheConducteur";
 import { estAutoriséAConsulterLaFicheConducteur } from "@/client/utils/fiche-conducteur/fiche-conducteur";
-import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
-import { configuration } from "@/config";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 import { getContainer } from "@/server/dependances";
 
 const loadSearchParams = createLoader({
@@ -30,12 +29,7 @@ export const getServerSideProps: GetServerSideProps<{
   assert(typeof id === "string", "L'id du chantier est obligatoire");
 
   const searchParams = loadSearchParams(query);
-  const jalon =
-    searchParams.jalon ??
-    getAnneeDateDeBascule(
-      new Date(),
-      configuration().dateBasculeAffichageValeursAnneePrecedente,
-    );
+  const jalon = searchParams.jalon ?? recupererJalonParDefaut();
 
   const ficheConducteur = await getContainer("ficheConducteur")
     .resolve("ficheConducteurHandler")
