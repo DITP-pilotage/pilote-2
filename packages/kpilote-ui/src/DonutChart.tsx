@@ -1,3 +1,4 @@
+import { sumBy } from 'es-toolkit'
 import { type ReactNode } from 'react'
 
 import { clsxm } from './clsxm'
@@ -20,14 +21,13 @@ type DonutArc = DonutSegment & { length: number; start: number }
 
 // Longueur et départ de chaque segment sur le périmètre, dans l'ordre donné.
 const buildArcs = (segments: ReadonlyArray<DonutSegment>): ReadonlyArray<DonutArc> => {
-  // kpilote-ui ne dépend pas d'es-toolkit : les deux sommes s'écrivent à la main.
-  const total = segments.reduce((sum, segment) => sum + segment.value, 0)
+  const total = sumBy(segments, (segment) => segment.value)
   if (total === 0) return []
   const lengths = segments.map((segment) => (segment.value / total) * CIRCUMFERENCE)
   return segments.map((segment, index) => ({
     ...segment,
     length: lengths[index] ?? 0,
-    start: lengths.slice(0, index).reduce((sum, length) => sum + length, 0),
+    start: sumBy(lengths.slice(0, index), (length) => length),
   }))
 }
 

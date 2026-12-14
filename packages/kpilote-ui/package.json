@@ -226,7 +226,8 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@pilote/kpilote-shared": "workspace:*"
+    "@pilote/kpilote-shared": "workspace:*",
+    "es-toolkit": "^1.53.2"
   },
   "peerDependencies": {
     "class-variance-authority": "^0.7.1",
