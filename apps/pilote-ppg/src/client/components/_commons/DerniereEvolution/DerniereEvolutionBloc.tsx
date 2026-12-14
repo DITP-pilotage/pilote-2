@@ -4,10 +4,7 @@ import { Icone } from "@/components/_commons/Icone";
 import { ArrowRightLineIcon } from "@/components/_commons/Icones/ArrowRightLineIcon";
 import { DerniereEvolution } from "@/shared/chantier/Chantier.interface";
 import { clsxm } from "@/utils/clsxm";
-import {
-  noteDerniereEvolution,
-  valeursDerniereEvolution,
-} from "./valeursDerniereEvolution";
+import { valeursDerniereEvolution } from "./valeursDerniereEvolution";
 
 const PointDEvolution: FunctionComponent<{
   taux: string;
@@ -32,7 +29,7 @@ export const DerniereEvolutionBloc: FunctionComponent<{
   estArchive?: boolean;
   titreClassName?: string;
 }> = ({ derniereEvolution, estArchive, titreClassName }) => {
-  const { jalon, tendance } = derniereEvolution;
+  const { tendance } = derniereEvolution;
   const valeurs = valeursDerniereEvolution(derniereEvolution);
 
   return (
@@ -41,13 +38,7 @@ export const DerniereEvolutionBloc: FunctionComponent<{
         Dernière évolution
       </strong>
       {tendance === null ? (
-        <div className="flex flex-col gap-1">
-          <p className="mb-0 font-bold text-primary">Non calculable</p>
-          <p className="mb-0 text-sm text-dsfr-mention-grey">
-            Il faut deux taux d'avancement {jalon} à deux dates différentes pour
-            la calculer.
-          </p>
-        </div>
+        <p className="mb-0 font-bold text-primary">Non calculable</p>
       ) : (
         <>
           <BadgeTendance estArchive={estArchive} tendance={tendance} />
@@ -71,9 +62,6 @@ export const DerniereEvolutionBloc: FunctionComponent<{
               />
             </p>
           )}
-          <p className="mb-0 text-xs text-dsfr-mention-grey">
-            {noteDerniereEvolution(jalon)}
-          </p>
         </>
       )}
     </div>

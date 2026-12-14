@@ -33,6 +33,3 @@ export const valeursDerniereEvolution = ({
     date: PiloteDateFormatter.isoMonthFranceMetropolitaine(dateTauxAvancement),
   };
 };
-
-export const noteDerniereEvolution = (jalon: number) =>
-  `Calculée sur les taux d'avancement ${jalon} des indicateurs.`;

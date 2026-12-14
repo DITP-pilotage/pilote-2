@@ -30,8 +30,8 @@ Sauf mention contraire, les commandes se lancent depuis `apps/pilote-ppg` du wor
 - **Le modèle `chantier_territoire.sql` ne change pas** : il produit encore les quatre colonnes supprimées, que le `MERGE` ignore (spec, « Une seule PR »). La PR 12 les retirera.
 - **Textes affichés, mot pour mot**, `{jalon}` valant le jalon par défaut :
   - titre : « Dernière évolution » ;
-  - note : « Calculée sur les taux d'avancement {jalon} des indicateurs. » ;
-  - tendance nulle : « Non calculable », puis « Il faut deux taux d'avancement {jalon} à deux dates différentes pour la calculer. » ;
+  - pas de note sous la tendance (retirée le 2026-12-14) ;
+  - tendance nulle : « Non calculable », sans phrase d'explication (retirée le 2026-12-14) ;
   - explication (4 paragraphes) : le texte de la spec, section « Texte de l'explication ».
 - **Badges** : « En hausse », « En baisse », « Stable » (`BadgeTendance` actuel), sans nombre de points.
 - **Dates affichées** : `PiloteDateFormatter.isoMonthFranceMetropolitaine` (MM/yyyy, fuseau Europe/Paris), jamais `formaterDate` (fuseau du navigateur). **Taux affichés** : `taux.toFixed(0) + "%"`.
