@@ -4,12 +4,13 @@ import {
 } from '@pilote/kpilote-shared/situation'
 import { pluralize } from '@pilote/kpilote-shared/texte'
 import { DonutChart } from '@pilote/kpilote-ui/DonutChart'
+import { sumBy } from 'es-toolkit'
 
-import { colorOfCategorie } from '@/components/coup-oeil/categorieColor'
-import { ConfianceLegendRow } from '@/components/coup-oeil/ConfianceLegendRow'
+import { colorOfCategorie } from '@/components/situation-overview/categorieColor'
+import { ConfianceLegendRow } from '@/components/situation-overview/ConfianceLegendRow'
 import { CATEGORIES_CONFIANCE } from '@/components/widgets/carteConfiance'
 
-export function ConfianceRepartition({
+export function ConfianceDistribution({
   counts,
   selected,
   onToggle,
@@ -19,10 +20,7 @@ export function ConfianceRepartition({
   onToggle: (confiance: ConfianceSituation) => void
 }) {
   // L'anneau se rapporte à la somme de sa répartition.
-  const total = CATEGORIES_CONFIANCE.reduce(
-    (sum, categorie) => sum + counts.confiances[categorie],
-    0,
-  )
+  const total = sumBy(CATEGORIES_CONFIANCE, (categorie) => counts.confiances[categorie])
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border bg-surface px-5 pt-3.5 pb-4">
       <h3 className="text-sm font-bold">Indice de confiance</h3>

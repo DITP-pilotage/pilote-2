@@ -39,12 +39,13 @@ import {
   type ValeursRemarquablesListApiModel,
   valeursRemarquablesListApiModelSchema,
 } from '@pilote/kpilote-shared/valeurAvancement'
+import { joinCsv } from '@pilote/kpilote-shared/texte'
 
 import { apiClient } from '@/api/client'
 
-// ky écarte les valeurs `undefined` d'un searchParams objet (Ky.#normalizeSearchParams).
 // Les filtres de liste (`ids`, `individus`, `confiances`) sont en CSV côté API : on les
 // sérialise nous-mêmes, sinon ky les écrirait en paramètres répétés `?ids=a&ids=b`.
+// Une liste vide donne `undefined`, que ky écarte (Ky.#normalizeSearchParams).
 const toIndicateursSearchParams = ({
   ids,
   individus,
@@ -52,9 +53,9 @@ const toIndicateursSearchParams = ({
   ...rest
 }: ListIndicateursQuery) => ({
   ...rest,
-  ...(ids && ids.length > 0 ? { ids: ids.join(',') } : {}),
-  ...(individus && individus.length > 0 ? { individus: individus.join(',') } : {}),
-  ...(confiances && confiances.length > 0 ? { confiances: confiances.join(',') } : {}),
+  ids: joinCsv(ids ?? []),
+  individus: joinCsv(individus ?? []),
+  confiances: joinCsv(confiances ?? []),
 })
 
 export const fetchIndicateurs = async (

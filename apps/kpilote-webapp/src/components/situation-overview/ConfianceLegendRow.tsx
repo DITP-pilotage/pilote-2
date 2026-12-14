@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react'
 
 import { iconeMeteoIndice } from '@/components/commentaires/niveauConfianceAffichage'
-import { colorOfCategorie } from '@/components/coup-oeil/categorieColor'
+import { colorOfCategorie } from '@/components/situation-overview/categorieColor'
 import {
   type CategorieConfiance,
   labelOfCategorie,

@@ -8,6 +8,8 @@ import { xor } from 'es-toolkit'
 
 // Filtres du bloc « En un coup d'œil », portés par l'URL du tableau de bord
 // (`?confiances=OBJECTIF_COMPROMIS,NON_RENSEIGNE`) comme la sélection d'individus.
+export const NO_SITUATION_FILTER: SituationFilters = { confiances: [] }
+
 export type SituationFiltersSearch = {
   confiances?: string | undefined
 }

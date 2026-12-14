@@ -4,15 +4,13 @@ import { hasSituationFilter, type SituationFilters } from '@pilote/kpilote-share
 import { useSuspenseQuery } from '@tanstack/react-query'
 
 import { analytics } from '@/analytics/tracker'
-import { ConfianceRepartition } from '@/components/coup-oeil/ConfianceRepartition'
-import { toggleConfiance } from '@/lib/situationFilters'
+import { ConfianceDistribution } from '@/components/situation-overview/ConfianceDistribution'
+import { NO_SITUATION_FILTER, toggleConfiance } from '@/lib/situationFilters'
 import { indicateurSituationCountsQueryOptions } from '@/queries/indicateurs'
-
-const NO_FILTER: SituationFilters = { confiances: [] }
 
 // Bloc « En un coup d'œil » : la situation des indicateurs lisibles du périmètre,
 // dont chaque compteur filtre la liste « Mes indicateurs ».
-export function CoupOeil({
+export function SituationOverview({
   query,
   filters,
   onFiltersChange,
@@ -22,7 +20,7 @@ export function CoupOeil({
   onFiltersChange: (filters: SituationFilters) => void
 }) {
   const { data: counts } = useSuspenseQuery(indicateurSituationCountsQueryOptions(query))
-  const titleId = 'coup-oeil-titre'
+  const titleId = 'situation-overview-title'
   return (
     <section
       aria-labelledby={titleId}
@@ -35,14 +33,14 @@ export function CoupOeil({
         {hasSituationFilter(filters) ? (
           <button
             type="button"
-            onClick={() => onFiltersChange(NO_FILTER)}
+            onClick={() => onFiltersChange(NO_SITUATION_FILTER)}
             className="cursor-pointer text-sm text-primary underline"
           >
             Tout effacer
           </button>
         ) : null}
       </div>
-      <ConfianceRepartition
+      <ConfianceDistribution
         counts={counts}
         selected={filters.confiances}
         onToggle={(confiance) => {

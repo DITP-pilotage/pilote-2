@@ -8,16 +8,17 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { startTransition, Suspense } from 'react'
 import { z } from 'zod'
-import { joinCsv, pluralize, splitCsv } from '@pilote/kpilote-shared/texte'
+import { joinCsv, splitCsv } from '@pilote/kpilote-shared/texte'
 
 import { analyticsEvents } from '@pilote/kpilote-shared/analytics/events'
 import { DashboardStickybar } from '@/components/DashboardStickybar'
 import { DashboardSwitch } from '@/components/DashboardSwitch'
 import { analytics } from '@/analytics/tracker'
-import { CoupOeil } from '@/components/coup-oeil/CoupOeil'
-import { CoupOeilUnavailable } from '@/components/coup-oeil/CoupOeilUnavailable'
-import { FilteredIndicateursCount } from '@/components/coup-oeil/FilteredIndicateursCount'
-import { MesIndicateursEmptyState } from '@/components/coup-oeil/MesIndicateursEmptyState'
+import { SituationOverview } from '@/components/situation-overview/SituationOverview'
+import { SituationOverviewUnavailable } from '@/components/situation-overview/SituationOverviewUnavailable'
+import { FilteredIndicateursDescription } from '@/components/situation-overview/FilteredIndicateursDescription'
+import { FilteredIndicateursEmptyState } from '@/components/situation-overview/FilteredIndicateursEmptyState'
+import { NoIndicateurEmptyState } from '@/components/situation-overview/NoIndicateurEmptyState'
 import { RouteError } from '@/components/RouteError'
 import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurCard } from '@/components/indicateurs/IndicateurCard'
@@ -28,7 +29,11 @@ import { Page } from '@pilote/kpilote-ui/Page'
 import { Section } from '@pilote/kpilote-ui/Section'
 import { ensureSelectionIndividus } from '@/lib/individus/ensureSelection'
 import { resolveIndicateurReading } from '@/lib/individus/selection'
-import { readSituationFilters, writeSituationFilters } from '@/lib/situationFilters'
+import {
+  NO_SITUATION_FILTER,
+  readSituationFilters,
+  writeSituationFilters,
+} from '@/lib/situationFilters'
 import { DEFAULT_PAGE_SIZE, Pagination } from '@pilote/kpilote-ui/Pagination'
 import {
   indicateursEpinglesQueryOptions,
@@ -125,7 +130,6 @@ function IndicateursListComponent() {
     indicateursEpinglesQueryOptions({ individus: selection }),
   )
   const situationFilters = readSituationFilters(search)
-  const isFiltered = hasSituationFilter(situationFilters)
   const changeSituationFilters = (next: SituationFilters) => {
     // Le curseur ne vaut que pour les filtres qui l'ont produit.
     startTransition(() => {
@@ -134,6 +138,24 @@ function IndicateursListComponent() {
       })
     })
   }
+  // La liste filtrée et la liste complète diffèrent par leur titre et leur état vide :
+  // la page choisit sa variante une fois.
+  const listVariant = hasSituationFilter(situationFilters)
+    ? {
+        count: undefined,
+        description: (
+          <FilteredIndicateursDescription
+            count={data.total}
+            query={toSituationCountsQuery(search)}
+          />
+        ),
+        emptyState: (
+          <FilteredIndicateursEmptyState
+            onClear={() => changeSituationFilters(NO_SITUATION_FILTER)}
+          />
+        ),
+      }
+    : { count: data.total, description: undefined, emptyState: <NoIndicateurEmptyState /> }
   const pinnedIds = new Set(epingles.items.map((indicateur) => indicateur.id))
   const readingOf = (indicateur: IndicateurApiModel) =>
     resolveIndicateurReading({
@@ -164,11 +186,11 @@ function IndicateursListComponent() {
     >
       <div className="mb-7">
         <ErrorBoundary
-          fallback={<CoupOeilUnavailable />}
+          fallback={<SituationOverviewUnavailable />}
           resetKey={JSON.stringify(toSituationCountsQuery(search))}
         >
           <Suspense fallback={null}>
-            <CoupOeil
+            <SituationOverview
               query={toSituationCountsQuery(search)}
               filters={situationFilters}
               onFiltersChange={changeSituationFilters}
@@ -206,34 +228,12 @@ function IndicateursListComponent() {
       <Section
         tone="plain"
         title="Mes indicateurs"
-        count={isFiltered ? undefined : data.total}
-        description={
-          isFiltered ? (
-            <ErrorBoundary
-              fallback={
-                <>
-                  {data.total}{' '}
-                  {pluralize({ count: data.total, singular: 'indicateur', plural: 'indicateurs' })}
-                </>
-              }
-              resetKey={JSON.stringify(toSituationCountsQuery(search))}
-            >
-              <Suspense fallback={null}>
-                <FilteredIndicateursCount
-                  count={data.total}
-                  query={toSituationCountsQuery(search)}
-                />
-              </Suspense>
-            </ErrorBoundary>
-          ) : undefined
-        }
+        count={listVariant.count}
+        description={listVariant.description}
       >
         <div className="flex flex-col gap-3.5">
           {data.items.length === 0 ? (
-            <MesIndicateursEmptyState
-              isFiltered={isFiltered}
-              onClear={() => changeSituationFilters({ confiances: [] })}
-            />
+            listVariant.emptyState
           ) : (
             <CardGrid>
               {data.items.map((indicateur) => (

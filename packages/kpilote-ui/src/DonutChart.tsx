@@ -13,11 +13,14 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 // Espace entre deux segments, en unités de périmètre : les parts se distinguent
 // sans liseré.
 const GAP = 1.6
+// Opacité des segments qui ne sont pas mis en avant.
+const DIMMED_OPACITY = 0.25
 
 type DonutArc = DonutSegment & { length: number; start: number }
 
 // Longueur et départ de chaque segment sur le périmètre, dans l'ordre donné.
 const buildArcs = (segments: ReadonlyArray<DonutSegment>): ReadonlyArray<DonutArc> => {
+  // kpilote-ui ne dépend pas d'es-toolkit : les deux sommes s'écrivent à la main.
   const total = segments.reduce((sum, segment) => sum + segment.value, 0)
   if (total === 0) return []
   const lengths = segments.map((segment) => (segment.value / total) * CIRCUMFERENCE)
@@ -73,7 +76,7 @@ export function DonutChart({
                 strokeWidth: isHighlighted ? HIGHLIGHTED_THICKNESS : THICKNESS,
                 strokeDasharray: `${Math.max(segment.length - gap, 0)} ${CIRCUMFERENCE}`,
                 strokeDashoffset: -segment.start,
-                opacity: isDimmed ? 0.25 : 1,
+                opacity: isDimmed ? DIMMED_OPACITY : 1,
               }}
               className={clsxm(
                 'transition-[stroke-dasharray,stroke-dashoffset,stroke-width,opacity] duration-500 ease-out motion-reduce:transition-none',

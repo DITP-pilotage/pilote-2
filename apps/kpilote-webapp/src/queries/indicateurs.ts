@@ -23,8 +23,10 @@ import { retryUnlessRefused } from '@/lib/apiError'
 import { latestTauxProgressionQueryOptions } from './tauxProgression'
 import { DEFAULT_STALE_TIME, fetchAllPaginatedItems } from './utils'
 
-// Segment de clé de la liste complète (palette ⌘K), distincte des listes paginées.
+// Segments de clé : la liste complète (palette ⌘K), distincte des listes paginées, et
+// les compteurs du bloc de situation.
 const ALL_INDICATEURS_KEY = 'all'
+const SITUATION_COUNTS_KEY = 'compteurs'
 
 export const indicateursQueryOptions = (params: ListIndicateursQuery) =>
   queryOptions({
@@ -35,7 +37,7 @@ export const indicateursQueryOptions = (params: ListIndicateursQuery) =>
 
 export const indicateurSituationCountsQueryOptions = (params: CountIndicateurSituationsQuery) =>
   queryOptions({
-    queryKey: ['indicateurs', 'compteurs', params],
+    queryKey: ['indicateurs', SITUATION_COUNTS_KEY, params],
     queryFn: () => fetchIndicateurSituationCounts(params),
     staleTime: DEFAULT_STALE_TIME,
     // Le loader attend les compteurs : une erreur ne doit pas retenir la page derrière
