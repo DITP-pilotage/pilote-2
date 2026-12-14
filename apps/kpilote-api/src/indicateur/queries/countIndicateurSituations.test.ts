@@ -66,6 +66,7 @@ describe.concurrent('countIndicateurSituations', () => {
 
       expect(result._unsafeUnwrap()).toEqual({
         total: 2,
+        scopeTotal: 2,
         confiances: { ...ZERO_CONFIANCES, OBJECTIF_COMPROMIS: 1, NON_RENSEIGNE: 1 },
       })
     }),
@@ -97,6 +98,7 @@ describe.concurrent('countIndicateurSituations', () => {
 
       expect(result._unsafeUnwrap()).toEqual({
         total: 1,
+        scopeTotal: 1,
         confiances: { ...ZERO_CONFIANCES, NON_RENSEIGNE: 1 },
       })
     }),
@@ -120,6 +122,7 @@ describe.concurrent('countIndicateurSituations', () => {
 
       expect(result._unsafeUnwrap()).toEqual({
         total: 1,
+        scopeTotal: 2,
         confiances: { ...ZERO_CONFIANCES, NON_RENSEIGNE: 1 },
       })
     }),
@@ -142,7 +145,11 @@ describe.concurrent('countIndicateurSituations', () => {
         countIndicateurSituations({ query: { acces: 'attribue', individus: [individuId] } }),
       )
 
-      expect(result._unsafeUnwrap()).toEqual({ total: 0, confiances: ZERO_CONFIANCES })
+      expect(result._unsafeUnwrap()).toEqual({
+        total: 0,
+        scopeTotal: 1,
+        confiances: ZERO_CONFIANCES,
+      })
     }),
   )
 

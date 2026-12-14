@@ -3,6 +3,7 @@ import { countSituations, type SituationCountsApiModel } from '@pilote/kpilote-s
 import { ResultAsync } from 'neverthrow'
 
 import { logger } from '@/framework/logger/logger'
+import { db } from '@/framework/persistence/dbStore'
 import { buildIndicateursWhere } from '@/indicateur/buildIndicateursWhere'
 import { loadIndicateurSituations } from '@/indicateur/loadIndicateurSituations'
 
@@ -18,10 +19,11 @@ const build = async ({
   query,
 }: CountIndicateurSituationsParams): Promise<SituationCountsApiModel> => {
   const startedAt = performance.now()
-  const situations = await loadIndicateurSituations({
-    where: buildIndicateursWhere(query),
-    individus: query.individus,
-  })
+  const where = buildIndicateursWhere(query)
+  const [situations, scopeTotal] = await Promise.all([
+    loadIndicateurSituations({ where, individus: query.individus }),
+    db().indicateur.count({ where }),
+  ])
   const counts = countSituations({
     situations: [...situations.values()],
     filters: { confiances: query.confiances ?? [] },
@@ -35,5 +37,5 @@ const build = async ({
     },
     'countIndicateurSituations computed',
   )
-  return counts
+  return { ...counts, scopeTotal }
 }

@@ -37,6 +37,10 @@ export const situationCountsApiModelSchema = z.object({
   total: countSchema.describe(
     'Indicateurs lisibles du périmètre (ceux qui ont un individu lu), sans filtre de situation.',
   ),
+  scopeTotal: countSchema.describe(
+    'Indicateurs du périmètre, lisibles ou non (sans individu lu, donc sans données), sans ' +
+      'filtre de situation.',
+  ),
   confiances: z
     .object({
       OBJECTIF_COMPROMIS: countSchema,
@@ -68,7 +72,7 @@ export const countSituations = ({
 }: {
   situations: ReadonlyArray<IndicateurSituation>
   filters: SituationFilters
-}): SituationCountsApiModel => {
+}): Omit<SituationCountsApiModel, 'scopeTotal'> => {
   const countByConfiance = countBy(situations, (situation) => situation.confiance)
   const countOf = (confiance: ConfianceSituation): number => countByConfiance[confiance] ?? 0
   return {

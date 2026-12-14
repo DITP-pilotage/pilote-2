@@ -160,7 +160,7 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 | `GET /taux-progression/indicateurs` | Par lot : dernier taux de chaque indicateur, ou sa cible seule sans valeur | `listDerniersTauxProgression` |
 | `GET /taux-progression/collections` | Par lot : taux de chaque collection | `listCollectionTauxProgression` |
 | `GET /collections/{id}/taux-progression` | Taux d'une collection et contributions de ses indicateurs | `getCollectionTauxProgression` |
-| `GET /compteurs-indicateurs` | Indicateurs lisibles du périmètre comptés par situation (dernier indice de confiance), sur leur individu lu | `countIndicateurSituations` |
+| `GET /compteurs-indicateurs` | Indicateurs lisibles du périmètre comptés par situation (dernier indice de confiance), sur leur individu lu, et nombre d'indicateurs du périmètre, lisibles ou non (`scopeTotal`) | `countIndicateurSituations` |
 | `GET /indicateurs?confiances=…` | La liste restreinte aux indicateurs lisibles dont la situation est retenue | `listIndicateurs` |
 
 Les outils de l'assistant (`assistant/tools/getSyntheseIndicateur.ts`, `getEvolutionIndicateur.ts`, `getSyntheseCollection.ts`) appellent les mêmes fonctions de calcul. Ils n'ont pas de règle propre.
