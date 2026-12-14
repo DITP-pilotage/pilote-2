@@ -1,4 +1,4 @@
-import type { ConfianceSituation } from '../situation'
+import type { AlerteIndicateur, ConfianceSituation } from '../situation'
 import type { AnalyticsEvent } from './schema'
 
 export type AnalyticsEntityType = 'indicateur' | 'collection'
@@ -19,9 +19,9 @@ export type DashboardIndividuChangeContext = {
   referentiel_id: string
 }
 
-// `filter` : la confiance cliquée dans le bloc « En un coup d'œil ».
+// `filter` : la confiance ou l'alerte cliquée dans le bloc « En un coup d'œil ».
 export type DashboardSituationToggleContext = {
-  filter: ConfianceSituation
+  filter: ConfianceSituation | AlerteIndicateur
   selected: boolean
 }
 

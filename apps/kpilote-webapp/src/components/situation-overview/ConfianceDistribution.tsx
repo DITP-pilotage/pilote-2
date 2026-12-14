@@ -19,7 +19,7 @@ export function ConfianceDistribution({
   selected: ReadonlyArray<ConfianceSituation>
   onToggle: (confiance: ConfianceSituation) => void
 }) {
-  // L'anneau se rapporte à la somme de sa répartition.
+  // Les compteurs suivent les alertes sélectionnées : l'anneau se rapporte à leur somme.
   const total = sumBy(CATEGORIES_CONFIANCE, (categorie) => counts.confiances[categorie])
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border bg-surface px-5 pt-3.5 pb-4">

@@ -2,9 +2,10 @@ import {
   type IndicateurListApiModel,
   type ListIndicateursQuery,
 } from '@pilote/kpilote-shared/indicateur'
-import { matchesSituationFilters } from '@pilote/kpilote-shared/situation'
+import { hasSituationFilter, matchesSituationFilters } from '@pilote/kpilote-shared/situation'
 import { ResultAsync } from 'neverthrow'
 
+import { logger } from '@/framework/logger/logger'
 import { db } from '@/framework/persistence/dbStore'
 import { paginateBySegments } from '@/framework/persistence/paginateBySegments'
 import { type Prisma } from '@/generated/prisma/client'
@@ -73,12 +74,27 @@ const withSituationFilters = async ({
   where: Prisma.IndicateurWhereInput
   query: ListIndicateursQuery
 }): Promise<Prisma.IndicateurWhereInput> => {
-  const filters = { confiances: query.confiances ?? [] }
-  if (filters.confiances.length === 0) return where
-  const situations = await loadIndicateurSituations({ where, individus: query.individus })
+  const filters = { confiances: query.confiances ?? [], alertes: query.alertes ?? [] }
+  if (!hasSituationFilter(filters)) return where
+  const startedAt = performance.now()
+  const situations = await loadIndicateurSituations({
+    where,
+    individus: query.individus,
+    alertes: filters.alertes,
+  })
   const retainedIds = [...situations]
     .filter(([, situation]) => matchesSituationFilters({ situation, filters }))
     .map(([indicateurId]) => indicateurId)
+  logger.info(
+    {
+      event: 'indicateur.listIndicateurs.situationFilters.timing',
+      individus: query.individus ?? null,
+      nbIndicateursLisibles: situations.size,
+      nbIndicateursRetenus: retainedIds.length,
+      durationMs: Math.round(performance.now() - startedAt),
+    },
+    'listIndicateurs situation filters computed',
+  )
   return { AND: [where, { id: { in: retainedIds } }] }
 }
 

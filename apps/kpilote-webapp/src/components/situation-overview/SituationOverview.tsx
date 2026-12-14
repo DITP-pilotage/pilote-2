@@ -1,11 +1,16 @@
 import { analyticsEvents } from '@pilote/kpilote-shared/analytics/events'
 import { type CountIndicateurSituationsQuery } from '@pilote/kpilote-shared/indicateur'
-import { hasSituationFilter, type SituationFilters } from '@pilote/kpilote-shared/situation'
+import {
+  ALERTES_INDICATEUR,
+  hasSituationFilter,
+  type SituationFilters,
+} from '@pilote/kpilote-shared/situation'
 import { useSuspenseQuery } from '@tanstack/react-query'
 
 import { analytics } from '@/analytics/tracker'
+import { AlerteToggle } from '@/components/situation-overview/AlerteToggle'
 import { ConfianceDistribution } from '@/components/situation-overview/ConfianceDistribution'
-import { NO_SITUATION_FILTER, toggleConfiance } from '@/lib/situationFilters'
+import { NO_SITUATION_FILTER, toggleAlerte, toggleConfiance } from '@/lib/situationFilters'
 import { situationSummary } from '@/lib/situationSummary'
 import { indicateurSituationCountsQueryOptions } from '@/queries/indicateurs'
 
@@ -41,19 +46,44 @@ export function SituationOverview({
           Tout effacer
         </button>
       </div>
-      <ConfianceDistribution
-        counts={counts}
-        selected={filters.confiances}
-        onToggle={(confiance) => {
-          analytics.trackEvent(
-            analyticsEvents.dashboard.situationToggle({
-              filter: confiance,
-              selected: !filters.confiances.includes(confiance),
-            }),
-          )
-          onFiltersChange(toggleConfiance({ filters, confiance }))
-        }}
-      />
+      <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
+        <ConfianceDistribution
+          counts={counts}
+          selected={filters.confiances}
+          onToggle={(confiance) => {
+            analytics.trackEvent(
+              analyticsEvents.dashboard.situationToggle({
+                filter: confiance,
+                selected: !filters.confiances.includes(confiance),
+              }),
+            )
+            onFiltersChange(toggleConfiance({ filters, confiance }))
+          }}
+        />
+        <div className="flex flex-col gap-2 rounded-md border border-border bg-surface px-5 pt-3.5 pb-4">
+          <h3 className="text-sm font-bold">À surveiller</h3>
+          {/* Les tuiles se partagent la hauteur de la carte, alignée sur celle de la confiance. */}
+          <div className="grid flex-1 auto-rows-fr gap-2">
+            {ALERTES_INDICATEUR.map((alerte) => (
+              <AlerteToggle
+                key={alerte}
+                alerte={alerte}
+                count={counts.alertes[alerte]}
+                isSelected={filters.alertes.includes(alerte)}
+                onToggle={() => {
+                  analytics.trackEvent(
+                    analyticsEvents.dashboard.situationToggle({
+                      filter: alerte,
+                      selected: !filters.alertes.includes(alerte),
+                    }),
+                  )
+                  onFiltersChange(toggleAlerte({ filters, alerte }))
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
       <p className="text-xs text-text-muted">
         {situationSummary({
           total: counts.total,

@@ -1,37 +1,106 @@
+import { type DateTrunc } from '@pilote/kpilote-shared/dates'
+import { isUnfavorableVariation } from '@pilote/kpilote-shared/interpretation'
 import {
+  ALERTES_INDICATEUR,
+  type AlerteIndicateur,
   CONFIANCE_NON_RENSEIGNEE,
   type IndicateurSituation,
 } from '@pilote/kpilote-shared/situation'
+import { groupBy } from 'es-toolkit'
 
+import { withConcurrency } from '@/framework/concurrency'
 import { db } from '@/framework/persistence/dbStore'
 import { type Prisma } from '@/generated/prisma/client'
+import { type SensSouhaite } from '@/generated/prisma/enums'
 import { loadLastNiveauxConfiance } from '@/niveauConfiance/loadLastNiveauxConfiance'
+import { computeVariation } from '@/valeurAvancement/computeVariation'
+import { loadDerniersPoints } from '@/valeurAvancement/loadDerniersPoints'
+import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCibles'
+
+// Même découpage que la carte indicateur (`GET /dernieres-valeurs`).
+const DATE_TRUNC: DateTrunc = 'month'
+
+type Reading = {
+  indicateur: { id: string; sensSouhaite: SensSouhaite }
+  individu: IndividuRef
+}
+
+const hasEvolutionDefavorable = async ({ indicateur, individu }: Reading): Promise<boolean> => {
+  const points = await loadDerniersPoints({
+    indicateurId: indicateur.id,
+    individu,
+    dateTrunc: DATE_TRUNC,
+  })
+  if (!points?.previous) return false
+  const variation = computeVariation([points.last, points.previous])
+  if (variation === null) return false
+  return isUnfavorableVariation({ variation, sensSouhaite: indicateur.sensSouhaite })
+}
+
+const ALERTE_CHECKS: Record<AlerteIndicateur, (reading: Reading) => Promise<boolean>> = {
+  EVOLUTION_DEFAVORABLE: hasEvolutionDefavorable,
+}
 
 // Situation de chaque indicateur lisible du périmètre, sur son individu lu,
 // avec les mêmes lectures que la carte indicateur. Un indicateur sans individu
 // lu est absent de la Map. Clé : id interne de l'indicateur.
+// Seules les `alertes` demandées sont évaluées : chacune résout une série par
+// indicateur, et une liste filtrée n'a besoin que des alertes qu'elle filtre.
 export const loadIndicateurSituations = async ({
   where,
   individus,
+  alertes,
 }: {
   where: Prisma.IndicateurWhereInput
   individus: ReadonlyArray<string> | undefined
+  alertes: ReadonlyArray<AlerteIndicateur>
 }): Promise<ReadonlyMap<string, IndicateurSituation>> => {
-  const indicateurs = await db().indicateur.findMany({ where, select: { id: true } })
+  const indicateurs = await db().indicateur.findMany({
+    where,
+    select: { id: true, sensSouhaite: true },
+  })
   const individusCibles = await resolveIndividusCibles({
     selectedPublicIds: individus,
     indicateurIds: indicateurs.map((indicateur) => indicateur.id),
   })
-  const readings = [...individusCibles].map(([indicateurId, individu]) => ({
-    indicateurId,
-    individuId: individu.id,
-  }))
-  const indiceOf = await loadLastNiveauxConfiance(readings)
+  const readings: Reading[] = indicateurs.flatMap((indicateur) => {
+    const individu = individusCibles.get(indicateur.id)
+    return individu ? [{ indicateur, individu }] : []
+  })
+  // Chaque alerte une seule fois, quel que soit le nombre de fois où la requête la répète.
+  const wantedAlertes = ALERTES_INDICATEUR.filter((alerte) => alertes.includes(alerte))
+  const checks = readings.flatMap((reading) => wantedAlertes.map((alerte) => ({ reading, alerte })))
+  const [indiceOf, results] = await Promise.all([
+    loadLastNiveauxConfiance(
+      readings.map(({ indicateur, individu }) => ({
+        indicateurId: indicateur.id,
+        individuId: individu.id,
+      })),
+    ),
+    // Une tâche par indicateur et par alerte, dans une seule file : chacune ouvre
+    // un contexte de résolution, on borne ceux qui vivent en même temps.
+    withConcurrency(
+      checks.map(({ reading, alerte }) => async () => ({
+        indicateurId: reading.indicateur.id,
+        alerte,
+        isRaised: await ALERTE_CHECKS[alerte](reading),
+      })),
+    ),
+  ])
+  const raisedByIndicateur = groupBy(
+    results.filter((result) => result.isRaised),
+    (result) => result.indicateurId,
+  )
   return new Map(
-    readings.map((reading) => [
-      reading.indicateurId,
-      { confiance: indiceOf(reading) ?? CONFIANCE_NON_RENSEIGNEE },
+    readings.map(({ indicateur, individu }) => [
+      indicateur.id,
+      {
+        confiance:
+          indiceOf({ indicateurId: indicateur.id, individuId: individu.id }) ??
+          CONFIANCE_NON_RENSEIGNEE,
+        alertes: (raisedByIndicateur[indicateur.id] ?? []).map((result) => result.alerte),
+      },
     ]),
   )
 }

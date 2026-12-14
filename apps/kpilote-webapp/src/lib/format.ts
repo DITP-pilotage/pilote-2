@@ -1,10 +1,12 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
-import { type Interpretation } from '@pilote/kpilote-shared/interpretation'
+import { DIFFERENCE_FR_FORMAT, type Interpretation } from '@pilote/kpilote-shared/interpretation'
 
 // Défaut d'Intl : les nombres s'affichent avec au plus 3 décimales.
 const numberFr = new Intl.NumberFormat('fr-FR')
-const differenceFr = new Intl.NumberFormat('fr-FR', { signDisplay: 'exceptZero' })
+// Même formateur que le signe affiché (`displayedDifferenceSign`) : le nombre écrit et
+// sa lecture favorable ou défavorable ne peuvent pas diverger.
+const differenceFr = DIFFERENCE_FR_FORMAT
 const dateFr = new Intl.DateTimeFormat('fr-FR')
 const heureFr = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const monthYearShortOptions = { month: 'short', year: '2-digit' } as const
@@ -35,16 +37,6 @@ export const formatDifferenceFr = (
   value: number,
   unite: UniteIndicateurApiModel | null = null,
 ): string => formatAvecUnite(differenceFr, value, unite)
-
-// Signe de la différence telle que formatDifferenceFr l'affiche, donc après arrondi :
-// une différence affichée « 0 » n'a pas de signe et se lit comme nulle. La couleur,
-// « STABLE » et « à la médiane » suivent ainsi le nombre lu.
-export const displayedDifferenceSign = (value: number): -1 | 0 | 1 => {
-  const types = differenceFr.formatToParts(value).map((part) => part.type)
-  if (types.includes('minusSign')) return -1
-  if (types.includes('plusSign')) return 1
-  return 0
-}
 
 // Lecture d'une différence selon le sens souhaité, à afficher à côté de sa couleur
 // (RGAA 3.1) ; une différence neutre ne s'annote pas.
