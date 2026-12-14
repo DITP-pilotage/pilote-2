@@ -19,6 +19,8 @@ Les règles `kpilote-common.md` et `kpilote-react.md` s'appliquent aussi.
 ### Les loaders appellent des fonctions `loadX({ queryClient, ... })`
 Définies dans `queries/` à côté des query options (`loadIndicateur({ queryClient, indicateurId })`), elles appellent `fetchQuery` ou `ensureQueryData`.
 Pourquoi : le loader et le composant partagent la même définition de requête.
+- Exception : une donnée secondaire de l'écran, dont l'échec ne doit pas faire tomber la page (un bloc de compteurs au-dessus d'une liste), se précharge par `prefetchX({ queryClient, ... })`, qui appelle `prefetchQuery`. Le loader l'attend avec le reste (`await Promise.all([...])`) pour que la page s'affiche d'un coup ; `prefetchQuery` ne lève pas, et le composant qui lit la donnée est entouré d'une `ErrorBoundary` (`@pilote/kpilote-ui/ErrorBoundary`) qui n'affiche que son bloc en erreur. La query option borne ses nouvelles tentatives (`retry: 1`) : le loader ne doit pas retenir la page derrière plusieurs essais espacés.
+- À faire : `prefetchIndicateurSituationCounts` (`queries/indicateurs.ts`), attendu par le loader du tableau de bord.
 
 ## Mutations
 
