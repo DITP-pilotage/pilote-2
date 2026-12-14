@@ -137,6 +137,15 @@ Décision de Triko : la PR qui supprime une colonne en base la retire aussi du d
 - Aucune autre colonne ne change : l'ancien et le nouveau `chantier_territoire`, compilés puis exécutés en lecture seule sur `pilote_demo`, donnent 20 280 lignes de chaque côté et un `EXCEPT ALL` vide dans les deux sens, sur les colonnes gardées.
 - Ordre de déploiement : avant, le datajob pouvait partir le premier. Il ne le peut plus, puisque le nouveau modèle ne produit plus des colonnes que la table a encore avant la migration. C'est le même ordre que la PR 11 : l'appli (migration), puis le datajob, dans la même heure.
 
+### Révision du 2026-12-14 : l'affichage passe dans une PR à part
+
+Décision de Triko : cette PR garde le calcul de la tendance et du taux précédent par jalon, et reprend l'affichage d'avant. La nouvelle présentation (section « Affichage » ci-dessous) part dans une PR en haut de la pile, au-dessus de #2882.
+
+Dans cette PR, l'affichage est donc celui de dev, branché sur la tendance du jalon par défaut :
+- accueil, rapport détaillé et tuiles : colonne « Tendance », `BadgeTendance` et infobulles de dev ;
+- page chantier et rapport détaillé : bloc « Evolution temporelle » de dev, qui lit `derniereEvolution` (tendance, taux précédent et sa date) au lieu des colonnes du mandat ;
+- seul écart avec dev : l'année affichée sous « Evolution temporelle » est celle du jalon par défaut (`derniereEvolution.jalon`), et non le jalon sélectionné ni « 2026 » en dur, pour rester celle de la tendance affichée.
+
 ## Affichage
 
 Dessiné sur le canevas. Les dates suivent le format actuel (MM/YYYY, avec `PiloteDateFormatter` dans le widget).
