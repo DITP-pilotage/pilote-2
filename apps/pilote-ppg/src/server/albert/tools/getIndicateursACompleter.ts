@@ -2,7 +2,7 @@ import type { $Enums } from "@prisma/client";
 import { tool, type ModelMessage } from "ai";
 import { z } from "zod";
 import { configuration } from "@/config";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
 import type { GetIndicateursNonAJourQuery } from "@/server/chantiers/infrastructure/queries/GetIndicateursNonAJourQuery";
 import type {
   GetIndicateursSansViVcQuery,

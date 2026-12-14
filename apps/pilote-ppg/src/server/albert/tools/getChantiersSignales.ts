@@ -12,7 +12,7 @@ import {
 } from "@/server/chantiers/app/contrats/TypeAlerteChantier";
 import { territoireCodeVersMailleCodeInsee } from "@/server/utils/territoires";
 import { configuration } from "@/config";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
 import {
   libelleCategorieSignalement,
   libelleNiveauDeConfiance,

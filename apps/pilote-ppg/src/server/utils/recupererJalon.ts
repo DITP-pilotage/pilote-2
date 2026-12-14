@@ -1,6 +1,6 @@
 import { verifyValeurIsNotNullOrUndefined } from "@/server/utils/VerifyValeurIsNotNullOrUndefined";
 import { configuration } from "@/config";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
 
 export const recupererJalonParDefaut = () =>
   getAnneeDateDeBascule(

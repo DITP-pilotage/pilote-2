@@ -25,7 +25,7 @@ import {
 } from "@/server/chantiers/domain/ChantierPourExport";
 import { IndicateurRepository } from "@/server/chantiers/domain/ports/IndicateurRepository";
 import type { Inject } from "@/server/chantiers/module";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
 import { configuration } from "@/config";
 
 const presenterEnIndicateurExportContrat = (

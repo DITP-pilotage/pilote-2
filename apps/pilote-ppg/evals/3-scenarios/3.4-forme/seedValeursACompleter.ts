@@ -1,5 +1,5 @@
 import { configuration } from "@/config";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
 import { getPrisma } from "@/server/framework/persistence/PrismaTransaction";
 import { fixtures } from "@/test/fixtures";
 import type { TerritoireRef } from "../../seeds";

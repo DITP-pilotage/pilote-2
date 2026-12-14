@@ -1,4 +1,4 @@
-import { getAnneeDateDeBascule } from "@/client/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
 import { useEnv } from "@/client/hooks/useEnv";
 import { useNow } from "@/client/hooks/useNow";
 import { buildJalons } from "@/client/utils/jalons";

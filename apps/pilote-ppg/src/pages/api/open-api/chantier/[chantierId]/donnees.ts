@@ -6,7 +6,7 @@ import { endpointProtege } from "@/server/app/error-boundary/endpoint-protege";
 import { recupererUtilisateurAuthentifieOpenApi } from "@/server/app/open-api/endpointOpenApi";
 import { ForbiddenError } from "@/shared/errors/forbidden-error";
 import { BadRequestError } from "@/shared/errors/bad-request-error";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
 import { configuration } from "@/config";
 
 const handle = async (request: NextApiRequest, response: NextApiResponse) => {

@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { configuration } from "@/config";
 import { DonneeChantierContrat } from "@/server/chantiers/app/contrats/DonneeChantierContrat";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+import { getAnneeDateDeBascule } from "@/shared/jalon/getAnneeDateDeBascule";
 import { test } from "../fixtures";
 
 const jalonParDefaut = getAnneeDateDeBascule(
