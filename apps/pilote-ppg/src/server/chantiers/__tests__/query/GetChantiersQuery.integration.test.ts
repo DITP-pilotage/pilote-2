@@ -5,7 +5,11 @@ import { PrismaPilote } from "@/server/framework/persistence/PrismaPilote";
 import { GetChantiersQuery } from "@/server/chantiers/query/GetChantiersQuery";
 
 describe("GetChantiersQuery — plusieurs territoires", () => {
-  const query = new GetChantiersQuery({ prisma: new PrismaPilote() });
+  let query: GetChantiersQuery;
+
+  beforeEach(() => {
+    query = new GetChantiersQuery({ prisma: new PrismaPilote() });
+  });
 
   const semerChantier = async () => {
     const chantier = await fixtures.chantierIdentite({
@@ -104,7 +108,11 @@ describe("GetChantiersQuery — plusieurs territoires", () => {
 });
 
 describe("GetChantiersQuery — synthèse des résultats", () => {
-  const query = new GetChantiersQuery({ prisma: new PrismaPilote() });
+  let query: GetChantiersQuery;
+
+  beforeEach(() => {
+    query = new GetChantiersQuery({ prisma: new PrismaPilote() });
+  });
 
   const semerChantierEnBretagne = async () => {
     const chantier = await fixtures.chantierIdentite({
@@ -198,7 +206,11 @@ describe("GetChantiersQuery — synthèse des résultats", () => {
 });
 
 describe("GetChantiersQuery — tendance", () => {
-  const query = new GetChantiersQuery({ prisma: new PrismaPilote() });
+  let query: GetChantiersQuery;
+
+  beforeEach(() => {
+    query = new GetChantiersQuery({ prisma: new PrismaPilote() });
+  });
 
   const semerChantierAvecTendances = async (
     tendances: Record<number, $Enums.type_tendance>,
@@ -239,7 +251,7 @@ describe("GetChantiersQuery — tendance", () => {
       });
 
       // When
-      const resultats = await query.execute({
+      const [resultat] = await query.execute({
         territoireCodes: ["REG-53"],
         jalon: 2025,
         jalonParDefaut: 2026,
@@ -247,9 +259,9 @@ describe("GetChantiersQuery — tendance", () => {
       });
 
       // Then
-      expect(
-        resultats[0].chantiers.map((resultat) => resultat.tendance),
-      ).toEqual(["HAUSSE"]);
+      expect(resultat.chantiers.map(({ tendance }) => tendance)).toEqual([
+        "HAUSSE",
+      ]);
     }),
   );
 
@@ -267,7 +279,7 @@ describe("GetChantiersQuery — tendance", () => {
       });
 
       // When
-      const resultats = await query.execute({
+      const [resultat] = await query.execute({
         territoireCodes: ["REG-53"],
         jalon: 2025,
         jalonParDefaut: 2026,
@@ -276,9 +288,9 @@ describe("GetChantiersQuery — tendance", () => {
       });
 
       // Then
-      expect(
-        resultats[0].chantiers.map((resultat) => resultat.chantier.id),
-      ).toEqual([chantierEnHausse.id]);
+      expect(resultat.chantiers.map(({ chantier }) => chantier.id)).toEqual([
+        chantierEnHausse.id,
+      ]);
     }),
   );
 });
