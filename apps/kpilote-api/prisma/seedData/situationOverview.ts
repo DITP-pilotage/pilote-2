@@ -10,6 +10,8 @@
 // - des cibles à renseigner (IND-001, IND-003, IND-004, IND-005, IND-033 : cible
 //   attendue, aucun objectif sur NAT-FR).
 
+import { decimalsOf } from '@pilote/kpilote-shared/nombre'
+
 import { type IndiceConfiance } from '../../src/generated/prisma/enums.js'
 
 export const NIVEAUX_CONFIANCE_INDIVIDU = 'NAT-FR'
@@ -58,7 +60,7 @@ export const niveauxConfianceSeed: ReadonlyArray<{
 // précédente dans le sens contraire au sens souhaité : l'agrégat national suit.
 // Facteur appliqué à la dernière date de la série générée, résultat arrondi à la
 // précision de la valeur d'origine.
-const DERNIERE_VALEUR_DEFAVORABLE: ReadonlyMap<string, number> = new Map([
+const UNFAVORABLE_LAST_VALEUR_FACTOR: ReadonlyMap<string, number> = new Map([
   // À la hausse : la dernière valeur baisse de 10 %.
   ['IND-037', 0.9],
 ])
@@ -70,13 +72,11 @@ type ValeurSeed = {
   valeur: number
 }
 
-const decimalsOf = (valeur: number): number => String(valeur).split('.')[1]?.length ?? 0
-
-export const applyDerniereValeurDefavorable = <T extends ValeurSeed>(
+export const applyUnfavorableLastValeur = <T extends ValeurSeed>(
   valeurs: ReadonlyArray<T>,
 ): ReadonlyArray<T> => {
   const [first] = valeurs
-  const factor = first ? DERNIERE_VALEUR_DEFAVORABLE.get(first.indicateurPublicId) : undefined
+  const factor = first ? UNFAVORABLE_LAST_VALEUR_FACTOR.get(first.indicateurPublicId) : undefined
   if (factor === undefined) return valeurs
   const lastDate = valeurs.reduce((max, valeur) => (valeur.date > max ? valeur.date : max), '')
   return valeurs.map((valeur) =>

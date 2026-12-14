@@ -45,3 +45,7 @@ export const roundToSignificantDigits = ({
 // écrit les écarts avec ce formateur et l'interprétation en lit le signe : le nombre
 // affiché et sa lecture favorable ou défavorable ne peuvent pas diverger.
 export const DIFFERENCE_FR_FORMAT = new Intl.NumberFormat('fr-FR', { signDisplay: 'exceptZero' })
+
+// Nombre de décimales écrites d'un nombre (62,4 → 1) : pour arrondir un résultat à
+// la précision de sa valeur d'origine.
+export const decimalsOf = (value: number): number => String(value).split('.')[1]?.length ?? 0

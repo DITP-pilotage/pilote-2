@@ -23,10 +23,10 @@ import {
   indicateursAxesSeed,
 } from './seedData/indicateursAxes.js'
 import {
-  applyDerniereValeurDefavorable,
+  applyUnfavorableLastValeur,
   NIVEAUX_CONFIANCE_INDIVIDU,
   niveauxConfianceSeed,
-} from './seedData/coupOeil.js'
+} from './seedData/situationOverview.js'
 import {
   buildObjectifsPourIndicateur,
   buildValeursPourIndicateur,
@@ -979,7 +979,7 @@ const main = async () => {
 
     const generated = applyScenariosToValeurs({
       indicateurPublicId: lien.indicateurPublicId,
-      valeurs: applyDerniereValeurDefavorable(
+      valeurs: applyUnfavorableLastValeur(
         buildValeursPourIndicateur({
           indicateurPublicId: lien.indicateurPublicId,
           individuPublicIds: individusPublicIds,
@@ -1465,7 +1465,7 @@ const main = async () => {
 
   const contactsUtilesCount = 4
 
-  // Niveaux de confiance du bloc « En un coup d'œil » (seedData/coupOeil.ts). Les
+  // Niveaux de confiance du bloc « En un coup d'œil » (seedData/situationOverview.ts). Les
   // commentaires CONFIANCE de ditp.admin sur chaque couple sont remplacés à chaque
   // passage, texte modifié compris : celui du seed reste le dernier publié, donc
   // celui que lisent la carte et le bloc.
