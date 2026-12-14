@@ -5,7 +5,7 @@ import {
 
 import { db } from '@/framework/persistence/dbStore'
 import { type Prisma } from '@/generated/prisma/client'
-import { loadDerniersNiveauxConfiance } from '@/niveauConfiance/loadDerniersNiveauxConfiance'
+import { loadLastNiveauxConfiance } from '@/niveauConfiance/loadLastNiveauxConfiance'
 import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCibles'
 
 // Situation de chaque indicateur lisible du périmètre, sur son individu lu,
@@ -23,15 +23,15 @@ export const loadIndicateurSituations = async ({
     selectedPublicIds: individus,
     indicateurIds: indicateurs.map((indicateur) => indicateur.id),
   })
-  const lectures = [...individusCibles].map(([indicateurId, individu]) => ({
+  const readings = [...individusCibles].map(([indicateurId, individu]) => ({
     indicateurId,
     individuId: individu.id,
   }))
-  const indiceOf = await loadDerniersNiveauxConfiance(lectures)
+  const indiceOf = await loadLastNiveauxConfiance(readings)
   return new Map(
-    lectures.map((lecture) => [
-      lecture.indicateurId,
-      { confiance: indiceOf(lecture) ?? CONFIANCE_NON_RENSEIGNEE },
+    readings.map((reading) => [
+      reading.indicateurId,
+      { confiance: indiceOf(reading) ?? CONFIANCE_NON_RENSEIGNEE },
     ]),
   )
 }

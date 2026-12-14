@@ -8,7 +8,7 @@ import { ResultAsync } from 'neverthrow'
 import { requireCurrentPrincipalId } from '@/framework/auth/userContext'
 import { db } from '@/framework/persistence/dbStore'
 import { withIndicateurReadPermission } from '@/indicateur/permissions'
-import { loadDerniersNiveauxConfiance } from '@/niveauConfiance/loadDerniersNiveauxConfiance'
+import { loadLastNiveauxConfiance } from '@/niveauConfiance/loadLastNiveauxConfiance'
 import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCibles'
 
 type ListDerniersNiveauxConfianceParams = {
@@ -37,7 +37,7 @@ const build = async ({
     const individu = individusCibles.get(indicateur.id)
     return individu ? [{ indicateur, individu }] : []
   })
-  const indiceOf = await loadDerniersNiveauxConfiance(
+  const indiceOf = await loadLastNiveauxConfiance(
     lectures.map(({ indicateur, individu }) => ({
       indicateurId: indicateur.id,
       individuId: individu.id,

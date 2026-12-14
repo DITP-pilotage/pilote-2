@@ -633,7 +633,7 @@ describe.concurrent('listIndicateurs', () => {
   })
 
   describe('filtre de situation', () => {
-    const setupDeuxIndicateursLisibles = async () => {
+    const setupReadableIndicateurs = async () => {
       const [compromis, sansNiveau, horsPerimetre] = testIndicateurIds(3)
       const [referentielLu, autreReferentiel] = testReferentielIds(2)
       const individuId = testDeptId()
@@ -671,7 +671,7 @@ describe.concurrent('listIndicateurs', () => {
     it(
       'ne garde que les indicateurs dont la confiance est sélectionnée',
       integrationTest(async () => {
-        const { apiKey, individuId, compromis } = await setupDeuxIndicateursLisibles()
+        const { apiKey, individuId, compromis } = await setupReadableIndicateurs()
 
         const result = await runAsPrincipal(apiKey.id, () =>
           listIndicateurs({
@@ -692,7 +692,7 @@ describe.concurrent('listIndicateurs', () => {
     it(
       "retire les indicateurs non lisibles dès qu'un filtre est actif",
       integrationTest(async () => {
-        const { apiKey, individuId, compromis, sansNiveau } = await setupDeuxIndicateursLisibles()
+        const { apiKey, individuId, compromis, sansNiveau } = await setupReadableIndicateurs()
 
         const result = await runAsPrincipal(apiKey.id, () =>
           listIndicateurs({
@@ -715,7 +715,7 @@ describe.concurrent('listIndicateurs', () => {
     it(
       'garde les indicateurs non lisibles sans filtre',
       integrationTest(async () => {
-        const { apiKey, individuId, horsPerimetre } = await setupDeuxIndicateursLisibles()
+        const { apiKey, individuId, horsPerimetre } = await setupReadableIndicateurs()
 
         const result = await runAsPrincipal(apiKey.id, () =>
           listIndicateurs({ query: { individus: [individuId] } }),

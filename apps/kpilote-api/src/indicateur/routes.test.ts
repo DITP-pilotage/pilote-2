@@ -280,8 +280,8 @@ describe.concurrent('GET /compteurs-indicateurs', () => {
         confiances: { NON_RENSEIGNE: expect.any(Number) },
       })
 
-      const invalide = await app.request('/compteurs-indicateurs?confiances=INCONNU', { headers })
-      expect(invalide.status).toBe(400)
+      const invalid = await app.request('/compteurs-indicateurs?confiances=INCONNU', { headers })
+      expect(invalid.status).toBe(400)
     }),
   )
 })
