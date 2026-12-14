@@ -4,7 +4,13 @@ import { IndicateurPermissionAction } from '@/generated/prisma/enums'
 import { countIndicateurSituations } from '@/indicateur/queries/countIndicateurSituations'
 import { fixtures } from '@/test/fixtures'
 import { integrationTest } from '@/test/integrationTest'
-import { testDeptId, testIndicateurIds, testReferentielId } from '@/test/randomIds'
+import {
+  testDeptId,
+  testDeptIds,
+  testIndicateurIds,
+  testReferentielId,
+  testReferentielIds,
+} from '@/test/randomIds'
 import { runAsPrincipal } from '@/test/runAsPrincipal'
 
 const ZERO_CONFIANCES = {
@@ -224,7 +230,7 @@ describe.concurrent('countIndicateurSituations', () => {
     integrationTest(async () => {
       const [indicateurId] = testIndicateurIds(1)
       const referentielId = testReferentielId()
-      const [deptA, deptB] = [testDeptId(), testDeptId()]
+      const [deptA, deptB] = testDeptIds(2)
       await fixtures.indicateur({ publicId: indicateurId, cibleAttendue: false })
       await fixtures.individu(
         { publicId: deptA, referentiel: { publicId: referentielId } },
@@ -257,7 +263,7 @@ describe.concurrent('countIndicateurSituations', () => {
     "ne compte pas un indicateur qu'aucun individu sélectionné ne concerne",
     integrationTest(async () => {
       const [lisible, horsPerimetre] = testIndicateurIds(2)
-      const [referentielLu, autreReferentiel] = [testReferentielId(), testReferentielId()]
+      const [referentielLu, autreReferentiel] = testReferentielIds(2)
       const individuId = testDeptId()
       await fixtures.indicateur(
         { publicId: lisible, cibleAttendue: false },
