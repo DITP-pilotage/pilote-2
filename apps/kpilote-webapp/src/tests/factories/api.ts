@@ -60,6 +60,7 @@ export const buildSituationCounts = (
   override: Partial<SituationCountsApiModel> = {},
 ): SituationCountsApiModel => ({
   total: 0,
+  scopeTotal: 0,
   confiances: {
     OBJECTIF_COMPROMIS: 0,
     APPUIS_NECESSAIRE: 0,

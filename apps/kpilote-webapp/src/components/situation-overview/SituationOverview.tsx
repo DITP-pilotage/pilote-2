@@ -6,6 +6,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { analytics } from '@/analytics/tracker'
 import { ConfianceDistribution } from '@/components/situation-overview/ConfianceDistribution'
 import { NO_SITUATION_FILTER, toggleConfiance } from '@/lib/situationFilters'
+import { situationSummary } from '@/lib/situationSummary'
 import { indicateurSituationCountsQueryOptions } from '@/queries/indicateurs'
 
 // Bloc « En un coup d'œil » : la situation des indicateurs lisibles du périmètre,
@@ -30,15 +31,15 @@ export function SituationOverview({
         <h2 id={titleId} className="text-xs font-bold uppercase tracking-widest text-primary">
           En un coup d’œil
         </h2>
-        {hasSituationFilter(filters) ? (
-          <button
-            type="button"
-            onClick={() => onFiltersChange(NO_SITUATION_FILTER)}
-            className="cursor-pointer text-sm text-primary underline"
-          >
-            Tout effacer
-          </button>
-        ) : null}
+        {/* Toujours affiché, désactivé sans filtre : le bloc ne bouge pas au premier clic. */}
+        <button
+          type="button"
+          disabled={!hasSituationFilter(filters)}
+          onClick={() => onFiltersChange(NO_SITUATION_FILTER)}
+          className="cursor-pointer text-sm text-primary underline disabled:cursor-default disabled:text-text-muted disabled:no-underline"
+        >
+          Tout effacer
+        </button>
       </div>
       <ConfianceDistribution
         counts={counts}
@@ -53,6 +54,13 @@ export function SituationOverview({
           onFiltersChange(toggleConfiance({ filters, confiance }))
         }}
       />
+      <p className="text-xs text-text-muted">
+        {situationSummary({
+          total: counts.total,
+          scopeTotal: counts.scopeTotal,
+          hasSelection: (query.individus?.length ?? 0) > 0,
+        })}
+      </p>
     </section>
   )
 }

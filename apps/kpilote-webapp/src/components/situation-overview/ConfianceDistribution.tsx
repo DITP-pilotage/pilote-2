@@ -42,7 +42,7 @@ export function ConfianceDistribution({
             </>
           }
         />
-        <div className="flex w-full flex-wrap content-center gap-2">
+        <div className="flex flex-wrap content-center gap-2">
           {CATEGORIES_CONFIANCE.map((categorie) => (
             <ConfianceLegendRow
               key={categorie}

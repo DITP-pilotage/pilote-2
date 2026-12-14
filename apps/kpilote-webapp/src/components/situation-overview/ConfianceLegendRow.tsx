@@ -1,5 +1,3 @@
-import { Check } from 'lucide-react'
-
 import { iconeMeteoIndice } from '@/components/commentaires/niveauConfianceAffichage'
 import { colorOfCategorie } from '@/components/situation-overview/categorieColor'
 import {
@@ -49,11 +47,10 @@ export function ConfianceLegendRow({
       ) : (
         <img src={iconeMeteoIndice(categorie)} alt="" aria-hidden className="h-5 w-auto" />
       )}
-      <span className={clsxm('whitespace-nowrap', isSelected ? 'font-bold' : 'text-text')}>
+      <span className={clsxm('whitespace-nowrap', !isSelected && 'text-text')}>
         {labelOfCategorie(categorie)}
       </span>
       <span className="font-extrabold tabular-nums">{count}</span>
-      {isSelected ? <Check className="size-4" aria-hidden /> : null}
     </button>
   )
 }
