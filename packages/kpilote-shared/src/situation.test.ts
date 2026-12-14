@@ -94,6 +94,20 @@ describe.concurrent('countSituations : indicateurs des alertes', () => {
   })
 })
 
+describe.concurrent('matchesSituationFilters : alertes', () => {
+  it("retient l'une ou l'autre des alertes sélectionnées", () => {
+    const filters = { ...NO_FILTER, alertes: ['EVOLUTION_DEFAVORABLE', 'CIBLE_MANQUANTE'] } as const
+    const sansCible: IndicateurSituation = {
+      indicateur: { id: 'IND-SC', nom: 'sansCible' },
+      confiance: 'NON_RENSEIGNE',
+      alertes: ['CIBLE_MANQUANTE'],
+    }
+    expect(matchesSituationFilters({ situation: sansCible, filters })).toBe(true)
+    expect(matchesSituationFilters({ situation: compromisDefavorable, filters })).toBe(true)
+    expect(matchesSituationFilters({ situation: securise, filters })).toBe(false)
+  })
+})
+
 describe.concurrent('hasSituationFilter', () => {
   it('dit si une confiance ou une alerte est sélectionnée', () => {
     expect(hasSituationFilter(NO_FILTER)).toBe(false)
@@ -118,9 +132,10 @@ describe.concurrent('countSituations', () => {
         OBJECTIF_SECURISE: 0,
         NON_RENSEIGNE: 2,
       },
-      alertes: { EVOLUTION_DEFAVORABLE: 1 },
+      alertes: { EVOLUTION_DEFAVORABLE: 1, CIBLE_MANQUANTE: 0 },
       alerteIndicateurs: {
         EVOLUTION_DEFAVORABLE: [{ id: 'IND-CD', nom: 'compromisDefavorable' }],
+        CIBLE_MANQUANTE: [],
       },
     })
   })
@@ -153,6 +168,6 @@ describe.concurrent('countSituations', () => {
         situations,
         filters: { confiances: ['OBJECTIF_COMPROMIS'], alertes: ['EVOLUTION_DEFAVORABLE'] },
       }).alertes,
-    ).toEqual({ EVOLUTION_DEFAVORABLE: 1 })
+    ).toEqual({ EVOLUTION_DEFAVORABLE: 1, CIBLE_MANQUANTE: 0 })
   })
 })

@@ -13,6 +13,8 @@ import { db } from '@/framework/persistence/dbStore'
 import { type Prisma } from '@/generated/prisma/client'
 import { type SensSouhaite } from '@/generated/prisma/enums'
 import { loadLastNiveauxConfiance } from '@/niveauConfiance/loadLastNiveauxConfiance'
+import { loadResolveObjectifContext } from '@/objectifIndicateurIndividu/loadResolveObjectifContext'
+import { resolveObjectifIndividu } from '@/objectifIndicateurIndividu/resolveObjectifIndividu'
 import { computeVariation } from '@/valeurAvancement/computeVariation'
 import { loadLastPoints } from '@/valeurAvancement/loadLastPoints'
 import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
@@ -22,7 +24,13 @@ import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCible
 const DATE_TRUNC: DateTrunc = 'month'
 
 type Reading = {
-  indicateur: { id: string; publicId: string; nom: string; sensSouhaite: SensSouhaite }
+  indicateur: {
+    id: string
+    publicId: string
+    nom: string
+    sensSouhaite: SensSouhaite
+    cibleAttendue: boolean
+  }
   individu: IndividuRef
 }
 
@@ -38,8 +46,23 @@ const hasUnfavorableEvolution = async ({ indicateur, individu }: Reading): Promi
   return isUnfavorableVariation({ variation, sensSouhaite: indicateur.sensSouhaite })
 }
 
+// Même lecture que le bloc « Cible » de la carte : le dernier taux n'est nul que si
+// l'individu lu n'a aucun objectif, saisi ou agrégé (l'objectif applicable retombe sur
+// le dernier, même échu). On ne charge donc que les objectifs, sans la série. Une
+// cible à zéro est renseignée.
+const hasMissingCible = async ({ indicateur, individu }: Reading): Promise<boolean> => {
+  if (!indicateur.cibleAttendue) return false
+  const { ctx } = await loadResolveObjectifContext({
+    indicateurId: indicateur.id,
+    individusCibles: [individu],
+    dateTrunc: DATE_TRUNC,
+  })
+  return resolveObjectifIndividu({ individuId: individu.id, ctx, cache: new Map() }).size === 0
+}
+
 const ALERTE_CHECKS: Record<AlerteIndicateur, (reading: Reading) => Promise<boolean>> = {
   EVOLUTION_DEFAVORABLE: hasUnfavorableEvolution,
+  CIBLE_MANQUANTE: hasMissingCible,
 }
 
 // Situation de chaque indicateur lisible du périmètre, sur son individu lu,
@@ -58,7 +81,7 @@ export const loadIndicateurSituations = async ({
 }): Promise<ReadonlyMap<string, IndicateurSituation>> => {
   const indicateurs = await db().indicateur.findMany({
     where,
-    select: { id: true, publicId: true, nom: true, sensSouhaite: true },
+    select: { id: true, publicId: true, nom: true, sensSouhaite: true, cibleAttendue: true },
   })
   const individusCibles = await resolveIndividusCibles({
     selectedPublicIds: individus,

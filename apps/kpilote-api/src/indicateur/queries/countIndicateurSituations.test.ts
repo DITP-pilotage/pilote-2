@@ -4,13 +4,7 @@ import { IndicateurPermissionAction } from '@/generated/prisma/enums'
 import { countIndicateurSituations } from '@/indicateur/queries/countIndicateurSituations'
 import { fixtures } from '@/test/fixtures'
 import { integrationTest } from '@/test/integrationTest'
-import {
-  testDeptId,
-  testDeptIds,
-  testIndicateurIds,
-  testReferentielId,
-  testReferentielIds,
-} from '@/test/randomIds'
+import { testDeptId, testIndicateurIds, testReferentielId } from '@/test/randomIds'
 import { runAsPrincipal } from '@/test/runAsPrincipal'
 
 const ZERO_CONFIANCES = {
@@ -21,8 +15,8 @@ const ZERO_CONFIANCES = {
   NON_RENSEIGNE: 0,
 }
 
-const ZERO_ALERTES = { EVOLUTION_DEFAVORABLE: 0 }
-const NO_ALERTE_INDICATEURS = { EVOLUTION_DEFAVORABLE: [] }
+const ZERO_ALERTES = { EVOLUTION_DEFAVORABLE: 0, CIBLE_MANQUANTE: 0 }
+const NO_ALERTE_INDICATEURS = { EVOLUTION_DEFAVORABLE: [], CIBLE_MANQUANTE: [] }
 
 const linkIndicateur = ({
   indicateurId,
@@ -114,6 +108,81 @@ describe.concurrent('countIndicateurSituations : évolutions défavorables', () 
   )
 })
 
+// Un indicateur lisible, avec ou sans cible attendue, une valeur éventuelle et un
+// objectif éventuel.
+const countMissingCible = async ({
+  cibleAttendue,
+  valeurCible,
+  withValeur = true,
+  dateCible = '2099-12-01',
+}: {
+  cibleAttendue: boolean
+  valeurCible: number | null
+  withValeur?: boolean
+  dateCible?: string
+}) => {
+  const [indicateurId] = testIndicateurIds(1)
+  const referentielId = testReferentielId()
+  const individuId = testDeptId()
+  await fixtures.indicateur({ publicId: indicateurId, cibleAttendue })
+  await fixtures.individu({ publicId: individuId, referentiel: { publicId: referentielId } })
+  await linkIndicateur({ indicateurId, referentielId })
+  const cellule = { indicateur: { publicId: indicateurId }, individu: { publicId: individuId } }
+  if (withValeur) {
+    await fixtures.valeurAvancement({ ...cellule, date: '2026-01-01', valeur: 10 })
+  }
+  if (valeurCible !== null) {
+    await fixtures.objectifIndicateurIndividu({ ...cellule, dateCible, valeurCible })
+  }
+  const apiKey = await apiKeyReading([indicateurId])
+  const result = await runAsPrincipal(apiKey.id, () =>
+    countIndicateurSituations({ query: { acces: 'attribue' } }),
+  )
+  return result._unsafeUnwrap().alertes.CIBLE_MANQUANTE
+}
+
+describe.concurrent('countIndicateurSituations : cibles à renseigner', () => {
+  it(
+    'compte un indicateur qui attend une cible et n’en a aucune',
+    integrationTest(async () => {
+      expect(await countMissingCible({ cibleAttendue: true, valeurCible: null })).toBe(1)
+    }),
+  )
+
+  it(
+    'ne compte pas une cible égale à zéro',
+    integrationTest(async () => {
+      expect(await countMissingCible({ cibleAttendue: true, valeurCible: 0 })).toBe(0)
+    }),
+  )
+
+  it(
+    'ne compte pas un indicateur qui n’attend pas de cible',
+    integrationTest(async () => {
+      expect(await countMissingCible({ cibleAttendue: false, valeurCible: null })).toBe(0)
+    }),
+  )
+
+  it(
+    'ne compte pas une cible dont l’échéance est passée',
+    integrationTest(async () => {
+      expect(
+        await countMissingCible({ cibleAttendue: true, valeurCible: 50, dateCible: '2020-01-01' }),
+      ).toBe(0)
+    }),
+  )
+
+  it(
+    'ne compte pas une cible renseignée sur un individu sans valeur',
+    integrationTest(async () => {
+      expect(
+        await countMissingCible({ cibleAttendue: true, valeurCible: 50, withValeur: false }),
+      ).toBe(0)
+    }),
+  )
+})
+
+// Indicateurs sans cible attendue : ces cas ne regardent que la confiance.
 describe.concurrent('countIndicateurSituations', () => {
   it(
     'compte les indicateurs attribués par dernier indice de confiance, zéro compris',
@@ -121,7 +190,10 @@ describe.concurrent('countIndicateurSituations', () => {
       const [compromis, sansNiveau] = testIndicateurIds(2)
       const referentielId = testReferentielId()
       const individuId = testDeptId()
-      await fixtures.indicateur({ publicId: compromis }, { publicId: sansNiveau })
+      await fixtures.indicateur(
+        { publicId: compromis, cibleAttendue: false },
+        { publicId: sansNiveau, cibleAttendue: false },
+      )
       await fixtures.individu({ publicId: individuId, referentiel: { publicId: referentielId } })
       await linkIndicateur({ indicateurId: compromis, referentielId })
       await linkIndicateur({ indicateurId: sansNiveau, referentielId })
@@ -152,8 +224,8 @@ describe.concurrent('countIndicateurSituations', () => {
     integrationTest(async () => {
       const [indicateurId] = testIndicateurIds(1)
       const referentielId = testReferentielId()
-      const [deptA, deptB] = testDeptIds(2)
-      await fixtures.indicateur({ publicId: indicateurId })
+      const [deptA, deptB] = [testDeptId(), testDeptId()]
+      await fixtures.indicateur({ publicId: indicateurId, cibleAttendue: false })
       await fixtures.individu(
         { publicId: deptA, referentiel: { publicId: referentielId } },
         { publicId: deptB, referentiel: { publicId: referentielId } },
@@ -185,9 +257,12 @@ describe.concurrent('countIndicateurSituations', () => {
     "ne compte pas un indicateur qu'aucun individu sélectionné ne concerne",
     integrationTest(async () => {
       const [lisible, horsPerimetre] = testIndicateurIds(2)
-      const [referentielLu, autreReferentiel] = testReferentielIds(2)
+      const [referentielLu, autreReferentiel] = [testReferentielId(), testReferentielId()]
       const individuId = testDeptId()
-      await fixtures.indicateur({ publicId: lisible }, { publicId: horsPerimetre })
+      await fixtures.indicateur(
+        { publicId: lisible, cibleAttendue: false },
+        { publicId: horsPerimetre, cibleAttendue: false },
+      )
       await fixtures.individu({ publicId: individuId, referentiel: { publicId: referentielLu } })
       await linkIndicateur({ indicateurId: lisible, referentielId: referentielLu })
       await linkIndicateur({ indicateurId: horsPerimetre, referentielId: autreReferentiel })
@@ -212,7 +287,7 @@ describe.concurrent('countIndicateurSituations', () => {
     integrationTest(async () => {
       const [indicateurId] = testIndicateurIds(1)
       const individuId = testDeptId()
-      await fixtures.indicateur({ publicId: indicateurId })
+      await fixtures.indicateur({ publicId: indicateurId, cibleAttendue: false })
       await linkIndicateur({ indicateurId, referentielId: testReferentielId() })
       await fixtures.individu({
         publicId: individuId,
