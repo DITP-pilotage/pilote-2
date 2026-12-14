@@ -21,7 +21,8 @@ Un mot reste en français s'il désigne une chose que l'utilisateur manipule et 
 Pourquoi : un verbe ou un adjectif français ne porte aucun sens métier ; il oblige seulement à lire deux langues dans le même nom.
 - À faire : `useCanEditCommentaire`, `openNiveauConfiance`, `publishBlockerOf`, `MedianeView`, `MedianeViewPoint`
 - À éviter : `usePeutModifierCommentaire`, `ouvrirNiveau`, `publicationManqueOf`, `RegletteComparaison`, `PointSurAxe`, `useEcritures`
-- Un mot lu dans un ticket ou sur une maquette n'est pas pour autant du domaine : « réglette », « encart », « fil » décrivent un affichage.
+- Un mot lu dans un ticket ou sur une maquette n'est pas pour autant du domaine : « réglette », « encart », « fil » décrivent un affichage. Le titre d'un bloc ou d'une section non plus (« En un coup d'œil », « Mes indicateurs », « répartition ») : le composant prend un nom anglais (`SituationOverview`, `ConfianceDistribution`).
+- Un adjectif accolé à un objet du domaine reste un état, donc en anglais : « dernière valeur » s'écrit `lastValeur`, « évolution défavorable » `unfavorableEvolution`, « cible manquante » `missingCible`. Une valeur de contrat que la spec nomme (`EVOLUTION_DEFAVORABLE`, `CIBLE_MANQUANTE`) garde son nom ; les identifiants techniques qui en dérivent passent en anglais (`hasUnfavorableEvolution`, `hasMissingCible`).
 - Le code existant en français n'est pas un modèle. On ne le recopie pas, on ne s'aligne pas sur lui, et on le renomme dans une PR dédiée plutôt qu'au fil d'une autre.
 
 ### Pas d'accent dans les identifiants
@@ -56,7 +57,7 @@ Pourquoi : forme constante de l'API et de shared (324 contre 0) ; un import nomm
 
 ### Un helper générique vit dans un module partagé, pas dans le fichier qui l'utilise
 Un helper qui ne parle pas du domaine du fichier où on l'écrit (texte, nombres, dates, collections, flux, lecture de fichier, hook, filtre d'UI) va dans le module transverse du projet. Avant de l'écrire, on cherche s'il existe déjà : dans es-toolkit, puis dans ces modules.
-- `packages/kpilote-shared` : logique pure utile à plusieurs projets (`texte.ts`, `nombre.ts`, `dates.ts`, `record.ts`).
+- `packages/kpilote-shared` : logique pure utile à plusieurs projets (`texte.ts`, `nombre.ts`, `dates.ts`, `record.ts`). Un formateur `Intl` partagé entre l'API et un front vit dans `nombre.ts` (ou `dates.ts`) ; le fichier de domaine qui en dérive une lecture l'importe.
 - `packages/kpilote-ui` : composants et helpers d'interface (`commandFilter`, `PickerList`).
 - `apps/kpilote-api` : `src/framework/` (`collections/`, `concurrency.ts`, `llm/`). Un ajout y reste soumis à « Pas de framework sans discussion ».
 - `apps/kpilote-webapp` et `apps/kpilote-admin` : `src/lib/` (logique pure, hooks), et `src/api/` pour un client transverse (`api/sse.ts`).
@@ -94,7 +95,7 @@ Pourquoi : la précédence se devine mal, même parenthésée ; le nom dit l'int
 - À éviter : `{(enfants.length > 0 || ajout?.parent === modalite.id) && (...)}` (`kpilote-admin/src/components/ModalitesArbre.tsx`), `if (!output || (pending && !isStreaming)) return null` (`kpilote-webapp/src/assistant/AssistantMessage.tsx`)
 
 ### Transformations de collection avec es-toolkit
-Pour indexer, regrouper, dédoublonner, partitionner ou compter, on appelle la fonction nommée d'`es-toolkit` (`keyBy`, `groupBy`, `uniqBy`, `partition`, `countBy`, `sortBy`) au lieu de l'écrire à la main. Elles renvoient un `Record` : avec `noUncheckedIndexedAccess`, `byId[id]` est déjà typé `T | undefined`, on l'utilise tel quel. Quand une signature attend une `Map`, `toMap(record)` de `@pilote/kpilote-shared/record`, plutôt que `new Map(Object.entries(...))` au milieu d'un algo.
+Pour indexer, regrouper, dédoublonner, partitionner, compter, sommer ou chercher un extremum, on appelle la fonction nommée d'`es-toolkit` (`keyBy`, `groupBy`, `uniqBy`, `partition`, `countBy`, `sortBy`, `sumBy`, `maxBy`) au lieu de l'écrire à la main. Elles renvoient un `Record` : avec `noUncheckedIndexedAccess`, `byId[id]` est déjà typé `T | undefined`, on l'utilise tel quel. Quand une signature attend une `Map`, `toMap(record)` de `@pilote/kpilote-shared/record`, plutôt que `new Map(Object.entries(...))` au milieu d'un algo.
 Pourquoi : le nom dit l'intention ; une boucle `get(k) ?? []` puis `push` se relit à chaque fois.
 - À faire : `const modalitesByNiveau = groupBy(modalites, (modalite) => modalite.niveauId)`, `const individuById = keyBy(individus, (individu) => individu.id)`
 - À éviter :

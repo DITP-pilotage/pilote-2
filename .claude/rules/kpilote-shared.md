@@ -11,6 +11,7 @@ Schémas zod et logique pure partagés entre l'API et les fronts. Pas de build :
 
 ### Un fichier par domaine, exposé par sous-chemin
 `src/collection.ts` est déclaré dans `package.json` (`"./collection": { "types": ..., "default": "./src/collection.ts" }`) et s'importe par `@pilote/kpilote-shared/collection`. Pas de barrel ni d'`index.ts`. Un nouveau fichier public ajoute son entrée dans `exports`.
+- Exception : un fichier interne, non exposé, peut porter un schéma pour casser un cycle d'imports ; le fichier public le ré-exporte, avec un commentaire qui dit pourquoi (`niveauConfiance.ts` ré-exporte `indiceConfiance.ts`).
 
 ### Rien de spécifique à un runtime
 Pas d'import de Prisma, Hono, React ni de `node:*` : le code tourne côté serveur et côté navigateur.

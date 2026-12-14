@@ -227,6 +227,7 @@ Pourquoi : un test de query est rapide, ciblé, et ne dépend pas du transport.
 ### Les cas d'une règle se testent dans `rules.test.ts`
 Les cas limites d'une règle se testent en unitaire, sans base ni `integrationTest` (`describe.concurrent`, assertions sur `_unsafeUnwrapErr()`). Le test de la command vérifie seulement qu'elle applique chaque règle : un cas par `err`.
 Pourquoi : la combinatoire d'une règle coûte peu en unitaire ; le test en base ne couvre que le câblage.
+- Vaut aussi pour une lecture dérivée (une alerte, une interprétation) : ses cas limites se testent sur la fonction pure qui la porte (`isUnfavorableVariation` dans kpilote-shared, `resolveObjectifIndividu`), et la query n'a qu'un ou deux cas de câblage.
 
 ### `describe.concurrent` + `integrationTest`
 Chaque `it` est enveloppé dans `integrationTest(async () => ...)` (transaction annulée en fin de test), et le `describe` est `concurrent`. Noms de tests en français (« renvoie… », « rejette… »).
@@ -236,3 +237,4 @@ Chaque `it` est enveloppé dans `integrationTest(async () => ...)` (transaction 
 `fixtures.<entity>(...)` (variadique, upsert sur la clé naturelle, défauts en dur, pas de compteur) plutôt que `db().x.create`. Ids publics via `@/test/randomIds` (`testAxeId()`, `const [ind1, ind2] = testIndicateurIds(2)` quand il en faut plusieurs). UUID internes via `uuidv7`, jamais `randomUUID`. Le reste en dur (`nom: 'Indicateur de test'`).
 Pourquoi : chaque test est isolé par sa transaction ; des valeurs explicites rendent les assertions lisibles.
 - Nouvelle entité testable : ajouter sa fonction dans `src/test/fixtures.ts` sur le même modèle.
+- Une entité dépendante sans clé naturelle (commentaire, niveau de confiance) a une fixture qui crée, sans upsert ni variadique : chaque appel est un nouvel enregistrement.

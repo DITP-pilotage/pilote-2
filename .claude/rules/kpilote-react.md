@@ -14,6 +14,7 @@ React 19, Vite, TanStack Router et Query, Tailwind, react-hook-form. Les règles
 ### Un composant est une `function` aux props typées dans la signature
 `export function CommentaireCard({ commentaire, canWrite }: { commentaire: CommentaireApiModel; canWrite: boolean })`. Type `XxxProps` nommé seulement quand la liste est longue. Jamais `FC<Props>` / `FunctionComponent`, jamais d'`export default`.
 Pourquoi : forme constante des trois projets (aucun `FC`, aucun composant fléché) ; `FC` n'apporte rien depuis React 18.
+- Exception : une limite d'erreur est une classe (React n'offre pas de hook pour `getDerivedStateFromError`). Il n'en existe qu'une, `@pilote/kpilote-ui/ErrorBoundary` : on la réutilise avec un `fallback` plutôt que d'en écrire une autre.
 
 ### Un fichier `.tsx` par composant, en PascalCase ; dossiers en kebab-case
 `components/import-valeurs/ImportValeursModal.tsx`. Les fichiers `.ts` sont en camelCase. La règle vaut aussi pour les sous-composants privés d'un écran (un chargeur qui attend une donnée, un bandeau, une ligne) : un fichier ne déclare qu'un composant.
