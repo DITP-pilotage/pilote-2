@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
-import { joinCsv, splitCsv } from './texte'
+import { joinCsv, splitCsv, splitCsvOf } from './texte'
 
 describe('splitCsv', () => {
   it('découpe sur les virgules en retirant les blancs et les segments vides', () => {
@@ -20,5 +21,13 @@ describe('joinCsv', () => {
 
   it('donne undefined pour une liste vide', () => {
     expect(joinCsv([])).toBeUndefined()
+  })
+})
+
+describe('splitCsvOf', () => {
+  it('ne garde que les valeurs que le schéma accepte, dans leur ordre', () => {
+    const schema = z.enum(['A', 'B'])
+    expect(splitCsvOf({ csv: 'B, X,A', schema })).toEqual(['B', 'A'])
+    expect(splitCsvOf({ csv: undefined, schema })).toEqual([])
   })
 })

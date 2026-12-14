@@ -5,7 +5,7 @@ import {
 import { pluralize } from '@pilote/kpilote-shared/texte'
 import { DonutChart } from '@pilote/kpilote-ui/DonutChart'
 
-import { couleurCategorie } from '@/components/coup-oeil/confianceCategorieAffichage'
+import { colorOfCategorie } from '@/components/coup-oeil/categorieColor'
 import { ConfianceLegendRow } from '@/components/coup-oeil/ConfianceLegendRow'
 import { CATEGORIES_CONFIANCE } from '@/components/widgets/carteConfiance'
 
@@ -32,7 +32,7 @@ export function ConfianceRepartition({
           segments={CATEGORIES_CONFIANCE.map((categorie) => ({
             key: categorie,
             value: counts.confiances[categorie],
-            className: couleurCategorie(categorie).anneau,
+            className: colorOfCategorie(categorie).ring,
           }))}
           highlighted={selected}
           center={

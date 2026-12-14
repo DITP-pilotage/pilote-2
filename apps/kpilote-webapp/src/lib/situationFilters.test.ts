@@ -17,9 +17,9 @@ describe.concurrent('situationFilters', () => {
   })
 
   it('ajoute puis retire une confiance', () => {
-    const ajoute = toggleConfiance({ filters: NO_FILTER, confiance: 'OBJECTIF_COMPROMIS' })
-    expect(ajoute).toEqual({ confiances: ['OBJECTIF_COMPROMIS'] })
-    expect(toggleConfiance({ filters: ajoute, confiance: 'OBJECTIF_COMPROMIS' })).toEqual(NO_FILTER)
+    const added = toggleConfiance({ filters: NO_FILTER, confiance: 'OBJECTIF_COMPROMIS' })
+    expect(added).toEqual({ confiances: ['OBJECTIF_COMPROMIS'] })
+    expect(toggleConfiance({ filters: added, confiance: 'OBJECTIF_COMPROMIS' })).toEqual(NO_FILTER)
   })
 
   it("écrit les confiances dans l'ordre des catégories, et rien sans filtre", () => {

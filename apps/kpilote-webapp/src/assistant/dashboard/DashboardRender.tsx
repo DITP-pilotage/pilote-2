@@ -1,8 +1,9 @@
 import { widgetWidth, type DashboardOutput } from '@pilote/kpilote-shared/assistant/dashboard'
-import { TriangleAlert } from 'lucide-react'
-import { Component, Suspense, type ReactNode } from 'react'
+import { ErrorBoundary } from '@pilote/kpilote-ui/ErrorBoundary'
+import { Suspense } from 'react'
 
 import { dashboardElementAttribute } from './dashboardParts'
+import { WidgetError } from './WidgetError'
 import { DashboardWidgetView } from './widgets'
 
 const WIDTH_CLASSES: Record<number, string> = {
@@ -10,25 +11,6 @@ const WIDTH_CLASSES: Record<number, string> = {
   2: 'col-span-4 md:col-span-2',
   3: 'col-span-4 md:col-span-3',
   4: 'col-span-4',
-}
-
-/** Une erreur de widget (droits, donnée absente) reste dans son cadre : le reste s'affiche. */
-class WidgetErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  override render() {
-    if (!this.state.failed) return this.props.children
-    return (
-      <div className="flex h-full items-center gap-2 rounded-lg border border-error p-4 text-sm text-text">
-        <TriangleAlert className="size-4 text-error" />
-        Ce widget n&apos;a pas pu être affiché.
-      </div>
-    )
-  }
 }
 
 export function DashboardLoader() {
@@ -65,13 +47,13 @@ export function DashboardRender({
           <div key={containerIndex} className="grid grid-cols-4 gap-3">
             {container.widgets.map((widget, widgetIndex) => (
               <div key={widgetIndex} className={`min-w-0 ${WIDTH_CLASSES[widgetWidth(widget)]}`}>
-                <WidgetErrorBoundary>
+                <ErrorBoundary fallback={<WidgetError />}>
                   <Suspense
                     fallback={<div className="h-24 animate-pulse rounded-lg bg-surface-tinted" />}
                   >
                     <DashboardWidgetView widget={widget} labels={dashboard.labels} />
                   </Suspense>
-                </WidgetErrorBoundary>
+                </ErrorBoundary>
               </div>
             ))}
           </div>

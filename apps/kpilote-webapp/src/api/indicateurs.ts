@@ -42,10 +42,9 @@ import {
 
 import { apiClient } from '@/api/client'
 
-// ky filters out `undefined` values from object-form searchParams (see
-// Ky.#normalizeSearchParams). Les filtres de liste (`ids`, `individus`,
-// `confiances`) sont CSV côté API : on les sérialise explicitement, sinon ky les
-// rendrait en multi-value `?ids=a&ids=b`.
+// ky écarte les valeurs `undefined` d'un searchParams objet (Ky.#normalizeSearchParams).
+// Les filtres de liste (`ids`, `individus`, `confiances`) sont en CSV côté API : on les
+// sérialise nous-mêmes, sinon ky les écrirait en paramètres répétés `?ids=a&ids=b`.
 const toIndicateursSearchParams = ({
   ids,
   individus,

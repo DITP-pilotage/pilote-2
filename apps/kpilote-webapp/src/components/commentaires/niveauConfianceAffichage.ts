@@ -10,16 +10,16 @@ export type NiveauConfianceAffichage = { indice: IndiceConfiance; label: string 
 //  - texte   : couleur de texte seule (affichage inline)
 //  - selection : pastille de filtre sélectionnée (fond clair gardé, contour marqué :
 //    le picto météo reste lisible)
-//  - aplat   : pastille de couleur pleine, teinte de la carte des niveaux
-//  - anneau  : trait du segment d'anneau de répartition, même teinte
+//  - fill    : pastille de couleur pleine, teinte de la carte des niveaux
+//  - ring    : trait du segment d'anneau de répartition, même teinte
 export type CouleurIndice = {
   actif: string
   selection: string
   inactif: string
   badge: string
   texte: string
-  aplat: string
-  anneau: string
+  fill: string
+  ring: string
 }
 
 const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
@@ -29,8 +29,8 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
     inactif: 'border-error-tinted bg-error-tinted text-error hover:border-error',
     badge: 'bg-error-tinted text-error',
     texte: 'text-error',
-    aplat: 'bg-confiance-objectif-compromis',
-    anneau: 'stroke-confiance-objectif-compromis',
+    fill: 'bg-confiance-objectif-compromis',
+    ring: 'stroke-confiance-objectif-compromis',
   },
   APPUIS_NECESSAIRE: {
     actif: 'border-orange-terre-battue bg-orange-terre-battue text-white',
@@ -40,8 +40,8 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
       'border-orange-terre-battue-tinted bg-orange-terre-battue-tinted text-orange-terre-battue hover:border-orange-terre-battue',
     badge: 'bg-orange-terre-battue-tinted text-orange-terre-battue',
     texte: 'text-orange-terre-battue',
-    aplat: 'bg-confiance-appuis-necessaires',
-    anneau: 'stroke-confiance-appuis-necessaires',
+    fill: 'bg-confiance-appuis-necessaires',
+    ring: 'stroke-confiance-appuis-necessaires',
   },
   OBJECTIF_ATTEIGNABLE: {
     actif: 'border-yellow-tournesol bg-yellow-tournesol text-white',
@@ -51,8 +51,8 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
       'border-yellow-tournesol-tinted bg-yellow-tournesol-tinted text-yellow-tournesol hover:border-yellow-tournesol',
     badge: 'bg-yellow-tournesol-tinted text-yellow-tournesol',
     texte: 'text-yellow-tournesol',
-    aplat: 'bg-confiance-objectif-atteignable',
-    anneau: 'stroke-confiance-objectif-atteignable',
+    fill: 'bg-confiance-objectif-atteignable',
+    ring: 'stroke-confiance-objectif-atteignable',
   },
   OBJECTIF_SECURISE: {
     actif: 'border-success bg-success text-white',
@@ -60,8 +60,8 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
     inactif: 'border-success-tinted bg-success-tinted text-success hover:border-success',
     badge: 'bg-success-tinted text-success',
     texte: 'text-success',
-    aplat: 'bg-confiance-objectif-securise',
-    anneau: 'stroke-confiance-objectif-securise',
+    fill: 'bg-confiance-objectif-securise',
+    ring: 'stroke-confiance-objectif-securise',
   },
 }
 

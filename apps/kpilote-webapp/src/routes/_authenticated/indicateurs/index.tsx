@@ -8,7 +8,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { startTransition, Suspense } from 'react'
 import { z } from 'zod'
-import { joinCsv, splitCsv } from '@pilote/kpilote-shared/texte'
+import { joinCsv, pluralize, splitCsv } from '@pilote/kpilote-shared/texte'
 
 import { analyticsEvents } from '@pilote/kpilote-shared/analytics/events'
 import { DashboardStickybar } from '@/components/DashboardStickybar'
@@ -18,12 +18,12 @@ import { CoupOeil } from '@/components/coup-oeil/CoupOeil'
 import { CoupOeilUnavailable } from '@/components/coup-oeil/CoupOeilUnavailable'
 import { FilteredIndicateursCount } from '@/components/coup-oeil/FilteredIndicateursCount'
 import { MesIndicateursEmptyState } from '@/components/coup-oeil/MesIndicateursEmptyState'
-import { SituationCountsErrorBoundary } from '@/components/coup-oeil/SituationCountsErrorBoundary'
 import { RouteError } from '@/components/RouteError'
 import { RouteLoading } from '@/components/RouteLoading'
 import { IndicateurCard } from '@/components/indicateurs/IndicateurCard'
 import { IndicateurPinButton } from '@/components/indicateurs/IndicateurPinButton'
 import { CardGrid } from '@pilote/kpilote-ui/CardGrid'
+import { ErrorBoundary } from '@pilote/kpilote-ui/ErrorBoundary'
 import { Page } from '@pilote/kpilote-ui/Page'
 import { Section } from '@pilote/kpilote-ui/Section'
 import { ensureSelectionIndividus } from '@/lib/individus/ensureSelection'
@@ -163,7 +163,10 @@ function IndicateursListComponent() {
       }
     >
       <div className="mb-7">
-        <SituationCountsErrorBoundary fallback={<CoupOeilUnavailable />}>
+        <ErrorBoundary
+          fallback={<CoupOeilUnavailable />}
+          resetKey={JSON.stringify(toSituationCountsQuery(search))}
+        >
           <Suspense fallback={null}>
             <CoupOeil
               query={toSituationCountsQuery(search)}
@@ -171,7 +174,7 @@ function IndicateursListComponent() {
               onFiltersChange={changeSituationFilters}
             />
           </Suspense>
-        </SituationCountsErrorBoundary>
+        </ErrorBoundary>
       </div>
 
       {/* Sélecteur de vue discret, rapproché de la première section : sa marge remplace
@@ -206,14 +209,22 @@ function IndicateursListComponent() {
         count={isFiltered ? undefined : data.total}
         description={
           isFiltered ? (
-            <SituationCountsErrorBoundary fallback={null}>
+            <ErrorBoundary
+              fallback={
+                <>
+                  {data.total}{' '}
+                  {pluralize({ count: data.total, singular: 'indicateur', plural: 'indicateurs' })}
+                </>
+              }
+              resetKey={JSON.stringify(toSituationCountsQuery(search))}
+            >
               <Suspense fallback={null}>
                 <FilteredIndicateursCount
                   count={data.total}
                   query={toSituationCountsQuery(search)}
                 />
               </Suspense>
-            </SituationCountsErrorBoundary>
+            </ErrorBoundary>
           ) : undefined
         }
       >

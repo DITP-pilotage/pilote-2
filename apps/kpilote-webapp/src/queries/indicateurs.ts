@@ -23,6 +23,9 @@ import { retryUnlessRefused } from '@/lib/apiError'
 import { latestTauxProgressionQueryOptions } from './tauxProgression'
 import { DEFAULT_STALE_TIME, fetchAllPaginatedItems } from './utils'
 
+// Segment de clé de la liste complète (palette ⌘K), distincte des listes paginées.
+const ALL_INDICATEURS_KEY = 'all'
+
 export const indicateursQueryOptions = (params: ListIndicateursQuery) =>
   queryOptions({
     queryKey: ['indicateurs', params],
@@ -35,13 +38,20 @@ export const indicateurSituationCountsQueryOptions = (params: CountIndicateurSit
     queryKey: ['indicateurs', 'compteurs', params],
     queryFn: () => fetchIndicateurSituationCounts(params),
     staleTime: DEFAULT_STALE_TIME,
+    // Le loader attend les compteurs : une erreur ne doit pas retenir la page derrière
+    // plusieurs tentatives espacées. Une seule nouvelle tentative, puis le bloc l'annonce.
+    retry: 1,
   })
 
 // Les compteurs du bloc « En un coup d'œil » et les listes filtrées lisent la
 // situation des indicateurs : une saisie qui la change (niveau de confiance publié,
-// valeurs importées) les rend périmés comme les cartes.
+// valeurs importées) les rend périmés comme les cartes. La liste complète de la palette
+// (⌘K) ne porte pas la situation : on ne la recharge pas.
 export const invalidateIndicateurSituations = (queryClient: QueryClient) =>
-  queryClient.invalidateQueries({ queryKey: ['indicateurs'] })
+  queryClient.invalidateQueries({
+    queryKey: ['indicateurs'],
+    predicate: (query) => query.queryKey[1] !== ALL_INDICATEURS_KEY,
+  })
 
 // Attendu par le loader avec la liste, pour que la page s'affiche d'un coup ; un
 // `prefetchQuery` ne lève pas : une erreur de calcul ne fait tomber que le bloc.
@@ -89,7 +99,7 @@ export const loadIndicateursEpingles = ({
  */
 export const allIndicateursQueryOptions = () =>
   queryOptions({
-    queryKey: ['indicateurs', 'all'],
+    queryKey: ['indicateurs', ALL_INDICATEURS_KEY],
     queryFn: () => fetchAllPaginatedItems((cursor) => fetchIndicateurs({ cursor, pageSize: 100 })),
     staleTime: DEFAULT_STALE_TIME,
   })

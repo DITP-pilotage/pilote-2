@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react'
 
 import { iconeMeteoIndice } from '@/components/commentaires/niveauConfianceAffichage'
-import { couleurCategorie } from '@/components/coup-oeil/confianceCategorieAffichage'
+import { colorOfCategorie } from '@/components/coup-oeil/categorieColor'
 import {
   type CategorieConfiance,
   labelOfCategorie,
@@ -25,7 +25,7 @@ export function ConfianceLegendRow({
   isDimmed: boolean
   onToggle: () => void
 }) {
-  const couleur = couleurCategorie(categorie)
+  const color = colorOfCategorie(categorie)
   const isEmpty = count === 0 && !isSelected
   return (
     <button
@@ -36,11 +36,11 @@ export function ConfianceLegendRow({
       className={clsxm(
         'inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-left text-sm transition-[background-color,opacity] duration-200',
         'disabled:cursor-default disabled:opacity-45',
-        isSelected ? couleur.selection : 'border-border enabled:hover:bg-surface-muted',
+        isSelected ? color.selection : 'border-border enabled:hover:bg-surface-muted',
         isDimmed && 'opacity-50',
       )}
     >
-      <span className={clsxm('size-2.5 rounded-full', couleur.aplat)} aria-hidden />
+      <span className={clsxm('size-2.5 rounded-full', color.fill)} aria-hidden />
       {categorie === NON_RENSEIGNE ? (
         <span
           aria-hidden

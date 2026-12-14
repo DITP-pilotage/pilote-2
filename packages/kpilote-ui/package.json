@@ -208,6 +208,10 @@
     "./DonutChart": {
       "types": "./src/DonutChart.tsx",
       "default": "./src/DonutChart.tsx"
+    },
+    "./ErrorBoundary": {
+      "types": "./src/ErrorBoundary.tsx",
+      "default": "./src/ErrorBoundary.tsx"
     }
   },
   "files": [
