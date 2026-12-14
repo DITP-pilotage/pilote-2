@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { db } from '@/framework/persistence/dbStore'
 import { encodeSegmentCursor } from '@/framework/persistence/paginateBySegments'
+import { countIndicateurSituations } from '@/indicateur/queries/countIndicateurSituations'
 import { listIndicateurs } from '@/indicateur/queries/listIndicateurs'
 import { fixtures } from '@/test/fixtures'
 import { integrationTest } from '@/test/integrationTest'
@@ -627,6 +628,100 @@ describe.concurrent('listIndicateurs', () => {
         )
 
         expect(result._unsafeUnwrap().items).toEqual([])
+      }),
+    )
+  })
+
+  describe('filtre de situation', () => {
+    const setupDeuxIndicateursLisibles = async () => {
+      const [compromis, sansNiveau, horsPerimetre] = testIndicateurIds(3)
+      const [referentielLu, autreReferentiel] = testReferentielIds(2)
+      const individuId = testDeptId()
+      await fixtures.indicateur(
+        { publicId: compromis },
+        { publicId: sansNiveau },
+        { publicId: horsPerimetre },
+      )
+      await fixtures.individu({ publicId: individuId, referentiel: { publicId: referentielLu } })
+      for (const indicateurId of [compromis, sansNiveau]) {
+        await fixtures.indicateurReferentiel({
+          indicateur: { publicId: indicateurId },
+          referentiel: { publicId: referentielLu },
+        })
+      }
+      await fixtures.indicateurReferentiel({
+        indicateur: { publicId: horsPerimetre },
+        referentiel: { publicId: autreReferentiel },
+      })
+      const apiKey = await fixtures.apiKey({
+        permissions: [compromis, sansNiveau, horsPerimetre].map((publicId) => ({
+          indicateur: { publicId },
+          action: IndicateurPermissionAction.READ,
+        })),
+      })
+      await fixtures.niveauConfiance({
+        indicateur: { publicId: compromis },
+        individu: { publicId: individuId },
+        createdBy: apiKey.id,
+        indice: 'OBJECTIF_COMPROMIS',
+      })
+      return { apiKey, individuId, compromis, sansNiveau, horsPerimetre }
+    }
+
+    it(
+      'ne garde que les indicateurs dont la confiance est sélectionnée',
+      integrationTest(async () => {
+        const { apiKey, individuId, compromis } = await setupDeuxIndicateursLisibles()
+
+        const result = await runAsPrincipal(apiKey.id, () =>
+          listIndicateurs({
+            query: { individus: [individuId], confiances: ['OBJECTIF_COMPROMIS'] },
+          }),
+        )
+
+        const counts = await runAsPrincipal(apiKey.id, () =>
+          countIndicateurSituations({ query: { individus: [individuId] } }),
+        )
+
+        const value = result._unsafeUnwrap()
+        expect(value.items.map((item) => item.id)).toEqual([compromis])
+        expect(value.total).toBe(counts._unsafeUnwrap().confiances.OBJECTIF_COMPROMIS)
+      }),
+    )
+
+    it(
+      "retire les indicateurs non lisibles dès qu'un filtre est actif",
+      integrationTest(async () => {
+        const { apiKey, individuId, compromis, sansNiveau } = await setupDeuxIndicateursLisibles()
+
+        const result = await runAsPrincipal(apiKey.id, () =>
+          listIndicateurs({
+            query: {
+              individus: [individuId],
+              confiances: ['OBJECTIF_COMPROMIS', 'NON_RENSEIGNE'],
+            },
+          }),
+        )
+
+        expect(
+          result
+            ._unsafeUnwrap()
+            .items.map((item) => item.id)
+            .sort(),
+        ).toEqual([compromis, sansNiveau].sort())
+      }),
+    )
+
+    it(
+      'garde les indicateurs non lisibles sans filtre',
+      integrationTest(async () => {
+        const { apiKey, individuId, horsPerimetre } = await setupDeuxIndicateursLisibles()
+
+        const result = await runAsPrincipal(apiKey.id, () =>
+          listIndicateurs({ query: { individus: [individuId] } }),
+        )
+
+        expect(result._unsafeUnwrap().items.map((item) => item.id)).toContain(horsPerimetre)
       }),
     )
   })

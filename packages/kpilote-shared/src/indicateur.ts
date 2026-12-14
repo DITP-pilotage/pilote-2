@@ -6,6 +6,7 @@ import { individusCsvSchema } from './individusCsv'
 import { createPaginatedApiListSchema, idsFilterSchema, listQuerySchema } from './pagination'
 import { axePublicIdSchema, indicateurPublicIdSchema, referentielPublicIdSchema } from './publicIds'
 import { responsableApiModelSchema } from './responsable'
+import { situationFiltersQuerySchema } from './situation'
 
 export const indicateurVisibiliteSchema = z
   .enum(['PUBLIC', 'PRIVE'])
@@ -347,8 +348,19 @@ export const listIndicateursQuerySchema = listQuerySchema.extend({
         'qu’il a épinglés, `false` que les autres. Absent, la liste ne tient pas compte des ' +
         'épingles. Une clé API n’a pas d’épingle.',
     ),
+  ...situationFiltersQuerySchema.shape,
 })
 export type ListIndicateursQuery = z.infer<typeof listIndicateursQuerySchema>
+
+export const countIndicateurSituationsQuerySchema = listIndicateursQuerySchema.pick({
+  recherche: true,
+  rechercheIdentifiant: true,
+  ids: true,
+  acces: true,
+  individus: true,
+  confiances: true,
+})
+export type CountIndicateurSituationsQuery = z.infer<typeof countIndicateurSituationsQuerySchema>
 
 export const upsertIndicateurBodySchema = z.object({
   nom: z.string().min(1).describe("Nom lisible de l'indicateur."),

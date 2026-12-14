@@ -5,12 +5,14 @@ import {
   recupererIndicateurIndividuBrouillonQuerySchema,
 } from '@pilote/kpilote-shared/commentaire'
 import {
+  countIndicateurSituationsQuerySchema,
   indicateurApiModelSchema,
   listIndicateursQuerySchema,
   MAX_INDICATEURS_EPINGLES,
   upsertIndicateurBodySchema,
 } from '@pilote/kpilote-shared/indicateur'
 import { listerNiveauxConfianceQuerySchema } from '@pilote/kpilote-shared/niveauConfiance'
+import { situationCountsApiModelSchema } from '@pilote/kpilote-shared/situation'
 import { createPaginatedApiListSchema } from '@pilote/kpilote-shared/pagination'
 import { indicateurPublicIdSchema, individuPublicIdSchema } from '@pilote/kpilote-shared/publicIds'
 
@@ -46,6 +48,7 @@ import {
   creerIndicateurIndividuCommentaire,
   indicateurIndividuConfig,
 } from '@/indicateur/commands/creerIndicateurIndividuCommentaire'
+import { countIndicateurSituations } from '@/indicateur/queries/countIndicateurSituations'
 import { getIndicateurByPublicId } from '@/indicateur/queries/getIndicateurByPublicId'
 import { listIndicateurs } from '@/indicateur/queries/listIndicateurs'
 import { listerIndicateurIndividuCommentaires } from '@/indicateur/queries/listerIndicateurIndividuCommentaires'
@@ -59,6 +62,8 @@ const IndicateurApiModelSchema = indicateurApiModelSchema.openapi('IndicateurApi
 const IndicateurListApiModelSchema =
   createPaginatedApiListSchema(indicateurApiModelSchema).openapi('IndicateurListApiModel')
 const UpsertIndicateurBodySchema = upsertIndicateurBodySchema.openapi('UpsertIndicateurBody')
+const SituationCountsApiModelSchema =
+  situationCountsApiModelSchema.openapi('SituationCountsApiModel')
 
 // --- GET /indicateurs --------------------------------------------------------
 
@@ -68,13 +73,33 @@ const getIndicateursRoute = createRoute({
   tags: ['Indicateur'],
   summary: 'Lister les indicateurs',
   description:
-    "Retourne la liste paginée des indicateurs avec un filtre de recherche par nom. La pagination est cursor-based : passez `cursor` (renvoyé dans la réponse précédente) pour obtenir la page suivante. `hasMore` indique s'il reste des pages. Chaque item inclut `referentielIds` (triés par identifiant public ASC). Avec `individus`, les indicateurs liés au référentiel d'un individu sélectionné passent en tête de liste.",
+    "Retourne la liste paginée des indicateurs avec un filtre de recherche par nom. La pagination est cursor-based : passez `cursor` (renvoyé dans la réponse précédente) pour obtenir la page suivante. `hasMore` indique s'il reste des pages. Chaque item inclut `referentielIds` (triés par identifiant public ASC). Avec `individus`, les indicateurs liés au référentiel d'un individu sélectionné passent en tête de liste. Avec `confiances`, la liste ne garde que les indicateurs lisibles (qui ont un individu lu) dont le dernier indice de confiance publié est l'un de ceux demandés ; `total` compte alors ces indicateurs.",
   middleware: [requireAuthentication],
   request: { query: listIndicateursQuerySchema },
   responses: {
     200: {
       content: { 'application/json': { schema: IndicateurListApiModelSchema } },
       description: 'Liste paginée des indicateurs',
+    },
+    400: erreur400,
+  },
+})
+
+// --- GET /compteurs-indicateurs ----------------------------------------------
+
+const countIndicateurSituationsRoute = createRoute({
+  method: 'get',
+  path: '/compteurs-indicateurs',
+  tags: ['Indicateur'],
+  summary: 'Compter les indicateurs par situation',
+  description:
+    'Compte les indicateurs lisibles du périmètre (mêmes filtres que `GET /indicateurs`) par dernier indice de confiance publié sur leur individu lu (règle des lectures par lot : individu racine sans sélection, premier individu sélectionné lié sinon). Un indicateur sans individu lu n’est pas compté. La répartition ne tient pas compte des `confiances` sélectionnées.',
+  middleware: [requireAuthentication],
+  request: { query: countIndicateurSituationsQuerySchema },
+  responses: {
+    200: {
+      content: { 'application/json': { schema: SituationCountsApiModelSchema } },
+      description: 'Compteurs de situation des indicateurs',
     },
     400: erreur400,
   },
@@ -184,6 +209,13 @@ indicateurRoutes.openapi(getIndicateursRoute, async (context) => {
     never,
   )
 })
+
+indicateurRoutes.openapi(countIndicateurSituationsRoute, async (context) =>
+  countIndicateurSituations({ query: context.req.valid('query') }).match(
+    (data) => jsonResponseOk({ context, data, schema: SituationCountsApiModelSchema, status: 200 }),
+    never,
+  ),
+)
 
 indicateurRoutes.openapi(getIndicateurByIdRoute, async (context) => {
   const { id } = context.req.valid('param')

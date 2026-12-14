@@ -54,6 +54,7 @@ import {
   type FeatureEtat,
   type FonctionAgregation,
   type FonctionAgregationAxe,
+  type IndiceConfiance,
   type PeriodeMiseAJour,
   type SensSouhaite,
   type UniteDuree,
@@ -1194,6 +1195,25 @@ async function commentaire(override: CommentaireOverrides) {
   return upsertCommentaire(override)
 }
 
+// --- Niveau de confiance (commentaire CONFIANCE publié + son indice) ----------
+
+type NiveauConfianceOverrides = Omit<CommentaireOverrides, 'type'> & {
+  indice: IndiceConfiance
+}
+
+async function niveauConfiance({ indice, ...override }: NiveauConfianceOverrides) {
+  const commentaireRow = await upsertCommentaire({ ...override, type: 'CONFIANCE' })
+  return db().niveauConfiance.create({
+    data: {
+      id: uuidv7(),
+      commentaireId: commentaireRow.id,
+      indice,
+      createdBy: override.createdBy,
+      updatedBy: override.createdBy,
+    },
+  })
+}
+
 // --- Organisme ---------------------------------------------------------------
 
 type OrganismeOverrides = Partial<{
@@ -1334,6 +1354,7 @@ export const fixtures = {
   indicateur,
   feature,
   commentaire,
+  niveauConfiance,
   referentiel,
   individu,
   widget,
