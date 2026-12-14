@@ -1,11 +1,12 @@
 import { FunctionComponent } from "react";
 import EcartTauxAvancementPPG from "@/components/PageChantier/AvancementChantier/EcartTauxAvancementPPG/EcartTauxAvancementPPG";
+import { BadgeTendance } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/BadgeTendance";
 import { api } from "@/server/framework/trpc/api";
 import { WIDGET_STALE_TIME } from "@/components/_commons/Widget/constants";
 import { pageChantier } from "@/components/PageChantier/PageChantierServerSideContext";
 import { useMesureWidget } from "@/components/_commons/Widget/TuileWidget/useMesureWidget";
 import { clsxm } from "@/utils/clsxm";
-import { DerniereEvolutionBloc } from "@/components/_commons/DerniereEvolution/DerniereEvolutionBloc";
+import { PiloteDateFormatter } from "@/utils/PiloteDateFormatter";
 
 const getLabelMaille = (territoireCode: string): string => {
   if (territoireCode.startsWith("DEPT-")) return "départements";
@@ -31,6 +32,7 @@ export const ColonneSituation: FunctionComponent = () => {
     { chantierId, jalon, jalonParDefaut, territoireCode },
     { staleTime: WIDGET_STALE_TIME },
   );
+  const { derniereEvolution } = situation;
 
   return (
     <div
@@ -65,10 +67,39 @@ export const ColonneSituation: FunctionComponent = () => {
           </div>
         </>
       )}
-      <DerniereEvolutionBloc
-        derniereEvolution={situation.derniereEvolution}
-        estArchive={estArchive}
-      />
+      <div className="flex flex-col gap-3 justify-center items-center">
+        <div className="flex flex-col items-center">
+          <strong className="mb-0 text-center">Evolution temporelle</strong>
+          <span>{derniereEvolution.jalon}</span>
+        </div>
+        <BadgeTendance
+          estArchive={estArchive}
+          tendance={derniereEvolution.tendance}
+        />
+        <div className="text-sm text-center">
+          <strong className="mr-1">tendance</strong>
+          du taux d'avancement par rapport au taux précédemment mesuré
+          {derniereEvolution.tauxAvancementPrecedent !== null &&
+          derniereEvolution.dateTauxAvancementPrecedent !== null ? (
+            <>
+              {" "}
+              (
+              <strong className="text-primary">
+                {derniereEvolution.tauxAvancementPrecedent.toFixed(0)}%
+              </strong>
+              {", "}
+              <span>
+                {PiloteDateFormatter.isoMonthFranceMetropolitaine(
+                  derniereEvolution.dateTauxAvancementPrecedent,
+                )}
+              </span>
+              )
+            </>
+          ) : (
+            <span className="m-0 font-bold text-primary">(Non défini)</span>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

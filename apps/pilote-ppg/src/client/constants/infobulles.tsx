@@ -3,7 +3,6 @@ import { PictoChantierBrouillon } from "@/components/_commons/PictoChantierBroui
 import { PictoTerritorialise } from "@/components/_commons/PictoTerritorialisé/PictoTerritorialise";
 import { IndicateurPondération } from "@/components/PageChantier/PageChantier.interface";
 import { Maille } from "@/shared/maille/Maille.interface";
-import { explicationDerniereEvolution } from "@/components/_commons/DerniereEvolution/explicationDerniereEvolution";
 
 const INFOBULLE_CONTENUS = {
   chantiers: {
@@ -128,8 +127,11 @@ const INFOBULLE_CONTENUS = {
         à jour des données pour au moins un indicateur du chantier.
       </p>
     ),
-    listeDesChantiersHeaderTendance: (jalonParDefaut: number) =>
-      explicationDerniereEvolution(jalonParDefaut),
+    listeDesChantiersHeaderTendance: (
+      <p className="text-sm print:text-base">
+        La tendance correspond à la progression du taux d'avancement.
+      </p>
+    ),
     listeDesChantiersHeaderEcart: (
       <p className="text-sm print:text-base mb-0">
         L'écart correspond à l'écart entre le taux d'avancement pour le
@@ -178,18 +180,34 @@ const INFOBULLE_CONTENUS = {
           </ul>
         </>
       ),
-      comparaisonDeLAvancementRegDep: (jalonParDefaut: number) => (
+      comparaisonDeLAvancementRegDep: (
         <>
           <p className="text-sm print:text-base">
             L'écart correspond à l'écart entre le taux d'avancement pour le
             territoire sélectionné et le taux d'avancement territorial (régional
             ou départemental) médian.
           </p>
-          {explicationDerniereEvolution(jalonParDefaut)}
+          <p className="text-sm print:text-base mb-0">
+            L'évolution temporelle (ou tendance) correspond à la progression du
+            taux d'avancement. Elle est calculée par rapport au taux
+            d'avancement précédent du chantier sur le territoire. Elle est
+            considérée en hausse si le taux d'avancement a augmenté de plus de 1
+            point par rapport au taux précédent. Elle est considérée en baisse
+            si le taux d'avancement a diminué de plus de 1 point par rapport au
+            taux précédent.
+          </p>
         </>
       ),
-      comparaisonDeLAvancementNat: (jalonParDefaut: number) =>
-        explicationDerniereEvolution(jalonParDefaut),
+      comparaisonDeLAvancementNat: (
+        <p className="text-sm print:text-base mb-0">
+          L'évolution temporelle (ou tendance) correspond à la progression du
+          taux d'avancement. Elle est calculée par rapport au taux d'avancement
+          précédent du chantier sur le territoire. Elle est considérée en hausse
+          si le taux d'avancement a augmenté de plus de 1 point par rapport au
+          taux précédent. Elle est considérée en baisse si le taux d'avancement
+          a diminué de plus de 1 point par rapport au taux précédent.
+        </p>
+      ),
     },
     météoEtSynthèseDesRésultats: (
       <>
