@@ -14,7 +14,7 @@ import { type Prisma } from '@/generated/prisma/client'
 import { type SensSouhaite } from '@/generated/prisma/enums'
 import { loadLastNiveauxConfiance } from '@/niveauConfiance/loadLastNiveauxConfiance'
 import { computeVariation } from '@/valeurAvancement/computeVariation'
-import { loadDerniersPoints } from '@/valeurAvancement/loadDerniersPoints'
+import { loadLastPoints } from '@/valeurAvancement/loadLastPoints'
 import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCibles'
 
@@ -26,8 +26,8 @@ type Reading = {
   individu: IndividuRef
 }
 
-const hasEvolutionDefavorable = async ({ indicateur, individu }: Reading): Promise<boolean> => {
-  const points = await loadDerniersPoints({
+const hasUnfavorableEvolution = async ({ indicateur, individu }: Reading): Promise<boolean> => {
+  const points = await loadLastPoints({
     indicateurId: indicateur.id,
     individu,
     dateTrunc: DATE_TRUNC,
@@ -39,7 +39,7 @@ const hasEvolutionDefavorable = async ({ indicateur, individu }: Reading): Promi
 }
 
 const ALERTE_CHECKS: Record<AlerteIndicateur, (reading: Reading) => Promise<boolean>> = {
-  EVOLUTION_DEFAVORABLE: hasEvolutionDefavorable,
+  EVOLUTION_DEFAVORABLE: hasUnfavorableEvolution,
 }
 
 // Situation de chaque indicateur lisible du périmètre, sur son individu lu,

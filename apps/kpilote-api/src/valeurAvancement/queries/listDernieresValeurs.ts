@@ -13,7 +13,7 @@ import { logger } from '@/framework/logger/logger'
 import { db } from '@/framework/persistence/dbStore'
 import { withIndicateurReadPermission } from '@/indicateur/permissions'
 import { computeVariation } from '@/valeurAvancement/computeVariation'
-import { loadDerniersPoints } from '@/valeurAvancement/loadDerniersPoints'
+import { loadLastPoints } from '@/valeurAvancement/loadLastPoints'
 import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCibles'
 
 const DEFAULT_DATE_TRUNC: DateTrunc = 'month'
@@ -48,7 +48,7 @@ const build = async ({
       const individu = individusCibles.get(indicateur.id)
       if (!individu) return null
 
-      const points = await loadDerniersPoints({ indicateurId: indicateur.id, individu, dateTrunc })
+      const points = await loadLastPoints({ indicateurId: indicateur.id, individu, dateTrunc })
       if (!points) return null
       const { last: lastPoint, previous: previousPoint } = points
 

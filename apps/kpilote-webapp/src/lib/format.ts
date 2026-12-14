@@ -1,6 +1,7 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
-import { DIFFERENCE_FR_FORMAT, type Interpretation } from '@pilote/kpilote-shared/interpretation'
+import { type Interpretation } from '@pilote/kpilote-shared/interpretation'
+import { DIFFERENCE_FR_FORMAT } from '@pilote/kpilote-shared/nombre'
 
 // Défaut d'Intl : les nombres s'affichent avec au plus 3 décimales.
 const numberFr = new Intl.NumberFormat('fr-FR')

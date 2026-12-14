@@ -5,7 +5,7 @@ import { type IndividuRef, type PointInterne } from '@/valeurAvancement/resolveS
 
 // Dernier point de la série d'un individu et le précédent, saisis ou agrégés :
 // ce que la carte affiche en « valeur » et « valeur précédente ». Null sans valeur.
-export const loadDerniersPoints = async ({
+export const loadLastPoints = async ({
   indicateurId,
   individu,
   dateTrunc,

@@ -1,4 +1,5 @@
 import { type SensSouhaite } from './indicateur'
+import { DIFFERENCE_FR_FORMAT } from './nombre'
 
 export type Interpretation = 'favorable' | 'unfavorable' | 'neutral'
 
@@ -12,11 +13,9 @@ export const directionOfDifference = (difference: number): DirectionVariation =>
   return 'STABLE'
 }
 
-// Différence telle qu'elle s'affiche en français (au plus trois décimales, signe
-// hors zéro) : un écart écrit « 0 » n'a pas de signe et se lit comme nul. La carte,
-// la fiche et le compteur des évolutions défavorables lisent ce signe ; la webapp
-// écrit l'écart avec ce même formateur.
-export const DIFFERENCE_FR_FORMAT = new Intl.NumberFormat('fr-FR', { signDisplay: 'exceptZero' })
+// Signe de l'écart tel qu'il s'écrit (`DIFFERENCE_FR_FORMAT`) : un écart écrit « 0 »
+// n'a pas de signe et se lit comme nul. La carte, la fiche et le compteur des
+// évolutions défavorables lisent ce signe.
 
 export const displayedDifferenceSign = (difference: number): -1 | 0 | 1 => {
   const types = DIFFERENCE_FR_FORMAT.formatToParts(difference).map((part) => part.type)
