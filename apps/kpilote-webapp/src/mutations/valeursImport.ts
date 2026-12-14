@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { analytics } from '@/analytics/tracker'
 import { importValeursBatch, ImportError } from '@/api/valeursImport'
 import { derniereValeurKeys } from '@/queries/dernieresValeurs'
+import { invalidateIndicateurSituations } from '@/queries/indicateurs'
 import { latestTauxProgressionKeys } from '@/queries/tauxProgression'
 
 export function useImportValeursBatch({ indicateurId }: { indicateurId: string }) {
@@ -30,6 +31,7 @@ export function useImportValeursBatch({ indicateurId }: { indicateurId: string }
       // Les cartes indicateur lisent la dernière valeur et le taux sur leur propre clé.
       void queryClient.invalidateQueries({ queryKey: derniereValeurKeys.all })
       void queryClient.invalidateQueries({ queryKey: latestTauxProgressionKeys.all })
+      void invalidateIndicateurSituations(queryClient)
     },
   })
 }

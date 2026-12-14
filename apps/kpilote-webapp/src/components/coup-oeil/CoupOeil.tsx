@@ -1,0 +1,60 @@
+import { analyticsEvents } from '@pilote/kpilote-shared/analytics/events'
+import { type CountIndicateurSituationsQuery } from '@pilote/kpilote-shared/indicateur'
+import { hasSituationFilter, type SituationFilters } from '@pilote/kpilote-shared/situation'
+import { useSuspenseQuery } from '@tanstack/react-query'
+
+import { analytics } from '@/analytics/tracker'
+import { ConfianceRepartition } from '@/components/coup-oeil/ConfianceRepartition'
+import { toggleConfiance } from '@/lib/situationFilters'
+import { indicateurSituationCountsQueryOptions } from '@/queries/indicateurs'
+
+const NO_FILTER: SituationFilters = { confiances: [] }
+
+// Bloc « En un coup d'œil » : la situation des indicateurs lisibles du périmètre,
+// dont chaque compteur filtre la liste « Mes indicateurs ».
+export function CoupOeil({
+  query,
+  filters,
+  onFiltersChange,
+}: {
+  query: CountIndicateurSituationsQuery
+  filters: SituationFilters
+  onFiltersChange: (filters: SituationFilters) => void
+}) {
+  const { data: counts } = useSuspenseQuery(indicateurSituationCountsQueryOptions(query))
+  const titleId = 'coup-oeil-titre'
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="flex flex-col gap-3 rounded-lg bg-surface-tinted px-5 pt-3.5 pb-5"
+    >
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id={titleId} className="text-xs font-bold uppercase tracking-widest text-primary">
+          En un coup d’œil
+        </h2>
+        {hasSituationFilter(filters) ? (
+          <button
+            type="button"
+            onClick={() => onFiltersChange(NO_FILTER)}
+            className="cursor-pointer text-sm text-primary underline"
+          >
+            Tout effacer
+          </button>
+        ) : null}
+      </div>
+      <ConfianceRepartition
+        counts={counts}
+        selected={filters.confiances}
+        onToggle={(confiance) => {
+          analytics.trackEvent(
+            analyticsEvents.dashboard.situationToggle({
+              filter: confiance,
+              selected: !filters.confiances.includes(confiance),
+            }),
+          )
+          onFiltersChange(toggleConfiance({ filters, confiance }))
+        }}
+      />
+    </section>
+  )
+}

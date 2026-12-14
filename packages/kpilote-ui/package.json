@@ -204,6 +204,10 @@
     "./centre-aide": {
       "types": "./src/centre-aide/index.ts",
       "default": "./src/centre-aide/index.ts"
+    },
+    "./DonutChart": {
+      "types": "./src/DonutChart.tsx",
+      "default": "./src/DonutChart.tsx"
     }
   },
   "files": [

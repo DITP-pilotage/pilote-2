@@ -56,6 +56,9 @@ export const situationCountsApiModelSchema = z.object({
 })
 export type SituationCountsApiModel = z.infer<typeof situationCountsApiModelSchema>
 
+export const hasSituationFilter = (filters: SituationFilters): boolean =>
+  filters.confiances.length > 0
+
 // Plusieurs confiances sélectionnées retiennent l'une ou l'autre.
 export const matchesSituationFilters = ({
   situation,
