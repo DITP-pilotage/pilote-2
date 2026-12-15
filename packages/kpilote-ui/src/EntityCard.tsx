@@ -25,7 +25,7 @@ type EntityCardProps = Omit<ComponentProps<'div'>, 'title'> & {
 // Le titre est en Bleu France, comme un lien : la carte entière mène à sa page. Le survol
 // reste neutre.
 const styles = [
-  'group relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-surface px-4 py-3.5',
+  'group relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-surface p-4',
   'border border-border transition-colors duration-150',
   'hover:border-border-strong hover:bg-surface-muted',
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',

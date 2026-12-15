@@ -1,4 +1,6 @@
 import { type SensSouhaite, type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
+import { CardSection } from '@pilote/kpilote-ui/CardSection'
+import { CardSectionStack } from '@pilote/kpilote-ui/CardSectionStack'
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { Suspense } from 'react'
 
@@ -7,7 +9,6 @@ import { IndicateurEvolution } from '@/components/indicateurs/IndicateurEvolutio
 import { IndicateurSyntheseConfiance } from '@/components/indicateurs/IndicateurSyntheseConfiance'
 import { IndicateurValeur } from '@/components/indicateurs/IndicateurValeur'
 import { MedianeView } from '@/components/indicateurs/MedianeView'
-import { SyntheseLabel } from '@/components/indicateurs/SyntheseLabel'
 import {
   indicateurSyntheseIndividuQueryOptions,
   indicateurValeursQueryOptions,
@@ -61,26 +62,20 @@ export function IndicateurSynthesePanel({
   const latest = series[0] ?? null
   const previous = series[1] ?? null
 
-  const variation = synthese.items[0]?.variation ?? null
-  // Le bloc « Évolution » n'existe que s'il a quelque chose à dire.
-  const hasEvolution = variation !== null || previous !== null
-  const showEvolution = latest !== null && hasEvolution
-
   // Le taux et l'objectif portent sur « Tous » (objectif de l'individu) : pour une
   // modalité, pas de bloc « Cible », qui montrerait l'objectif de « Tous ».
   const showCible = modalites.length === 0
 
   return (
     <section className="grid rounded-lg border border-border bg-surface lg:grid-cols-2">
-      <div className="space-y-4.5 px-6 py-5">
-        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
-          <div>
-            <SyntheseLabel details={[legend]}>Valeur d&apos;avancement</SyntheseLabel>
-            <IndicateurValeur valeur={latest} unite={unite} size="lg" className="mt-1.5" />
-          </div>
-          {showEvolution && (
+      <CardSectionStack className="px-6 py-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <CardSection label="Valeur d'avancement" details={legend ?? undefined}>
+            <IndicateurValeur valeur={latest} unite={unite} size="lg" />
+          </CardSection>
+          {latest !== null && (
             <IndicateurEvolution
-              variation={variation}
+              variation={synthese.items[0]?.variation ?? null}
               previous={previous}
               unite={unite}
               sensSouhaite={sensSouhaite}
@@ -97,9 +92,9 @@ export function IndicateurSynthesePanel({
           referentielId={referentielId}
           individuId={individuId}
           modalites={modalites}
-          details={[referentielNom, legend, unite?.abbreviation ?? null]}
+          details={[referentielNom, legend, unite?.abbreviation].filter(Boolean).join(' · ')}
         />
-      </div>
+      </CardSectionStack>
 
       {/* Le niveau de confiance se charge à part : changer d'individu ne fait pas
           clignoter la partie chiffrée. */}

@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 
+import { CardSection } from '@pilote/kpilote-ui/CardSection'
 import { ProgressBar } from '@pilote/kpilote-ui/ProgressBar'
 import { formatNumberFr } from '@/lib/format'
 import { collectionTauxProgressionQueryOptions } from '@/queries/collectionTauxProgression'
@@ -7,7 +8,7 @@ import { collectionTauxProgressionQueryOptions } from '@/queries/collectionTauxP
 export function CollectionAvancementSkeleton() {
   return (
     <span
-      className="mt-3 flex animate-pulse flex-col gap-1.5"
+      className="mt-4 flex animate-pulse flex-col gap-1.5"
       role="status"
       aria-label="Chargement de la progression de la collection"
     >
@@ -34,18 +35,21 @@ export function CollectionAvancement({
   if (taux == null) return null
 
   return (
-    // Même ligne que la cible d'une carte d'indicateur : libellé gris, taux, trait fin.
-    <div className="mt-3">
-      <div className="flex items-baseline justify-between gap-3 text-ui">
-        <span className="text-text-muted">Progression</span>
-        <span className="font-medium tabular-nums text-text">{formatNumberFr(taux)} %</span>
-      </div>
-      <ProgressBar
-        value={taux}
-        tone="neutral"
-        label={`Progression de la collection : ${formatNumberFr(taux)} %`}
-        className="mt-1.5"
-      />
+    <div className="mt-4">
+      <CardSection
+        label="Progression"
+        aside={
+          <span className="text-ui font-medium tabular-nums text-text">
+            {formatNumberFr(taux)} %
+          </span>
+        }
+      >
+        <ProgressBar
+          value={taux}
+          tone="neutral"
+          label={`Progression de la collection : ${formatNumberFr(taux)} %`}
+        />
+      </CardSection>
     </div>
   )
 }

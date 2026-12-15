@@ -10,7 +10,7 @@ import { formatDateFr } from '@/lib/format'
 // auteur s'affichent alors.
 export function LatestCommentaireConfiance({ commentaire }: { commentaire: CommentaireApiModel }) {
   return (
-    <div className="mt-2">
+    <div>
       <p className="text-ui text-text-subtle">
         <span className="font-medium text-text">Dernier commentaire</span>
         {' · '}

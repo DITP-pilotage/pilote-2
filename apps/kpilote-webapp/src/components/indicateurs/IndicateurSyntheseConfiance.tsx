@@ -10,9 +10,10 @@ import { useOpenNiveauConfianceModal } from '@/components/indicateurs/commentair
 import { useAddNiveauConfiance } from '@/components/indicateurs/commentaires/useAddNiveauConfiance'
 import { useCanEditCommentaire } from '@/components/indicateurs/commentaires/useCanEditCommentaire'
 import { useFocusCommentaire } from '@/components/indicateurs/commentaires/CommentaireFocusProvider'
-import { SyntheseLabel } from '@/components/indicateurs/SyntheseLabel'
 import { NON_RENSEIGNE } from '@/components/widgets/carteConfiance'
 import { Button } from '@pilote/kpilote-ui/Button'
+import { CardSection } from '@pilote/kpilote-ui/CardSection'
+import { IconButton } from '@pilote/kpilote-ui/IconButton'
 
 // Partie qualitative de la synthèse : le dernier niveau de confiance publié pour
 // l'individu observé, sa justification, et l'accès à l'écriture.
@@ -31,37 +32,38 @@ export function IndicateurSyntheseConfiance() {
 
   return (
     <div className="flex h-full flex-col">
-      {/* Hauteur du bouton de modification : le bloc garde son rythme sans lui. */}
-      <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
-        <SyntheseLabel details={[]}>Niveau de confiance</SyntheseLabel>
+      <CardSection
+        label="Niveau de confiance"
+        badge={
+          latest ? (
+            // Un niveau tout juste publié charge son indice sans suspendre le bloc.
+            <Suspense fallback={null}>
+              <LatestNiveauConfiancePill commentaireId={latest.id} />
+            </Suspense>
+          ) : (
+            <CategorieConfiancePill categorie={NON_RENSEIGNE} />
+          )
+        }
+        aside={
+          latest && canEdit ? (
+            <IconButton
+              label="Modifier le niveau de confiance"
+              onClick={() => openNiveauConfianceModal(latest)}
+              className="-mr-2"
+            >
+              <Pencil />
+            </IconButton>
+          ) : null
+        }
+      >
         {latest ? (
-          // Un niveau tout juste publié charge son indice sans suspendre le bloc.
-          <Suspense fallback={null}>
-            <LatestNiveauConfiancePill commentaireId={latest.id} />
-          </Suspense>
+          <LatestCommentaireConfiance commentaire={latest} />
         ) : (
-          <CategorieConfiancePill categorie={NON_RENSEIGNE} />
+          <p className="text-sm text-text-subtle">
+            Aucun niveau de confiance publié pour cet individu.
+          </p>
         )}
-        {latest && canEdit ? (
-          <Button
-            variant="tertiary"
-            type="button"
-            aria-label="Modifier le niveau de confiance"
-            onClick={() => openNiveauConfianceModal(latest)}
-            className="-mr-3 ml-auto"
-          >
-            <Pencil />
-          </Button>
-        ) : null}
-      </div>
-
-      {latest ? (
-        <LatestCommentaireConfiance commentaire={latest} />
-      ) : (
-        <p className="mt-2 text-sm text-text-subtle">
-          Aucun niveau de confiance publié pour cet individu.
-        </p>
-      )}
+      </CardSection>
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
         {latest?.contenu ? (
