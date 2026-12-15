@@ -18,7 +18,7 @@ export function IndicateurAvancementSkeleton() {
       aria-label="Chargement de la valeur d'avancement"
     >
       <CardSectionStack className="flex-1">
-        <div className="h-7.5 w-28 rounded-sm bg-border" />
+        <div className="h-12 w-28 rounded-sm bg-border" />
         <div className="h-15 w-40 rounded-sm bg-border" />
         <CardSectionStack className="mt-auto">
           <div className="h-12 w-full rounded-sm bg-border" />
