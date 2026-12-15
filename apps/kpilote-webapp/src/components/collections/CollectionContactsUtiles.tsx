@@ -2,7 +2,7 @@ import { type CollectionContactsUtilesGroup } from '@pilote/kpilote-shared/colle
 import { Globe, Mail, MapPin, Phone } from 'lucide-react'
 
 import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
-import { Heading } from '@pilote/kpilote-ui/Typography'
+import { Heading, Text } from '@pilote/kpilote-ui/Typography'
 
 export function CollectionContactsUtiles({
   contactsUtiles,
@@ -20,9 +20,9 @@ export function CollectionContactsUtiles({
       {contactsUtiles.map(({ organisme, contacts }) => (
         <div key={organisme.id} className="space-y-3">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold uppercase tracking-widest text-text-subtle whitespace-nowrap">
+            <Text as="span" variant="eyebrow" className="whitespace-nowrap">
               {organisme.nom}
-            </span>
+            </Text>
             <hr className="flex-1 border-border" />
           </div>
 

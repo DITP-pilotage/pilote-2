@@ -1,3 +1,4 @@
+import { Text } from '@pilote/kpilote-ui/Typography'
 import type { ClarifyOutput } from '@pilote/kpilote-shared/assistant/tools'
 import { ArrowRight, CircleHelp, Pencil } from 'lucide-react'
 import { useId } from 'react'
@@ -18,10 +19,10 @@ export function ChoicesInline({
       className="flex flex-col gap-3 border-l-4 border-primary bg-primary-tinted p-4"
     >
       <div className="flex flex-col gap-1" id={questionId}>
-        <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-primary uppercase">
+        <Text as="span" variant="eyebrow" tone="primary" className="flex items-center gap-1.5">
           <CircleHelp className="size-4 shrink-0" />
           Précisez votre demande
-        </span>
+        </Text>
         <p className="m-0 font-bold text-text">{question}</p>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">

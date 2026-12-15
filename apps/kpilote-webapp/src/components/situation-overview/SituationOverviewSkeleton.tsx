@@ -1,5 +1,6 @@
 import { ALERTES_INDICATEUR } from '@pilote/kpilote-shared/situation'
 
+import { Heading } from '@pilote/kpilote-ui/Typography'
 import { clsxm } from '@/lib/clsxm'
 
 // Le bloc « En un coup d'œil » pendant le calcul des compteurs : même cadre, même titre
@@ -12,9 +13,9 @@ export function SituationOverviewSkeleton() {
       aria-label="Chargement de la situation des indicateurs"
     >
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-xs font-bold uppercase tracking-widest text-primary">
+        <Heading as="h2" size="eyebrow" tone="primary">
           En un coup d’œil
-        </h2>
+        </Heading>
         <span className="text-sm text-text-muted">Tout effacer</span>
       </div>
       <div className="grid animate-pulse gap-3 md:grid-cols-[minmax(0,5fr)_minmax(0,2fr)_minmax(0,2fr)]">

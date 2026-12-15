@@ -1,3 +1,4 @@
+import { Text } from '@pilote/kpilote-ui/Typography'
 import { analyticsEvents } from '@pilote/kpilote-shared/analytics/events'
 import type { RapportOutput } from '@pilote/kpilote-shared/assistant/tools'
 import { Button } from '@pilote/kpilote-ui/Button'
@@ -79,9 +80,9 @@ export function RapportEncart({
       className="border border-border border-t-[5px] border-t-primary bg-surface px-6 py-6 shadow-md lg:px-10"
     >
       <header className="mb-5 flex items-start justify-between gap-4 border-b border-border pb-3.5 text-[12.5px] leading-5 text-text-subtle">
-        <p className="m-0 text-[13px] font-bold tracking-wide text-primary uppercase">
+        <Text variant="eyebrow" tone="primary">
           {TYPE_LABELS[output.type]}
-        </p>
+        </Text>
         <div className="text-right">
           {output.dateRedaction && (
             <p className="m-0">{DATE_FORMAT.format(new Date(output.dateRedaction))}</p>

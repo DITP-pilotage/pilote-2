@@ -3,8 +3,8 @@ import { createElement, type ReactNode } from 'react'
 import { clsxm } from './clsxm'
 
 type HeadingSize =
-  'sm' | 'md' | 'lg' | 'xl' | 'display-sm' | 'display-md' | 'display-lg' | 'display-xl'
-type HeadingTone = 'neutral' | 'muted' | 'primary'
+  'eyebrow' | 'sm' | 'md' | 'lg' | 'xl' | 'display-sm' | 'display-md' | 'display-lg' | 'display-xl'
+type HeadingTone = 'neutral' | 'muted' | 'subtle' | 'primary'
 type HeadingAs = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'span' | 'div'
 
 type HeadingProps = {
@@ -15,12 +15,20 @@ type HeadingProps = {
   className?: string
   // Infobulle native, par exemple le texte complet d'un titre tronqué.
   title?: string | undefined
+  // Pour nommer une zone par son titre (`aria-labelledby`).
+  id?: string | undefined
 }
+
+// Petites capitales : le seul style de libellé en majuscules de l'application. Il nomme
+// une rubrique (`CardSection`), un bloc ou un groupe ; jamais une phrase. Le texte reste
+// écrit en casse normale dans le code, un lecteur d'écran ne l'épelle pas.
+const EYEBROW_CLASS_NAME = 'text-xs font-bold uppercase tracking-wide'
 
 // Les trois niveaux de titre d'une page : `sm` pour un bloc (14/20), `md` pour une
 // section (20/28), `lg` pour la page (32/40, 24/32 sur mobile). Les tailles `xl` et `display-*`
 // restent pour les pages hors application (accueil public, connexion, pages légales).
 const headingSizeClasses: Record<HeadingSize, string> = {
+  eyebrow: EYEBROW_CLASS_NAME,
   sm: 'text-sm font-bold',
   md: 'text-xl font-bold',
   lg: 'text-2xl font-bold sm:text-title',
@@ -34,6 +42,7 @@ const headingSizeClasses: Record<HeadingSize, string> = {
 const headingToneClasses: Record<HeadingTone, string> = {
   neutral: 'text-text',
   muted: 'text-text-muted',
+  subtle: 'text-text-subtle',
   primary: 'text-primary',
 }
 
@@ -44,18 +53,20 @@ export function Heading({
   children,
   className,
   title,
+  id,
 }: HeadingProps) {
   return createElement(
     as,
     {
       className: clsxm(headingSizeClasses[size], headingToneClasses[tone], className),
       title,
+      id,
     },
     children,
   )
 }
 
-type TextVariant = 'body' | 'lead' | 'caption' | 'kicker'
+type TextVariant = 'body' | 'lead' | 'caption' | 'kicker' | 'eyebrow'
 type TextTone = 'neutral' | 'muted' | 'subtle' | 'primary' | 'positive' | 'negative'
 type TextWeight = 'normal' | 'medium' | 'bold' | 'semibold'
 type TextAs = 'p' | 'span' | 'div' | 'label' | 'dt' | 'dd' | 'li'
@@ -75,6 +86,7 @@ const textVariantClasses: Record<TextVariant, string> = {
   caption: 'text-xs leading-normal',
   // Libellé d'un bloc ou d'une donnée : casse normale, gris, sans interlettrage.
   kicker: 'text-ui',
+  eyebrow: EYEBROW_CLASS_NAME,
 }
 
 const textToneClasses: Record<TextTone, string> = {
@@ -100,6 +112,7 @@ const textVariantDefaults: Record<TextVariant, { tone: TextTone; weight: TextWei
   lead: { tone: 'muted', weight: 'normal' },
   caption: { tone: 'muted', weight: 'normal' },
   kicker: { tone: 'muted', weight: 'medium' },
+  eyebrow: { tone: 'subtle', weight: 'bold' },
 }
 
 export function Text({ variant = 'body', tone, weight, as = 'p', children, className }: TextProps) {

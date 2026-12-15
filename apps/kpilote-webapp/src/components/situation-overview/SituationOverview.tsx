@@ -5,6 +5,7 @@ import {
   hasSituationFilter,
   type SituationFilters,
 } from '@pilote/kpilote-shared/situation'
+import { Heading } from '@pilote/kpilote-ui/Typography'
 import { useSuspenseQuery } from '@tanstack/react-query'
 
 import { analytics } from '@/analytics/tracker'
@@ -38,9 +39,9 @@ export function SituationOverview({
       className="flex flex-col gap-3 rounded-lg bg-surface-tinted px-5 pt-3.5 pb-5"
     >
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id={titleId} className="text-xs font-bold uppercase tracking-widest text-primary">
+        <Heading as="h2" size="eyebrow" tone="primary" id={titleId}>
           En un coup d’œil
-        </h2>
+        </Heading>
         {/* Toujours affiché, désactivé sans filtre : le bloc ne bouge pas au premier clic. */}
         <button
           type="button"

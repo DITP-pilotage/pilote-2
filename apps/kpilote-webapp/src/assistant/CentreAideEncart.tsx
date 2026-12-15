@@ -1,3 +1,4 @@
+import { Text } from '@pilote/kpilote-ui/Typography'
 import type { CentreAideOutput } from '@pilote/kpilote-shared/assistant/tools'
 import { Link } from '@tanstack/react-router'
 import { BookOpen, Mail } from 'lucide-react'
@@ -26,10 +27,10 @@ export function CentreAideEncart({ output }: { output: CentreAideOutput }) {
 
   return (
     <section className="flex flex-col gap-2 border-l-4 border-primary bg-primary-tinted p-4 text-sm">
-      <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-primary uppercase">
+      <Text as="span" variant="eyebrow" tone="primary" className="flex items-center gap-1.5">
         <BookOpen className="size-4" />
         Pages du centre d&apos;aide
-      </span>
+      </Text>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {output.sources.map((source) => (
           <li key={source.id}>
