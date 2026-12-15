@@ -70,15 +70,15 @@ export function FilCommentaireCard({
         {/* Hauteur du bouton « Modifier » : les entrées gardent le même rythme, que
             l'utilisateur puisse les modifier ou non. */}
         <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 text-ui">
+          <span className="font-medium text-text">
+            {avecNiveau ? 'Indice de confiance' : 'Commentaire'}
+          </span>
           {/* Un élément tout juste publié charge son niveau sans suspendre tout le fil. */}
           {avecNiveau ? (
             <Suspense fallback={null}>
               <NiveauDuCommentaire commentaireId={commentaire.id} />
             </Suspense>
           ) : null}
-          <span className="font-medium text-text">
-            {avecNiveau ? 'Indice de confiance' : 'Commentaire'}
-          </span>
           <span className="text-text-subtle">{formatDateHeureFr(commentaire.updatedAt)}</span>
           <span className="text-text-subtle">{libelleAuteur(commentaire.auteurModification)}</span>
           {canEdit ? (
