@@ -14,7 +14,7 @@ const pillToneClasses: Record<PillTone, string> = {
 }
 
 // Pastille tintée générique (tendance, écart à la médiane…). Reprend le pattern
-// de `BadgeStatut` : bord arrondi, fond tinté + texte de la même famille de couleur.
+// de `BadgeStatut` : angles de 4 px (`fr-badge`), fond tinté + texte de la même famille de couleur.
 export function Pill({
   tone = 'neutral',
   className,
@@ -27,7 +27,7 @@ export function Pill({
   return (
     <span
       className={clsxm(
-        'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold',
+        'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-bold',
         pillToneClasses[tone],
         className,
       )}

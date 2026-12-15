@@ -42,18 +42,22 @@ export function SegmentedControl<TValue extends string>({
       aria-label={aria['aria-label']}
       aria-labelledby={aria['aria-labelledby']}
       aria-describedby={aria['aria-describedby']}
-      // Piste grise, segment actif blanc cerné d'un filet : le choix se lit sans bleu.
-      className={clsxm('inline-flex items-center rounded-md bg-surface-muted p-0.5', className)}
+      // Comme `fr-segmented` : un cadre gris, le segment actif cerné et écrit en bleu. Pas
+      // d'aplat bleu, qui se lirait comme le bouton principal de la zone.
+      className={clsxm(
+        'inline-flex items-center rounded-md bg-surface ring-1 ring-border ring-inset',
+        className,
+      )}
     >
       {options.map((option) => (
         <ToggleGroupPrimitive.Item
           key={option.value}
           value={option.value}
           className={clsxm(
-            'inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-ui leading-5 text-text-muted transition-colors',
-            'hover:text-text',
+            'inline-flex h-control items-center gap-1.5 rounded-md px-3 text-sm font-medium text-text-muted transition-colors',
+            'data-[state=off]:hover:bg-surface-muted',
             'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-            'data-[state=on]:bg-surface data-[state=on]:font-medium data-[state=on]:text-text data-[state=on]:ring-1 data-[state=on]:ring-border',
+            'data-[state=on]:text-primary data-[state=on]:ring-1 data-[state=on]:ring-primary data-[state=on]:ring-inset',
             '[&_svg]:size-4 [&_svg]:shrink-0',
           )}
         >

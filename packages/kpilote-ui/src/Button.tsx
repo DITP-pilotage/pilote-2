@@ -4,12 +4,12 @@ import type { ButtonHTMLAttributes, Ref } from 'react'
 
 import { clsxm } from './clsxm'
 
-// Hauteur commune des contrôles (boutons, sélecteurs, champs) : 32 px, texte de 13 px.
-const CONTROL_SIZE = 'h-8 px-3 text-ui'
+// Hauteur commune des contrôles (boutons, sélecteurs, champs) : `--spacing-control`.
+const CONTROL_SIZE = 'h-control px-3 text-sm'
 
 const buttonVariants = cva(
   [
-    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border font-medium',
+    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-none border font-medium',
     'transition-colors duration-150',
     'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
     'disabled:border-border disabled:bg-disabled disabled:text-disabled-foreground disabled:cursor-not-allowed disabled:hover:bg-disabled',
