@@ -127,7 +127,8 @@ export function RepartitionListe({
           <div
             ref={headerRef}
             className={clsxm(
-              'sticky top-0 z-10 grid items-center gap-x-4 border-b border-border bg-surface px-4',
+              // Même fond que l'en-tête du tableau d'évolution, voisin de la liste.
+              'sticky top-0 z-10 grid items-center gap-x-4 border-b border-border bg-surface-muted px-4',
               dense ? 'h-7' : 'h-8',
             )}
             style={{ gridTemplateColumns: colonnes }}
