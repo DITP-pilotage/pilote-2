@@ -54,14 +54,14 @@ export const loadAxesIndicateur = async (indicateurId: string): Promise<AxesIndi
 
 // Les points d'une série qu'une lecture demande : tous, les N derniers, ou le
 // premier. Seuls ceux-là sont chargés et gardés.
-type SerieWindow = { type: 'ALL' } | { type: 'LAST'; count: number } | { type: 'FIRST' }
+export type SerieWindow = { type: 'ALL' } | { type: 'LAST'; count: number } | { type: 'FIRST' }
 
 // Des cibles saisies demandées sans leur parent se chargent par lots : la
 // conversion des lignes d'un lot est le plus long calcul sans rendre la main.
 const CIBLE_BATCH_SIZE = 50
 
 // Ce qui se charge une fois (hiérarchie, axes), et ce qui s'accumule au fil des lots.
-type Resolution = {
+export type Resolution = {
   indicateurId: string
   dateTrunc: DateTrunc
   // Les sélections lues, résolues ensemble : elles partagent les saisies chargées,
@@ -106,14 +106,177 @@ type ResolveSeriesParams = {
 // Sans sélection, « Tous » sur chaque axe.
 type SelectionParams = { selection?: Selection }
 
-// Résout les séries d'un ensemble d'individus cibles, sur une sélection, avec
-// le moteur (`buildGrapheSerie` + `resolveSerieNoeud`).
+// Ce qu'une résolution lit avant tout calcul : le sous-arbre des cibles, les fonctions
+// d'agrégation et les axes de l'indicateur. Une lecture groupée les charge pour tous
+// ses indicateurs à la fois (`loadLastPointsByIndicateur`).
+export type ResolutionMetadata = {
+  enfantsByParent: ReadonlyMap<string, ReadonlyArray<IndividuRef>>
+  allNodes: ReadonlyMap<string, IndividuRef>
+  fonctionAgregationByReferentiel: ReadonlyMap<string, FonctionAgregation>
+  axes: AxesIndicateur
+  // Lue seulement pour un indicateur sans axe : ses saisies portent toutes sur elle.
+  emptyCombinaisonId: string | null
+}
+
+const loadResolutionMetadata = async ({
+  indicateurId,
+  individusCibles,
+  axes,
+}: {
+  indicateurId: string
+  individusCibles: ReadonlyArray<IndividuRef>
+  axes: AxesIndicateur | undefined
+}): Promise<ResolutionMetadata & { allNodes: Map<string, IndividuRef> }> => {
+  const [{ allNodes, enfantsByParent }, fonctionAgregationByReferentiel, axesIndicateur] =
+    await Promise.all([
+      loadSousArbre(individusCibles),
+      loadFonctionsAgregation(indicateurId),
+      axes ?? loadAxesIndicateur(indicateurId),
+    ])
+  const emptyCombinaisonId =
+    axesIndicateur.declarations.length > 0 ? null : await getEmptyCombinaisonId()
+  return {
+    allNodes,
+    enfantsByParent,
+    fonctionAgregationByReferentiel,
+    axes: axesIndicateur,
+    emptyCombinaisonId,
+  }
+}
+
+export const buildResolution = ({
+  indicateurId,
+  individusCibles,
+  dateTrunc,
+  selections,
+  window,
+  metadata,
+}: {
+  indicateurId: string
+  individusCibles: ReadonlyArray<IndividuRef>
+  dateTrunc: DateTrunc
+  selections: ReadonlyArray<Selection>
+  window: SerieWindow
+  metadata: ResolutionMetadata
+}): Resolution => {
+  const { declarations, modalites } = metadata.axes
+  const axesCalcul = declarations.map((declaration) => ({
+    id: declaration.axeId,
+    fonction: declaration.fonction,
+  }))
+  return {
+    indicateurId,
+    dateTrunc,
+    selections,
+    window,
+    cibleIds: new Set(individusCibles.map((cible) => cible.id)),
+    hierarchy: {
+      enfantsByParent: metadata.enfantsByParent,
+      fonctionAgregationByReferentiel: metadata.fonctionAgregationByReferentiel,
+      referentielByIndividu: new Map(
+        [...metadata.allNodes.values()].map((individu) => [individu.id, individu.referentielId]),
+      ),
+    },
+    axes: axesCalcul,
+    modalites,
+    arbre: buildArbreModalites(modalites),
+    combinaisonIds: metadata.emptyCombinaisonId === null ? null : [metadata.emptyCombinaisonId],
+    modalitesByCombinaison: new Map(),
+    selectionIndexesByKey: groupSelectionIndexesByKey({ axes: axesCalcul, selections }),
+    selectionIndexesByCombinaison: new Map(),
+    dateByIso: new Map(),
+    seriesByIndividu: new Map(),
+  }
+}
+
+// Un lot du calcul : les saisies d'une fratrie (ou d'un paquet de cibles saisies) à
+// charger, et ce que le moteur en tire.
+export type ResolutionStep = {
+  // Les individus du lot : le graphe y lit leur référentiel.
+  individus: ReadonlyArray<IndividuRef>
+  // Ceux dont on charge les saisies.
+  saisis: ReadonlyArray<IndividuRef>
+  // Ceux dont la série est déjà connue.
+  resolved: ReadonlyArray<IndividuRef>
+  // Ceux dont on garde la série.
+  kept: ReadonlyArray<IndividuRef>
+  // Ceux dont la série s'oublie après le lot : les enfants agrégés qui ont servi au
+  // parent sans être demandés.
+  forgotten: ReadonlyArray<IndividuRef>
+}
+
+// Les lots d'une résolution, dans l'ordre du calcul. Ils ne dépendent que de la
+// hiérarchie et des fonctions d'agrégation, pas des saisies : on les connaît avant
+// toute lecture, et une lecture groupée aligne ceux de plusieurs indicateurs.
 //
 // Le chargement suit le calcul : on ne descend sous un individu que si son
 // référentiel agrège, on charge les saisies d'une fratrie (les enfants directs
 // d'un même parent) en une requête, on calcule le parent, puis on oublie ce
 // qui n'est pas une cible. La mémoire d'une requête est celle d'une fratrie et
 // des séries gardées, pas celle de tout le sous-arbre.
+export const planResolution = ({
+  resolution,
+  individusCibles,
+}: {
+  resolution: Resolution
+  individusCibles: ReadonlyArray<IndividuRef>
+}): ReadonlyArray<ResolutionStep> => {
+  const steps: ResolutionStep[] = []
+  // Les individus dont la série sera connue à ce point du calcul.
+  const knownIds = new Set<string>()
+  const isCible = (individu: IndividuRef): boolean => resolution.cibleIds.has(individu.id)
+
+  // Un individu agrégé : ses enfants agrégés d'abord (en profondeur), puis lui-même à
+  // partir de leurs séries et des saisies de ses enfants saisis.
+  const planAgrege = (individu: IndividuRef): void => {
+    if (knownIds.has(individu.id)) return
+    const enfants = resolution.hierarchy.enfantsByParent.get(individu.id) ?? []
+    const [agreges, saisis] = partition([...enfants], (enfant) =>
+      isAgrege({ resolution, individu: enfant }),
+    )
+    for (const enfant of agreges) planAgrege(enfant)
+    const step: ResolutionStep = {
+      individus: [individu, ...enfants],
+      saisis,
+      resolved: agreges,
+      kept: [individu, ...saisis.filter(isCible)],
+      forgotten: agreges.filter((enfant) => !isCible(enfant)),
+    }
+    steps.push(step)
+    for (const kept of step.kept) knownIds.add(kept.id)
+    for (const forgotten of step.forgotten) knownIds.delete(forgotten.id)
+  }
+
+  const [ciblesAgregees, ciblesSaisies] = partition([...individusCibles], (cible) =>
+    isAgrege({ resolution, individu: cible }),
+  )
+  // Les cibles agrégées d'abord : leurs enfants cibles sont résolus au passage.
+  for (const cible of ciblesAgregees) planAgrege(cible)
+  const remainingCibles = ciblesSaisies.filter((cible) => !knownIds.has(cible.id))
+  for (const batch of chunk(remainingCibles, CIBLE_BATCH_SIZE)) {
+    steps.push({ individus: batch, saisis: batch, resolved: [], kept: batch, forgotten: [] })
+  }
+  return steps
+}
+
+// Calcule un lot à partir de ses saisies, déjà chargées.
+export const runResolutionStep = async ({
+  resolution,
+  step,
+  saisies,
+}: {
+  resolution: Resolution
+  step: ResolutionStep
+  saisies: ReadonlyArray<SaisiesCellule>
+}): Promise<void> => {
+  const cellules = await withCombinaisonModalites({ resolution, cellules: saisies })
+  await resolveBatch({ resolution, step, cellules })
+  for (const enfant of step.forgotten) resolution.seriesByIndividu.delete(enfant.id)
+}
+
+// Résout les séries d'un ensemble d'individus cibles, sur une sélection, avec
+// le moteur (`buildGrapheSerie` + `resolveSerieNoeud`), lot après lot
+// (`planResolution`).
 //
 // `window` : les points demandés. Une lecture limitée reste juste parce que les
 // extrémités d'un nœud dérivé ne dépendent que des extrémités de ses enfants,
@@ -129,60 +292,27 @@ const resolveSeries = async ({
   seriesByIndividu: ReadonlyMap<string, ReadonlyArray<ReadonlyArray<PointInterne>>>
   allNodes: Map<string, IndividuRef>
 }> => {
-  const [
-    { allNodes, enfantsByParent },
-    fonctionAgregationByReferentiel,
-    { declarations, modalites },
-  ] = await Promise.all([
-    loadSousArbre(individusCibles),
-    loadFonctionsAgregation(indicateurId),
-    axes ?? loadAxesIndicateur(indicateurId),
-  ])
-  const hasAxes = declarations.length > 0
-
-  const axesCalcul = declarations.map((declaration) => ({
-    id: declaration.axeId,
-    fonction: declaration.fonction,
-  }))
-  const resolution: Resolution = {
+  const metadata = await loadResolutionMetadata({ indicateurId, individusCibles, axes })
+  const resolution = buildResolution({
     indicateurId,
+    individusCibles,
     dateTrunc,
     selections,
     window,
-    cibleIds: new Set(individusCibles.map((cible) => cible.id)),
-    hierarchy: {
-      enfantsByParent,
-      fonctionAgregationByReferentiel,
-      referentielByIndividu: new Map(
-        [...allNodes.values()].map((individu) => [individu.id, individu.referentielId]),
-      ),
-    },
-    axes: axesCalcul,
-    modalites,
-    arbre: buildArbreModalites(modalites),
-    combinaisonIds: hasAxes ? null : [await getEmptyCombinaisonId()],
-    modalitesByCombinaison: new Map(),
-    selectionIndexesByKey: groupSelectionIndexesByKey({ axes: axesCalcul, selections }),
-    selectionIndexesByCombinaison: new Map(),
-    dateByIso: new Map(),
-    seriesByIndividu: new Map(),
+    metadata,
+  })
+  for (const step of planResolution({ resolution, individusCibles })) {
+    const saisies = await loadSaisiesTronquees({
+      indicateurId,
+      individuIds: step.saisis.map((individu) => individu.id),
+      dateTrunc,
+      combinaisonIds: resolution.combinaisonIds,
+      window,
+      dateByIso: resolution.dateByIso,
+    })
+    await runResolutionStep({ resolution, step, saisies })
   }
-
-  const [ciblesAgregees, ciblesSaisies] = partition([...individusCibles], (cible) =>
-    isAgrege({ resolution, individu: cible }),
-  )
-  // Les cibles agrégées d'abord : leurs enfants cibles sont résolus au passage.
-  for (const cible of ciblesAgregees) {
-    await resolveAgrege({ resolution, individu: cible })
-  }
-  const remainingCibles = ciblesSaisies.filter(
-    (cible) => !resolution.seriesByIndividu.has(cible.id),
-  )
-  for (const batch of chunk(remainingCibles, CIBLE_BATCH_SIZE)) {
-    await resolveBatch({ resolution, individus: batch, saisis: batch, resolved: [], kept: batch })
-  }
-
-  return { seriesByIndividu: resolution.seriesByIndividu, allNodes }
+  return { seriesByIndividu: resolution.seriesByIndividu, allNodes: metadata.allNodes }
 }
 
 // Séries des individus cibles.
@@ -266,61 +396,19 @@ const isAgrege = ({
     hierarchy: resolution.hierarchy,
   }) !== null
 
-// Résout un individu agrégé : ses enfants agrégés d'abord (en profondeur), puis
-// lui-même à partir de leurs séries et des saisies de ses enfants saisis.
-const resolveAgrege = async ({
-  resolution,
-  individu,
-}: {
-  resolution: Resolution
-  individu: IndividuRef
-}): Promise<void> => {
-  if (resolution.seriesByIndividu.has(individu.id)) return
-
-  const enfants = resolution.hierarchy.enfantsByParent.get(individu.id) ?? []
-  const [agreges, saisis] = partition([...enfants], (enfant) =>
-    isAgrege({ resolution, individu: enfant }),
-  )
-  for (const enfant of agreges) {
-    await resolveAgrege({ resolution, individu: enfant })
-  }
-
-  const isCible = (enfant: IndividuRef): boolean => resolution.cibleIds.has(enfant.id)
-  await resolveBatch({
-    resolution,
-    individus: [individu, ...enfants],
-    saisis,
-    resolved: agreges,
-    kept: [individu, ...saisis.filter(isCible)],
-  })
-  // Un enfant agrégé a servi : sa série ne reste que s'il est demandé.
-  for (const enfant of agreges) {
-    if (!isCible(enfant)) resolution.seriesByIndividu.delete(enfant.id)
-  }
-}
-
-// Résout un lot avec le moteur : charge les saisies des individus saisis,
-// construit le graphe du lot, et garde les séries demandées. Les saisies, le
-// graphe et le cache du moteur partent avec le lot.
+// Résout un lot avec le moteur : construit le graphe du lot à partir de ses saisies,
+// et garde les séries demandées. Les saisies, le graphe et le cache du moteur partent
+// avec le lot.
 const resolveBatch = async ({
   resolution,
-  individus,
-  saisis,
-  resolved,
-  kept,
+  step: { individus, saisis, resolved, kept },
+  cellules,
 }: {
   resolution: Resolution
-  // Les individus du lot : le graphe y lit leur référentiel.
-  individus: ReadonlyArray<IndividuRef>
-  // Ceux dont on charge les saisies.
-  saisis: ReadonlyArray<IndividuRef>
-  // Ceux dont la série est déjà connue.
-  resolved: ReadonlyArray<IndividuRef>
-  // Ceux dont on garde la série.
-  kept: ReadonlyArray<IndividuRef>
+  step: ResolutionStep
+  cellules: ReadonlyArray<SaisiesCellule>
 }): Promise<void> => {
   const { selections, hierarchy } = resolution
-  const cellules = await loadCellules({ resolution, individus: saisis })
   const { graphe, noeud } = buildGrapheSerie({
     individus,
     enfantsByParent: hierarchy.enfantsByParent,
@@ -508,23 +596,15 @@ export const keepLastPoints = ({
 }): ReadonlyArray<PointInterne> =>
   lastPointCount === null ? serie : serie.slice(Math.max(serie.length - lastPointCount, 0))
 
-// Saisies des individus, par cellule, et modalités des combinaisons qu'on
-// découvre (indicateur à axes).
-const loadCellules = async ({
+// Les modalités des combinaisons qu'on découvre dans les saisies d'un lot (indicateur
+// à axes).
+const withCombinaisonModalites = async ({
   resolution,
-  individus,
+  cellules,
 }: {
   resolution: Resolution
-  individus: ReadonlyArray<IndividuRef>
-}): Promise<SaisiesCellule[]> => {
-  const cellules = await loadSaisiesTronquees({
-    indicateurId: resolution.indicateurId,
-    individuIds: individus.map((individu) => individu.id),
-    dateTrunc: resolution.dateTrunc,
-    combinaisonIds: resolution.combinaisonIds,
-    window: resolution.window,
-    dateByIso: resolution.dateByIso,
-  })
+  cellules: ReadonlyArray<SaisiesCellule>
+}): Promise<ReadonlyArray<SaisiesCellule>> => {
   if (resolution.axes.length === 0) return cellules
 
   const { modalitesByCombinaison } = resolution
@@ -543,6 +623,8 @@ const loadCellules = async ({
   }
   return cellules
 }
+
+export type SaisieTronqueeRow = Omit<getValeursTronqueesForIndividus.Result, 'indicateurId'>
 
 type SaisiesTronqueesParams = {
   indicateurId: string
@@ -573,7 +655,7 @@ const querySaisiesTronquees = ({
   }
   return db().$queryRawTyped(
     getValeursTronqueesForIndividus(
-      indicateurId,
+      [indicateurId],
       [...individuIds],
       dateTrunc,
       combinaisons,
@@ -590,6 +672,18 @@ const loadSaisiesTronquees = async ({
 }: SaisiesTronqueesParams & { dateByIso: Map<string, Bucket> }): Promise<SaisiesCellule[]> => {
   if (params.individuIds.length === 0) return []
   const rows = await querySaisiesTronquees(params)
+  return toSaisiesCellules({ rows, dateByIso })
+}
+
+// Les lignes d'une requête de saisies, regroupées par cellule. Les dates passent par
+// `dateByIso` : une seule instance par date distincte.
+export const toSaisiesCellules = ({
+  rows,
+  dateByIso,
+}: {
+  rows: ReadonlyArray<SaisieTronqueeRow>
+  dateByIso: Map<string, Bucket>
+}): SaisiesCellule[] => {
   const cellules = new Map<string, SaisiesCellule & { saisies: SaisieTronquee[] }>()
   for (const row of rows) {
     if (!row.bucket) continue

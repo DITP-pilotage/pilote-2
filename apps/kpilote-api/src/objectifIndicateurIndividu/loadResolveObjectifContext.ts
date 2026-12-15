@@ -86,7 +86,7 @@ const loadObjectifsBucketises = async ({
 }): Promise<Map<string, Map<BucketKey, ObjectifSaisieBucketise>>> => {
   if (individuIds.length === 0) return new Map()
   const rows = await db().$queryRawTyped(
-    getObjectifsTronquesForIndividus(indicateurId, [...individuIds], dateTrunc),
+    getObjectifsTronquesForIndividus([indicateurId], [...individuIds], dateTrunc),
   )
   const result = new Map<string, Map<BucketKey, ObjectifSaisieBucketise>>()
   for (const row of rows) {
