@@ -2,12 +2,11 @@ import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { labelStyleOnAxis } from '@/components/indicateurs/axisPosition'
 import { MedianeViewPoint } from '@/components/indicateurs/MedianeViewPoint'
+import { RepartitionAxisHeader } from '@/components/indicateurs/RepartitionAxisHeader'
 import {
   buildRepartition,
   nextTriValeur,
-  type RepartitionAxe,
   type RepartitionTri,
 } from '@/components/indicateurs/repartitionLignes'
 import {
@@ -38,27 +37,6 @@ const colonnesOf = (valeursAffichees: ReadonlyArray<string>): string => {
   const valeurColumnRem = Math.max(VALEUR_COLUMN_MIN_REM, longest * CHIFFRE_REM)
   // Nom, point sur l'axe, valeur.
   return `minmax(0, 36%) minmax(0, 1fr) ${valeurColumnRem}rem`
-}
-
-// En-tête de la colonne du milieu : les bornes de l'axe et la médiane, écrites une fois
-// pour toutes les lignes.
-function AxeEnTete({ axe }: { axe: RepartitionAxe | null }) {
-  if (!axe) return <span />
-  return (
-    <span className="relative flex justify-between gap-2 whitespace-nowrap px-1.25 text-xs font-normal tabular-nums text-text-subtle">
-      <span>{formatNumberFr(axe.min)}</span>
-      {/* Sur un écran étroit, l'axe n'a pas la place d'un troisième libellé. */}
-      {axe.mediane ? (
-        <span
-          className="absolute top-0 hidden bg-surface px-1 sm:inline"
-          style={labelStyleOnAxis(axe.mediane.position)}
-        >
-          médiane {formatNumberFr(axe.mediane.valeur)}
-        </span>
-      ) : null}
-      <span>{formatNumberFr(axe.max)}</span>
-    </span>
-  )
 }
 
 export function RepartitionIndividus({
@@ -115,7 +93,7 @@ export function RepartitionIndividus({
           >
             Individu
           </EnTeteTri>
-          <AxeEnTete axe={axe} />
+          {axe ? <RepartitionAxisHeader axe={axe} /> : <span />}
           <EnTeteTri
             actif={tri !== 'nom'}
             sens={SENS_VALEUR_BY_TRI[tri]}
