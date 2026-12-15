@@ -1021,6 +1021,28 @@ model llm_calls {
   @@schema("public")
 }
 
+enum llm_probe_status {
+  NORMAL
+  DEGRADED
+
+  @@schema("public")
+}
+
+model llm_probes {
+  id                      String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at              DateTime         @default(now())
+  model                   String
+  duration_ms             Int?
+  time_to_first_output_ms Int?
+  output_tokens           Int?
+  failure_reason          String?
+  reference_ms            Int?
+  status                  llm_probe_status
+
+  @@index([created_at])
+  @@schema("public")
+}
+
 enum type_evenement {
   VALEUR_CREEE
   VALEUR_MODIFIEE
