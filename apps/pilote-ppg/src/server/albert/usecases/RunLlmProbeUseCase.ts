@@ -6,20 +6,20 @@ import { statusChangeMessage } from "@/server/albert/domain/statusChangeMessage"
 import type { Inject } from "@/server/albert/module";
 
 /**
- * Mesure Albert, en déduit son état et prévient l'équipe s'il change
- * (PIL-2122).
+ * Mesure Albert et en déduit son état (PIL-2122).
  */
 export class RunLlmProbeUseCase {
   constructor(
     private readonly deps: Inject<
-      | "albertProbe"
-      | "llmProbeRepository"
-      | "getProbeReferenceQuery"
-      | "teamNotifier"
+      "albertProbe" | "llmProbeRepository" | "getProbeReferenceQuery"
     >,
   ) {}
 
-  async execute({ now = new Date() }: { now?: Date } = {}): Promise<LlmProbe> {
+  async execute({ now = new Date() }: { now?: Date } = {}): Promise<{
+    probe: LlmProbe;
+    /** À envoyer à l'équipe ; null tant que l'état ne change pas. */
+    message: string | null;
+  }> {
     const { albertProbe, llmProbeRepository, getProbeReferenceQuery } =
       this.deps;
 
@@ -38,20 +38,20 @@ export class RunLlmProbeUseCase {
     const previousStatus = previous?.status ?? $Enums.llm_probe_status.NORMAL;
     if (probe.status === previousStatus) {
       await llmProbeRepository.save(probe);
-      return probe;
+      return { probe, message: null };
     }
 
     // Lu avant l'enregistrement : une mesure de retour à la normale prendrait
     // sinon la place de la première mesure anormale.
     const firstAbnormal = await llmProbeRepository.findLatestNormal();
     await llmProbeRepository.save(probe);
-    this.deps.teamNotifier.notify({
+
+    return {
+      probe,
       message: statusChangeMessage({
         probe,
         startedAt: firstAbnormal?.createdAt ?? now,
       }),
-    });
-
-    return probe;
+    };
   }
 }

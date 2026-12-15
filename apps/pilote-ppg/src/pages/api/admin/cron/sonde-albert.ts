@@ -2,6 +2,8 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { onlyCron } from "@/server/framework/guards/onlyCron";
 import { getContainer } from "@/server/dependances";
 import { logger } from "@/server/framework/logger";
+import { envoieMessageTchap } from "@/server/utils/notification-tchap";
+import { configuration } from "@/config";
 
 const LOG_CONTEXT = {
   categorie: "albert",
@@ -10,9 +12,20 @@ const LOG_CONTEXT = {
 
 async function handler(_req: NextApiRequest, res: NextApiResponse) {
   try {
-    const { status, durationMs, failureReason } = await getContainer("albert")
+    const { probe, message } = await getContainer("albert")
       .resolve("runLlmProbeUseCase")
       .execute();
+    const { status, durationMs, failureReason } = probe;
+
+    const { scalingoEnvironment, tchap } = configuration();
+    if (message !== null && scalingoEnvironment === "PROD") {
+      envoieMessageTchap(
+        message,
+        tchap.baseUrl,
+        tchap.roomIdAlbert,
+        tchap.accessToken,
+      );
+    }
 
     logger.info(
       { ...LOG_CONTEXT, status, durationMs, failureReason },

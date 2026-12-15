@@ -37,13 +37,11 @@ import { PurgerConversationsExpireesUseCase } from "@/server/albert/usecases/Pur
 import { RunLlmProbeUseCase } from "@/server/albert/usecases/RunLlmProbeUseCase";
 import { AlbertProbe } from "@/server/albert/infrastructure/AlbertProbe";
 import { PrismaLlmProbeRepository } from "@/server/albert/infrastructure/PrismaLlmProbeRepository";
-import { TchapTeamNotifier } from "@/server/albert/infrastructure/TchapTeamNotifier";
 import { PrismaTerritoireResolver } from "@/server/albert/infrastructure/PrismaTerritoireResolver";
 import { PrismaChatConversationRepository } from "@/server/albert/infrastructure/PrismaChatConversationRepository";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { ChatConversationRepository } from "@/server/albert/domain/ChatConversationRepository";
 import type { LlmProbeRepository } from "@/server/albert/domain/LlmProbeRepository";
-import type { TeamNotifier } from "@/server/albert/domain/TeamNotifier";
 import {
   defineModule,
   type ExtractScope,
@@ -116,7 +114,6 @@ type AlbertOwnCradle = {
   albertProbe: AlbertProbe;
   llmProbeRepository: LlmProbeRepository;
   getProbeReferenceQuery: GetProbeReferenceQuery;
-  teamNotifier: TeamNotifier;
   runLlmProbeUseCase: RunLlmProbeUseCase;
   resolvePersonsQuery: ResolvePersonsQuery;
   utilisateurRepository: UtilisateurRepository;
@@ -203,7 +200,6 @@ export const albertModule = defineModule<NoExports, AlbertCradle>()({
       albertProbe: asModuleClass(AlbertProbe),
       llmProbeRepository: asModuleClass(PrismaLlmProbeRepository),
       getProbeReferenceQuery: asModuleClass(GetProbeReferenceQuery),
-      teamNotifier: asModuleClass(TchapTeamNotifier),
       runLlmProbeUseCase: asModuleClass(RunLlmProbeUseCase),
       resolvePersonsQuery: asModuleClass(ResolvePersonsQuery),
       utilisateurRepository: asModuleClass(PrismaUtilisateurRepository),
