@@ -8,11 +8,9 @@ import {
   IndicateurAvancementSkeleton,
 } from '@/components/indicateurs/IndicateurAvancement'
 import { analytics } from '@/analytics/tracker'
-import { clsxm } from '@/lib/clsxm'
 import { type ReferentielGroup } from '@/lib/individus/hierarchy'
 import { type CardReading, findReadIndividu } from '@/lib/individus/selection'
 import { EntityCard } from '@pilote/kpilote-ui/EntityCard'
-import { Text } from '@pilote/kpilote-ui/Typography'
 
 // Sans `lecture`, la carte n'affiche pas d'avancement.
 export function IndicateurCard({
@@ -40,7 +38,11 @@ export function IndicateurCard({
       asChild
       title={indicateur.nom}
       actions={actions}
-      className={clsxm(reading?.isUnavailable && 'opacity-60')}
+      unavailable={
+        reading?.isUnavailable
+          ? 'Le périmètre sélectionné ne permet pas d’afficher les données. Changez de périmètre pour consulter cet indicateur.'
+          : undefined
+      }
       body={
         reading ? (
           <IndicateurCardBody indicateur={indicateur} reading={reading} groups={groups} />
@@ -77,13 +79,6 @@ function IndicateurCardBody({
   reading: CardReading
   groups: ReadonlyArray<ReferentielGroup>
 }) {
-  if (reading.isUnavailable) {
-    return (
-      <Text tone="muted" className="mt-0.5 text-ui">
-        Cet indicateur n’est pas disponible pour le périmètre sélectionné
-      </Text>
-    )
-  }
   return (
     <Suspense fallback={<IndicateurAvancementSkeleton />}>
       <IndicateurAvancement
