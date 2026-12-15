@@ -68,8 +68,8 @@ export const buildSituationCounts = (
     OBJECTIF_SECURISE: 0,
     NON_RENSEIGNE: 0,
   },
-  alertes: { EVOLUTION_DEFAVORABLE: 0 },
-  alerteIndicateurs: { EVOLUTION_DEFAVORABLE: [] },
+  alertes: { EVOLUTION_DEFAVORABLE: 0, CIBLE_MANQUANTE: 0 },
+  alerteIndicateurs: { EVOLUTION_DEFAVORABLE: [], CIBLE_MANQUANTE: [] },
   ...override,
 })
 

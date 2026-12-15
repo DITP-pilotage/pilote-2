@@ -160,7 +160,7 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 | `GET /taux-progression/indicateurs` | Par lot : dernier taux de chaque indicateur, ou sa cible seule sans valeur | `listDerniersTauxProgression` |
 | `GET /taux-progression/collections` | Par lot : taux de chaque collection | `listCollectionTauxProgression` |
 | `GET /collections/{id}/taux-progression` | Taux d'une collection et contributions de ses indicateurs | `getCollectionTauxProgression` |
-| `GET /compteurs-indicateurs` | Indicateurs lisibles du périmètre comptés par situation, sur leur individu lu : dernier indice de confiance, évolution défavorable (dernière valeur contre la précédente, écart lu tel qu'il s'affiche), et nombre d'indicateurs du périmètre, lisibles ou non (`scopeTotal`) | `countIndicateurSituations` |
+| `GET /compteurs-indicateurs` | Indicateurs lisibles du périmètre comptés par situation, sur leur individu lu : dernier indice de confiance, évolution défavorable (dernière valeur contre la précédente, écart lu tel qu'il s'affiche), cible attendue manquante (aucun objectif sur l'individu lu), et nombre d'indicateurs du périmètre, lisibles ou non (`scopeTotal`) | `countIndicateurSituations` |
 | `GET /indicateurs?confiances=…&alertes=…` | La liste restreinte aux indicateurs lisibles dont la situation est retenue | `listIndicateurs` |
 
 Les outils de l'assistant (`assistant/tools/getSyntheseIndicateur.ts`, `getEvolutionIndicateur.ts`, `getSyntheseCollection.ts`) appellent les mêmes fonctions de calcul. Ils n'ont pas de règle propre.
@@ -207,7 +207,7 @@ Les séries de valeurs agrégées (report permissif) et les objectifs agrégés 
 - À la hausse, une valeur ou une cible négative donne un taux faux, et l'API les accepte. Une valeur de −5 pour une cible de 100 donne −5 %. Avec une cible négative, le taux se lit à l'envers : −20 pour une cible de −10 donne 100 % alors que la cible n'est pas atteinte, −5 donne 50 % alors qu'elle est dépassée. Connu, non traité : à arbitrer avec le produit (plancher à 0, pas de taux pour une cible négative, ou rien).
 - La série de taux (`GET /indicateurs/{id}/taux-progression`) et le taux d'une collection ne connaissent pas une cible saisie sans valeur : seule la lecture du dernier taux la rend (règle 15). Le graphique de la fiche n'affiche donc pas de ligne de cible pour un individu sans valeur, et le widget « indicateur » de l'assistant non plus.
 - La cible d'un individu sans valeur dépend de la date du jour : elle change d'elle-même quand une échéance passe.
-- La cible attendue n'alimente encore aucun compteur : le repérage des cibles manquantes est l'objet de PIL-2008.
+- La cible attendue alimente le compteur « cibles à renseigner » du tableau de bord (`CIBLE_MANQUANTE`) : un indicateur qui attend une cible et dont l'individu lu n'a aucun objectif, saisi ou agrégé. Un objectif échu ou égal à 0 vaut cible renseignée, comme sur la carte.
 - Les cycles dans `Relation` ne sont pas détectés.
 - Les objectifs ne se détaillent pas par modalité, et il n'y a pas de taux par modalité.
 
@@ -220,7 +220,7 @@ Une modification d'une règle de ce document touche en général plusieurs endro
 3. **Les contrats.** Schémas et descriptions de `kpilote-shared`, descriptions des routes.
 4. **Les collections.** Leur taux dépend de celui des indicateurs.
 5. **L'assistant.** Descriptions des outils, glossaire du prompt système, gabarits et formats des rapports, widgets du tableau de bord (`apps/kpilote-webapp/src/assistant/dashboard`). Il redit les règles en clair : il doit dire la même chose que le code.
-6. **La webapp.** Les blocs qui affichent une valeur, une cible ou un taux (`components/indicateurs`, dont `IndicateurCible`, et `components/collections`). Le bloc « En un coup d'œil » du tableau de bord compte et filtre les indicateurs par situation (`indicateur/loadIndicateurSituations.ts`), qui consomme les deux derniers points (`loadDerniersPoints`), et le dernier niveau de confiance : la situation doit lire la même chose que la carte.
+6. **La webapp.** Les blocs qui affichent une valeur, une cible ou un taux (`components/indicateurs`, dont `IndicateurCible`, et `components/collections`). Le bloc « En un coup d'œil » du tableau de bord compte et filtre les indicateurs par situation (`indicateur/loadIndicateurSituations.ts`), qui consomme les deux derniers points (`loadDerniersPoints`), les objectifs de l'individu lu (`loadResolveObjectifContext`) et le dernier niveau de confiance : la situation doit lire la même chose que la carte.
 7. **Le back-office**, quand la règle dépend d'un paramètre de l'indicateur (sens souhaité, cible attendue).
 8. **Le seed**, quand la recette doit montrer le nouveau cas.
 9. **Ce document**, et le document détaillé concerné.
