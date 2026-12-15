@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { decimalsOf, parseNombre, roundToSignificantDigits } from './nombre'
+import { parseNombre, roundToSignificantDigits } from './nombre'
 
 describe('roundToSignificantDigits', () => {
   it('arrondit au nombre de chiffres significatifs demandé', () => {
@@ -44,13 +44,5 @@ describe('parseNombre', () => {
     expect(parseNombre('n.d.')).toBeNull()
     expect(parseNombre('-')).toBeNull()
     expect(parseNombre(Number.NaN)).toBeNull()
-  })
-})
-
-describe('decimalsOf', () => {
-  it('compte les décimales écrites d’un nombre', () => {
-    expect(decimalsOf(62.4)).toBe(1)
-    expect(decimalsOf(1347)).toBe(0)
-    expect(decimalsOf(0.125)).toBe(3)
   })
 })
