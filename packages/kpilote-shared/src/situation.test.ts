@@ -114,12 +114,12 @@ describe.concurrent('countSituations : indicateurs des alertes', () => {
 describe.concurrent('matchesSituationFilters : alertes', () => {
   it("retient l'une ou l'autre des alertes sélectionnées", () => {
     const filters = { ...NO_FILTER, alertes: ['EVOLUTION_DEFAVORABLE', 'CIBLE_MANQUANTE'] } as const
-    const sansCible: IndicateurSituation = {
-      indicateur: { id: 'IND-SC', nom: 'sansCible' },
+    const withoutCible: IndicateurSituation = {
+      indicateur: { id: 'IND-SC', nom: 'withoutCible' },
       confiance: 'NON_RENSEIGNE',
       alertes: ['CIBLE_MANQUANTE'],
     }
-    expect(matchesSituationFilters({ situation: sansCible, filters })).toBe(true)
+    expect(matchesSituationFilters({ situation: withoutCible, filters })).toBe(true)
     expect(matchesSituationFilters({ situation: compromisDefavorable, filters })).toBe(true)
     expect(matchesSituationFilters({ situation: securise, filters })).toBe(false)
   })
