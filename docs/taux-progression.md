@@ -220,7 +220,7 @@ Une modification d'une règle de ce document touche en général plusieurs endro
 3. **Les contrats.** Schémas et descriptions de `kpilote-shared`, descriptions des routes.
 4. **Les collections.** Leur taux dépend de celui des indicateurs.
 5. **L'assistant.** Descriptions des outils, glossaire du prompt système, gabarits et formats des rapports, widgets du tableau de bord (`apps/kpilote-webapp/src/assistant/dashboard`). Il redit les règles en clair : il doit dire la même chose que le code.
-6. **La webapp.** Les blocs qui affichent une valeur, une cible ou un taux (`components/indicateurs`, dont `IndicateurCible`, et `components/collections`). Le bloc « En un coup d'œil » du tableau de bord compte et filtre les indicateurs par situation (`indicateur/loadIndicateurSituations.ts`), qui consomme les deux derniers points (`loadDerniersPoints`), les objectifs de l'individu lu (`loadResolveObjectifContext`) et le dernier niveau de confiance : la situation doit lire la même chose que la carte.
+6. **La webapp.** Les blocs qui affichent une valeur, une cible ou un taux (`components/indicateurs`, dont `IndicateurCible`, et `components/collections`). Le bloc « En un coup d'œil » du tableau de bord compte et filtre les indicateurs par situation (`indicateur/loadIndicateurSituations.ts`), qui consomme les deux derniers points (`loadLastPoints`), les objectifs de l'individu lu (`loadResolveObjectifContext`) et le dernier niveau de confiance : la situation doit lire la même chose que la carte.
 7. **Le back-office**, quand la règle dépend d'un paramètre de l'indicateur (sens souhaité, cible attendue).
 8. **Le seed**, quand la recette doit montrer le nouveau cas.
 9. **Ce document**, et le document détaillé concerné.
