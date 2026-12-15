@@ -3,10 +3,13 @@ import {
   AlbertProbe,
   PROBE_QUESTION,
 } from "@/server/albert/infrastructure/AlbertProbe";
+import { logger } from "@/server/framework/logger";
 
 vi.mock("@/config", () => ({
   configuration: () => ({ albert: { apiKey: "cle-de-test", devTools: false } }),
 }));
+
+vi.mock("@/server/framework/logger", () => ({ logger: { warn: vi.fn() } }));
 
 const numbers = ({ count, separator }: { count: number; separator: string }) =>
   Array.from({ length: count }, (_, index) => index + 1).join(separator);
@@ -69,6 +72,7 @@ const neverResponds = (init: RequestInit) =>
 describe("AlbertProbe", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.clearAllMocks();
   });
 
   it.each([", ", ","])(
@@ -186,4 +190,65 @@ describe("AlbertProbe", () => {
       expect(fetchApi).toHaveBeenCalledTimes(1);
     },
   );
+
+  it.each([
+    {
+      cas: "le message de l'API",
+      respond: async () =>
+        Response.json({ error: { message: "quota dépassé" } }, { status: 429 }),
+      failureReason: "HTTP_429",
+      detail: expect.stringContaining("quota dépassé"),
+    },
+    {
+      cas: "la cause d'une connexion coupée",
+      respond: async () => stream([fragment("1,2")], "broken"),
+      failureReason: "UNKNOWN",
+      detail: expect.stringContaining("coupure"),
+    },
+    {
+      cas: "une réponse courte en entier",
+      respond: async () => stream(answer("Je ne peux pas y répondre.")),
+      failureReason: "UNEXPECTED_OUTPUT",
+      detail: "26 caractères reçus : Je ne peux pas y répondre.",
+    },
+    {
+      cas: "le début et la fin d'une réponse longue",
+      respond: async () =>
+        stream(answer(`${"a".repeat(150)}${"b".repeat(150)}`)),
+      failureReason: "UNEXPECTED_OUTPUT",
+      detail: `300 caractères reçus : ${"a".repeat(100)} … ${"b".repeat(100)}`,
+    },
+  ])("journalise $cas", async ({ respond, failureReason, detail }) => {
+    // Given
+    stubApi(respond);
+
+    // When
+    await new AlbertProbe().measure({ timeoutMs: 200 });
+
+    // Then
+    expect(vi.mocked(logger.warn).mock.calls).toEqual([
+      [
+        {
+          categorie: "albert",
+          source: "AlbertProbe",
+          failureReason,
+          detail,
+        },
+        "Sonde Albert en échec",
+      ],
+    ]);
+  });
+
+  it("ne journalise rien quand la réponse est exacte", async () => {
+    // Given
+    stubApi(async () =>
+      stream(answer(numbers({ count: 300, separator: "," }))),
+    );
+
+    // When
+    await new AlbertProbe().measure();
+
+    // Then
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
 });

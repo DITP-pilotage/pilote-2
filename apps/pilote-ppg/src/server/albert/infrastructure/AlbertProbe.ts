@@ -4,6 +4,7 @@ import {
   PROBE_TIMEOUT_MS,
   type ProbeMeasure,
 } from "@/server/albert/domain/LlmProbe";
+import { logger } from "@/server/framework/logger";
 
 const LAST_NUMBER = 300;
 
@@ -34,6 +35,28 @@ const failureReasonOf = (error: unknown): string =>
     : "UNKNOWN";
 
 /**
+ * Les messages de l'erreur et de ses causes, jamais l'objet entier : celui du
+ * SDK porte la requête et les en-têtes.
+ */
+const describeError = (error: unknown): string =>
+  error instanceof Error
+    ? [
+        `${error.name} : ${error.message}`,
+        ...(error.cause === undefined ? [] : [describeError(error.cause)]),
+      ].join(" ← ")
+    : "erreur sans message";
+
+const EXCERPT_LENGTH = 100;
+
+const describeAnswer = (answer: string): string => {
+  const excerpt =
+    answer.length > 2 * EXCERPT_LENGTH
+      ? `${answer.slice(0, EXCERPT_LENGTH)} … ${answer.slice(-EXCERPT_LENGTH)}`
+      : answer;
+  return `${answer.length} caractères reçus : ${excerpt}`;
+};
+
+/**
  * Mesure le service Albert seul : la question est posée au modèle sans le
  * prompt système du chat (qui refuserait une question sans rapport avec
  * PILOTE), sans outil, et sans écrire dans `llm_calls`.
@@ -51,6 +74,7 @@ export class AlbertProbe {
     let timeToFirstOutputMs: number | null = null;
     let outputTokens: number | null = null;
     let failureReason: string | null = null;
+    let failureDetail: string | null = null;
 
     try {
       const { fullStream } = streamText({
@@ -72,11 +96,15 @@ export class AlbertProbe {
         if (part.type === "finish") {
           outputTokens = part.totalUsage.outputTokens ?? null;
         }
-        if (part.type === "error") failureReason = failureReasonOf(part.error);
+        if (part.type === "error") {
+          failureReason = failureReasonOf(part.error);
+          failureDetail = describeError(part.error);
+        }
       }
     } catch (error) {
       // Une connexion coupée pendant la réponse lève ici, sans part « error ».
       failureReason = failureReasonOf(error);
+      failureDetail = describeError(error);
     }
 
     const durationMs = elapsedMs();
@@ -87,6 +115,18 @@ export class AlbertProbe {
       answer.replace(/\s/g, "") !== EXPECTED_ANSWER
     ) {
       failureReason = "UNEXPECTED_OUTPUT";
+    }
+
+    if (failureReason !== null) {
+      logger.warn(
+        {
+          categorie: "albert",
+          source: "AlbertProbe",
+          failureReason,
+          detail: failureDetail ?? describeAnswer(answer),
+        },
+        "Sonde Albert en échec",
+      );
     }
 
     return {
