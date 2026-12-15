@@ -19,7 +19,7 @@ Tous les chemins partent de `apps/pilote-ppg/`. Le code de référence est `dev`
 - **Identifiants** : technique en anglais, métier en français. Aucune variable d'un ou deux caractères. Valeurs d'enum par `$Enums` de `@prisma/client`.
 - **Tests** : `expect(result).toEqual([...])`. Pas d'autre commentaire que `// Given`, `// When`, `// Then`, sauf pour signaler une donnée propre au test. `vi.mock` ne marche pas dans les tests d'intégration serveur (`isolate: false`) : y injecter des `mock<…>()` de `vitest-mock-extended`.
 - **Valeurs de la spec** : sonde toutes les 30 minutes ; délai maximal 25 secondes ; seuil 2 fois la référence ; référence sur 30 jours, 5 jours au minimum, du lundi au vendredi de 8 h à 19 h, heure de Paris ; mesure périmée après 2 heures ; bandeau relu toutes les 5 minutes.
-- **Dates** : `created_at` est un `timestamp` en UTC, sans fuseau. Prisma envoie un `Date` en UTC sans fuseau : dans une requête brute, le comparer avec `${date}::timestamp`. `::timestamptz` le décalerait selon le fuseau de la session (vérifié sur la base de test).
+- **Dates** : `created_at` est un `timestamp` en UTC, sans fuseau. Prisma envoie un `Date` en UTC sans fuseau : dans une requête brute, le comparer avec `${date}::timestamp`. `(${date}::timestamptz AT TIME ZONE 'UTC')` le décalerait selon le fuseau de la session (vérifié sur la base de test).
 - **Bases** : base de test avec `migrate deploy`, jamais `migrate reset`. N'écrire dans aucune autre base locale sans demander à Triko.
 - **Prettier** sur les fichiers modifiés seulement ; `schema.prisma` s'édite à la main.
 - **Ne pas lancer** `pnpm eval`. Demander avant de lancer l'e2e.

@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 import { api } from "@/server/framework/trpc/api";
 import { Notice } from "@/components/shared/Notice";
 import { Table } from "@/components/shared/Table";
+import { AlbertSondeStatus } from "@/components/PagePanelAdministrateur/Albert/AlbertSondeStatus";
 import {
   formatCount,
   formatMsPerToken,
@@ -34,6 +35,7 @@ export const AlbertTurnCosts = () => {
 
   return (
     <div>
+      <AlbertSondeStatus />
       <h2 className="text-xl font-bold text-dsfr-grey-50 mb-1">
         Performances d&apos;Albert
       </h2>
