@@ -23,6 +23,11 @@ import {
   indicateursAxesSeed,
 } from './seedData/indicateursAxes.js'
 import {
+  applyUnfavorableLastValeur,
+  NIVEAUX_CONFIANCE_INDIVIDU,
+  niveauxConfianceSeed,
+} from './seedData/situationOverview.js'
+import {
   buildObjectifsPourIndicateur,
   buildValeursPourIndicateur,
   individusSeed,
@@ -974,11 +979,13 @@ const main = async () => {
 
     const generated = applyScenariosToValeurs({
       indicateurPublicId: lien.indicateurPublicId,
-      valeurs: buildValeursPourIndicateur({
-        indicateurPublicId: lien.indicateurPublicId,
-        individuPublicIds: individusPublicIds,
-        estPourcentage: unitePourIndicateur.get(lien.indicateurPublicId) === 'POURCENTAGE',
-      }),
+      valeurs: applyUnfavorableLastValeur(
+        buildValeursPourIndicateur({
+          indicateurPublicId: lien.indicateurPublicId,
+          individuPublicIds: individusPublicIds,
+          estPourcentage: unitePourIndicateur.get(lien.indicateurPublicId) === 'POURCENTAGE',
+        }),
+      ),
     })
     const rows = generated
       .map((g) => {
@@ -1458,9 +1465,51 @@ const main = async () => {
 
   const contactsUtilesCount = 4
 
+  // Niveaux de confiance du bloc « En un coup d'œil » (seedData/situationOverview.ts). Les
+  // commentaires CONFIANCE de ditp.admin sur chaque couple sont remplacés à chaque
+  // passage, texte modifié compris : celui du seed reste le dernier publié, donc
+  // celui que lisent la carte et le bloc.
+  const confianceIndividu = await prisma.individu.findUniqueOrThrow({
+    where: { publicId: NIVEAUX_CONFIANCE_INDIVIDU },
+    select: { id: true },
+  })
+  for (const item of niveauxConfianceSeed) {
+    const indicateurId = indicateursParPublicId.get(item.indicateur)
+    if (!indicateurId) continue
+    await prisma.commentaire.deleteMany({
+      where: {
+        createdBy: ditpAdmin.id,
+        indicateurIndividu: { indicateurId, individuId: confianceIndividu.id, type: 'CONFIANCE' },
+      },
+    })
+    const commentaireId = uuidv7()
+    await prisma.commentaire.create({
+      data: {
+        id: commentaireId,
+        contenu: `<p>${item.texte}</p>`,
+        contenuTexte: item.texte,
+        statut: 'PUBLIE',
+        createdBy: ditpAdmin.id,
+        updatedBy: ditpAdmin.id,
+        indicateurIndividu: {
+          create: { indicateurId, individuId: confianceIndividu.id, type: 'CONFIANCE' },
+        },
+      },
+    })
+    await prisma.niveauConfiance.create({
+      data: {
+        id: uuidv7(),
+        commentaireId,
+        indice: item.indice,
+        createdBy: ditpAdmin.id,
+        updatedBy: ditpAdmin.id,
+      },
+    })
+  }
+
   const widgetLiaisonsCount = widgetsSeed.reduce((acc, w) => acc + w.referentielPublicIds.length, 0)
   console.log(
-    `Seed terminé : ${indicateursSeed.length} indicateurs, ${utilisateursSeed.length} utilisateurs, ${permissionsCount} permissions indicateur, ${referentielsSeed.length} référentiels, ${individusSeed.length} individus, ${liaisonsCount} liaisons indicateur-référentiel, ${relationsSeed.length} relations, ${valeursCount} valeurs écrites, ${objectifsCount} objectifs écrits (créés ou restaurés ; les lignes déjà conformes ne sont pas réécrites), ${valeursHorsJeuCount} valeurs et ${objectifsHorsJeuCount} objectifs hors jeu supprimés,${widgetsSeed.length} widgets, ${widgetLiaisonsCount} liaisons référentiel-widget, ${axesSeed.length} axes (${niveauxAxeCount} niveaux, ${modalitesCount} modalités), ${indicateursAxesSeed.length} indicateurs à axes (${valeursAxesCount} valeurs écrites), ${collectionsSeed.length} collections (${collectionLiaisonsCount} liaisons collection-indicateur, ${collectionPermissionsCount} permissions collection, ${collectionResponsablesCount} responsable collection, ${contactsUtilesCount} contacts utiles), ${indicateurResponsablesCount} responsables indicateur.`,
+    `Seed terminé : ${indicateursSeed.length} indicateurs, ${utilisateursSeed.length} utilisateurs, ${permissionsCount} permissions indicateur, ${referentielsSeed.length} référentiels, ${individusSeed.length} individus, ${liaisonsCount} liaisons indicateur-référentiel, ${relationsSeed.length} relations, ${valeursCount} valeurs écrites, ${objectifsCount} objectifs écrits (créés ou restaurés ; les lignes déjà conformes ne sont pas réécrites), ${valeursHorsJeuCount} valeurs et ${objectifsHorsJeuCount} objectifs hors jeu supprimés,${widgetsSeed.length} widgets, ${widgetLiaisonsCount} liaisons référentiel-widget, ${axesSeed.length} axes (${niveauxAxeCount} niveaux, ${modalitesCount} modalités), ${indicateursAxesSeed.length} indicateurs à axes (${valeursAxesCount} valeurs écrites), ${collectionsSeed.length} collections (${collectionLiaisonsCount} liaisons collection-indicateur, ${collectionPermissionsCount} permissions collection, ${collectionResponsablesCount} responsable collection, ${contactsUtilesCount} contacts utiles), ${indicateurResponsablesCount} responsables indicateur, ${niveauxConfianceSeed.length} niveaux de confiance.`,
   )
 }
 
