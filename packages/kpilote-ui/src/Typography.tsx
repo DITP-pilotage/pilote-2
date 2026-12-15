@@ -28,9 +28,9 @@ type HeadingProps = {
 
 // Les trois niveaux de titre d'une page : `sm` pour un bloc (14/20), `md` pour une
 // section (18/24), `lg` pour la page (24/32). `title-sm` est le titre d'une carte
-// (18/22), `title-lg` celui de la page d'accueil (40/48, réduit sur mobile). Les tailles
-// `xl` et `display-*` restent pour les pages hors application (accueil public,
-// connexion, pages légales).
+// (18/22), `title-lg` celui du tableau de bord et de la fiche d'un indicateur (40/48,
+// réduit sur mobile). Les tailles `xl` et `display-*` restent pour les pages hors
+// application (accueil public, connexion, pages légales).
 const headingSizeClasses: Record<HeadingSize, string> = {
   sm: 'text-sm font-bold',
   md: 'text-lg leading-6 font-bold',

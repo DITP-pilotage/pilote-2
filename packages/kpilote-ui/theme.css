@@ -131,7 +131,7 @@
   --text-title-sm: 1.125rem; /* 18px : titre d'une carte */
   --text-title-sm--line-height: 1.375rem;
   --text-title-sm--font-weight: 700;
-  --text-title-lg: 2.5rem; /* 40px : titre de la page d'accueil */
+  --text-title-lg: 2.5rem; /* 40px : titre du tableau de bord et d'une fiche */
   --text-title-lg--line-height: 3rem;
   --text-title-lg--letter-spacing: -0.028em;
   --text-title-lg--font-weight: 700;
