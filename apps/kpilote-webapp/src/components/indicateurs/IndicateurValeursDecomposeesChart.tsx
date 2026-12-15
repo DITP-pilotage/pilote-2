@@ -11,8 +11,10 @@ import {
   buildMonthZoomEvents,
   buildUniteTitle,
   buildValueAxis,
+  CHART_LEGEND,
   EVOLUTION_CHART_HEIGHT,
   GRID_BOTTOM,
+  GRID_TOP,
 } from '@/components/indicateurs/monthlyChartOptions'
 import {
   buildMonthlyMultiSeries,
@@ -151,14 +153,14 @@ function DecomposedChart({
   }
 
   const option = {
-    title: buildUniteTitle({ unite, top: 30 }),
+    title: buildUniteTitle(unite),
     grid: {
-      top: 60,
+      top: GRID_TOP,
       right: 24,
       bottom: showSlider ? GRID_BOTTOM.withSlider : GRID_BOTTOM.withoutSlider,
       left: 56,
     },
-    legend: { top: 0, type: 'scroll' },
+    legend: CHART_LEGEND,
     tooltip: {
       trigger: 'axis',
       formatter: (params: ReadonlyArray<AxisTooltipParam>) =>

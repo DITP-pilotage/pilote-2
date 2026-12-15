@@ -56,14 +56,17 @@ export const buildValueAxis = () => ({
   axisLabel: { formatter: (value: number) => formatNumberFr(value) },
 })
 
+// De haut en bas : la légende, l'unité, le tracé. Les mêmes places sur la courbe simple et
+// sur la courbe décomposée, pour que rien ne bouge en passant de l'une à l'autre.
+const UNITE_TOP = 30
+export const GRID_TOP = 60
+
+// Nomme chaque courbe ; défile sur une ligne quand une décomposition en compte beaucoup.
+export const CHART_LEGEND = { top: 0, type: 'scroll' } as const
+
 // L'unité, une seule fois, au-dessus des graduations.
-export const buildUniteTitle = ({
-  unite,
-  top,
-}: {
-  unite: UniteIndicateurApiModel | null
-  top: number
-}) => (unite?.abbreviation ? { text: unite.abbreviation, left: 8, top } : undefined)
+export const buildUniteTitle = (unite: UniteIndicateurApiModel | null) =>
+  unite?.abbreviation ? { text: unite.abbreviation, left: 8, top: UNITE_TOP } : undefined
 
 const SLIDER_HEIGHT = 4
 const SLIDER_HANDLE_SIZE = 12

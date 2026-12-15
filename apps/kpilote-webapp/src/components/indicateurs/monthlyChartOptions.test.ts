@@ -75,15 +75,16 @@ describe('buildValueAxis', () => {
 describe('buildUniteTitle', () => {
   it("écrit l'unité une fois, en titre du graphique", () => {
     const title = buildUniteTitle({
-      unite: { code: 'ETP', libelle: 'Équivalent temps plein', abbreviation: 'ETP' },
-      top: 0,
+      code: 'ETP',
+      libelle: 'Équivalent temps plein',
+      abbreviation: 'ETP',
     })
 
-    expect(title).toEqual({ text: 'ETP', left: 8, top: 0 })
+    expect(title).toEqual({ text: 'ETP', left: 8, top: 30 })
   })
 
   it("n'écrit rien sans abréviation d'unité", () => {
-    expect(buildUniteTitle({ unite: null, top: 0 })).toBeUndefined()
+    expect(buildUniteTitle(null)).toBeUndefined()
   })
 })
 
