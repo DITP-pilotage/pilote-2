@@ -9,8 +9,10 @@ type EntityCardProps = Omit<ComponentProps<'div'>, 'title'> & {
   asChild?: boolean
   kicker?: ReactNode
   title: ReactNode
-  // Contenu principal, aligné sous le titre, qui occupe la hauteur restante de
-  // la carte (via flex-1). Le contenu gère lui-même son alignement interne.
+  // Sous le titre, dans l'en-tête : sur quoi porte la carte (un individu, un périmètre).
+  subtitle?: ReactNode
+  // Contenu principal, sous l'en-tête, qui occupe la hauteur restante de la carte (via
+  // flex-1). L'écart avec l'en-tête vient de la grille : le contenu ne pose pas de marge.
   body?: ReactNode
   // Légende de pied de carte, épinglée en bas.
   footer?: ReactNode
@@ -29,10 +31,14 @@ type EntityCardProps = Omit<ComponentProps<'div'>, 'title'> & {
 // Le titre est en Bleu France, comme un lien : la carte entière mène à sa page. Le survol
 // reste neutre.
 const styles = [
-  'group relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-surface p-4',
+  'group relative overflow-hidden rounded-lg bg-surface p-4',
   'border border-border transition-colors duration-150',
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
 ].join(' ')
+
+// Les deux rangées de la carte, en-tête et contenu, sont celles de `CardGrid` : un titre
+// sur deux lignes agrandit l'en-tête de toute la ligne de cartes, pas d'une seule.
+const rowsStyles = 'row-span-2 grid min-w-0 grid-cols-1 grid-rows-subgrid'
 
 const availableStyles = 'hover:border-border-strong hover:bg-surface-muted'
 // Des gris pleins plutôt qu'une opacité : le texte garde un contraste conforme au RGAA.
@@ -42,6 +48,7 @@ export function EntityCard({
   asChild = false,
   kicker,
   title,
+  subtitle,
   body,
   footer,
   unavailable,
@@ -54,26 +61,38 @@ export function EntityCard({
   const isUnavailable = Boolean(unavailable)
   const card = (
     <Comp
-      className={clsxm(styles, isUnavailable ? unavailableStyles : availableStyles, className)}
+      className={clsxm(
+        styles,
+        rowsStyles,
+        isUnavailable ? unavailableStyles : availableStyles,
+        className,
+      )}
       {...props}
     >
-      {kicker && (
-        <Text as="span" variant="kicker" className="mb-0.5">
-          {kicker}
-        </Text>
-      )}
-      {/* Deux lignes au plus, et la place du coin droit réservée à l'action ou à la flèche. */}
-      <Heading
-        as="h3"
-        size="sm"
-        tone={isUnavailable ? 'subtle' : 'primary'}
-        className="line-clamp-2 pr-7"
-      >
-        {title}
-      </Heading>
+      <div className="min-w-0">
+        {kicker && (
+          <Text as="span" variant="kicker" className="mb-0.5">
+            {kicker}
+          </Text>
+        )}
+        {/* Deux lignes au plus, et la place du coin droit réservée à l'action ou à la flèche. */}
+        <Heading
+          as="h3"
+          size="sm"
+          tone={isUnavailable ? 'subtle' : 'primary'}
+          className="line-clamp-2 pr-7"
+        >
+          {title}
+        </Heading>
+        {subtitle && (
+          <Text as="div" tone="muted" className="mt-0.5 truncate text-ui">
+            {subtitle}
+          </Text>
+        )}
+      </div>
       <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable>
       {isUnavailable ? (
-        <div className="mt-4">
+        <div>
           <Text tone="subtle" weight="bold">
             Données non disponibles
           </Text>
@@ -82,14 +101,14 @@ export function EntityCard({
           </Text>
         </div>
       ) : (
-        <>
+        <div className="flex min-w-0 flex-col">
           {body && <div className="flex flex-1 flex-col">{body}</div>}
           {footer && (
             <Text as="div" variant="caption" tone="subtle" className="mt-auto pt-3">
               {footer}
             </Text>
           )}
-        </>
+        </div>
       )}
       {actions ? null : (
         <ArrowUpRight
@@ -101,7 +120,7 @@ export function EntityCard({
   )
   if (!actions) return card
   return (
-    <div className="group/entity-card relative h-full">
+    <div className={clsxm('group/entity-card relative', rowsStyles)}>
       {card}
       <div className="absolute right-2.5 top-2.5">{actions}</div>
     </div>

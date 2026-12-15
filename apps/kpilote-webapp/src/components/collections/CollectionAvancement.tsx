@@ -8,7 +8,7 @@ import { collectionTauxProgressionQueryOptions } from '@/queries/collectionTauxP
 export function CollectionAvancementSkeleton() {
   return (
     <span
-      className="mt-4 flex animate-pulse flex-col gap-1.5"
+      className="flex animate-pulse flex-col gap-1.5"
       role="status"
       aria-label="Chargement de la progression de la collection"
     >
@@ -35,21 +35,17 @@ export function CollectionAvancement({
   if (taux == null) return null
 
   return (
-    <div className="mt-4">
-      <CardSection
-        label="Progression"
-        aside={
-          <span className="text-ui font-medium tabular-nums text-text">
-            {formatNumberFr(taux)} %
-          </span>
-        }
-      >
-        <ProgressBar
-          value={taux}
-          tone="neutral"
-          label={`Progression de la collection : ${formatNumberFr(taux)} %`}
-        />
-      </CardSection>
-    </div>
+    <CardSection
+      label="Progression"
+      aside={
+        <span className="text-ui font-medium tabular-nums text-text">{formatNumberFr(taux)} %</span>
+      }
+    >
+      <ProgressBar
+        value={taux}
+        tone="neutral"
+        label={`Progression de la collection : ${formatNumberFr(taux)} %`}
+      />
+    </CardSection>
   )
 }
