@@ -55,11 +55,9 @@ export type RepartitionListeLigne = {
 
 // Cadre commun des répartitions par individu (valeurs, niveaux de confiance) : titre de
 // bloc, en-tête de colonnes, liste qui défile et individu affiché marqué d'un trait bleu.
-// Un clic sur une ligne sélectionne l'individu. Le nombre d'individus ne s'écrit pas
-// ici : la section ou le titre du bloc le dit déjà.
+// Un clic sur une ligne sélectionne l'individu.
 export function RepartitionListe({
   titre,
-  hint,
   colonnes,
   dense = false,
   fillHeight = false,
@@ -70,8 +68,6 @@ export function RepartitionListe({
   onSelect,
 }: {
   titre: string
-  /** Précision à droite du titre : le nombre d'individus et l'unité, par exemple. */
-  hint?: string | undefined
   /**
    * Colonnes de la grille (valeur CSS de `grid-template-columns`), communes à l'en-tête
    * et aux lignes. Chaque ligne est sa propre grille : des colonnes de largeur fixe ou
@@ -108,7 +104,6 @@ export function RepartitionListe({
   return (
     <Card
       title={titre}
-      hint={hint}
       className={clsxm('min-w-0 overflow-hidden', fillHeight && 'lg:flex lg:flex-col')}
     >
       {lignes.length === 0 ? (

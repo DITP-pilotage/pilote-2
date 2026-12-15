@@ -3,7 +3,6 @@ import { useSuspenseQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { labelStyleOnAxis } from '@/components/indicateurs/axisPosition'
-import { formatNombreIndividus } from '@/components/indicateurs/individusAvecValeur'
 import { MedianeViewPoint } from '@/components/indicateurs/MedianeViewPoint'
 import {
   buildRepartition,
@@ -17,7 +16,7 @@ import {
   type SensTri,
 } from '@/components/indicateurs/RepartitionListe'
 import { useSelectIndividu } from '@/components/indicateurs/useSelectIndividu'
-import { formatNumberFr } from '@/lib/format'
+import { formatNumberFr, formatTitleWithUnite } from '@/lib/format'
 import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
 import { referentielIndividusQueryOptions } from '@/queries/referentiels'
 
@@ -97,17 +96,10 @@ export function RepartitionIndividus({
 
   const valeursAffichees = lignes.map((ligne) => formatNumberFr(ligne.valeur))
 
-  // Le nombre d'individus et l'unité s'écrivent une fois, à droite du titre du bloc.
-  const nombreIndividus = formatNombreIndividus(lignes.length)
-  const hint = unite?.abbreviation
-    ? `${nombreIndividus}, en ${unite.abbreviation}`
-    : nombreIndividus
-
   return (
     <RepartitionListe
       fillHeight={fillHeight}
-      titre="Répartition par individu"
-      hint={hint}
+      titre={formatTitleWithUnite({ title: 'Liste des valeurs', unite })}
       colonnes={colonnesOf(valeursAffichees)}
       dense
       emptyTitle="Aucune valeur pour ce référentiel."

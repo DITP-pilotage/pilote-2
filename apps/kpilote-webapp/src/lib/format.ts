@@ -39,6 +39,16 @@ export const formatDifferenceFr = (
   unite: UniteIndicateurApiModel | null = null,
 ): string => formatAvecUnite(differenceFr, value, unite)
 
+// Titre suivi de l'unité des valeurs qu'il annonce : « Carte des valeurs (%) ». Une unité
+// sans abréviation (un compte brut) ne s'écrit pas.
+export const formatTitleWithUnite = ({
+  title,
+  unite,
+}: {
+  title: string
+  unite: UniteIndicateurApiModel | null
+}): string => (unite?.abbreviation ? `${title} (${unite.abbreviation})` : title)
+
 // Lecture d'une différence selon le sens souhaité, à afficher à côté de sa couleur
 // (RGAA 3.1) ; une différence neutre ne s'annote pas.
 export const INTERPRETATION_LABEL_FR: Record<Interpretation, string | null> = {
