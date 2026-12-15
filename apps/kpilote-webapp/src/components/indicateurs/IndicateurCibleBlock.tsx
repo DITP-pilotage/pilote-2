@@ -1,5 +1,7 @@
 import { type ReactElement, type ReactNode } from 'react'
 
+import { SectionLabel } from '@/components/indicateurs/SectionLabel'
+
 // Forme partagée par les états du bloc « Cible » : le libellé et son statut, une
 // barre, puis la ligne de l'objectif.
 export function IndicateurCibleBlock({
@@ -19,7 +21,7 @@ export function IndicateurCibleBlock({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 text-ui">
-        <span className="text-text-muted">Cible</span>
+        <SectionLabel>Cible</SectionLabel>
         {status}
       </div>
       <div className={compact ? 'mt-1.5' : 'mt-2'}>{bar}</div>

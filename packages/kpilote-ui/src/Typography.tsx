@@ -3,7 +3,16 @@ import { createElement, type ReactNode } from 'react'
 import { clsxm } from './clsxm'
 
 type HeadingSize =
-  'sm' | 'md' | 'lg' | 'title-lg' | 'xl' | 'display-sm' | 'display-md' | 'display-lg' | 'display-xl'
+  | 'sm'
+  | 'md'
+  | 'lg'
+  | 'title-sm'
+  | 'title-lg'
+  | 'xl'
+  | 'display-sm'
+  | 'display-md'
+  | 'display-lg'
+  | 'display-xl'
 type HeadingTone = 'neutral' | 'muted' | 'primary'
 type HeadingAs = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'span' | 'div'
 
@@ -18,13 +27,15 @@ type HeadingProps = {
 }
 
 // Les trois niveaux de titre d'une page : `sm` pour un bloc (14/20), `md` pour une
-// section (18/24), `lg` pour la page (24/32). `title-lg` est le titre de la page
-// d'accueil (40/48, réduit sur mobile). Les tailles `xl` et `display-*` restent pour
-// les pages hors application (accueil public, connexion, pages légales).
+// section (18/24), `lg` pour la page (24/32). `title-sm` est le titre d'une carte
+// (18/22), `title-lg` celui de la page d'accueil (40/48, réduit sur mobile). Les tailles
+// `xl` et `display-*` restent pour les pages hors application (accueil public,
+// connexion, pages légales).
 const headingSizeClasses: Record<HeadingSize, string> = {
   sm: 'text-sm font-bold',
   md: 'text-lg leading-6 font-bold',
   lg: 'text-title',
+  'title-sm': 'text-title-sm',
   'title-lg': 'text-display-sm sm:text-title-lg',
   xl: 'text-3xl font-bold tracking-tight sm:text-4xl',
   'display-sm': 'text-3xl font-bold tracking-tight sm:text-display-sm',

@@ -8,7 +8,8 @@ import {
 } from '@pilote/kpilote-shared/interpretation'
 
 // Lecture selon le sens souhaité (PIL-1778) : vert favorable, rouge défavorable,
-// noir neutre. Le mot affiché porte la même information sans la couleur (RGAA 3.1).
+// noir neutre. Un mot porte la même information sans la couleur, parfois réservé aux
+// lecteurs d'écran (`IndicateurVariation`).
 export const TEXT_CLASS_BY_INTERPRETATION: Record<Interpretation, string> = {
   favorable: 'text-success',
   unfavorable: 'text-error',

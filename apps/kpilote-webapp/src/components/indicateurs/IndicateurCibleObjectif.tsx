@@ -11,7 +11,7 @@ export function IndicateurCibleObjectif({
   unite: UniteIndicateurApiModel | null
 }) {
   return (
-    <p className="mt-1.5 text-xs text-text-subtle">
+    <p className="mt-1.5 text-right text-xs text-text-subtle">
       Objectif : {formatNumberFr(cible.valeurCible, unite)} au{' '}
       {formatMonthYearNumericFr(cible.dateCible)}
     </p>

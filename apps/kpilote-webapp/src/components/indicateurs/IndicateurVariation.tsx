@@ -4,8 +4,9 @@ import { clsxm } from '@/lib/clsxm'
 import { formatDifferenceFr, INTERPRETATION_LABEL_FR } from '@/lib/format'
 import { describeVariation, TEXT_CLASS_BY_INTERPRETATION } from '@/lib/variation'
 
-// L'écart avec la valeur précédente : seul l'écart est coloré, et le mot qui le suit
-// porte la même lecture sans la couleur (« favorable », « défavorable », « stable »).
+// L'écart avec la valeur précédente, coloré selon le sens souhaité. La lecture
+// (« favorable », « défavorable ») n'est pas affichée (PIL-2158) : elle reste écrite pour
+// les lecteurs d'écran, que la couleur n'atteint pas.
 // Brique commune à la synthèse de la fiche et à la carte du tableau de bord.
 export function IndicateurVariation({
   variation,
@@ -17,6 +18,7 @@ export function IndicateurVariation({
   sensSouhaite: SensSouhaite
 }) {
   const { arrow, label, interpretation } = describeVariation({ variation, sensSouhaite })
+  const interpretationLabel = INTERPRETATION_LABEL_FR[interpretation]
   return (
     <>
       <span
@@ -25,7 +27,7 @@ export function IndicateurVariation({
         <span aria-hidden="true">{arrow}</span> {formatDifferenceFr(variation, unite)}
       </span>{' '}
       {/* Une variation nulle n'a pas de lecture favorable ou non : on dit son sens. */}
-      {INTERPRETATION_LABEL_FR[interpretation] ?? label}
+      {interpretationLabel ? <span className="sr-only">{interpretationLabel}</span> : label}
     </>
   )
 }

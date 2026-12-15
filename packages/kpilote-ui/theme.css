@@ -118,12 +118,19 @@
   --text-2xs--line-height: 1;
   --text-ui: 0.8125rem; /* 13px : libellés, contrôles, texte secondaire */
   --text-ui--line-height: 1.125rem;
+  --text-section-label: 0.75rem; /* 12px : titre d'une section de carte, en capitales */
+  --text-section-label--line-height: 1rem;
+  --text-section-label--letter-spacing: 0.08em;
+  --text-section-label--font-weight: 700;
   --text-brand: 1.25rem; /* 20px : nom de l'application dans l'en-tête */
   --text-brand--line-height: 1.75rem;
   --text-title: 1.5rem; /* 24px : titre de page */
   --text-title--line-height: 2rem;
   --text-title--letter-spacing: -0.01em;
   --text-title--font-weight: 700;
+  --text-title-sm: 1.125rem; /* 18px : titre d'une carte */
+  --text-title-sm--line-height: 1.375rem;
+  --text-title-sm--font-weight: 700;
   --text-title-lg: 2.5rem; /* 40px : titre de la page d'accueil */
   --text-title-lg--line-height: 3rem;
   --text-title-lg--letter-spacing: -0.028em;
