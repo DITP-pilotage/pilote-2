@@ -72,7 +72,7 @@ function createModel(modelId: string) {
   );
 }
 
-const DEFAULT_MODEL = "openweight-large";
+export const DEFAULT_MODEL = "openweight-large";
 
 const TEMPERATURE_STREAM_TEXT = 0.2;
 const TEMPERATURE_STRUCTURED_OUTPUT = 0;

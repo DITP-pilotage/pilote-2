@@ -1,0 +1,100 @@
+import { streamText } from "ai";
+import { Albert, DEFAULT_MODEL } from "@/server/albert/Albert";
+import {
+  PROBE_TIMEOUT_MS,
+  type ProbeMeasure,
+} from "@/server/albert/domain/LlmProbe";
+
+const LAST_NUMBER = 300;
+
+/**
+ * Une réponse toujours identique, donc des durées comparables, et assez longue
+ * (4 s en temps normal) pour qu'une seconde d'attente réseau ne la double pas.
+ */
+export const PROBE_QUESTION = `Écris les nombres de 1 à ${LAST_NUMBER}, séparés par des virgules, sans rien d'autre.`;
+
+const EXPECTED_ANSWER = Array.from(
+  { length: LAST_NUMBER },
+  (_, index) => index + 1,
+).join(",");
+
+/**
+ * L'erreur reçue au milieu d'un flux n'est pas une `APICallError` : seul
+ * `statusCode` est commun à toutes les erreurs de l'API. Une connexion coupée
+ * pendant la réponse porte le statut 200 de son début : ce n'est pas lui la
+ * cause.
+ */
+const failureReasonOf = (error: unknown): string =>
+  typeof error === "object" &&
+  error !== null &&
+  "statusCode" in error &&
+  typeof error.statusCode === "number" &&
+  error.statusCode >= 400
+    ? `HTTP_${error.statusCode}`
+    : "UNKNOWN";
+
+/**
+ * Mesure le service Albert seul : la question est posée au modèle sans le
+ * prompt système du chat (qui refuserait une question sans rapport avec
+ * PILOTE), sans outil, et sans écrire dans `llm_calls`.
+ */
+export class AlbertProbe {
+  /** Ne lève jamais : tout échec est une mesure, avec sa raison. */
+  async measure({
+    timeoutMs = PROBE_TIMEOUT_MS,
+  }: { timeoutMs?: number } = {}): Promise<ProbeMeasure> {
+    const abortSignal = AbortSignal.timeout(timeoutMs);
+    const start = performance.now();
+    const elapsedMs = () => Math.round(performance.now() - start);
+
+    let answer = "";
+    let timeToFirstOutputMs: number | null = null;
+    let outputTokens: number | null = null;
+    let failureReason: string | null = null;
+
+    try {
+      const { fullStream } = streamText({
+        model: Albert.createProvider().chat(DEFAULT_MODEL),
+        prompt: PROBE_QUESTION,
+        temperature: 0,
+        reasoning: "low",
+        maxRetries: 0,
+        abortSignal,
+        // Sans lui, le SDK écrit l'erreur dans la console.
+        onError: () => {},
+      });
+
+      for await (const part of fullStream) {
+        if (part.type === "reasoning-delta" || part.type === "text-delta") {
+          timeToFirstOutputMs ??= elapsedMs();
+        }
+        if (part.type === "text-delta") answer += part.text;
+        if (part.type === "finish") {
+          outputTokens = part.totalUsage.outputTokens ?? null;
+        }
+        if (part.type === "error") failureReason = failureReasonOf(part.error);
+      }
+    } catch (error) {
+      // Une connexion coupée pendant la réponse lève ici, sans part « error ».
+      failureReason = failureReasonOf(error);
+    }
+
+    const durationMs = elapsedMs();
+    if (abortSignal.aborted) {
+      failureReason = "TIMEOUT";
+    } else if (
+      failureReason === null &&
+      answer.replace(/\s/g, "") !== EXPECTED_ANSWER
+    ) {
+      failureReason = "UNEXPECTED_OUTPUT";
+    }
+
+    return {
+      model: DEFAULT_MODEL,
+      durationMs: failureReason === null ? durationMs : null,
+      timeToFirstOutputMs,
+      outputTokens,
+      failureReason,
+    };
+  }
+}
