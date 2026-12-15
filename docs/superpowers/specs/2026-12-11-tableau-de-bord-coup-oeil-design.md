@@ -62,7 +62,7 @@ Une fonction de `apps/kpilote-api` prend les indicateurs d'un `where` (celui que
 
 ### Compteurs
 
-Nouvelle route `GET` (nom au choix du builder, dans le style des routes par lot existantes, par exemple `/indicateurs-compteurs` ; attention à ne pas entrer en collision avec `/indicateurs/{id}`).
+Nouvelle route `GET /compteurs-indicateurs` (le nom évite la collision avec `/indicateurs/{id}`).
 
 Paramètres : ceux de `GET /indicateurs` qui définissent le périmètre (`acces`, `individus`, `recherche`, `rechercheIdentifiant`, `ids`), plus `confiances` et `alertes` (voir ci-dessous). Pas de pagination, pas d'`epingle`.
 
@@ -71,12 +71,13 @@ Réponse :
 ```ts
 {
   total: number                       // indicateurs lisibles du périmètre, sans filtre
+  scopeTotal: number                  // indicateurs du périmètre, lisibles ou non (phrase de synthèse)
   confiances: Record<IndiceConfiance | 'NON_RENSEIGNE', number>  // les cinq clés, zéro compris
   alertes: { EVOLUTION_DEFAVORABLE: number; CIBLE_MANQUANTE: number }
 }
 ```
 
-Les compteurs appliquent la décision 3. Les noms exacts des champs et des valeurs d'enum sont au choix du builder, en respectant `kpilote-common.md` (technique en anglais, termes métier en français) ; les schémas zod vont dans `packages/kpilote-shared`.
+Les compteurs appliquent la décision 3. Le schéma de réponse est `situationCountsApiModelSchema` (`packages/kpilote-shared/src/situation.ts`).
 
 ### Filtres de la liste
 
