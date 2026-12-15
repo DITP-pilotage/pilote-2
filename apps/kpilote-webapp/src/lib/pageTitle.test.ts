@@ -40,7 +40,7 @@ describe('syncDocumentTitle', () => {
 
     naviguer()
 
-    expect(document.title).toBe('Indicateurs — KPilote')
+    expect(document.title).toBe('Indicateurs — KPILOTE')
   })
 
   it("préfère le libellé de l'entité quand la route en expose un", () => {
@@ -58,7 +58,7 @@ describe('syncDocumentTitle', () => {
 
     naviguer()
 
-    expect(document.title).toBe('Taux de chômage des 15-24 ans — KPilote')
+    expect(document.title).toBe('Taux de chômage des 15-24 ans — KPILOTE')
   })
 
   it('retombe sur le titre générique quand le loader a échoué', () => {
@@ -75,7 +75,7 @@ describe('syncDocumentTitle', () => {
 
     naviguer()
 
-    expect(document.title).toBe('Indicateur — KPilote')
+    expect(document.title).toBe('Indicateur — KPILOTE')
   })
 
   it("n'affiche que le produit quand aucune route ne porte de titre", () => {
@@ -83,7 +83,7 @@ describe('syncDocumentTitle', () => {
 
     naviguer()
 
-    expect(document.title).toBe('KPilote')
+    expect(document.title).toBe('KPILOTE')
   })
 })
 
