@@ -1,6 +1,7 @@
 import { ListerConversationsAdminQuery } from "@/server/albert/queries/ListerConversationsAdminQuery";
 import { RecupererConversationAdminQuery } from "@/server/albert/queries/RecupererConversationAdminQuery";
 import { GetDailyTurnCostsQuery } from "@/server/albert/queries/GetDailyTurnCostsQuery";
+import { GetProbeReferenceQuery } from "@/server/albert/queries/GetProbeReferenceQuery";
 import { ResolvePersonsQuery } from "@/server/albert/queries/ResolvePersonsQuery";
 import type { UtilisateurRepository } from "@/server/chantiers/domain/ports/UtilisateurRepository";
 import { PrismaUtilisateurRepository } from "@/server/chantiers/infrastructure/adapters/PrismaUtilisateurRepository";
@@ -33,10 +34,16 @@ import { ListerConversationsUseCase } from "@/server/albert/usecases/ListerConve
 import { RecupererConversationUseCase } from "@/server/albert/usecases/RecupererConversationUseCase";
 import { SupprimerConversationUseCase } from "@/server/albert/usecases/SupprimerConversationUseCase";
 import { PurgerConversationsExpireesUseCase } from "@/server/albert/usecases/PurgerConversationsExpireesUseCase";
+import { RunLlmProbeUseCase } from "@/server/albert/usecases/RunLlmProbeUseCase";
+import { AlbertProbe } from "@/server/albert/infrastructure/AlbertProbe";
+import { PrismaLlmProbeRepository } from "@/server/albert/infrastructure/PrismaLlmProbeRepository";
+import { TchapTeamNotifier } from "@/server/albert/infrastructure/TchapTeamNotifier";
 import { PrismaTerritoireResolver } from "@/server/albert/infrastructure/PrismaTerritoireResolver";
 import { PrismaChatConversationRepository } from "@/server/albert/infrastructure/PrismaChatConversationRepository";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { ChatConversationRepository } from "@/server/albert/domain/ChatConversationRepository";
+import type { LlmProbeRepository } from "@/server/albert/domain/LlmProbeRepository";
+import type { TeamNotifier } from "@/server/albert/domain/TeamNotifier";
 import {
   defineModule,
   type ExtractScope,
@@ -106,6 +113,11 @@ type AlbertOwnCradle = {
   listerConversationsAdminQuery: ListerConversationsAdminQuery;
   recupererConversationAdminQuery: RecupererConversationAdminQuery;
   getDailyTurnCostsQuery: GetDailyTurnCostsQuery;
+  albertProbe: AlbertProbe;
+  llmProbeRepository: LlmProbeRepository;
+  getProbeReferenceQuery: GetProbeReferenceQuery;
+  teamNotifier: TeamNotifier;
+  runLlmProbeUseCase: RunLlmProbeUseCase;
   resolvePersonsQuery: ResolvePersonsQuery;
   utilisateurRepository: UtilisateurRepository;
 };
@@ -188,6 +200,11 @@ export const albertModule = defineModule<NoExports, AlbertCradle>()({
         RecupererConversationAdminQuery,
       ),
       getDailyTurnCostsQuery: asModuleClass(GetDailyTurnCostsQuery),
+      albertProbe: asModuleClass(AlbertProbe),
+      llmProbeRepository: asModuleClass(PrismaLlmProbeRepository),
+      getProbeReferenceQuery: asModuleClass(GetProbeReferenceQuery),
+      teamNotifier: asModuleClass(TchapTeamNotifier),
+      runLlmProbeUseCase: asModuleClass(RunLlmProbeUseCase),
       resolvePersonsQuery: asModuleClass(ResolvePersonsQuery),
       utilisateurRepository: asModuleClass(PrismaUtilisateurRepository),
     } satisfies VerifyCradle<AlbertOwnCradle>);
