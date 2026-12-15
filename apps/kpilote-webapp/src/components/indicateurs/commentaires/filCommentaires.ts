@@ -8,7 +8,7 @@ export type FiltreFil = typeof FILTRE_TOUS | IndicateurIndividuCommentaireType
 
 const LIBELLE_FILTRE: Record<FiltreFil, string> = {
   TOUS: 'Tous',
-  CONFIANCE: 'Niveaux de confiance',
+  CONFIANCE: 'Indices de confiance',
   DEFAUT: 'Commentaires',
 }
 
@@ -67,7 +67,7 @@ export const emptyTitleOfFil = ({
   publies: ReadonlyArray<CommentaireApiModel>
   filtre: FiltreFil
 }): string => {
-  if (publies.length === 0) return 'Aucun niveau de confiance ni commentaire publié pour le moment.'
-  if (filtre === 'CONFIANCE') return 'Aucun niveau de confiance publié pour le moment.'
+  if (publies.length === 0) return 'Aucun indice de confiance ni commentaire publié pour le moment.'
+  if (filtre === 'CONFIANCE') return 'Aucun indice de confiance publié pour le moment.'
   return 'Aucun commentaire publié pour le moment.'
 }

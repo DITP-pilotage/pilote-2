@@ -25,6 +25,14 @@
       "types": "./src/Card.tsx",
       "default": "./src/Card.tsx"
     },
+    "./CardSection": {
+      "types": "./src/CardSection.tsx",
+      "default": "./src/CardSection.tsx"
+    },
+    "./CardSectionStack": {
+      "types": "./src/CardSectionStack.tsx",
+      "default": "./src/CardSectionStack.tsx"
+    },
     "./CardGrid": {
       "types": "./src/CardGrid.tsx",
       "default": "./src/CardGrid.tsx"
@@ -196,6 +204,10 @@
     "./Typography": {
       "types": "./src/Typography.tsx",
       "default": "./src/Typography.tsx"
+    },
+    "./fieldClassName": {
+      "types": "./src/fieldClassName.ts",
+      "default": "./src/fieldClassName.ts"
     },
     "./clsxm": {
       "types": "./src/clsxm.ts",

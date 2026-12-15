@@ -23,7 +23,6 @@ export function IndicateurResultatsTab({
   unite,
   sensSouhaite,
   cibleAttendue,
-  referentielNom,
   modalites,
   legend,
   axes,
@@ -37,7 +36,6 @@ export function IndicateurResultatsTab({
   unite: UniteIndicateurApiModel | null
   sensSouhaite: SensSouhaite
   cibleAttendue: boolean
-  referentielNom: string | null
   modalites: ReadonlyArray<string>
   /** Indicateur à axes : la sélection en clair (« Ensemble », « Orange »…). */
   legend: string | null
@@ -63,9 +61,7 @@ export function IndicateurResultatsTab({
                 unite={unite}
                 sensSouhaite={sensSouhaite}
                 cibleAttendue={cibleAttendue}
-                referentielNom={referentielNom}
                 modalites={modalites}
-                legend={legend}
               />
 
               <Section
@@ -99,7 +95,7 @@ export function IndicateurResultatsTab({
                 </div>
               </Section>
 
-              <Suspense fallback={<RouteLoading message="Chargement des niveaux de confiance…" />}>
+              <Suspense fallback={<RouteLoading message="Chargement des indices de confiance…" />}>
                 <IndicateurConfianceRepartition
                   id={INDICATEUR_SECTION_IDS.confiance}
                   indicateurId={indicateurId}
@@ -109,11 +105,7 @@ export function IndicateurResultatsTab({
               </Suspense>
 
               <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-                <IndicateurHistorique
-                  id={INDICATEUR_SECTION_IDS.commentaires}
-                  referentielId={referentielId}
-                  individuId={individuId}
-                />
+                <IndicateurHistorique id={INDICATEUR_SECTION_IDS.commentaires} />
               </Suspense>
             </div>
           </CommentaireFocusProvider>

@@ -107,13 +107,12 @@ export function IndicateurEvolutionCard({
       showEnsemble={shownShowEnsemble}
       decomposition={decomposition}
       period={period}
-      onPeriodChange={setPeriod}
     />
   )
 
   return (
     <Card
-      title={individuNom ? `Évolution de la valeur pour ${individuNom}` : 'Évolution de la valeur'}
+      title={individuNom ? `Évolution de la valeur — ${individuNom}` : 'Évolution de la valeur'}
       hint={
         <SegmentedControl
           aria-label="Affichage de l'évolution"

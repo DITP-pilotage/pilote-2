@@ -35,7 +35,7 @@ import { RenduContenuCentreAide } from '@pilote/kpilote-ui/centre-aide'
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Actions       | `Button`, `IconButton`, `CopyButton`, `BackLink`                                                                                                                   |
 | Formulaires   | `Field`, `FieldInput`, `FieldSelect`, `FieldTextarea`, `Select`, `SearchField`, `Picker`, `PickerOptionNomId`, `SegmentedControl`, `SegmentedField`, `MultiToggle` |
-| Mise en page  | `Page`, `Section`, `Card`, `CardGrid`, `EntityCard`, `StatCard`, `StatGrid`, `DescriptionList`, `Typography`, `Subtitle`                                           |
+| Mise en page  | `Page`, `Section`, `Card`, `CardSection`, `CardSectionStack`, `CardGrid`, `EntityCard`, `StatCard`, `StatGrid`, `DescriptionList`, `Typography`, `Subtitle`        |
 | Données       | `Table`, `DataTable`, `PivotTable`, `FormulaBar`, `Pagination`, `ProgressBar`, `Pill`, `EmptyState`                                                                |
 | Surcouches    | `Dialog`, `Modale`, `ModaleForm`, `DropdownMenu`, `Toast`                                                                                                          |
 | Divulgation   | `Accordeon`, `Collapsible`, `Tabs`                                                                                                                                 |
@@ -49,6 +49,8 @@ import { RenduContenuCentreAide } from '@pilote/kpilote-ui/centre-aide'
 - **Composants génériques uniquement** : pas de logique métier ni d'appel API. La logique pure partagée va dans [`@pilote/kpilote-shared`](../kpilote-shared).
 - Un fichier par composant, à plat dans `src/`, avec son entrée dans `exports` du `package.json`.
 - Styles en Tailwind avec les tokens de `theme.css` : pas de couleurs en dur ni de classes DSFR (`fr-*`).
+- Un champ (saisie, liste déroulante, sélecteur) prend `FIELD_CLASS_NAME` de `fieldClassName.ts` : fond gris et trait en bas, comme dans le DSFR.
+- Une donnée nommée dans une carte est une `CardSection`, empilée dans un `CardSectionStack` : ni libellé ni marge à la main. Les petites capitales viennent de `Text variant="eyebrow"` ou `Heading size="eyebrow"`.
 - Primitives d'accessibilité fournies par **Radix UI**, variantes par **class-variance-authority**.
 
 ## Ajouter un composant

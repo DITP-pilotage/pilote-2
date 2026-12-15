@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  countIndividusAvecValeur,
-  formatNombreIndividus,
-} from '@/components/indicateurs/individusAvecValeur'
+import { countIndividusAvecValeur } from '@/components/indicateurs/individusAvecValeur'
 
 const contribution = (individu: string) => ({
   individu,
@@ -38,12 +35,5 @@ describe('countIndividusAvecValeur', () => {
 
   it('vaut zéro pour un référentiel absent de la réponse', () => {
     expect(countIndividusAvecValeur({ remarquables, referentielId: 'REF-NAT' })).toBe(0)
-  })
-})
-
-describe('formatNombreIndividus', () => {
-  it('accorde « individu » au nombre', () => {
-    expect(formatNombreIndividus(1)).toBe('1 individu')
-    expect(formatNombreIndividus(13)).toBe('13 individus')
   })
 })

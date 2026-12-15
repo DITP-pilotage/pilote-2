@@ -7,12 +7,11 @@ import {
   IndicateurAvancement,
   IndicateurAvancementSkeleton,
 } from '@/components/indicateurs/IndicateurAvancement'
+import { IndicateurCardIndividu } from '@/components/indicateurs/IndicateurCardIndividu'
 import { analytics } from '@/analytics/tracker'
-import { clsxm } from '@/lib/clsxm'
 import { type ReferentielGroup } from '@/lib/individus/hierarchy'
 import { type CardReading, findReadIndividu } from '@/lib/individus/selection'
 import { EntityCard } from '@pilote/kpilote-ui/EntityCard'
-import { Text } from '@pilote/kpilote-ui/Typography'
 
 // Sans `lecture`, la carte n'affiche pas d'avancement.
 export function IndicateurCard({
@@ -39,11 +38,41 @@ export function IndicateurCard({
     <EntityCard
       asChild
       title={indicateur.nom}
+      subtitle={
+        reading && !reading.isUnavailable ? (
+          <Suspense
+            fallback={<span className="block h-4.5 w-32 animate-pulse rounded-sm bg-border" />}
+          >
+            <IndicateurCardIndividu
+              indicateurId={indicateur.id}
+              individus={reading.individus}
+              groups={groups}
+              selectedIndividuId={findReadIndividu({
+                reading,
+                nodes: groups.flatMap((group) => group.nodes),
+                referentielIds: indicateur.referentiels.map((referentiel) => referentiel.id),
+              })}
+            />
+          </Suspense>
+        ) : undefined
+      }
       actions={actions}
-      className={clsxm(reading?.isUnavailable && 'opacity-60')}
+      unavailable={
+        reading?.isUnavailable
+          ? 'Le périmètre sélectionné ne permet pas d’afficher les données. Changez de périmètre pour consulter cet indicateur.'
+          : undefined
+      }
       body={
         reading ? (
-          <IndicateurCardBody indicateur={indicateur} reading={reading} groups={groups} />
+          <Suspense fallback={<IndicateurAvancementSkeleton />}>
+            <IndicateurAvancement
+              indicateurId={indicateur.id}
+              individus={reading.individus}
+              unite={indicateur.unite}
+              sensSouhaite={indicateur.sensSouhaite}
+              cibleAttendue={indicateur.cibleAttendue}
+            />
+          </Suspense>
         ) : undefined
       }
     >
@@ -62,43 +91,5 @@ export function IndicateurCard({
         }
       />
     </EntityCard>
-  )
-}
-
-function IndicateurCardBody({
-  indicateur,
-  reading,
-  groups,
-}: {
-  indicateur: Pick<
-    IndicateurApiModel,
-    'id' | 'unite' | 'sensSouhaite' | 'cibleAttendue' | 'referentiels'
-  >
-  reading: CardReading
-  groups: ReadonlyArray<ReferentielGroup>
-}) {
-  if (reading.isUnavailable) {
-    return (
-      <Text tone="muted" className="mt-0.5 text-ui">
-        Cet indicateur n’est pas disponible pour le périmètre sélectionné
-      </Text>
-    )
-  }
-  return (
-    <Suspense fallback={<IndicateurAvancementSkeleton />}>
-      <IndicateurAvancement
-        indicateurId={indicateur.id}
-        individus={reading.individus}
-        unite={indicateur.unite}
-        sensSouhaite={indicateur.sensSouhaite}
-        cibleAttendue={indicateur.cibleAttendue}
-        groups={groups}
-        selectedIndividuId={findReadIndividu({
-          reading,
-          nodes: groups.flatMap((group) => group.nodes),
-          referentielIds: indicateur.referentiels.map((referentiel) => referentiel.id),
-        })}
-      />
-    </Suspense>
   )
 }

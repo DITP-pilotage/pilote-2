@@ -22,40 +22,7 @@ const DEVISE_BG: CSSProperties = {
   backgroundRepeat: 'no-repeat',
 }
 
-// Version compacte : le bloc-marque réduit de 20 %, sans la devise, pour un en-tête
-// d'application sur une ligne. Les dimensions du drapeau suivent le même rapport.
-const COMPACT_FLAG_BG: CSSProperties = {
-  ...FLAG_BG,
-  backgroundSize: '1.65rem 0.675rem, 1.65rem 0.6rem',
-  backgroundPosition: '0 -0.0375rem, 0 0',
-}
-
-type MarianneProps = {
-  className?: string
-  /** Bloc-marque réduit, sans la devise. */
-  compact?: boolean
-}
-
-export function Marianne({ className, compact = false }: MarianneProps) {
-  if (compact) {
-    return (
-      <span
-        className={clsxm(
-          'inline-block align-middle font-bold uppercase text-black',
-          'text-[0.63rem] leading-[1.0317em] tracking-[-0.01em] [text-indent:-0.1em]',
-          className,
-        )}
-        aria-label="République Française"
-      >
-        <span
-          aria-hidden
-          className="mb-[3px] block h-[0.6rem] w-[1.65rem] bg-no-repeat"
-          style={COMPACT_FLAG_BG}
-        />
-        Gouvernement
-      </span>
-    )
-  }
+export function Marianne({ className }: { className?: string }) {
   return (
     <span
       className={clsxm(

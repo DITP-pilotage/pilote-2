@@ -7,6 +7,7 @@ import { hasWidgetRenderer, WidgetRenderer } from '@/components/widgets/WidgetRe
 import { Card } from '@pilote/kpilote-ui/Card'
 import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
 import { clsxm } from '@pilote/kpilote-ui/clsxm'
+import { formatTitleWithUnite } from '@/lib/format'
 import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
 import { referentielQueryOptions } from '@/queries/referentiels'
 
@@ -44,7 +45,10 @@ export function IndicateurRepartition({
     <div className={clsxm('grid grid-cols-1 gap-5', carte && 'lg:grid-cols-2')}>
       {carte ? (
         // min-w-0 : le canvas de la carte ne doit pas élargir la colonne au redimensionnement.
-        <Card title="Carte des valeurs" className="min-w-0">
+        <Card
+          title={formatTitleWithUnite({ title: 'Carte des valeurs', unite })}
+          className="min-w-0"
+        >
           <WidgetRenderer
             widget={carte}
             indicateurId={indicateurId}

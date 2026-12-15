@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 
 import { clsxm } from './clsxm'
+import { FIELD_CLASS_NAME } from './fieldClassName'
 import { PickerList } from './PickerList'
 
 type PickerProps<T> = {
@@ -42,9 +43,8 @@ export function Picker<T>({
       <PopoverPrimitive.Trigger
         disabled={disabled}
         className={clsxm(
-          'flex h-8 w-full items-center gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-left text-ui',
-          'hover:border-text-subtle focus-visible:border-primary focus-visible:outline-none',
-          'data-[state=open]:border-primary disabled:cursor-not-allowed disabled:opacity-60',
+          FIELD_CLASS_NAME,
+          'flex h-control w-full items-center gap-2 px-3 text-left text-sm',
         )}
       >
         <Search className="size-4 shrink-0 text-text-muted" />

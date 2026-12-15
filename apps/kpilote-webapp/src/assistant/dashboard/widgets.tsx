@@ -1,3 +1,4 @@
+import { Heading } from '@pilote/kpilote-ui/Typography'
 import type { DashboardWidget } from '@pilote/kpilote-shared/assistant/dashboard'
 import type { SensSouhaite, UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
 import {
@@ -71,7 +72,9 @@ const formatDifferenceForSens = ({
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex h-full flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-      <h4 className="m-0 text-xs font-bold tracking-wide text-text-subtle uppercase">{title}</h4>
+      <Heading as="h4" size="eyebrow" tone="subtle">
+        {title}
+      </Heading>
       {children}
     </section>
   )

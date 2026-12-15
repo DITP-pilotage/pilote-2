@@ -2,6 +2,7 @@ import { useId, type InputHTMLAttributes, type Ref } from 'react'
 
 import { Field } from './Field'
 import { clsxm } from './clsxm'
+import { FIELD_CLASS_NAME } from './fieldClassName'
 
 export type FieldInputProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string
@@ -40,8 +41,9 @@ export function FieldInput({
         ref={ref}
         readOnly={readOnly}
         className={clsxm(
-          'h-8 w-full rounded-md border border-border-strong px-2.5 text-ui focus:border-primary focus:outline-none',
-          readOnly && 'bg-surface-muted text-text-muted',
+          FIELD_CLASS_NAME,
+          'h-control w-full px-3 text-sm',
+          readOnly && 'bg-surface-muted text-text-muted shadow-none hover:bg-surface-muted',
           className,
         )}
         {...props}

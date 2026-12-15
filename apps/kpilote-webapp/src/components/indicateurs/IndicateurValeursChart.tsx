@@ -7,18 +7,14 @@ import { useMemo } from 'react'
 import { type EvolutionPeriod, resolvePeriodRange } from '@/components/indicateurs/evolutionPeriod'
 import {
   buildMonthAxis,
-  buildMonthZoom,
-  buildMonthZoomEvents,
   buildUniteTitle,
   buildValueAxis,
+  CHART_LEGEND,
   EVOLUTION_CHART_HEIGHT,
   GRID_BOTTOM,
+  GRID_TOP,
 } from '@/components/indicateurs/monthlyChartOptions'
-import {
-  buildMonthlySeries,
-  monthBoundsOf,
-  type MonthRange,
-} from '@/components/indicateurs/MonthlySeries'
+import { buildMonthlySeries, monthBoundsOf } from '@/components/indicateurs/MonthlySeries'
 import { type ChartTokens, getChartTheme } from '@/lib/charts/chartTheme'
 import { formatDifferenceFr, formatNumberFr } from '@/lib/format'
 import {
@@ -26,19 +22,26 @@ import {
   indicateurValeursQueryOptions,
 } from '@/queries/indicateurs'
 
-const SERIES_VALEUR = 'Valeur'
-const SERIES_OBJECTIF = 'Objectif'
+const SERIES_VALEUR = 'Valeur d’avancement'
+const SERIES_CIBLE = 'Valeur cible'
+
+// Sur une modalité, la courbe dit laquelle : « Valeur d’avancement (Orange) ».
+const valeurSeriesNameOf = ({
+  modalites,
+  legend,
+}: {
+  modalites: ReadonlyArray<string>
+  legend: string | null
+}): string => (modalites.length > 0 && legend ? `${SERIES_VALEUR} (${legend})` : SERIES_VALEUR)
 
 type IndicateurValeursChartProps = {
   indicateurId: string
   individuId: string
   unite: UniteIndicateurApiModel | null
   modalites?: ReadonlyArray<string>
-  /** Indicateur à axes : nom de la série (« Ensemble », « Orange »…). */
+  /** Indicateur à axes : nom de la sélection (« Ensemble », « Orange »…). */
   legend?: string | null
   period: EvolutionPeriod
-  /** Plage choisie au curseur ou à la molette. */
-  onPeriodChange: (range: MonthRange) => void
 }
 
 export type AxisTooltipParam = {
@@ -51,7 +54,7 @@ export type AxisTooltipParam = {
 
 // Construit le HTML du tooltip ECharts au survol d'un point :
 // - en-tête : libellé complet du mois (l'axe, lui, n'écrit l'année que là où elle change) ;
-// - une ligne par série affichée (Valeur, Objectif) avec son marqueur coloré ;
+// - une ligne par série affichée (valeur d'avancement, valeur cible) avec son marqueur coloré ;
 // - ligne supplémentaire pour le taux de progression résolu sur le bucket
 //   courant, uniquement si un taux est applicable.
 export const renderTooltip = ({
@@ -152,7 +155,8 @@ const buildValeurData = ({
   })
 }
 
-// L'objectif est nommé sur son tracé, à son dernier point : pas de légende séparée.
+// Comme la valeur, la cible est chiffrée sur son tracé, à son dernier point. La légende
+// la nomme.
 const buildObjectifLabel = ({
   valeursCible,
   labelSide,
@@ -176,7 +180,7 @@ const buildObjectifLabel = ({
       distance: 6,
       color: tokens.textMuted,
       fontSize: 12,
-      formatter: `${SERIES_OBJECTIF} ${formatNumberFr(last)}`,
+      formatter: formatNumberFr(last),
     },
     data: [{ coord: [lastIndex, last] }],
   }
@@ -207,7 +211,6 @@ export function IndicateurValeursChart({
   modalites = [],
   legend = null,
   period,
-  onPeriodChange,
 }: IndicateurValeursChartProps) {
   // useSuspenseQueries pour lancer les 2 requêtes en parallèle (pas de waterfall).
   const [{ data: valeurs }, { data: taux }] = useSuspenseQueries({
@@ -230,20 +233,18 @@ export function IndicateurValeursChart({
 
   const { theme, tokens } = getChartTheme()
   const monthAxis = buildMonthAxis(series.months)
-  // Le curseur règle une période personnalisée : il reste là même quand la période
-  // couvre tout l'historique.
-  const showSlider = series.months.length > 1
   const hasObjectif = series.valeursCible.some((value) => value !== null)
   const valeurLabelSide = valeurLabelSideOf(series)
 
   const option = {
-    title: buildUniteTitle({ unite, top: 0 }),
+    title: buildUniteTitle(unite),
     grid: {
-      top: 36,
+      top: GRID_TOP,
       right: 24,
-      bottom: showSlider ? GRID_BOTTOM.withSlider : GRID_BOTTOM.withoutSlider,
+      bottom: GRID_BOTTOM,
       left: 56,
     },
+    legend: CHART_LEGEND,
     tooltip: {
       trigger: 'axis',
       formatter: (params: ReadonlyArray<AxisTooltipParam>) =>
@@ -257,10 +258,9 @@ export function IndicateurValeursChart({
     },
     xAxis: monthAxis,
     yAxis: buildValueAxis(),
-    dataZoom: showSlider ? buildMonthZoom({ zoom: series.zoom, tokens }) : undefined,
     series: [
       {
-        name: legend ?? SERIES_VALEUR,
+        name: valeurSeriesNameOf({ modalites, legend }),
         type: 'line',
         showSymbol: true,
         connectNulls: true,
@@ -272,7 +272,7 @@ export function IndicateurValeursChart({
       ...(hasObjectif
         ? [
             {
-              name: SERIES_OBJECTIF,
+              name: SERIES_CIBLE,
               type: 'line',
               showSymbol: false,
               connectNulls: true,
@@ -295,10 +295,8 @@ export function IndicateurValeursChart({
       option={option}
       theme={theme}
       style={{ height: EVOLUTION_CHART_HEIGHT }}
-      // Fusionner plutôt que remplacer : un rendu pendant le glisser du curseur ne le
-      // recrée pas. Les séries, elles, sont remplacées (l'objectif peut disparaître).
+      // Les séries sont remplacées et non fusionnées (l'objectif peut disparaître).
       replaceMerge={['series']}
-      onEvents={buildMonthZoomEvents({ months: series.months, onRangeChange: onPeriodChange })}
     />
   )
 }

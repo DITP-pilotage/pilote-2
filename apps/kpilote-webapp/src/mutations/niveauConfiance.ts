@@ -15,7 +15,7 @@ function useEnregistrerNiveauConfianceInterne(invalider: () => Promise<void>) {
   const creer = useMutation({
     mutationFn: (body: CreerNiveauConfianceBody) => createNiveauConfiance(body),
     onSuccess: () => void invalider(),
-    onError: () => toast({ title: 'Niveau de confiance non enregistré.', variant: 'error' }),
+    onError: () => toast({ title: 'Indice de confiance non enregistré.', variant: 'error' }),
   })
 
   const modifier = useMutation({
@@ -27,7 +27,7 @@ function useEnregistrerNiveauConfianceInterne(invalider: () => Promise<void>) {
       body: ModifierNiveauConfianceBody
     }) => updateNiveauConfiance(niveauConfianceId, body),
     onSuccess: () => void invalider(),
-    onError: () => toast({ title: 'Niveau de confiance non mis à jour.', variant: 'error' }),
+    onError: () => toast({ title: 'Indice de confiance non mis à jour.', variant: 'error' }),
   })
 
   return { creer, modifier }

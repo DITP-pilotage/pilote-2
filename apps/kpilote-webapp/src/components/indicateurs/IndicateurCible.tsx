@@ -18,8 +18,8 @@ export function IndicateurCible({
   cible: Cible | null
   cibleAttendue: boolean
   unite: UniteIndicateurApiModel | null
-  // Sur une carte : la barre se rapproche de son libellé, et la ligne de l'objectif
-  // garde sa hauteur même vide pour que les cartes voisines restent alignées.
+  // Sur une carte : la ligne de l'objectif garde sa hauteur même vide, pour que les
+  // cartes voisines restent alignées.
   compact?: boolean
 }) {
   if (cible === null) {

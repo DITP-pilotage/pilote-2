@@ -8,7 +8,6 @@ type PageProps = {
   title: ReactNode
   /** Précision posée à côté du titre, en gris : un identifiant, par exemple. */
   titleHint?: ReactNode
-  titleTone?: 'neutral' | 'primary'
   description?: ReactNode
   back?: ReactNode
   actions?: ReactNode
@@ -45,7 +44,6 @@ export function Page({
   kicker,
   title,
   titleHint,
-  titleTone = 'neutral',
   description,
   back,
   actions,
@@ -57,19 +55,20 @@ export function Page({
       {/* flex : le lien prend sa propre hauteur, pas celle d'une ligne de texte du corps. */}
       {back && <div className="mb-2 flex">{back}</div>}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="min-w-0 max-w-3xl">
+        <div className="min-w-0 max-w-4xl">
           {kicker && (
             <Text as="span" variant="kicker">
               {kicker}
             </Text>
           )}
-          {/* Un titre long tient sur deux lignes, coupé par « … » ; le texte complet reste en
+          {/* Toujours en Bleu France : c'est le repère commun à toutes les pages.
+              Un titre long tient sur trois lignes, coupé par « … » ; le texte complet reste en
               infobulle native. */}
           <Heading
             as="h1"
             size="lg"
-            tone={titleTone}
-            className="line-clamp-2 text-balance break-words"
+            tone="primary"
+            className="line-clamp-3 text-balance break-words"
             title={typeof title === 'string' ? title : undefined}
           >
             {title}
@@ -84,7 +83,7 @@ export function Page({
             )}
           </Heading>
           {description && (
-            <Text tone="muted" className="mt-0.5 text-ui">
+            <Text tone="muted" className="mt-1">
               {description}
             </Text>
           )}

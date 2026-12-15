@@ -22,8 +22,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
         '-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent pb-2.25 pt-2 text-sm text-text-muted transition-colors',
         'hover:text-text',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-        // Actif : seul le trait est bleu, le libellé passe en noir.
-        'data-[state=active]:border-primary data-[state=active]:font-medium data-[state=active]:text-text',
+        'data-[state=active]:border-primary data-[state=active]:font-medium data-[state=active]:text-primary',
         className,
       )}
       {...props}

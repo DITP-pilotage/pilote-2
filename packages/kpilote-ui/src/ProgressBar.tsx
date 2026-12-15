@@ -7,7 +7,7 @@ type ProgressTone = 'primary' | 'neutral'
 
 const barToneClasses: Record<ProgressTone, string> = {
   primary: 'bg-primary',
-  neutral: 'bg-text-muted',
+  neutral: 'bg-text-subtle',
 }
 
 // `value` à null : la progression est attendue mais ne se calcule pas. La piste est

@@ -78,8 +78,10 @@ export const buildChartTheme = (tokens: ChartTokens) => ({
     splitLine: { lineStyle: { color: tokens.borderSubtle } },
   },
   legend: {
-    icon: 'roundRect',
-    itemWidth: 12,
+    // Le trait de la légende est celui de la série, plein ou pointillé. Sa hauteur réduit
+    // le point de la courbe à l'épaisseur du trait.
+    icon: 'inherit',
+    itemWidth: 24,
     itemHeight: 3,
     itemGap: 16,
     textStyle: { color: tokens.textMuted, fontSize: AXIS_FONT_SIZE },

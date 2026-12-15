@@ -6,7 +6,7 @@ export function ColonneEntete({ colonne }: { colonne: ColonneGrille }) {
     <th
       scope="col"
       className={clsxm(
-        'sticky top-0 z-[2] border-b border-r border-border-strong bg-surface-muted px-3 py-2 text-xs font-semibold text-text-muted last:border-r-0',
+        'sticky top-0 z-[2] border-b border-r border-border-strong bg-surface-muted px-3 py-2 text-xs font-medium text-text-muted last:border-r-0',
         colonne.type === 'VALEUR' ? 'text-right' : 'text-left',
       )}
     >

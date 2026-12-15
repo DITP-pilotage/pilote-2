@@ -8,7 +8,21 @@ import {
   formatMonthYearNumericFr,
   formatMonthYearShortFr,
   formatNumberFrFull,
+  formatTitleWithUnite,
 } from '@/lib/format'
+
+describe('formatTitleWithUnite', () => {
+  const title = 'Carte des valeurs'
+
+  it('écrit l’unité entre parenthèses', () => {
+    const unite = { code: 'POURCENTAGE', libelle: 'Pourcentage', abbreviation: '%' } as const
+    expect(formatTitleWithUnite({ title, unite })).toBe('Carte des valeurs (%)')
+  })
+
+  it('garde le titre seul sans unité à afficher', () => {
+    expect(formatTitleWithUnite({ title, unite: null })).toBe('Carte des valeurs')
+  })
+})
 
 describe('formatMonthShortFr', () => {
   it("écrit le mois seul, sans l'année", () => {

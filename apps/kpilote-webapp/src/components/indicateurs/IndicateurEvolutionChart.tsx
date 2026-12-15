@@ -3,7 +3,6 @@ import { type UniteIndicateurApiModel } from '@pilote/kpilote-shared/indicateur'
 import { type EvolutionPeriod } from '@/components/indicateurs/evolutionPeriod'
 import { IndicateurValeursChart } from '@/components/indicateurs/IndicateurValeursChart'
 import { IndicateurValeursDecomposeesChart } from '@/components/indicateurs/IndicateurValeursDecomposeesChart'
-import { type MonthRange } from '@/components/indicateurs/MonthlySeries'
 import { type Decomposition } from '@/lib/axes/decomposition'
 import { type AxeWithModalites } from '@/lib/axes/selection'
 
@@ -17,7 +16,6 @@ export function IndicateurEvolutionChart({
   showEnsemble,
   decomposition,
   period,
-  onPeriodChange,
 }: {
   indicateurId: string
   individuId: string
@@ -27,7 +25,6 @@ export function IndicateurEvolutionChart({
   showEnsemble: boolean
   decomposition: { axe: AxeWithModalites; value: Decomposition } | null
   period: EvolutionPeriod
-  onPeriodChange: (range: MonthRange) => void
 }) {
   if (decomposition === null) {
     return (
@@ -38,7 +35,6 @@ export function IndicateurEvolutionChart({
         modalites={modalites}
         legend={legend}
         period={period}
-        onPeriodChange={onPeriodChange}
       />
     )
   }
@@ -53,7 +49,6 @@ export function IndicateurEvolutionChart({
       decomposition={decomposition.value}
       axeNom={decomposition.axe.nom}
       period={period}
-      onPeriodChange={onPeriodChange}
     />
   )
 }

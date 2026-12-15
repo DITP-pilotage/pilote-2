@@ -21,8 +21,7 @@ export const CATEGORIES_CONFIANCE: ReadonlyArray<CategorieConfiance> = [
 ]
 
 // La carte reprend la teinte du badge de chaque niveau (`niveauConfianceAffichage.ts`),
-// en aplat : des tokens du thème, et non des couleurs écrites ici, qui ont divergé
-// (« Objectifs atteignables » en vert sur la carte, en jaune sur le badge).
+// en aplat : des tokens du thème, et non des couleurs écrites ici, qui divergeraient.
 const COLOR_TOKEN_BY_CATEGORIE: Record<CategorieConfiance, `--${string}`> = {
   OBJECTIF_COMPROMIS: '--color-confiance-objectif-compromis',
   APPUIS_NECESSAIRE: '--color-confiance-appuis-necessaires',

@@ -18,9 +18,9 @@ const twMerge = extendTailwindMerge({
         'display-lg',
         'display-xl',
       ],
-      shadow: ['raised', 'popover', 'palette', 'dialog', 'row-current'],
-      spacing: ['app-header', 'stickybar', 'row-dense', 'sticky-offset'],
-      container: ['palette', 'dialog', 'comment'],
+      shadow: ['raised', 'field', 'field-search', 'popover', 'palette', 'dialog', 'row-current'],
+      spacing: ['app-header', 'control', 'stickybar', 'row-dense', 'sticky-offset'],
+      container: ['palette', 'dialog'],
     },
   },
 })

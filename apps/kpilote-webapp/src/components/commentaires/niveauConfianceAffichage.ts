@@ -33,33 +33,33 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
     ring: 'stroke-confiance-objectif-compromis',
   },
   APPUIS_NECESSAIRE: {
-    actif: 'border-orange-terre-battue bg-orange-terre-battue text-white',
-    selection:
-      'border-orange-terre-battue bg-orange-terre-battue-tinted text-orange-terre-battue ring-1 ring-orange-terre-battue',
-    inactif:
-      'border-orange-terre-battue-tinted bg-orange-terre-battue-tinted text-orange-terre-battue hover:border-orange-terre-battue',
-    badge: 'bg-orange-terre-battue-tinted text-orange-terre-battue',
-    texte: 'text-orange-terre-battue',
+    actif: 'border-warning bg-warning text-white',
+    selection: 'border-warning bg-warning-tinted text-warning ring-1 ring-warning',
+    inactif: 'border-warning-tinted bg-warning-tinted text-warning hover:border-warning',
+    badge: 'bg-warning-tinted text-warning',
+    texte: 'text-warning',
     fill: 'bg-confiance-appuis-necessaires',
     ring: 'stroke-confiance-appuis-necessaires',
   },
   OBJECTIF_ATTEIGNABLE: {
-    actif: 'border-yellow-tournesol bg-yellow-tournesol text-white',
+    actif: 'border-green-bourgeon bg-green-bourgeon text-white',
     selection:
-      'border-yellow-tournesol bg-yellow-tournesol-tinted text-yellow-tournesol ring-1 ring-yellow-tournesol',
+      'border-green-bourgeon bg-green-bourgeon-tinted text-green-bourgeon ring-1 ring-green-bourgeon',
     inactif:
-      'border-yellow-tournesol-tinted bg-yellow-tournesol-tinted text-yellow-tournesol hover:border-yellow-tournesol',
-    badge: 'bg-yellow-tournesol-tinted text-yellow-tournesol',
-    texte: 'text-yellow-tournesol',
+      'border-green-bourgeon-tinted bg-green-bourgeon-tinted text-green-bourgeon hover:border-green-bourgeon',
+    badge: 'bg-green-bourgeon-tinted text-green-bourgeon',
+    texte: 'text-green-bourgeon',
     fill: 'bg-confiance-objectif-atteignable',
     ring: 'stroke-confiance-objectif-atteignable',
   },
   OBJECTIF_SECURISE: {
-    actif: 'border-success bg-success text-white',
-    selection: 'border-success bg-success-tinted text-success ring-1 ring-success',
-    inactif: 'border-success-tinted bg-success-tinted text-success hover:border-success',
-    badge: 'bg-success-tinted text-success',
-    texte: 'text-success',
+    actif: 'border-green-emeraude bg-green-emeraude text-white',
+    selection:
+      'border-green-emeraude bg-green-emeraude-tinted text-green-emeraude ring-1 ring-green-emeraude',
+    inactif:
+      'border-green-emeraude-tinted bg-green-emeraude-tinted text-green-emeraude hover:border-green-emeraude',
+    badge: 'bg-green-emeraude-tinted text-green-emeraude',
+    texte: 'text-green-emeraude',
     fill: 'bg-confiance-objectif-securise',
     ring: 'stroke-confiance-objectif-securise',
   },

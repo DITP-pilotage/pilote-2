@@ -10,7 +10,9 @@ import { CommandPalette } from '@/components/command-palette/CommandPalette'
 import { ContacterEquipe } from '@/components/ContacterEquipe'
 import { RaccourciKbd } from '@/components/command-palette/RaccourciKbd'
 import { UserMenu } from '@/components/UserMenu'
+import { clsxm } from '@/lib/clsxm'
 import { Button } from '@pilote/kpilote-ui/Button'
+import { FIELD_CLASS_NAME } from '@pilote/kpilote-ui/fieldClassName'
 import type { Auth } from '@/auth'
 
 /**
@@ -42,7 +44,11 @@ export function HeaderNav({ auth }: { auth: Auth }) {
             setPaletteOpen(true)
           }}
           aria-label="Ouvrir la recherche"
-          className="flex h-8 shrink-0 items-center gap-2 rounded-md bg-surface-muted px-2.5 text-ui text-text-muted transition-colors hover:text-text sm:min-w-0 sm:w-90"
+          className={clsxm(
+            FIELD_CLASS_NAME,
+            // Trait bleu : la recherche du DSFR (`fr-search-bar`) se distingue ainsi d'un champ.
+            'flex h-control items-center gap-2 px-3 text-sm text-text-subtle shadow-field-search sm:w-100 sm:min-w-0',
+          )}
         >
           <Search className="size-4 shrink-0" />
           <span className="hidden min-w-0 flex-1 truncate text-left sm:block">

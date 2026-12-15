@@ -170,7 +170,7 @@ function CollectionDetailComponent() {
         <TabsList>
           <TabsTrigger value="resultats">Résultats</TabsTrigger>
           <TabsTrigger value="gouvernance">Gouvernance</TabsTrigger>
-          <TabsTrigger value="confiance">Niveaux de confiance</TabsTrigger>
+          <TabsTrigger value="confiance">Indices de confiance</TabsTrigger>
           <TabsTrigger value="commentaires">Commentaires</TabsTrigger>
         </TabsList>
 

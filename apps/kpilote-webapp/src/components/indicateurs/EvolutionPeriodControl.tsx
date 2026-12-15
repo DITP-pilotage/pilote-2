@@ -3,21 +3,19 @@ import { useSuspenseQueries } from '@tanstack/react-query'
 import { useId } from 'react'
 
 import {
-  EVOLUTION_PERIOD_PRESETS,
+  EVOLUTION_PERIODS,
   type EvolutionPeriod,
-  type EvolutionPeriodPreset,
-  findPeriodPreset,
   formatMonthRange,
-  LABEL_BY_EVOLUTION_PERIOD_PRESET,
+  LABEL_BY_EVOLUTION_PERIOD,
   resolvePeriodRange,
 } from '@/components/indicateurs/evolutionPeriod'
 import { type EvolutionSerie } from '@/components/indicateurs/evolutionSeries'
 import { monthBoundsOf } from '@/components/indicateurs/MonthlySeries'
 import { indicateurValeursQueryOptions } from '@/queries/indicateurs'
 
-const PERIOD_OPTIONS = EVOLUTION_PERIOD_PRESETS.map((preset) => ({
-  value: preset,
-  label: LABEL_BY_EVOLUTION_PERIOD_PRESET[preset],
+const PERIOD_OPTIONS = EVOLUTION_PERIODS.map((period) => ({
+  value: period,
+  label: LABEL_BY_EVOLUTION_PERIOD[period],
 }))
 
 export function EvolutionPeriodControl({
@@ -32,7 +30,7 @@ export function EvolutionPeriodControl({
   /** Combinaisons affichées : la période se lit sur leurs valeurs, comme le graphique. */
   series: ReadonlyArray<EvolutionSerie>
   period: EvolutionPeriod
-  onPeriodChange: (preset: EvolutionPeriodPreset) => void
+  onPeriodChange: (period: EvolutionPeriod) => void
 }) {
   const labelId = useId()
   // Les lectures du graphique et du tableau : le cache est partagé.
@@ -53,7 +51,7 @@ export function EvolutionPeriodControl({
       </span>
       <SegmentedControl
         aria-labelledby={labelId}
-        value={findPeriodPreset({ period, bounds })}
+        value={period}
         onValueChange={onPeriodChange}
         options={PERIOD_OPTIONS}
       />

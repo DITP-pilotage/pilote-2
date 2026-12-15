@@ -12,7 +12,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const SUFFIXE = 'KPilote'
+const SUFFIXE = 'KPILOTE'
 
 const titledMatch = (router: AnyRouter) => {
   for (const match of [...router.state.matches].reverse()) {

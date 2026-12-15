@@ -1,9 +1,9 @@
+import { CardSection } from '@pilote/kpilote-ui/CardSection'
 import { useSuspenseQuery } from '@tanstack/react-query'
 
 import { labelStyleOnAxis } from '@/components/indicateurs/axisPosition'
 import { buildMedianeViewModel } from '@/components/indicateurs/medianeViewModel'
 import { MedianeViewPoint } from '@/components/indicateurs/MedianeViewPoint'
-import { SyntheseLabel } from '@/components/indicateurs/SyntheseLabel'
 import { formatNumberFr } from '@/lib/format'
 import { indicateurValeursRemarquablesQueryOptions } from '@/queries/indicateurs'
 
@@ -16,14 +16,12 @@ export function MedianeView({
   referentielId,
   individuId,
   modalites,
-  details,
 }: {
   indicateurId: string
   referentielId: string
   /** Individu observé : son point est placé sur l'axe. */
   individuId: string
   modalites: ReadonlyArray<string>
-  details: ReadonlyArray<string | null>
 }) {
   const { data: remarquables } = useSuspenseQuery(
     indicateurValeursRemarquablesQueryOptions(indicateurId, referentielId, modalites),
@@ -38,12 +36,11 @@ export function MedianeView({
   })
 
   return (
-    <div>
-      <SyntheseLabel details={details}>Données de comparaison</SyntheseLabel>
+    <CardSection label="Données de comparaison">
       {viewModel === null ? (
-        <p className="mt-2 text-sm text-text-subtle">Comparaison indisponible</p>
+        <p className="text-sm text-text-subtle">Comparaison indisponible</p>
       ) : (
-        <div className="mt-2 text-xs tabular-nums text-text-subtle">
+        <div className="text-xs tabular-nums text-text-subtle">
           <div className="relative h-4">
             {viewModel.mediane ? (
               <span
@@ -67,6 +64,6 @@ export function MedianeView({
           </div>
         </div>
       )}
-    </div>
+    </CardSection>
   )
 }

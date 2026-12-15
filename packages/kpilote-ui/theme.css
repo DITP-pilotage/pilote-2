@@ -25,35 +25,51 @@
   /* Borders : `border` pour le cadre d'un objet et les filets de structure,
    * `border-strong` pour le contour d'un contrôle, `border-subtle` pour les
    * séparateurs de lignes à l'intérieur d'un objet. */
-  --color-border: #e0e0e0;
+  --color-border: #dddddd;
   --color-border-strong: #cecece;
   --color-border-subtle: #eeeeee;
 
+  /* Arrondis du DSFR : 4 px au plus pour un cadre, un champ ou un badge. Les boutons
+   * restent à angles droits (`rounded-none`, voir `Button`). */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
+
   --shadow-raised: 0 1px 3px rgba(0, 0, 18, 0.16);
 
-  /* Texte */
-  --color-text: #161616;
-  --color-text-muted: #666666;
-  --color-text-subtle: #929292;
+  /* Champs (saisie, liste déroulante) : fond gris et trait sombre en bas, comme
+   * `fr-input` et `fr-select`. Le trait est bleu pour la recherche (`fr-search-bar`).
+   * Les classes se prennent toutes ensemble dans `fieldClassName.ts`. */
+  --color-field: #eeeeee;
+  --color-field-hover: #e2e2e2;
+  --color-field-line: #3a3a3a;
+  --shadow-field: inset 0 -2px 0 0 var(--color-field-line);
+  --shadow-field-search: inset 0 -2px 0 0 var(--color-primary);
 
-  /* Bleu République — accent */
+  /* Texte : les trois gris du DSFR (titre, texte courant, mention). #929292 y est réservé
+   * à l'état désactivé : son contraste sur blanc (3,1:1) ne suffit pas au RGAA. */
+  --color-text: #161616;
+  --color-text-muted: #3a3a3a;
+  --color-text-subtle: #666666;
+
+  /* Bleu France : titre de page, liens, actions et élément actif. */
   --color-primary: #000091;
-  --color-primary-hover: #1212a8;
+  --color-primary-hover: #1212ff;
   --color-primary-foreground: #ffffff;
   --color-primary-tinted: #ececfe;
   --color-blue-425: #0a76f6;
   --color-blue-cumulus: #3558a2;
 
-  /* Action secondary — contour gris neutre, texte noir. Le bleu République est
-   * réservé à l'action principale d'une zone. */
+  /* Action secondary — contour et texte bleus, comme `fr-btn--secondary`. Le bleu plein
+   * reste réservé à l'action principale d'une zone. */
   --color-secondary: #ffffff;
   --color-secondary-hover: #f6f6f6;
-  --color-secondary-foreground: #161616;
-  --color-secondary-border: #cecece;
+  --color-secondary-foreground: #000091;
+  --color-secondary-border: #000091;
 
-  /* Action tertiary — ghost */
+  /* Action tertiary — sans contour, texte bleu */
   --color-tertiary-hover: #f6f6f6;
-  --color-tertiary-foreground: #161616;
+  --color-tertiary-foreground: #000091;
 
   /* État disabled */
   --color-disabled: #f0f0f0;
@@ -77,17 +93,19 @@
    * texte coloré sur fond clair). Servent d'échelle d'état intermédiaire. */
   --color-orange-terre-battue: #c44d00;
   --color-orange-terre-battue-tinted: #fff6f0;
-  --color-yellow-tournesol: #946700;
-  --color-yellow-tournesol-tinted: #fdf9ea;
+  --color-green-bourgeon: #447049;
+  --color-green-bourgeon-tinted: #e6feda;
+  --color-green-emeraude: #297254;
+  --color-green-emeraude-tinted: #e3fdeb;
 
-  /* Niveaux de confiance en aplat (carte) : la teinte de chaque badge, en pastel vif. Le ton
-   * foncé du texte des badges alourdirait la carte, le ton de leur fond ne se
-   * distinguerait pas du blanc. */
-  --color-confiance-objectif-compromis: #faa69e;
-  --color-confiance-appuis-necessaires: #fcbf96;
-  --color-confiance-objectif-atteignable: #fddf7c;
-  --color-confiance-objectif-securise: #95e5ad;
-  --color-confiance-non-renseigne: #ebebeb;
+  /* Indices de confiance en aplat (carte, anneau, légende), du rouge au vert, teintes de la
+   * maquette. Le ton foncé du texte des badges alourdirait la carte, le ton de leur fond ne
+   * se distinguerait pas du blanc. */
+  --color-confiance-objectif-compromis: #f1a288;
+  --color-confiance-appuis-necessaires: #f6c268;
+  --color-confiance-objectif-atteignable: #bcdf85;
+  --color-confiance-objectif-securise: #78c592;
+  --color-confiance-non-renseigne: #cecece;
 
   /* Display type scale */
   --text-display-xl: 4.5rem; /* 72px */
@@ -118,11 +136,10 @@
   --text-2xs--line-height: 1;
   --text-ui: 0.8125rem; /* 13px : libellés, contrôles, texte secondaire */
   --text-ui--line-height: 1.125rem;
-  --text-brand: 0.9375rem; /* 15px : nom de l'application dans l'en-tête */
-  --text-brand--line-height: 1.25rem;
-  --text-title: 1.5rem; /* 24px : titre de page */
-  --text-title--line-height: 2rem;
-  --text-title--letter-spacing: -0.01em;
+  --text-brand: 1.125rem; /* 18px : nom de l'application dans l'en-tête */
+  --text-brand--line-height: 1.5rem;
+  --text-title: 2rem; /* 32px : titre de page */
+  --text-title--line-height: 2.5rem;
   --text-title--font-weight: 700;
   --text-metric: 1.5rem; /* 24px : valeur clé d'une carte */
   --text-metric--line-height: 1.875rem;
@@ -134,7 +151,8 @@
   --text-metric-lg--font-weight: 700;
 
   /* Gabarits */
-  --spacing-app-header: 3.5rem; /* en-tête de l'application, opaque et collant */
+  --spacing-app-header: 5rem; /* en-tête de l'application, opaque et collant */
+  --spacing-control: 2rem; /* hauteur commune des boutons et des champs */
   --spacing-stickybar: 3rem; /* barre de contexte collante d'une page */
   --spacing-row-dense: 2.125rem; /* ligne de liste dense, de palette */
   /* Marge de défilement d'une ancre : sous l'en-tête et sous la barre de contexte. */
@@ -150,7 +168,6 @@
   /* Largeurs maximales */
   --container-palette: 40rem;
   --container-dialog: 44rem;
-  --container-comment: 78ch; /* une ligne de commentaire reste lisible */
 
   /* Animations Collapsible (radix expose --radix-collapsible-content-height). */
   --animate-collapsible-down: collapsible-down 220ms ease-out;

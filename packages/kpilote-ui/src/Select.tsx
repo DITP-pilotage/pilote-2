@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import type { ComponentProps } from 'react'
 
 import { clsxm } from './clsxm'
+import { FIELD_CLASS_NAME } from './fieldClassName'
 
 export const Select = SelectPrimitive.Root
 export const SelectValue = SelectPrimitive.Value
@@ -25,22 +26,19 @@ export function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={clsxm(
-        // Hauteur commune des contrôles : 32 px, texte de 13 px. La hauteur est fixe : une
-        // valeur trop longue se coupe par « … » au lieu de passer à la ligne.
-        'inline-flex h-8 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-ui font-medium text-text',
+        FIELD_CLASS_NAME,
+        // La hauteur est fixe : une valeur trop longue se coupe par « … » au lieu de passer
+        // à la ligne.
+        'inline-flex h-control items-center justify-between gap-2 px-3 text-sm font-medium',
         '[&>span:first-child]:min-w-0 [&>span:first-child]:truncate',
-        'hover:border-text-subtle',
-        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-        'disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-foreground',
         'data-[placeholder]:font-normal data-[placeholder]:text-text-subtle',
-        'data-[state=open]:border-primary',
         className,
       )}
       {...props}
     >
       {children}
       <SelectPrimitive.Icon className="shrink-0">
-        <ChevronDown className="size-4 text-text-subtle" />
+        <ChevronDown className="size-4 text-text" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )
