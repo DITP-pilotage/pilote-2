@@ -11,7 +11,7 @@ import { useCanEditCommentaire } from '@/components/indicateurs/commentaires/use
 import { CategorieConfiancePill } from '@/components/indicateurs/CategorieConfiancePill'
 import { clsxm } from '@/lib/clsxm'
 import { formatDateHeureFr } from '@/lib/format'
-import { Button } from '@pilote/kpilote-ui/Button'
+import { IconButton } from '@pilote/kpilote-ui/IconButton'
 
 function NiveauDuCommentaire({ commentaireId }: { commentaireId: string }) {
   const { niveauPourCommentaireQueryOptions } = useCommentaireConfig()
@@ -67,7 +67,7 @@ export function FilCommentaireCard({
           isFocused && 'rounded-md outline outline-2 outline-offset-4 outline-primary',
         )}
       >
-        {/* Hauteur du bouton « Modifier » : les entrées gardent le même rythme, que
+        {/* Hauteur du bouton de modification : les entrées gardent le même rythme, que
             l'utilisateur puisse les modifier ou non. */}
         <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 text-ui">
           <span className="font-medium text-text">
@@ -82,10 +82,13 @@ export function FilCommentaireCard({
           <span className="text-text-subtle">{formatDateHeureFr(commentaire.updatedAt)}</span>
           <span className="text-text-subtle">{libelleAuteur(commentaire.auteurModification)}</span>
           {canEdit ? (
-            <Button variant="tertiary" type="button" onClick={onModifier} className="-mr-3 ml-auto">
+            <IconButton
+              label={avecNiveau ? 'Modifier l’indice de confiance' : 'Modifier le commentaire'}
+              onClick={onModifier}
+              className="-mr-2 ml-auto"
+            >
               <Pencil />
-              Modifier
-            </Button>
+            </IconButton>
           ) : null}
         </div>
         <div className="mt-1.5">
