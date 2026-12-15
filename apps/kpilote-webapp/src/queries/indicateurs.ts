@@ -1,4 +1,7 @@
-import { type ListIndicateursQuery } from '@pilote/kpilote-shared/indicateur'
+import {
+  type CountIndicateurSituationsQuery,
+  type ListIndicateursQuery,
+} from '@pilote/kpilote-shared/indicateur'
 import { MAX_PAGE_SIZE } from '@pilote/kpilote-shared/pagination'
 import { type QueryClient, queryOptions } from '@tanstack/react-query'
 import { Semaphore } from 'es-toolkit'
@@ -6,6 +9,7 @@ import { Semaphore } from 'es-toolkit'
 import {
   fetchIndicateurById,
   fetchIndicateurs,
+  fetchIndicateurSituationCounts,
   fetchIndividusForIndicateur,
   fetchSyntheseIndividus,
   fetchTauxProgressionForIndicateur,
@@ -19,12 +23,47 @@ import { retryUnlessRefused } from '@/lib/apiError'
 import { latestTauxProgressionQueryOptions } from './tauxProgression'
 import { DEFAULT_STALE_TIME, fetchAllPaginatedItems } from './utils'
 
+// Segments de clé : la liste complète (palette ⌘K), distincte des listes paginées, et
+// les compteurs du bloc de situation.
+const ALL_INDICATEURS_KEY = 'all'
+const SITUATION_COUNTS_KEY = 'compteurs'
+
 export const indicateursQueryOptions = (params: ListIndicateursQuery) =>
   queryOptions({
     queryKey: ['indicateurs', params],
     queryFn: () => fetchIndicateurs(params),
     staleTime: DEFAULT_STALE_TIME,
   })
+
+export const indicateurSituationCountsQueryOptions = (params: CountIndicateurSituationsQuery) =>
+  queryOptions({
+    queryKey: ['indicateurs', SITUATION_COUNTS_KEY, params],
+    queryFn: () => fetchIndicateurSituationCounts(params),
+    staleTime: DEFAULT_STALE_TIME,
+    // Le loader attend les compteurs : une erreur ne doit pas retenir la page derrière
+    // plusieurs tentatives espacées. Une seule nouvelle tentative, puis le bloc l'annonce.
+    retry: 1,
+  })
+
+// Les compteurs du bloc « En un coup d'œil » et les listes filtrées lisent la
+// situation des indicateurs : une saisie qui la change (niveau de confiance publié,
+// valeurs importées) les rend périmés comme les cartes. La liste complète de la palette
+// (⌘K) ne porte pas la situation : on ne la recharge pas.
+export const invalidateIndicateurSituations = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({
+    queryKey: ['indicateurs'],
+    predicate: (query) => query.queryKey[1] !== ALL_INDICATEURS_KEY,
+  })
+
+// Attendu par le loader avec la liste, pour que la page s'affiche d'un coup ; un
+// `prefetchQuery` ne lève pas : une erreur de calcul ne fait tomber que le bloc.
+export const prefetchIndicateurSituationCounts = ({
+  queryClient,
+  query,
+}: {
+  queryClient: QueryClient
+  query: CountIndicateurSituationsQuery
+}) => queryClient.prefetchQuery(indicateurSituationCountsQueryOptions(query))
 
 // Clé partielle de toutes les listes d'épinglés, quelle que soit la sélection.
 export const indicateursEpinglesKey = ['indicateurs', { epingle: true }] as const
@@ -62,7 +101,7 @@ export const loadIndicateursEpingles = ({
  */
 export const allIndicateursQueryOptions = () =>
   queryOptions({
-    queryKey: ['indicateurs', 'all'],
+    queryKey: ['indicateurs', ALL_INDICATEURS_KEY],
     queryFn: () => fetchAllPaginatedItems((cursor) => fetchIndicateurs({ cursor, pageSize: 100 })),
     staleTime: DEFAULT_STALE_TIME,
   })

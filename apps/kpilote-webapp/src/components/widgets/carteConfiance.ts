@@ -1,8 +1,6 @@
 import { type IndividuApiModel } from '@pilote/kpilote-shared/individu'
-import {
-  type DernierNiveauConfianceIndividuApiModel,
-  type IndiceConfiance,
-} from '@pilote/kpilote-shared/niveauConfiance'
+import { CONFIANCE_NON_RENSEIGNEE, type ConfianceSituation } from '@pilote/kpilote-shared/situation'
+import { type DernierNiveauConfianceIndividuApiModel } from '@pilote/kpilote-shared/niveauConfiance'
 import { countBy, keyBy } from 'es-toolkit'
 
 import {
@@ -11,8 +9,9 @@ import {
 } from '@/components/commentaires/niveauConfianceAffichage'
 import { type CarteClasse } from '@/components/widgets/carteClasses'
 
-export const NON_RENSEIGNE = 'NON_RENSEIGNE'
-export type CategorieConfiance = IndiceConfiance | typeof NON_RENSEIGNE
+// Les catégories de la carte sont celles de la situation des indicateurs (kpilote-shared).
+export const NON_RENSEIGNE = CONFIANCE_NON_RENSEIGNEE
+export type CategorieConfiance = ConfianceSituation
 
 // Du plus dégradé au plus serein, puis les individus sans niveau : l'ordre de la
 // légende et des compteurs.

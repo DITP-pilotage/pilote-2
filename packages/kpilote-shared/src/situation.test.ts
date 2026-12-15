@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { countSituations, type IndicateurSituation, matchesSituationFilters } from './situation'
+import {
+  countSituations,
+  hasSituationFilter,
+  type IndicateurSituation,
+  matchesSituationFilters,
+} from './situation'
 
 const compromis: IndicateurSituation = { confiance: 'OBJECTIF_COMPROMIS' }
 const securise: IndicateurSituation = { confiance: 'OBJECTIF_SECURISE' }
@@ -16,6 +21,13 @@ describe.concurrent('matchesSituationFilters', () => {
     expect(matchesSituationFilters({ situation: compromis, filters })).toBe(true)
     expect(matchesSituationFilters({ situation: nonRenseigne, filters })).toBe(true)
     expect(matchesSituationFilters({ situation: securise, filters })).toBe(false)
+  })
+})
+
+describe.concurrent('hasSituationFilter', () => {
+  it('dit si une confiance est sélectionnée', () => {
+    expect(hasSituationFilter({ confiances: [] })).toBe(false)
+    expect(hasSituationFilter({ confiances: ['NON_RENSEIGNE'] })).toBe(true)
   })
 })
 

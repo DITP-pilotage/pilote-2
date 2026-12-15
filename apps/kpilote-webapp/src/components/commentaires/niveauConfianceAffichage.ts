@@ -8,39 +8,60 @@ export type NiveauConfianceAffichage = { indice: IndiceConfiance; label: string 
 //  - inactif : état non sélectionné (fond clair, texte coloré)
 //  - badge   : pastille de lecture seule (fond clair, texte coloré)
 //  - texte   : couleur de texte seule (affichage inline)
+//  - selection : pastille de filtre sélectionnée (fond clair gardé, contour marqué :
+//    le picto météo reste lisible)
+//  - fill    : pastille de couleur pleine, teinte de la carte des niveaux
+//  - ring    : trait du segment d'anneau de répartition, même teinte
 export type CouleurIndice = {
   actif: string
+  selection: string
   inactif: string
   badge: string
   texte: string
+  fill: string
+  ring: string
 }
 
 const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
   OBJECTIF_COMPROMIS: {
     actif: 'border-error bg-error text-white',
+    selection: 'border-error bg-error-tinted text-error ring-1 ring-error',
     inactif: 'border-error-tinted bg-error-tinted text-error hover:border-error',
     badge: 'bg-error-tinted text-error',
     texte: 'text-error',
+    fill: 'bg-confiance-objectif-compromis',
+    ring: 'stroke-confiance-objectif-compromis',
   },
   APPUIS_NECESSAIRE: {
     actif: 'border-orange-terre-battue bg-orange-terre-battue text-white',
+    selection:
+      'border-orange-terre-battue bg-orange-terre-battue-tinted text-orange-terre-battue ring-1 ring-orange-terre-battue',
     inactif:
       'border-orange-terre-battue-tinted bg-orange-terre-battue-tinted text-orange-terre-battue hover:border-orange-terre-battue',
     badge: 'bg-orange-terre-battue-tinted text-orange-terre-battue',
     texte: 'text-orange-terre-battue',
+    fill: 'bg-confiance-appuis-necessaires',
+    ring: 'stroke-confiance-appuis-necessaires',
   },
   OBJECTIF_ATTEIGNABLE: {
     actif: 'border-yellow-tournesol bg-yellow-tournesol text-white',
+    selection:
+      'border-yellow-tournesol bg-yellow-tournesol-tinted text-yellow-tournesol ring-1 ring-yellow-tournesol',
     inactif:
       'border-yellow-tournesol-tinted bg-yellow-tournesol-tinted text-yellow-tournesol hover:border-yellow-tournesol',
     badge: 'bg-yellow-tournesol-tinted text-yellow-tournesol',
     texte: 'text-yellow-tournesol',
+    fill: 'bg-confiance-objectif-atteignable',
+    ring: 'stroke-confiance-objectif-atteignable',
   },
   OBJECTIF_SECURISE: {
     actif: 'border-success bg-success text-white',
+    selection: 'border-success bg-success-tinted text-success ring-1 ring-success',
     inactif: 'border-success-tinted bg-success-tinted text-success hover:border-success',
     badge: 'bg-success-tinted text-success',
     texte: 'text-success',
+    fill: 'bg-confiance-objectif-securise',
+    ring: 'stroke-confiance-objectif-securise',
   },
 }
 

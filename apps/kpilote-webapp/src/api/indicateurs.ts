@@ -1,10 +1,15 @@
 import {
+  type CountIndicateurSituationsQuery,
   type IndicateurApiModel,
   indicateurApiModelSchema,
   type IndicateurListApiModel,
   indicateurListApiModelSchema,
   type ListIndicateursQuery,
 } from '@pilote/kpilote-shared/indicateur'
+import {
+  type SituationCountsApiModel,
+  situationCountsApiModelSchema,
+} from '@pilote/kpilote-shared/situation'
 import {
   type ListTauxProgressionQuery,
   type TauxProgressionListApiModel,
@@ -34,25 +39,41 @@ import {
   type ValeursRemarquablesListApiModel,
   valeursRemarquablesListApiModelSchema,
 } from '@pilote/kpilote-shared/valeurAvancement'
+import { joinCsv } from '@pilote/kpilote-shared/texte'
 
 import { apiClient } from '@/api/client'
+
+// Les filtres de liste (`ids`, `individus`, `confiances`) sont en CSV côté API : on les
+// sérialise nous-mêmes, sinon ky les écrirait en paramètres répétés `?ids=a&ids=b`.
+// Une liste vide donne `undefined`, que ky écarte (Ky.#normalizeSearchParams).
+const toIndicateursSearchParams = ({
+  ids,
+  individus,
+  confiances,
+  ...rest
+}: ListIndicateursQuery) => ({
+  ...rest,
+  ids: joinCsv(ids ?? []),
+  individus: joinCsv(individus ?? []),
+  confiances: joinCsv(confiances ?? []),
+})
 
 export const fetchIndicateurs = async (
   params: ListIndicateursQuery,
 ): Promise<IndicateurListApiModel> => {
-  // ky filters out `undefined` values from object-form searchParams (see
-  // Ky.#normalizeSearchParams). Le filtre `ids` est CSV côté API : on le
-  // sérialise explicitement, sinon ky le rendrait en multi-value `?ids=a&ids=b`.
-  // Même chose pour la sélection `individus`, qui ordonne la liste, et les `confiances`.
-  const { ids, individus, confiances, ...rest } = params
-  const searchParams = {
-    ...rest,
-    ...(ids && ids.length > 0 ? { ids: ids.join(',') } : {}),
-    ...(individus && individus.length > 0 ? { individus: individus.join(',') } : {}),
-    ...(confiances && confiances.length > 0 ? { confiances: confiances.join(',') } : {}),
-  }
-  const json = await apiClient.get('indicateurs', { searchParams }).json()
+  const json = await apiClient
+    .get('indicateurs', { searchParams: toIndicateursSearchParams(params) })
+    .json()
   return indicateurListApiModelSchema.parse(json)
+}
+
+export const fetchIndicateurSituationCounts = async (
+  params: CountIndicateurSituationsQuery,
+): Promise<SituationCountsApiModel> => {
+  const json = await apiClient
+    .get('compteurs-indicateurs', { searchParams: toIndicateursSearchParams(params) })
+    .json()
+  return situationCountsApiModelSchema.parse(json)
 }
 
 export const pinIndicateur = async (indicateurId: string): Promise<void> => {

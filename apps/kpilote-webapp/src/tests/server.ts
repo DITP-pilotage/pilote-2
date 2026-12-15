@@ -9,6 +9,7 @@ import {
   buildMePermissions,
   buildReferentiel,
   buildReferentielsList,
+  buildSituationCounts,
 } from '@/tests/factories/api'
 import { buildLogoutResponse, buildRefreshResponse } from '@/tests/factories/bff'
 
@@ -26,6 +27,7 @@ export const defaultHandlers = [
   http.get(apiUrl('/me/permissions'), () => HttpResponse.json(buildMePermissions())),
   http.get(apiUrl('/me/features'), () => HttpResponse.json({ features: [] })),
   http.get(apiUrl('/indicateurs'), () => HttpResponse.json(buildIndicateursList())),
+  http.get(apiUrl('/compteurs-indicateurs'), () => HttpResponse.json(buildSituationCounts())),
   http.get(apiUrl('/indicateurs/:id'), () => HttpResponse.json(buildIndicateur())),
   http.get(apiUrl('/referentiels'), () => HttpResponse.json(buildReferentielsList())),
   http.get(apiUrl('/referentiels/:id'), ({ params }) =>

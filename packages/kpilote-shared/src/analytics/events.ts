@@ -1,3 +1,4 @@
+import type { ConfianceSituation } from '../situation'
 import type { AnalyticsEvent } from './schema'
 
 export type AnalyticsEntityType = 'indicateur' | 'collection'
@@ -16,6 +17,12 @@ export type DashboardViewContext = {
 
 export type DashboardIndividuChangeContext = {
   referentiel_id: string
+}
+
+// `filter` : la confiance cliquée dans le bloc « En un coup d'œil ».
+export type DashboardSituationToggleContext = {
+  filter: ConfianceSituation
+  selected: boolean
 }
 
 export type DashboardPaginationContext = {
@@ -175,6 +182,12 @@ export const analyticsEvents = {
       category: 'kpilote.dashboard',
       action: 'select',
       name: 'dashboard.pagination.size',
+      context: { ...context },
+    }),
+    situationToggle: (context: DashboardSituationToggleContext): AnalyticsEvent => ({
+      category: 'kpilote.dashboard',
+      action: 'filter',
+      name: 'dashboard.situation.toggle',
       context: { ...context },
     }),
   },

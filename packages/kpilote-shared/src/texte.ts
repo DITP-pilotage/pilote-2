@@ -1,3 +1,5 @@
+import { type z } from 'zod'
+
 // Retire les diacritiques (accents) d'une chaîne : « Zoé » → « Zoe ».
 export const unaccent = (valeur: string): string =>
   valeur.normalize('NFD').replace(/\p{Diacritic}/gu, '')
@@ -40,6 +42,20 @@ export const splitCsv = (valeur: string | undefined): string[] =>
     .split(',')
     .map((segment) => segment.trim())
     .filter((segment) => segment.length > 0)
+
+// Découpe une liste CSV et ne garde que les valeurs que le schéma accepte (paramètre
+// d'URL lu par une page) : « B, X,A » sur l'énumération A|B → ['B', 'A'].
+export const splitCsvOf = <T>({
+  csv,
+  schema,
+}: {
+  csv: string | undefined
+  schema: z.ZodType<T>
+}): T[] =>
+  splitCsv(csv).flatMap((item) => {
+    const parsed = schema.safeParse(item)
+    return parsed.success ? [parsed.data] : []
+  })
 
 // Inverse de splitCsv. Une liste vide donne `undefined`, pour omettre le paramètre.
 export const joinCsv = (valeurs: ReadonlyArray<string>): string | undefined =>
