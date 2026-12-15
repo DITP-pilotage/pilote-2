@@ -22,8 +22,8 @@ type EntityCardProps = Omit<ComponentProps<'div'>, 'title'> & {
   actions?: ReactNode
 }
 
-// Le survol et le focus restent neutres : dans une carte, le bleu est réservé à
-// l'épingle et à la barre de cible.
+// Le titre est en Bleu France, comme un lien : la carte entière mène à sa page. Le survol
+// reste neutre.
 const styles = [
   'group relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg bg-surface px-4 py-3.5',
   'border border-border transition-colors duration-150',
@@ -51,7 +51,7 @@ export function EntityCard({
         </Text>
       )}
       {/* Deux lignes au plus, et la place du coin droit réservée à l'action ou à la flèche. */}
-      <Heading as="h3" size="sm" className="line-clamp-2 pr-7">
+      <Heading as="h3" size="sm" tone="primary" className="line-clamp-2 pr-7">
         {title}
       </Heading>
       <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable>
@@ -63,7 +63,7 @@ export function EntityCard({
       )}
       {actions ? null : (
         <ArrowUpRight
-          className="absolute right-4 top-4 size-4 text-text-subtle opacity-0 transition-opacity group-hover:opacity-100"
+          className="absolute right-4 top-4 size-4 text-primary opacity-0 transition-opacity group-hover:opacity-100"
           aria-hidden
         />
       )}

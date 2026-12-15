@@ -18,12 +18,12 @@ type HeadingProps = {
 }
 
 // Les trois niveaux de titre d'une page : `sm` pour un bloc (14/20), `md` pour une
-// section (18/24), `lg` pour la page (24/32). Les tailles `xl` et `display-*`
+// section (20/28), `lg` pour la page (32/40, 24/32 sur mobile). Les tailles `xl` et `display-*`
 // restent pour les pages hors application (accueil public, connexion, pages légales).
 const headingSizeClasses: Record<HeadingSize, string> = {
   sm: 'text-sm font-bold',
-  md: 'text-lg leading-6 font-bold',
-  lg: 'text-title',
+  md: 'text-xl font-bold',
+  lg: 'text-2xl font-bold sm:text-title',
   xl: 'text-3xl font-bold tracking-tight sm:text-4xl',
   'display-sm': 'text-3xl font-bold tracking-tight sm:text-display-sm',
   'display-md': 'text-display-sm sm:text-display-md',

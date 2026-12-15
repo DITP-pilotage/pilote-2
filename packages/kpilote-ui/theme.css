@@ -136,9 +136,8 @@
   --text-ui--line-height: 1.125rem;
   --text-brand: 0.9375rem; /* 15px : nom de l'application dans l'en-tête */
   --text-brand--line-height: 1.25rem;
-  --text-title: 1.5rem; /* 24px : titre de page */
-  --text-title--line-height: 2rem;
-  --text-title--letter-spacing: -0.01em;
+  --text-title: 2rem; /* 32px : titre de page */
+  --text-title--line-height: 2.5rem;
   --text-title--font-weight: 700;
   --text-metric: 1.5rem; /* 24px : valeur clé d'une carte */
   --text-metric--line-height: 1.875rem;
