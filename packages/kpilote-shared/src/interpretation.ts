@@ -1,4 +1,5 @@
 import { type SensSouhaite } from './indicateur'
+import { DIFFERENCE_FR_FORMAT } from './nombre'
 
 export type Interpretation = 'favorable' | 'unfavorable' | 'neutral'
 
@@ -10,6 +11,17 @@ export const directionOfDifference = (difference: number): DirectionVariation =>
   if (difference > 0) return 'HAUSSE'
   if (difference < 0) return 'BAISSE'
   return 'STABLE'
+}
+
+// Signe de l'écart tel qu'il s'écrit (`DIFFERENCE_FR_FORMAT`) : un écart écrit « 0 »
+// n'a pas de signe et se lit comme nul. La carte, la fiche et le compteur des
+// évolutions défavorables lisent ce signe.
+
+export const displayedDifferenceSign = (difference: number): -1 | 0 | 1 => {
+  const types = DIFFERENCE_FR_FORMAT.formatToParts(difference).map((part) => part.type)
+  if (types.includes('minusSign')) return -1
+  if (types.includes('plusSign')) return 1
+  return 0
 }
 
 // Interprète une différence signée (variation, écart à la médiane) selon le sens
@@ -43,3 +55,15 @@ export const interpretExtremes = ({
         max: interpretDifference({ difference: 1, sensSouhaite }),
         min: interpretDifference({ difference: -1, sensSouhaite }),
       }
+
+// Une variation est défavorable quand son écart, tel qu'il s'écrit, va contre le sens
+// souhaité : un écart arrondi à « 0 » est stable.
+export const isUnfavorableVariation = ({
+  variation,
+  sensSouhaite,
+}: {
+  variation: number
+  sensSouhaite: SensSouhaite
+}): boolean =>
+  interpretDifference({ difference: displayedDifferenceSign(variation), sensSouhaite }) ===
+  'unfavorable'

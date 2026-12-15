@@ -40,3 +40,8 @@ export const roundToSignificantDigits = ({
   if (value === 0) return 0
   return Number(value.toPrecision(digits))
 }
+
+// Écart signé écrit en français (au plus trois décimales, signe hors zéro). La webapp
+// écrit les écarts avec ce formateur et l'interprétation en lit le signe : le nombre
+// affiché et sa lecture favorable ou défavorable ne peuvent pas diverger.
+export const DIFFERENCE_FR_FORMAT = new Intl.NumberFormat('fr-FR', { signDisplay: 'exceptZero' })

@@ -43,19 +43,22 @@ import { joinCsv } from '@pilote/kpilote-shared/texte'
 
 import { apiClient } from '@/api/client'
 
-// Les filtres de liste (`ids`, `individus`, `confiances`) sont en CSV côté API : on les
-// sérialise nous-mêmes, sinon ky les écrirait en paramètres répétés `?ids=a&ids=b`.
-// Une liste vide donne `undefined`, que ky écarte (Ky.#normalizeSearchParams).
+// Les filtres de liste (`ids`, `individus`, `confiances`, `alertes`) sont en CSV côté
+// API : on les sérialise nous-mêmes, sinon ky les écrirait en paramètres répétés
+// `?ids=a&ids=b`. Une liste vide donne `undefined`, que ky écarte
+// (Ky.#normalizeSearchParams).
 const toIndicateursSearchParams = ({
   ids,
   individus,
   confiances,
+  alertes,
   ...rest
 }: ListIndicateursQuery) => ({
   ...rest,
   ids: joinCsv(ids ?? []),
   individus: joinCsv(individus ?? []),
   confiances: joinCsv(confiances ?? []),
+  alertes: joinCsv(alertes ?? []),
 })
 
 export const fetchIndicateurs = async (

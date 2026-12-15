@@ -55,6 +55,7 @@ const indicateursSearchSchema = z.object({
   selectedIndividus: z.string().optional(),
   // Filtres du bloc « En un coup d'œil » (`OBJECTIF_COMPROMIS,NON_RENSEIGNE`).
   confiances: z.string().optional(),
+  alertes: z.string().optional(),
 })
 
 type IndicateursSearch = z.infer<typeof indicateursSearchSchema>
@@ -66,13 +67,15 @@ type IndicateursSearch = z.infer<typeof indicateursSearchSchema>
 const toSituationCountsQuery = ({
   selectedIndividus,
   confiances,
+  alertes,
 }: IndicateursSearch): CountIndicateurSituationsQuery => {
   const selection = splitCsv(selectedIndividus)
-  const filters = readSituationFilters({ confiances })
+  const filters = readSituationFilters({ confiances, alertes })
   return {
     acces: 'attribue',
     ...(selection.length > 0 ? { individus: selection } : {}),
     ...(filters.confiances.length > 0 ? { confiances: [...filters.confiances] } : {}),
+    ...(filters.alertes.length > 0 ? { alertes: [...filters.alertes] } : {}),
   }
 }
 

@@ -21,6 +21,9 @@ const ZERO_CONFIANCES = {
   NON_RENSEIGNE: 0,
 }
 
+const ZERO_ALERTES = { EVOLUTION_DEFAVORABLE: 0 }
+const NO_ALERTE_INDICATEURS = { EVOLUTION_DEFAVORABLE: [] }
+
 const linkIndicateur = ({
   indicateurId,
   referentielId,
@@ -40,6 +43,76 @@ const apiKeyReading = (indicateurIds: ReadonlyArray<string>) =>
       action: IndicateurPermissionAction.READ,
     })),
   })
+
+// Un indicateur lisible sur un individu, avec ses valeurs mensuelles dans l'ordre.
+const countEvolutionOf = async ({
+  sensSouhaite,
+  valeurs,
+}: {
+  sensSouhaite: 'HAUSSE' | 'BAISSE'
+  valeurs: ReadonlyArray<number>
+}) => {
+  const [indicateurId] = testIndicateurIds(1)
+  const referentielId = testReferentielId()
+  const individuId = testDeptId()
+  await fixtures.indicateur({ publicId: indicateurId, sensSouhaite })
+  await fixtures.individu({ publicId: individuId, referentiel: { publicId: referentielId } })
+  await linkIndicateur({ indicateurId, referentielId })
+  for (const [index, valeur] of valeurs.entries()) {
+    await fixtures.valeurAvancement({
+      indicateur: { publicId: indicateurId },
+      individu: { publicId: individuId },
+      date: `2026-0${index + 1}-01`,
+      valeur,
+    })
+  }
+  const apiKey = await apiKeyReading([indicateurId])
+  const result = await runAsPrincipal(apiKey.id, () =>
+    countIndicateurSituations({ query: { acces: 'attribue' } }),
+  )
+  return { indicateurId, counts: result._unsafeUnwrap() }
+}
+
+const countEvolution = async (params: Parameters<typeof countEvolutionOf>[0]) =>
+  (await countEvolutionOf(params)).counts.alertes.EVOLUTION_DEFAVORABLE
+
+// Les cas limites de la règle (stable, favorable, écart écrit « 0 ») se testent sur
+// isUnfavorableVariation, dans kpilote-shared : ici, seulement le câblage.
+describe.concurrent('countIndicateurSituations : évolutions défavorables', () => {
+  it(
+    'compte un indicateur à la hausse qui passe de 10 à 8',
+    integrationTest(async () => {
+      expect(await countEvolution({ sensSouhaite: 'HAUSSE', valeurs: [10, 8] })).toBe(1)
+    }),
+  )
+
+  it(
+    'nomme les indicateurs dont l’évolution est défavorable',
+    integrationTest(async () => {
+      const { indicateurId, counts } = await countEvolutionOf({
+        sensSouhaite: 'HAUSSE',
+        valeurs: [10, 8],
+      })
+      expect(counts.alerteIndicateurs.EVOLUTION_DEFAVORABLE).toEqual([
+        { id: indicateurId, nom: 'Indicateur de test' },
+      ])
+    }),
+  )
+
+  it(
+    'compte un indicateur à la baisse qui passe de 8 à 10',
+    integrationTest(async () => {
+      expect(await countEvolution({ sensSouhaite: 'BAISSE', valeurs: [8, 10] })).toBe(1)
+    }),
+  )
+
+  it(
+    'ne compte pas un indicateur sans valeur précédente',
+    integrationTest(async () => {
+      expect(await countEvolution({ sensSouhaite: 'HAUSSE', valeurs: [10] })).toBe(0)
+    }),
+  )
+})
 
 describe.concurrent('countIndicateurSituations', () => {
   it(
@@ -68,6 +141,8 @@ describe.concurrent('countIndicateurSituations', () => {
         total: 2,
         scopeTotal: 2,
         confiances: { ...ZERO_CONFIANCES, OBJECTIF_COMPROMIS: 1, NON_RENSEIGNE: 1 },
+        alertes: ZERO_ALERTES,
+        alerteIndicateurs: NO_ALERTE_INDICATEURS,
       })
     }),
   )
@@ -100,6 +175,8 @@ describe.concurrent('countIndicateurSituations', () => {
         total: 1,
         scopeTotal: 1,
         confiances: { ...ZERO_CONFIANCES, NON_RENSEIGNE: 1 },
+        alertes: ZERO_ALERTES,
+        alerteIndicateurs: NO_ALERTE_INDICATEURS,
       })
     }),
   )
@@ -124,6 +201,8 @@ describe.concurrent('countIndicateurSituations', () => {
         total: 1,
         scopeTotal: 2,
         confiances: { ...ZERO_CONFIANCES, NON_RENSEIGNE: 1 },
+        alertes: ZERO_ALERTES,
+        alerteIndicateurs: NO_ALERTE_INDICATEURS,
       })
     }),
   )
@@ -149,6 +228,8 @@ describe.concurrent('countIndicateurSituations', () => {
         total: 0,
         scopeTotal: 1,
         confiances: ZERO_CONFIANCES,
+        alertes: ZERO_ALERTES,
+        alerteIndicateurs: NO_ALERTE_INDICATEURS,
       })
     }),
   )

@@ -359,6 +359,7 @@ export const countIndicateurSituationsQuerySchema = listIndicateursQuerySchema.p
   acces: true,
   individus: true,
   confiances: true,
+  alertes: true,
 })
 export type CountIndicateurSituationsQuery = z.infer<typeof countIndicateurSituationsQuerySchema>
 

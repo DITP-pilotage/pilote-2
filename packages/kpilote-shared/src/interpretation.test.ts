@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { directionOfDifference, interpretDifference, interpretExtremes } from './interpretation'
+import {
+  directionOfDifference,
+  displayedDifferenceSign,
+  interpretDifference,
+  interpretExtremes,
+  isUnfavorableVariation,
+} from './interpretation'
 
 describe('interpretDifference', () => {
   it.each([
@@ -42,5 +48,31 @@ describe('directionOfDifference', () => {
     { difference: 0, expected: 'STABLE' },
   ] as const)('différence $difference → $expected', ({ difference, expected }) => {
     expect(directionOfDifference(difference)).toBe(expected)
+  })
+})
+
+describe('displayedDifferenceSign', () => {
+  it.each([
+    { difference: 0.0001, expected: 0 },
+    { difference: -0.0001, expected: 0 },
+    { difference: -0.8, expected: -1 },
+    { difference: 42.75, expected: 1 },
+    { difference: 0, expected: 0 },
+    { difference: 0.0005, expected: 1 },
+    { difference: -3e-13, expected: 0 },
+  ])('$difference → $expected', ({ difference, expected }) => {
+    expect(displayedDifferenceSign(difference)).toBe(expected)
+  })
+})
+
+describe('isUnfavorableVariation', () => {
+  it.each([
+    { variation: 8 - 10, sens: 'HAUSSE', expected: true }, // à la hausse, 10 → 8
+    { variation: 10 - 8, sens: 'BAISSE', expected: true }, // à la baisse, 8 → 10
+    { variation: 2, sens: 'HAUSSE', expected: false },
+    { variation: 0, sens: 'HAUSSE', expected: false },
+    { variation: 0.0001, sens: 'BAISSE', expected: false }, // écrit « 0 » : stable
+  ] as const)('$sens, variation $variation → $expected', ({ variation, sens, expected }) => {
+    expect(isUnfavorableVariation({ variation, sensSouhaite: sens })).toBe(expected)
   })
 })
