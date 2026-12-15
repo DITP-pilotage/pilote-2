@@ -18,7 +18,6 @@ import { useOpenCommentaireModal } from '@/components/indicateurs/commentaires/C
 import { useOpenNiveauConfianceModal } from '@/components/indicateurs/commentaires/NiveauConfianceModalProvider'
 import { useAddCommentaire } from '@/components/indicateurs/commentaires/useAddCommentaire'
 import { useAddNiveauConfiance } from '@/components/indicateurs/commentaires/useAddNiveauConfiance'
-import { referentielIndividusQueryOptions } from '@/queries/referentiels'
 import { Button } from '@pilote/kpilote-ui/Button'
 import { EmptyState } from '@pilote/kpilote-ui/EmptyState'
 import { Section } from '@pilote/kpilote-ui/Section'
@@ -28,25 +27,19 @@ import { SegmentedControl } from '@pilote/kpilote-ui/SegmentedControl'
 // (nouvel élément, brouillon repris, modification) passe par les modales de la fiche.
 export function IndicateurHistorique({
   id,
-  referentielId,
-  individuId,
 }: {
   /** Ancre de la section, visée par la palette ⌘K. */
   id: string
-  referentielId: string
-  individuId: string
 }) {
   const config = useCommentaireConfig()
   const canWrite = config.useCanWrite()
   const [
-    { data: individus },
     { data: publiesConfiance },
     { data: publiesCommentaire },
     { data: brouillonConfiance },
     { data: brouillonCommentaire },
   ] = useSuspenseQueries({
     queries: [
-      referentielIndividusQueryOptions(referentielId),
       config.commentairesPubliesQueryOptions('CONFIANCE'),
       config.commentairesPubliesQueryOptions('DEFAUT'),
       config.brouillonQueryOptions('CONFIANCE'),
@@ -60,7 +53,6 @@ export function IndicateurHistorique({
   const openNiveauConfianceModal = useOpenNiveauConfianceModal()
   const openCommentaireModal = useOpenCommentaireModal()
 
-  const individuNom = individus.find((candidat) => candidat.id === individuId)?.nom ?? ''
   const publies = [...publiesConfiance, ...publiesCommentaire]
   const shownFiltre = filtreShowing({
     publies,
@@ -73,7 +65,8 @@ export function IndicateurHistorique({
     <Section
       id={id}
       tone="plain"
-      title={individuNom ? `Historique pour ${individuNom}` : 'Historique'}
+      title="Commentaires"
+      description="Fil chronologique des indices de confiance et des commentaires, du plus récent au plus ancien."
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl

@@ -105,11 +105,7 @@ export function IndicateurResultatsTab({
               </Suspense>
 
               <Suspense fallback={<RouteLoading message="Chargement des commentaires…" />}>
-                <IndicateurHistorique
-                  id={INDICATEUR_SECTION_IDS.commentaires}
-                  referentielId={referentielId}
-                  individuId={individuId}
-                />
+                <IndicateurHistorique id={INDICATEUR_SECTION_IDS.commentaires} />
               </Suspense>
             </div>
           </CommentaireFocusProvider>
