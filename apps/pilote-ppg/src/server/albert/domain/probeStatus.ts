@@ -2,7 +2,7 @@ import { $Enums } from "@prisma/client";
 import type { LlmProbe, ProbeMeasure } from "@/server/albert/domain/LlmProbe";
 
 /** Une mesure est anormale au-delà de deux fois la référence (PIL-2122). */
-export const SLOWNESS_RATIO = 2;
+const SLOWNESS_RATIO = 2;
 
 /** Au-delà, une mesure ne dit plus rien de l'état présent d'Albert. */
 export const PROBE_MAX_AGE_MS = 2 * 60 * 60 * 1000;

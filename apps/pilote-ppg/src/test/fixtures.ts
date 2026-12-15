@@ -955,4 +955,20 @@ export const fixtures = {
       },
     });
   },
+
+  async llmProbe(
+    overrides: Partial<Prisma.llm_probesUncheckedCreateInput> = {},
+  ) {
+    const prisma = getPrisma();
+    return prisma.llm_probes.create({
+      data: {
+        model: "openweight-large",
+        duration_ms: 4000,
+        time_to_first_output_ms: 300,
+        output_tokens: 622,
+        status: $Enums.llm_probe_status.NORMAL,
+        ...overrides,
+      },
+    });
+  },
 };
