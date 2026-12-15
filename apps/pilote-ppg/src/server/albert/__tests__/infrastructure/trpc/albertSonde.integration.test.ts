@@ -67,3 +67,24 @@ describe("albert.sonde", () => {
     }),
   );
 });
+
+describe("albert.isPerturbe", () => {
+  it(
+    "refuse la lecture à qui n'a pas accès à l'assistant",
+    createIntegrationTest(async () => {
+      // Given
+      const caller = callerWithProfil(ProfilEnum.PREFET_DEPARTEMENT);
+
+      // When
+      const [result] = await Promise.allSettled([caller.isPerturbe()]);
+
+      // Then
+      expect(result).toEqual({
+        status: "rejected",
+        reason: expect.objectContaining({
+          message: "Accès à l'assistant IA non autorisé",
+        }),
+      });
+    }),
+  );
+});

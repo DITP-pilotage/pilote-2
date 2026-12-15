@@ -8,6 +8,8 @@ import type { MesureSondeRepository } from "@/server/albert/domain/MesureSondeRe
 import type { SondeAlbert } from "@/server/albert/infrastructure/SondeAlbert";
 import type { GetReferenceSondeQuery } from "@/server/albert/queries/GetReferenceSondeQuery";
 import { RunSondeAlbertUseCase } from "@/server/albert/usecases/RunSondeAlbertUseCase";
+import type { VariableContenuDisponibleEnv } from "@/server/gestion-contenu/domain/VariableContenuDisponible";
+import type { RecupererToutesLesVariablesContenuUseCase } from "@/server/gestion-contenu/usecases/RecupererToutesLesVariablesContenuUseCase";
 
 const { NORMAL, PERTURBE } = $Enums.sonde_albert_status;
 
@@ -36,6 +38,7 @@ describe("RunSondeAlbertUseCase", () => {
   let sondeAlbert: MockProxy<SondeAlbert>;
   let mesureSondeRepository: MockProxy<MesureSondeRepository>;
   let getReferenceSondeQuery: MockProxy<GetReferenceSondeQuery>;
+  let recupererToutesLesVariablesContenuUseCase: MockProxy<RecupererToutesLesVariablesContenuUseCase>;
   let useCase: RunSondeAlbertUseCase;
 
   beforeEach(() => {
@@ -47,10 +50,16 @@ describe("RunSondeAlbertUseCase", () => {
       days: 30,
       since: "2026-11-02",
     });
+    recupererToutesLesVariablesContenuUseCase =
+      mock<RecupererToutesLesVariablesContenuUseCase>();
+    recupererToutesLesVariablesContenuUseCase.run.mockResolvedValue({
+      NEXT_PUBLIC_FF_BANDEAU_ALBERT_PERTURBE: true,
+    } as VariableContenuDisponibleEnv);
     useCase = new RunSondeAlbertUseCase({
       sondeAlbert,
       mesureSondeRepository,
       getReferenceSondeQuery,
+      recupererToutesLesVariablesContenuUseCase,
     });
   });
 
@@ -97,7 +106,7 @@ describe("RunSondeAlbertUseCase", () => {
     expect(result).toEqual({
       mesure: expected,
       message:
-        "⚠️ Albert est perturbé depuis 14 h 30\n\nLenteur : 9,5 s en réponse à la sonde, contre 4,0 s d'habitude (× 2,4)",
+        "⚠️ Albert est perturbé depuis 14 h 30\n\nLenteur : 9,5 s en réponse à la sonde, contre 4,0 s d'habitude (× 2,4)\n\nLe bandeau est affiché aux utilisateurs.",
     });
     expect(mesureSondeRepository.save.mock.calls).toEqual([[expected]]);
   });
@@ -124,7 +133,7 @@ describe("RunSondeAlbertUseCase", () => {
     expect(result).toEqual({
       mesure: expected,
       message:
-        "✅ Albert est revenu à la normale à 15 h 00\n\nPerturbation de 2 h 00.",
+        "✅ Albert est revenu à la normale à 15 h 00\n\nPerturbation de 2 h 00. Le bandeau est retiré.",
     });
     expect(mesureSondeRepository.save.mock.calls).toEqual([[expected]]);
   });

@@ -12,6 +12,8 @@ const ratio = new Intl.NumberFormat("fr-FR", {
   maximumFractionDigits: 1,
 });
 
+const BANDEAU_DISABLED = "Le bandeau est désactivé.";
+
 const HTTP_REASON = /^HTTP_(\d+)$/;
 
 const describeFailure = (failureReason: string): string => {
@@ -43,9 +45,11 @@ const describeCause = ({
 const describeRecovery = ({
   mesure,
   startedAt,
+  bandeauEnabled,
 }: {
   mesure: MesureSonde;
   startedAt: Date;
+  bandeauEnabled: boolean;
 }): string[] => {
   const time = formatSondeTime({ date: mesure.createdAt });
 
@@ -63,7 +67,7 @@ const describeRecovery = ({
   ).toFormat("h 'h' mm");
   return [
     `✅ Albert est revenu à la normale à ${time}`,
-    `Perturbation de ${length}.`,
+    `Perturbation de ${length}. ${bandeauEnabled ? "Le bandeau est retiré." : BANDEAU_DISABLED}`,
   ];
 };
 
@@ -74,18 +78,23 @@ const describeRecovery = ({
 export const statusChangeMessage = ({
   mesure,
   startedAt,
+  bandeauEnabled,
 }: {
   mesure: MesureSonde;
   /** La première mesure anormale de la perturbation. */
   startedAt: Date;
+  bandeauEnabled: boolean;
 }): string => {
   const sentences =
     mesure.status === $Enums.sonde_albert_status.PERTURBE
       ? [
           `⚠️ Albert est perturbé depuis ${formatSondeTime({ date: startedAt })}`,
           describeCause(mesure),
+          bandeauEnabled
+            ? "Le bandeau est affiché aux utilisateurs."
+            : BANDEAU_DISABLED,
         ]
-      : describeRecovery({ mesure, startedAt });
+      : describeRecovery({ mesure, startedAt, bandeauEnabled });
 
   return sentences.join("\n\n");
 };
