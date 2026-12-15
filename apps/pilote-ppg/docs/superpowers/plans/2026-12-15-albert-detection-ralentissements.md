@@ -343,14 +343,13 @@ export type SondeStatus = {
 };
 ```
 
-- [ ] **Step 1 : Tests d'intégration** (échouent).
-  - Référence, « ne compte que les mesures postérieures à la remise à zéro » : cinq jours à 4 000 ms du 30 novembre au 4 décembre 2026, à 10 h UTC, puis 6 000 ms du 7 au 11 décembre. Après `execute({ now: 2026-12-07T09:00Z })` → `{ medianMs: 6000, days: 5, since: "2026-12-07" }`.
-  - Référence, « coupe à la bonne heure quel que soit le fuseau de la session » : mêmes données et même remise à zéro, plus une mesure de 100 ms le 7 décembre à 8 h UTC. Juste avant l'appel, `SET LOCAL TIME ZONE 'America/New_York'` dans la transaction → même résultat.
-  - Cas d'usage de la tâche 6, « une remise à zéro pendant une lenteur ramène à la normale en deux mesures » : état `PERTURBE` à 9 000 ms, remise à zéro, puis deux mesures de 9 000 ms → `PERTURBE`, `NORMAL`, avec un message « ✅ Albert n'est plus signalé comme perturbé ».
+- [ ] **Step 1 : Tests** (échouent), en base sauf celui du cas d'usage.
+  - Référence, « ne compte que les mesures postérieures à la remise à zéro » : cinq jours à 4 000 ms du 30 novembre au 4 décembre 2026, à 10 h UTC, puis 6 000 ms du 7 au 11 décembre. Remise à zéro le 7 décembre à 9 h UTC → `{ medianMs: 6000, days: 5, since: "2026-12-07" }`.
+  - Cas d'usage de la tâche 6, « met fin à une perturbation due à une lenteur quand la référence est remise à zéro » : état `PERTURBE`, mesure précédente de 9 000 ms déjà sans référence, nouvelle mesure de 9 000 ms → `NORMAL`, avec un message « ✅ Albert n'est plus signalé comme perturbé ».
   - État, « pendant une perturbation » : les quatre mesures du test de `findLatestNormal` → `status: PERTURBE`, `perturbationStartedAt` à 14 h 30, `latest` de 15 h 30.
   - État, « sans mesure » → `{ status: NORMAL, perturbationStartedAt: null, latest: null, reference: { medianMs: null, days: 0, since: null } }`.
   - Accès, par `albertRouter.createCaller({ session })` : avec un profil autre que `DITP_ADMIN`, `sonde.status()` et `sonde.resetReference()` rejettent « Accès réservé aux administrateurs », et rien n'est écrit dans `gestion_contenu` ; avec `DITP_ADMIN`, `resetReference` écrit la date.
-- [ ] **Step 2 : Implémenter.** Comparer avec `created_at >= ${resetAt}::timestamp` (voir Global Constraints). Garde d'accès identique à celle de `dailyCosts`. Les tests passent, ceux des tâches 3 et 6 aussi.
+- [ ] **Step 2 : Implémenter.** La date de remise à zéro est un filtre `created_at: { gte }` de la lecture Prisma. Garde d'accès identique à celle de `dailyCosts`. Les tests passent, ceux des tâches 3 et 6 aussi.
 - [ ] **Step 3 : Commit** `feat(PIL-2122): remise à zéro de la référence de la sonde`
 
 ### Task 8 : Le bloc « Sonde »
