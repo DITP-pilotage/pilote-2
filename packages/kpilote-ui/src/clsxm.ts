@@ -11,6 +11,7 @@ const twMerge = extendTailwindMerge({
         'ui',
         'brand',
         'title',
+        'title-lg',
         'metric',
         'metric-lg',
         'display-sm',

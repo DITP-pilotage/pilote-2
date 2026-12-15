@@ -118,12 +118,16 @@
   --text-2xs--line-height: 1;
   --text-ui: 0.8125rem; /* 13px : libellés, contrôles, texte secondaire */
   --text-ui--line-height: 1.125rem;
-  --text-brand: 0.9375rem; /* 15px : nom de l'application dans l'en-tête */
-  --text-brand--line-height: 1.25rem;
+  --text-brand: 1.25rem; /* 20px : nom de l'application dans l'en-tête */
+  --text-brand--line-height: 1.75rem;
   --text-title: 1.5rem; /* 24px : titre de page */
   --text-title--line-height: 2rem;
   --text-title--letter-spacing: -0.01em;
   --text-title--font-weight: 700;
+  --text-title-lg: 2.5rem; /* 40px : titre de la page d'accueil */
+  --text-title-lg--line-height: 3rem;
+  --text-title-lg--letter-spacing: -0.028em;
+  --text-title-lg--font-weight: 700;
   --text-metric: 1.5rem; /* 24px : valeur clé d'une carte */
   --text-metric--line-height: 1.875rem;
   --text-metric--letter-spacing: -0.01em;
@@ -134,7 +138,7 @@
   --text-metric-lg--font-weight: 700;
 
   /* Gabarits */
-  --spacing-app-header: 3.5rem; /* en-tête de l'application, opaque et collant */
+  --spacing-app-header: 4.5rem; /* en-tête de l'application, opaque et collant */
   --spacing-stickybar: 3rem; /* barre de contexte collante d'une page */
   --spacing-row-dense: 2.125rem; /* ligne de liste dense, de palette */
   /* Marge de défilement d'une ancre : sous l'en-tête et sous la barre de contexte. */
