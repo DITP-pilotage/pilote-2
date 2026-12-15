@@ -16,8 +16,3 @@ export const retryUnlessRefused = (failureCount: number, error: Error): boolean 
   if (error instanceof HTTPError && error.response.status < 500) return false
   return failureCount < MAX_RETRIES
 }
-
-// Pour une lecture que le loader attend : une erreur ne retient pas la page derrière
-// plusieurs tentatives espacées.
-export const retryOnceUnlessRefused = (failureCount: number, error: Error): boolean =>
-  failureCount < 1 && retryUnlessRefused(failureCount, error)

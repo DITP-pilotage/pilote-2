@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { pinIndicateur } from '@/api/indicateurs'
-import { apiErrorOf, retryOnceUnlessRefused, retryUnlessRefused } from '@/lib/apiError'
+import { apiErrorOf, retryUnlessRefused } from '@/lib/apiError'
 import { apiUrl, server } from '@/tests/server'
 
 const errorOfPin = async (): Promise<unknown> =>
@@ -68,18 +68,5 @@ describe('retryUnlessRefused', () => {
     expect(retryUnlessRefused(2, serverError)).toBe(true)
     expect(retryUnlessRefused(3, serverError)).toBe(false)
     expect(retryUnlessRefused(0, new TypeError('Failed to fetch'))).toBe(true)
-  })
-})
-
-describe('retryOnceUnlessRefused', () => {
-  it('ne rejoue pas un refus de l’API', async () => {
-    expect(retryOnceUnlessRefused(0, await errorOfStatus(403))).toBe(false)
-  })
-
-  it('rejoue une seule fois une erreur serveur', async () => {
-    const serverError = await errorOfStatus(502)
-
-    expect(retryOnceUnlessRefused(0, serverError)).toBe(true)
-    expect(retryOnceUnlessRefused(1, serverError)).toBe(false)
   })
 })
