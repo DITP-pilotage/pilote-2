@@ -11,7 +11,7 @@ const concernedOf = (total: number): string =>
   })
 
 // Sans données : les indicateurs du périmètre qu'aucun individu lu ne rend lisibles.
-const withoutDonneesOf = (count: number): string | null => {
+const withoutDataOf = (count: number): string | null => {
   if (count === 0) return null
   return pluralize({
     count,
@@ -22,6 +22,7 @@ const withoutDonneesOf = (count: number): string | null => {
 
 // Phrase sous le bloc « En un coup d'œil ». Quand l'indicateur portera un paramètre
 // « indice de confiance attendu », elle dira aussi ceux pour qui aucun indice n'est attendu.
+// Sans indicateur dans le périmètre, la liste le dit déjà : pas de phrase.
 export const situationSummary = ({
   total,
   scopeTotal,
@@ -30,8 +31,9 @@ export const situationSummary = ({
   total: number
   scopeTotal: number
   hasSelection: boolean
-}): string => {
+}): string | null => {
+  if (scopeTotal === 0) return null
   const concerned = `${scopeOf(hasSelection)}, ${concernedOf(total)} par l’indice de confiance.`
-  const withoutDonnees = withoutDonneesOf(scopeTotal - total)
-  return withoutDonnees ? `${concerned} ${withoutDonnees}` : concerned
+  const withoutData = withoutDataOf(scopeTotal - total)
+  return withoutData ? `${concerned} ${withoutData}` : concerned
 }

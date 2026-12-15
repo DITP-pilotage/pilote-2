@@ -18,7 +18,7 @@ import {
   fetchValeursForIndicateur,
   fetchValeursRemarquablesForIndicateur,
 } from '@/api/indicateurs'
-import { retryUnlessRefused } from '@/lib/apiError'
+import { retryOnceUnlessRefused, retryUnlessRefused } from '@/lib/apiError'
 
 import { latestTauxProgressionQueryOptions } from './tauxProgression'
 import { DEFAULT_STALE_TIME, fetchAllPaginatedItems } from './utils'
@@ -40,9 +40,8 @@ export const indicateurSituationCountsQueryOptions = (params: CountIndicateurSit
     queryKey: ['indicateurs', SITUATION_COUNTS_KEY, params],
     queryFn: () => fetchIndicateurSituationCounts(params),
     staleTime: DEFAULT_STALE_TIME,
-    // Le loader attend les compteurs : une erreur ne doit pas retenir la page derrière
-    // plusieurs tentatives espacées. Une seule nouvelle tentative, puis le bloc l'annonce.
-    retry: 1,
+    // Le loader attend les compteurs : une seule nouvelle tentative, puis le bloc l'annonce.
+    retry: retryOnceUnlessRefused,
   })
 
 // Les compteurs du bloc « En un coup d'œil » et les listes filtrées lisent la
