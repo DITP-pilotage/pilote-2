@@ -74,7 +74,6 @@ export function IndicateurHistorique({
       id={id}
       tone="plain"
       title={individuNom ? `Historique pour ${individuNom}` : 'Historique'}
-      description="Indices de confiance et commentaires publiés sur cet individu, du plus récent au plus ancien."
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
