@@ -173,22 +173,20 @@ const RapportDétailléChantier: FunctionComponent<
             />
           </section>
         </div>
-        {chantier.maillesApplicables.includes(mailleSelectionnee) ? (
-          <div className="my-4 print:break-inside-avoid">
-            <section className="break-inside-avoid">
-              <h2 className="text-h4 md:text-h4-md mb-4 mt-3 md:mt-0 mx-4 md:mx-0">
-                Répartition géographique
-              </h2>
-              <Cartes
-                donnéesCartographieAvancement={donnéesCartographieAvancement}
-                donnéesCartographieMétéo={donnéesCartographieMétéo}
-                jalon={jalon}
-                mailleSelectionnee={mailleSelectionnee}
-                territoireCode={territoireCode}
-              />
-            </section>
-          </div>
-        ) : null}
+        <div className="my-4 print:break-inside-avoid">
+          <section className="break-inside-avoid">
+            <h2 className="text-h4 md:text-h4-md mb-4 mt-3 md:mt-0 mx-4 md:mx-0">
+              Répartition géographique
+            </h2>
+            <Cartes
+              donnéesCartographieAvancement={donnéesCartographieAvancement}
+              donnéesCartographieMétéo={donnéesCartographieMétéo}
+              jalon={jalon}
+              mailleSelectionnee={mailleSelectionnee}
+              territoireCode={territoireCode}
+            />
+          </section>
+        </div>
         {objectifs !== null && objectifs.length > 0 ? (
           <div className="my-4 print:break-inside-avoid">
             <section className="break-inside-avoid">

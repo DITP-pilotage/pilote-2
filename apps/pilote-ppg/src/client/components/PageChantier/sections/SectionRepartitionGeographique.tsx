@@ -3,14 +3,8 @@ import { ComparaisonTerritoires } from "@/components/PageChantier/ComparaisonTer
 import { BasePageChantierSection } from "./BasePageChantierSection";
 
 export const SectionRepartitionGeographique = () => {
-  const { chantier, mailleSelectionnee, mailleQuery, jalon, territoireCode } =
+  const { chantier, mailleQuery, jalon, territoireCode } =
     pageChantier.useServerSidePropsContext();
-
-  const estVisible = chantier.maillesApplicables.includes(mailleSelectionnee);
-
-  if (!estVisible) {
-    return null;
-  }
 
   return (
     <BasePageChantierSection
