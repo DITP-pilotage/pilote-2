@@ -11,7 +11,12 @@ Schémas zod et logique pure partagés entre l'API et les fronts. Pas de build :
 
 ### Un fichier par domaine, exposé par sous-chemin
 `src/collection.ts` est déclaré dans `package.json` (`"./collection": { "types": ..., "default": "./src/collection.ts" }`) et s'importe par `@pilote/kpilote-shared/collection`. Pas de barrel ni d'`index.ts`. Un nouveau fichier public ajoute son entrée dans `exports`.
-- Exception : un fichier interne, non exposé, peut porter un schéma pour casser un cycle d'imports ; le fichier public le ré-exporte, avec un commentaire qui dit pourquoi (`niveauConfiance.ts` ré-exporte `indiceConfiance.ts`).
+
+### Un schéma partagé par plusieurs domaines vit dans le fichier du domaine qu'il décrit
+Pas dans le fichier de son premier consommateur. Quand un deuxième domaine en a besoin et qu'il vit ailleurs, on le déplace avant de l'importer.
+Pourquoi : un fichier qui en importe un autre pour un schéma hors de son domaine hérite de toutes ses dépendances, jusqu'au cycle d'imports ; les schémas zod se construisent au chargement, et un cycle en lit un avant qu'il existe.
+- À faire : `individusSelectionnesSchema` et `individuLuSchema` dans `individu.ts`, lus par `valeurAvancement.ts` et `niveauConfiance.ts`.
+- À éviter : les mêmes schémas dans `valeurAvancement.ts`, qui faisait dépendre le niveau de confiance des valeurs et des indicateurs, et la situation des indicateurs d'un cycle.
 
 ### Rien de spécifique à un runtime
 Pas d'import de Prisma, Hono, React ni de `node:*` : le code tourne côté serveur et côté navigateur.
