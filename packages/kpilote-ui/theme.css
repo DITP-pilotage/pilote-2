@@ -37,6 +37,15 @@
 
   --shadow-raised: 0 1px 3px rgba(0, 0, 18, 0.16);
 
+  /* Champs (saisie, liste déroulante) : fond gris et trait sombre en bas, comme
+   * `fr-input` et `fr-select`. Le trait est bleu pour la recherche (`fr-search-bar`).
+   * Les classes se prennent toutes ensemble dans `fieldClassName.ts`. */
+  --color-field: #eeeeee;
+  --color-field-hover: #e2e2e2;
+  --color-field-line: #3a3a3a;
+  --shadow-field: inset 0 -2px 0 0 var(--color-field-line);
+  --shadow-field-search: inset 0 -2px 0 0 var(--color-primary);
+
   /* Texte : les trois gris du DSFR (titre, texte courant, mention). #929292 y est réservé
    * à l'état désactivé : son contraste sur blanc (3,1:1) ne suffit pas au RGAA. */
   --color-text: #161616;
@@ -142,6 +151,7 @@
 
   /* Gabarits */
   --spacing-app-header: 3.5rem; /* en-tête de l'application, opaque et collant */
+  --spacing-control: 2rem; /* hauteur commune des boutons et des champs */
   --spacing-stickybar: 3rem; /* barre de contexte collante d'une page */
   --spacing-row-dense: 2.125rem; /* ligne de liste dense, de palette */
   /* Marge de défilement d'une ancre : sous l'en-tête et sous la barre de contexte. */

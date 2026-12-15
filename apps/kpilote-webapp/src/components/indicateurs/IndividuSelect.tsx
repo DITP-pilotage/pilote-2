@@ -1,6 +1,7 @@
 import { Popover as PopoverPrimitive } from 'radix-ui'
 import { useSuspenseQueries } from '@tanstack/react-query'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@pilote/kpilote-ui/Collapsible'
+import { FIELD_CLASS_NAME } from '@pilote/kpilote-ui/fieldClassName'
 import { Command, defaultFilter } from 'cmdk'
 import { Check, ChevronDown, ChevronRight, Search, X } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -288,10 +289,8 @@ export function IndividuSelect({
       <PopoverPrimitive.Trigger
         id={id}
         className={clsxm(
-          'inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-left text-ui font-medium text-text',
-          'hover:border-text-subtle',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-          'data-[state=open]:border-primary',
+          FIELD_CLASS_NAME,
+          'inline-flex h-control w-full min-w-0 items-center justify-between gap-2 px-3 text-left text-sm font-medium',
           className,
         )}
       >
@@ -309,7 +308,7 @@ export function IndividuSelect({
             <span className="truncate font-normal text-text-subtle">{placeholder}</span>
           )}
         </span>
-        <ChevronDown className="size-4 shrink-0 text-text-subtle" />
+        <ChevronDown className="size-4 shrink-0 text-text" />
       </PopoverPrimitive.Trigger>
 
       <PopoverPrimitive.Portal>

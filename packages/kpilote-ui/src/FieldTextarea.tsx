@@ -2,6 +2,7 @@ import { useId, type Ref, type TextareaHTMLAttributes } from 'react'
 
 import { Field } from './Field'
 import { clsxm } from './clsxm'
+import { FIELD_CLASS_NAME } from './fieldClassName'
 
 export type FieldTextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   label: string
@@ -39,10 +40,7 @@ export function FieldTextarea({
       <textarea
         id={fieldId}
         ref={ref}
-        className={clsxm(
-          'w-full resize-y rounded-md border border-border-strong px-2.5 py-2 text-ui focus:border-primary focus:outline-none',
-          className,
-        )}
+        className={clsxm(FIELD_CLASS_NAME, 'w-full resize-y px-3 py-2 text-sm', className)}
         {...props}
       />
     </Field>

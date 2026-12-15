@@ -49,6 +49,7 @@ import { RenduContenuCentreAide } from '@pilote/kpilote-ui/centre-aide'
 - **Composants génériques uniquement** : pas de logique métier ni d'appel API. La logique pure partagée va dans [`@pilote/kpilote-shared`](../kpilote-shared).
 - Un fichier par composant, à plat dans `src/`, avec son entrée dans `exports` du `package.json`.
 - Styles en Tailwind avec les tokens de `theme.css` : pas de couleurs en dur ni de classes DSFR (`fr-*`).
+- Un champ (saisie, liste déroulante, sélecteur) prend `FIELD_CLASS_NAME` de `fieldClassName.ts` : fond gris et trait en bas, comme dans le DSFR.
 - Primitives d'accessibilité fournies par **Radix UI**, variantes par **class-variance-authority**.
 
 ## Ajouter un composant

@@ -197,6 +197,10 @@
       "types": "./src/Typography.tsx",
       "default": "./src/Typography.tsx"
     },
+    "./fieldClassName": {
+      "types": "./src/fieldClassName.ts",
+      "default": "./src/fieldClassName.ts"
+    },
     "./clsxm": {
       "types": "./src/clsxm.ts",
       "default": "./src/clsxm.ts"

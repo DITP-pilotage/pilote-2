@@ -1,6 +1,9 @@
 import { Search } from 'lucide-react'
 import { useId } from 'react'
 
+import { clsxm } from './clsxm'
+import { FIELD_CLASS_NAME } from './fieldClassName'
+
 type SearchFieldProps = {
   label: string
   placeholder?: string
@@ -25,7 +28,10 @@ export function SearchField({ label, placeholder, value, onChange }: SearchField
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-8 w-full rounded-md border border-border-strong bg-surface pl-8 pr-2.5 text-ui text-text placeholder:text-text-subtle hover:border-text-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+        className={clsxm(
+          FIELD_CLASS_NAME,
+          'h-control w-full pl-8 pr-2.5 text-sm shadow-field-search',
+        )}
       />
     </div>
   )
