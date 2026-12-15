@@ -1,7 +1,7 @@
 import { countBy, sortBy } from 'es-toolkit'
 import { z } from 'zod'
 
-import { indiceConfianceSchema } from './indiceConfiance'
+import { indiceConfianceSchema } from './niveauConfiance'
 import { idsFilterSchema } from './pagination'
 import { indicateurPublicIdSchema } from './publicIds'
 

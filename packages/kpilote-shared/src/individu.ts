@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { individusCsvSchema } from './individusCsv'
 import { createPaginatedApiListSchema, idsFilterSchema, listQuerySchema } from './pagination'
 import { individuPublicIdSchema, referentielPublicIdSchema } from './publicIds'
 
@@ -37,3 +38,20 @@ export const listIndividusQuerySchema = listQuerySchema.extend({
   ids: idsFilterSchema(individuPublicIdSchema, 'DEPT-84,REG-11'),
 })
 export type ListIndividusQuery = z.infer<typeof listIndividusQuerySchema>
+
+// --- Lectures par lot sur une sélection d'individus -------------------------
+
+export const individusSelectionnesSchema = individusCsvSchema
+  .optional()
+  .describe(
+    'Individus sélectionnés, séparés par une virgule (ex. DEPT-84,BV-05). Chaque indicateur est lu ' +
+      'sur le premier individu sélectionné dont le référentiel lui est lié ; sans individu lié, ' +
+      "l'indicateur est omis. Sans ce paramètre, chaque indicateur est lu sur son individu racine : " +
+      "l'individu de ses référentiels liés qui n'a pas de parent dans ces référentiels (le premier " +
+      "par nom s'il y en a plusieurs).",
+  )
+
+export const individuLuSchema = individuPublicIdSchema.describe(
+  "Individu sur lequel l'indicateur est lu : l'individu sélectionné qui lui est lié, ou son " +
+    'individu racine sans sélection.',
+)

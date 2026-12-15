@@ -9,7 +9,12 @@ import { indicateursCsvSchema, MAX_INDICATEURS_PAR_REQUETE } from './indicateurs
 // sur la même valeur que celle imposée par l'API.
 export { MAX_INDICATEURS_PAR_REQUETE } from './indicateursCsv'
 import { axePublicIdSchema, indicateurPublicIdSchema } from './publicIds'
-import { individuApiModelSchema, individuPublicIdSchema } from './individu'
+import {
+  individuApiModelSchema,
+  individuLuSchema,
+  individuPublicIdSchema,
+  individusSelectionnesSchema,
+} from './individu'
 import { individusCsvSchema, MAX_INDIVIDUS_PAR_REQUETE } from './individusCsv'
 import { createPaginatedApiListSchema, pageSizeSchema, paginationCursorSchema } from './pagination'
 import { referentielPublicIdSchema } from './referentiel'
@@ -508,23 +513,6 @@ export const valeurAvancementListApiModelSchema = z.object({
     ),
 })
 export type ValeurAvancementListApiModel = z.infer<typeof valeurAvancementListApiModelSchema>
-
-// --- Lectures par lot sur une sélection d'individus -------------------------
-
-export const individusSelectionnesSchema = individusCsvSchema
-  .optional()
-  .describe(
-    'Individus sélectionnés, séparés par une virgule (ex. DEPT-84,BV-05). Chaque indicateur est lu ' +
-      'sur le premier individu sélectionné dont le référentiel lui est lié ; sans individu lié, ' +
-      "l'indicateur est omis. Sans ce paramètre, chaque indicateur est lu sur son individu racine : " +
-      "l'individu de ses référentiels liés qui n'a pas de parent dans ces référentiels (le premier " +
-      "par nom s'il y en a plusieurs).",
-  )
-
-export const individuLuSchema = individuPublicIdSchema.describe(
-  "Individu sur lequel l'indicateur est lu : l'individu sélectionné qui lui est lié, ou son " +
-    'individu racine sans sélection.',
-)
 
 export const listDernieresValeursQuerySchema = z.object({
   indicateurs: indicateursCsvSchema.describe(
