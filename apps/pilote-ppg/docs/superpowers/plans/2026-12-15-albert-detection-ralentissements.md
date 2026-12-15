@@ -89,10 +89,10 @@ Pendant une perturbation, `findLatestNormal` rend la **première mesure anormale
 
 - [ ] **Step 1 : Migration et schéma.** Enum `llm_probe_status` (`NORMAL`, `DEGRADED`). Table : `id` UUID (`gen_random_uuid()`, comme `historique_connexion`), `created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP`, `model TEXT NOT NULL`, `duration_ms`, `time_to_first_output_ms`, `output_tokens` et `reference_ms` en `INTEGER` facultatif, `failure_reason TEXT` facultatif, `status` obligatoire. Index sur `created_at`. Un commentaire SQL en tête : une ligne par mesure de la sonde, pas de purge, aucune donnée personnelle.
 - [ ] **Step 2 : Générer et appliquer.** `pnpm exec dotenv run -f .env.test -- pnpm exec prisma generate`, puis la même commande avec `prisma migrate deploy`. Attendu : `20261215120000_llm_probes` appliquée.
-- [ ] **Step 3 : Tests d'intégration** (échouent : le dépôt n'existe pas).
-  - « rend la dernière mesure enregistrée, avec toutes ses colonnes » : enregistrer deux mesures, la plus récente en premier ; `findLatest()` → `toEqual` la plus récente, champ par champ.
-  - « rend la première mesure anormale d'une perturbation » : 14 h 00 `NORMAL` 4 000 ms, 14 h 30 `NORMAL` 9 000 ms, 15 h 00 et 15 h 30 `DEGRADED` ; `findLatestNormal()` → celle de 14 h 30.
-  - « ne rend rien sans mesure » : les deux méthodes → `null`.
+- [ ] **Step 3 : Tests d'intégration** (échouent : le dépôt n'existe pas). Un `describe` par méthode, données préparées par `fixtures.llmProbe()`.
+  - `save` : enregistrer une mesure, relire la table avec Prisma → `toEqual` champ par champ.
+  - `findLatest` : deux mesures, la plus récente en premier → `toEqual` la plus récente, champ par champ ; sans mesure → `null`.
+  - `findLatestNormal` : 14 h 00 `NORMAL` 4 000 ms, 14 h 30 `NORMAL` 9 000 ms, 15 h 00 `DEGRADED` → celle de 14 h 30 ; sans mesure à l'état `NORMAL` → `null`.
 - [ ] **Step 4 : Implémenter** `PrismaLlmProbeRepository` (constructeur `{ prisma }: { prisma: PrismaPilote }`, comme `PrismaChatConversationRepository`). Les tests passent.
 - [ ] **Step 5 : Commit** `feat(PIL-2122): table des mesures de la sonde Albert`
 
@@ -109,7 +109,6 @@ Pendant une perturbation, `findLatestNormal` rend la **première mesure anormale
 - Produces :
 
 ```ts
-export const SLOWNESS_RATIO = 2;
 export const PROBE_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 export const isAbnormal: (
   probe: Pick<LlmProbe, "durationMs" | "failureReason" | "referenceMs">,
@@ -147,13 +146,13 @@ export const nextStatus: (params: {
 
 **Files :**
 
-- Create : `src/server/albert/queries/GetProbeReferenceQuery.ts`
+- Create : `src/server/albert/domain/computeProbeReference.ts`, `src/server/albert/queries/GetProbeReferenceQuery.ts`
 - Create : `src/shared/albert/probeReference.ts` (les deux constantes : le panel les lit aussi, et le client ne doit pas importer Prisma)
-- Test : `src/server/albert/__tests__/queries/GetProbeReferenceQuery.integration.test.ts`
+- Test : `src/server/albert/__tests__/domain/computeProbeReference.unit.test.ts`, `src/server/albert/__tests__/queries/GetProbeReferenceQuery.integration.test.ts`
 
 **Interfaces :**
 
-- Consumes : `SLOWNESS_RATIO` (tâche 2).
+- Consumes : `isAbnormal` (tâche 2).
 - Produces :
 
 ```ts
@@ -161,7 +160,7 @@ export const nextStatus: (params: {
 export const REFERENCE_DAYS = 30;
 export const MIN_REFERENCE_DAYS = 5;
 
-// src/server/albert/queries/GetProbeReferenceQuery.ts
+// src/server/albert/domain/computeProbeReference.ts
 export type ProbeReference = {
   /** Arrondie à la milliseconde ; null sous MIN_REFERENCE_DAYS. */
   medianMs: number | null;
@@ -169,18 +168,26 @@ export type ProbeReference = {
   /** Premier jour compté, AAAA-MM-JJ, heure de Paris. */
   since: string | null;
 };
+export const computeProbeReference: (params: {
+  probes: Pick<
+    LlmProbe,
+    "createdAt" | "durationMs" | "failureReason" | "referenceMs"
+  >[];
+}) => ProbeReference;
+
+// src/server/albert/queries/GetProbeReferenceQuery.ts
 class GetProbeReferenceQuery {
   constructor(deps: Inject<"prisma">);
   run(params: { model: string }): Promise<ProbeReference>;
 }
 ```
 
-- [ ] **Step 1 : Tests d'intégration** (échouent). Dates fixes : la requête ne dépend pas de l'heure courante.
-  - « donne la médiane des mesures utilisables et ignore les autres » : du lundi 30 novembre au vendredi 4 décembre 2026 à 10 h UTC, 3 900, 4 000, 4 100, 4 200 et 4 300 ms. Puis une mesure de chaque sorte à ignorer, de 100 ms sauf indication : samedi 5 décembre ; vendredi à 6 h 59 UTC (7 h 59 à Paris) ; vendredi à 18 h UTC (19 h à Paris) ; autre modèle ; état `DEGRADED` ; échec sans durée ; anormale de 9 000 ms avec une référence de 4 000. → `{ medianMs: 4100, days: 5, since: "2026-11-30" }`.
+- [ ] **Step 1 : Tests unitaires de `computeProbeReference`** (échouent). Dates fixes : le calcul ne dépend pas de l'heure courante.
+  - « donne la médiane des mesures utilisables et ignore les autres » : du lundi 30 novembre au vendredi 4 décembre 2026 à 10 h UTC, 3 900, 4 000, 4 100, 4 200 et 4 300 ms. Puis une mesure de chaque sorte à ignorer, de 100 ms sauf indication : samedi 5 décembre ; vendredi à 6 h 59 UTC (7 h 59 à Paris) ; vendredi à 18 h UTC (19 h à Paris) ; échec sans durée ; anormale de 9 000 ms avec une référence de 4 000. → `{ medianMs: 4100, days: 5, since: "2026-11-30" }`.
   - « n'a pas de référence sous 5 jours » : les quatre premiers jours → `{ medianMs: null, days: 4, since: "2026-11-30" }`.
   - « garde les 30 derniers jours mesurés, même après une longue interruption » : une mesure de 4 000 ms sur 31 jours ouvrés, avec un trou de 40 jours au milieu → `days: 30`, `since` = le deuxième jour.
   - « suit l'heure d'été » : lundi 6 juillet 2026 à 6 h UTC (8 h à Paris) comptée, mardi 7 à 5 h 59 UTC ignorée → `{ medianMs: null, days: 1, since: "2026-07-06" }`.
-- [ ] **Step 2 : Implémenter** en `$queryRaw`, sur le modèle de `GetDailyTurnCostsQuery` : heure de Paris par `created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Paris'`, jours ouvrés par `isodow`, 30 derniers jours par `dense_rank() OVER (ORDER BY day DESC)`, médiane par `percentile_cont(0.5)`. Les tests passent.
+- [ ] **Step 2 : Implémenter la requête et le calcul.** La requête lit avec Prisma les 10 000 dernières mesures du modèle à l'état `NORMAL` ; le calcul se fait en TypeScript, avec luxon pour l'heure de Paris et `calculerMediane` pour la médiane. Un test d'intégration vérifie qu'un autre modèle, l'état `DEGRADED` et une mesure anormale n'entrent pas dans le calcul. Les tests passent.
 - [ ] **Step 3 : Commit** `feat(PIL-2122): durée de référence de la sonde Albert`
 
 ### Task 4 : La mesure
@@ -276,28 +283,28 @@ const fragment = (content: string, finishReason: string | null = null) =>
 
 **Files :**
 
-- Create : `src/server/albert/domain/TeamNotifier.ts`, `src/server/albert/infrastructure/TchapTeamNotifier.ts`
 - Create : `src/server/albert/usecases/RunLlmProbeUseCase.ts`
 - Create : `src/pages/api/admin/cron/sonde-albert.ts`
 - Modify : `src/server/albert/module.ts`, `src/config.ts` (bloc `tchap`), `.env.example`, `cron.json`
-- Test : `src/server/albert/__tests__/usecases/RunLlmProbeUseCase.integration.test.ts`, `src/server/albert/__tests__/infrastructure/TchapTeamNotifier.unit.test.ts`
+- Test : `src/server/albert/__tests__/usecases/RunLlmProbeUseCase.unit.test.ts`
 
 **Interfaces :**
 
 - Consumes : tout ce que produisent les tâches 1 à 5.
-- Produces : `TeamNotifier { notify(params: { message: string }): void }` ; `RunLlmProbeUseCase.execute(params?: { now?: Date }): Promise<LlmProbe>` ; dans le conteneur `albert` : `albertProbe`, `llmProbeRepository`, `getProbeReferenceQuery`, `teamNotifier`, `runLlmProbeUseCase`.
+- Produces : `RunLlmProbeUseCase.execute(params?: { now?: Date }): Promise<{ probe: LlmProbe; message: string | null }>` ; dans le conteneur `albert` : `albertProbe`, `llmProbeRepository`, `getProbeReferenceQuery`, `runLlmProbeUseCase`.
 
-- [ ] **Step 1 : Tests d'intégration du cas d'usage** (échouent). Vrais dépôt et requête ; `AlbertProbe` et `TeamNotifier` simulés. Point de départ : 4 000 ms par jour du 30 novembre au 4 décembre 2026, à 10 h UTC.
-  - « prévient une fois au début et une fois à la fin » : le lundi 14 décembre, de 13 h à 15 h 30 UTC toutes les 30 minutes, 4 100, 9 000, 9 500, 9 000, 4 000 et 4 100 ms. États rendus : `NORMAL`, `NORMAL`, `DEGRADED`, `DEGRADED`, `DEGRADED`, `NORMAL`. Appels à `notify`, exactement deux : « ⚠️ Albert est perturbé depuis 14 h 30 » avec « 9,5 s … contre 4,0 s d'habitude (× 2,4) », puis « ✅ Albert est revenu à la normale à 16 h 30 » avec « Perturbation de 2 h 00. ». La table contient ces six mesures, à la bonne date.
-  - « détecte encore une lenteur après plus de 30 jours, et une rechute juste après » : ajouter une ligne `DEGRADED` de 9 000 ms par jour du 7 décembre 2026 au 20 janvier 2027. Le 21 janvier, toutes les 30 minutes : 9 000 → `DEGRADED` avec `referenceMs: 4000` ; 4 000 → `DEGRADED` ; 4 000 → `NORMAL` ; 9 000 → `NORMAL` ; 9 000 → `DEGRADED`.
-  - « sans référence, détecte une panne mais pas une lenteur » : table vide, deux fois 60 000 ms → `NORMAL`, `NORMAL` ; puis deux fois `TIMEOUT` → `NORMAL`, `DEGRADED`.
-- [ ] **Step 2 : Test unitaire de `TchapTeamNotifier`** (échoue), avec `vi.mock` de `@/config` et de `@/server/utils/notification-tchap` : `scalingoEnvironment` à `PROD` → `envoieMessageTchap` appelé avec le message, l'URL, `tchap.roomIdAlbert` et le jeton ; à `PREPROD` → jamais appelé.
-- [ ] **Step 3 : Implémenter le cas d'usage et le notifieur.** Ajouter d'abord `roomIdAlbert` (`TCHAP_ROOM_ID_ALBERT`, défaut `""`) au bloc `tchap` de `config.ts`, et `TCHAP_ROOM_ID_ALBERT=TBD` à `.env.example`. `createdAt` = `now`, l'heure du début de la mesure. Enregistrer **avant** de prévenir. Ne prévenir que si l'état change par rapport à la dernière mesure (sans mesure : `NORMAL`). Début de la perturbation : `findLatestNormal()`, lu avant l'enregistrement. `envoieMessageTchap` journalise déjà ses propres erreurs. Déclarer les cinq entrées dans `module.ts`. Les tests passent.
-- [ ] **Step 4 : Route et tâche planifiée.**
+- [ ] **Step 1 : Tests unitaires du cas d'usage** (échouent). Dépôt, requête et `AlbertProbe` simulés, référence à 4 000 ms.
+  - état inchangé → mesure enregistrée, `message: null` ;
+  - deuxième mesure anormale de suite → `DEGRADED`, message « ⚠️ Albert est perturbé depuis 14 h 30 » ;
+  - deuxième mesure normale de suite → `NORMAL`, message « ✅ Albert est revenu à la normale à 15 h 00 » avec la durée de la perturbation ;
+  - `findLatestNormal` est appelé avant `save`.
+- [ ] **Step 2 : Implémenter le cas d'usage.** Ajouter d'abord `roomIdAlbert` (`TCHAP_ROOM_ID_ALBERT`, défaut `""`) au bloc `tchap` de `config.ts`, et `TCHAP_ROOM_ID_ALBERT=TBD` à `.env.example`. `createdAt` = `now`, l'heure du début de la mesure. Ne rendre un message que si l'état change par rapport à la dernière mesure (sans mesure : `NORMAL`). Début de la perturbation : `findLatestNormal()`, lu avant l'enregistrement. Déclarer les quatre entrées dans `module.ts`. Les tests passent.
+- [ ] **Step 3 : Route et tâche planifiée.**
   - Route `POST` sous `onlyCron`, calquée sur `purge-conversations-albert.ts`, source `cron/sonde-albert`. Elle répond 200 avec `{ status, durationMs, failureReason }`, même si la mesure est un échec ; 500 si le cas d'usage lève.
+  - Elle envoie le message éventuel avec `envoieMessageTchap` dans `tchap.roomIdAlbert`, en production seulement, comme les autres rapports. `envoieMessageTchap` journalise déjà ses propres erreurs.
   - Dans `cron.json` : `*/30 * * * * curl -X POST -H \"Authorization: Bearer $CRON_AUTH_SECRET\" \"$APP_URL/api/admin/cron/sonde-albert\"`.
-- [ ] **Step 5 : Essai réel.** Demander à Triko quelle base locale utiliser (la route écrit une ligne), lancer l'application (`preview_start` « pilote-ppg ») et appeler la route deux fois avec le secret local, sans l'afficher. Attendu : 200, `failureReason: null`, une durée de l'ordre de 4 à 5 s. Sans secret : 401.
-- [ ] **Step 6 : Fin de la PR 1.** Lint et tests du dossier `src/server/albert` verts. Commit `feat(PIL-2122): sonde planifiée et alertes Tchap`.
+- [ ] **Step 4 : Essai réel.** Demander à Triko quelle base locale utiliser (la route écrit une ligne), lancer l'application (`preview_start` « pilote-ppg ») et appeler la route deux fois avec le secret local, sans l'afficher. Attendu : 200, `failureReason: null`, une durée de l'ordre de 4 à 5 s. Sans secret : 401.
+- [ ] **Step 5 : Fin de la PR 1.** Lint et tests du dossier `src/server/albert` verts. Commit `feat(PIL-2122): sonde planifiée et alertes Tchap`.
 
 ---
 
