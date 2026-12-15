@@ -7,8 +7,6 @@ import { useMemo } from 'react'
 import { type EvolutionPeriod, resolvePeriodRange } from '@/components/indicateurs/evolutionPeriod'
 import {
   buildMonthAxis,
-  buildMonthZoom,
-  buildMonthZoomEvents,
   buildUniteTitle,
   buildValueAxis,
   CHART_LEGEND,
@@ -16,11 +14,7 @@ import {
   GRID_BOTTOM,
   GRID_TOP,
 } from '@/components/indicateurs/monthlyChartOptions'
-import {
-  buildMonthlySeries,
-  monthBoundsOf,
-  type MonthRange,
-} from '@/components/indicateurs/MonthlySeries'
+import { buildMonthlySeries, monthBoundsOf } from '@/components/indicateurs/MonthlySeries'
 import { type ChartTokens, getChartTheme } from '@/lib/charts/chartTheme'
 import { formatDifferenceFr, formatNumberFr } from '@/lib/format'
 import {
@@ -48,8 +42,6 @@ type IndicateurValeursChartProps = {
   /** Indicateur à axes : nom de la sélection (« Ensemble », « Orange »…). */
   legend?: string | null
   period: EvolutionPeriod
-  /** Plage choisie au curseur ou à la molette. */
-  onPeriodChange: (range: MonthRange) => void
 }
 
 export type AxisTooltipParam = {
@@ -219,7 +211,6 @@ export function IndicateurValeursChart({
   modalites = [],
   legend = null,
   period,
-  onPeriodChange,
 }: IndicateurValeursChartProps) {
   // useSuspenseQueries pour lancer les 2 requêtes en parallèle (pas de waterfall).
   const [{ data: valeurs }, { data: taux }] = useSuspenseQueries({
@@ -242,9 +233,6 @@ export function IndicateurValeursChart({
 
   const { theme, tokens } = getChartTheme()
   const monthAxis = buildMonthAxis(series.months)
-  // Le curseur règle une période personnalisée : il reste là même quand la période
-  // couvre tout l'historique.
-  const showSlider = series.months.length > 1
   const hasObjectif = series.valeursCible.some((value) => value !== null)
   const valeurLabelSide = valeurLabelSideOf(series)
 
@@ -253,7 +241,7 @@ export function IndicateurValeursChart({
     grid: {
       top: GRID_TOP,
       right: 24,
-      bottom: showSlider ? GRID_BOTTOM.withSlider : GRID_BOTTOM.withoutSlider,
+      bottom: GRID_BOTTOM,
       left: 56,
     },
     legend: CHART_LEGEND,
@@ -270,7 +258,6 @@ export function IndicateurValeursChart({
     },
     xAxis: monthAxis,
     yAxis: buildValueAxis(),
-    dataZoom: showSlider ? buildMonthZoom({ zoom: series.zoom, tokens }) : undefined,
     series: [
       {
         name: valeurSeriesNameOf({ modalites, legend }),
@@ -308,10 +295,8 @@ export function IndicateurValeursChart({
       option={option}
       theme={theme}
       style={{ height: EVOLUTION_CHART_HEIGHT }}
-      // Fusionner plutôt que remplacer : un rendu pendant le glisser du curseur ne le
-      // recrée pas. Les séries, elles, sont remplacées (l'objectif peut disparaître).
+      // Les séries sont remplacées et non fusionnées (l'objectif peut disparaître).
       replaceMerge={['series']}
-      onEvents={buildMonthZoomEvents({ months: series.months, onRangeChange: onPeriodChange })}
     />
   )
 }

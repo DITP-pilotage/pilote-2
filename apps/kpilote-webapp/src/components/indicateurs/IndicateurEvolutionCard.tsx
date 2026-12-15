@@ -107,7 +107,6 @@ export function IndicateurEvolutionCard({
       showEnsemble={shownShowEnsemble}
       decomposition={decomposition}
       period={period}
-      onPeriodChange={setPeriod}
     />
   )
 

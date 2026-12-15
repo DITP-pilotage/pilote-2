@@ -4,31 +4,16 @@ import { describe, expect, it } from 'vitest'
 import {
   buildMonthAxis,
   buildMonthAxisLabels,
-  buildMonthZoom,
   buildUniteTitle,
   buildValueAxis,
 } from '@/components/indicateurs/monthlyChartOptions'
 import { type Month } from '@/components/indicateurs/MonthlySeries'
-import { type ChartTokens } from '@/lib/charts/chartTheme'
 
 const monthsFrom = ({ start, count }: { start: string; count: number }): Month[] =>
   Array.from({ length: count }, (_, index) => {
     const bucket = Temporal.PlainDate.from(start).add({ months: index })
     return { bucket, key: bucket.toString() }
   })
-
-const tokens: ChartTokens = {
-  fontFamily: 'Marianne',
-  text: 'text',
-  textMuted: 'text-muted',
-  textSubtle: 'text-subtle',
-  surface: 'surface',
-  border: 'border',
-  borderStrong: 'border-strong',
-  borderSubtle: 'border-subtle',
-  primary: 'primary',
-  series: ['chart-1', 'chart-2'],
-}
 
 describe('buildMonthAxisLabels', () => {
   it("n'écrit l'année que sur le premier repère et là où elle change", () => {
@@ -85,23 +70,5 @@ describe('buildUniteTitle', () => {
 
   it("n'écrit rien sans abréviation d'unité", () => {
     expect(buildUniteTitle(null)).toBeUndefined()
-  })
-})
-
-describe('buildMonthZoom', () => {
-  it('ouvre le curseur sur la période, sans miniature des données', () => {
-    const [inside, slider] = buildMonthZoom({
-      zoom: { startIndex: 5, endIndex: 17 },
-      tokens,
-    })
-
-    expect(inside).toEqual({ type: 'inside', startValue: 5, endValue: 17 })
-    expect(slider).toMatchObject({
-      type: 'slider',
-      startValue: 5,
-      endValue: 17,
-      showDataShadow: false,
-      fillerColor: 'border-strong',
-    })
   })
 })

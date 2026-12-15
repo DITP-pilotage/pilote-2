@@ -14,15 +14,11 @@ export type Month = {
 /** Mois affichés, bornes incluses : le 1er de chaque mois. */
 export type MonthRange = { start: Temporal.PlainDate; end: Temporal.PlainDate }
 
-/** Rangs, dans l'axe des mois, du premier et du dernier mois affichés. */
-export type MonthZoom = { startIndex: number; endIndex: number }
-
 export type MonthlySeries = {
   months: ReadonlyArray<Month>
   values: ReadonlyArray<number | null>
   valeursCible: ReadonlyArray<number | null>
   tauxProgression: ReadonlyArray<number | null>
-  zoom: MonthZoom
 }
 
 // Ramène une saisie (jour quelconque) au 1er de son mois, la grille mensuelle des API
@@ -34,9 +30,6 @@ const toMonth = (bucket: Temporal.PlainDate): Month => ({ bucket, key: bucket.to
 
 const compareMonths = (a: Temporal.PlainDate, b: Temporal.PlainDate): number =>
   Temporal.PlainDate.compare(a, b)
-
-const earlier = (a: Temporal.PlainDate, b: Temporal.PlainDate): Temporal.PlainDate =>
-  compareMonths(a, b) <= 0 ? a : b
 
 // Un même mois peut contenir plusieurs valeurs ; on conserve celle dont la date
 // d'origine est la plus récente dans le mois.
@@ -83,15 +76,9 @@ export const monthBoundsOf = (valeurs: ReadonlyArray<ValeurDateApiModel>): Month
   return { earliest, latest }
 }
 
-// Génère la séquence continue de mois entre deux bornes (incluses), pour que
-// l'axe X reste régulier même si certains mois n'ont pas de valeur.
-const enumerateMonths = ({
-  start,
-  end,
-}: {
-  start: Temporal.PlainDate
-  end: Temporal.PlainDate
-}): Month[] => {
+// Axe des mois consommé par le chart : la séquence continue des mois de la plage, pour
+// qu'il reste régulier même si certains mois n'ont pas de valeur.
+const enumerateMonths = ({ start, end }: MonthRange): Month[] => {
   const months: Month[] = []
   let cursor = start
   while (compareMonths(cursor, end) <= 0) {
@@ -103,40 +90,6 @@ const enumerateMonths = ({
 
 export const currentMonth = (): Temporal.PlainDate =>
   bucketOfDate({ date: today(), dateTrunc: 'month' })
-
-const later = (a: Temporal.PlainDate, b: Temporal.PlainDate): Temporal.PlainDate =>
-  compareMonths(a, b) >= 0 ? a : b
-
-const indexOfMonth = ({
-  months,
-  month,
-}: {
-  months: ReadonlyArray<Month>
-  month: Temporal.PlainDate
-}): number => months.findIndex((candidate) => candidate.key === month.toString())
-
-// Axe des mois consommé par le chart : il couvre toutes les valeurs et la plage
-// demandée, sans trou, pour que le curseur puisse sortir de la plage. Le zoom cadre
-// l'affichage sur la plage.
-const buildMonthAxis = ({
-  valeurs,
-  range,
-}: {
-  valeurs: ReadonlyArray<ValeurDateApiModel>
-  range: MonthRange
-}): Pick<MonthlySeries, 'months' | 'zoom'> => {
-  const { earliest, latest } = monthBoundsOf(valeurs)
-  const start = earliest ? earlier(earliest, range.start) : range.start
-  const end = latest ? later(latest, range.end) : range.end
-  const months = enumerateMonths({ start, end })
-  return {
-    months,
-    zoom: {
-      startIndex: Math.max(0, indexOfMonth({ months, month: range.start })),
-      endIndex: Math.max(0, indexOfMonth({ months, month: range.end })),
-    },
-  }
-}
 
 const valuesOnMonths = ({
   months,
@@ -161,7 +114,7 @@ export const buildMonthlySeries = ({
   range: MonthRange
 }): MonthlySeries => {
   const tauxByKey = tauxByMonthKey(tauxProgression)
-  const { months, zoom } = buildMonthAxis({ valeurs, range })
+  const months = enumerateMonths(range)
   const valeursCible = months.map(
     (month): number | null => tauxByKey.get(month.key)?.valeurCible ?? null,
   )
@@ -173,16 +126,14 @@ export const buildMonthlySeries = ({
     values: valuesOnMonths({ months, valeurs }),
     valeursCible,
     tauxProgression: taux,
-    zoom,
   }
 }
 
-export type MonthlyMultiSeries = Pick<MonthlySeries, 'months' | 'zoom'> & {
+export type MonthlyMultiSeries = Pick<MonthlySeries, 'months'> & {
   series: ReadonlyArray<{ key: string; name: string; values: ReadonlyArray<number | null> }>
 }
 
-// Plusieurs séries sur un même axe des mois, borné par l'ensemble de leurs valeurs.
-// Une série sans valeur est écartée : elle n'apporterait qu'une entrée de légende vide.
+// Plusieurs séries sur un même axe des mois. Une série sans valeur est écartée : elle n'apporterait qu'une entrée de légende vide.
 export const buildMonthlyMultiSeries = ({
   series,
   range,
@@ -194,13 +145,9 @@ export const buildMonthlyMultiSeries = ({
   }>
   range: MonthRange
 }): MonthlyMultiSeries => {
-  const { months, zoom } = buildMonthAxis({
-    valeurs: series.flatMap((serie) => serie.valeurs),
-    range,
-  })
+  const months = enumerateMonths(range)
   return {
     months,
-    zoom,
     series: series
       .filter((serie) => serie.valeurs.length > 0)
       .map((serie) => ({

@@ -7,8 +7,6 @@ import { type EvolutionPeriod, resolvePeriodRange } from '@/components/indicateu
 import { type AxisTooltipParam } from '@/components/indicateurs/IndicateurValeursChart'
 import {
   buildMonthAxis,
-  buildMonthZoom,
-  buildMonthZoomEvents,
   buildUniteTitle,
   buildValueAxis,
   CHART_LEGEND,
@@ -16,11 +14,7 @@ import {
   GRID_BOTTOM,
   GRID_TOP,
 } from '@/components/indicateurs/monthlyChartOptions'
-import {
-  buildMonthlyMultiSeries,
-  monthBoundsOf,
-  type MonthRange,
-} from '@/components/indicateurs/MonthlySeries'
+import { buildMonthlyMultiSeries, monthBoundsOf } from '@/components/indicateurs/MonthlySeries'
 import { type Decomposition } from '@/lib/axes/decomposition'
 import { getChartTheme } from '@/lib/charts/chartTheme'
 import { formatNumberFr } from '@/lib/format'
@@ -40,8 +34,6 @@ type IndicateurValeursDecomposeesChartProps = {
   decomposition: Decomposition
   axeNom: string
   period: EvolutionPeriod
-  /** Plage choisie au curseur ou à la molette. */
-  onPeriodChange: (range: MonthRange) => void
 }
 
 // Avec plusieurs séries, un mois sans valeur est fréquent : on n'affiche que
@@ -89,7 +81,6 @@ function DecomposedChart({
   decomposition,
   axeNom,
   period,
-  onPeriodChange,
 }: IndicateurValeursDecomposeesChartProps) {
   // Une lecture par modalité, la même que celle du sélecteur : le cache est partagé.
   // L'ensemble est la lecture du graphique simple, déjà chargée par la fiche.
@@ -131,9 +122,6 @@ function DecomposedChart({
 
   const { theme, tokens } = getChartTheme()
   const monthAxis = buildMonthAxis(multi.months)
-  // Le curseur règle une période personnalisée : il reste là même quand la période
-  // couvre tout l'historique.
-  const showSlider = multi.months.length > 1
 
   // La teinte suit la modalité, pas son rang d'affichage : masquer l'ensemble ou une
   // modalité sans valeur ne repeint pas les autres. L'ensemble est un repère : en
@@ -157,7 +145,7 @@ function DecomposedChart({
     grid: {
       top: GRID_TOP,
       right: 24,
-      bottom: showSlider ? GRID_BOTTOM.withSlider : GRID_BOTTOM.withoutSlider,
+      bottom: GRID_BOTTOM,
       left: 56,
     },
     legend: CHART_LEGEND,
@@ -168,7 +156,6 @@ function DecomposedChart({
     },
     xAxis: monthAxis,
     yAxis: buildValueAxis(),
-    dataZoom: showSlider ? buildMonthZoom({ zoom: multi.zoom, tokens }) : undefined,
     series: multi.series.map((serie) => ({
       name: serie.name,
       type: 'line',
@@ -185,10 +172,8 @@ function DecomposedChart({
         option={option}
         theme={theme}
         style={{ height: EVOLUTION_CHART_HEIGHT }}
-        // Fusionner plutôt que remplacer : un rendu pendant le glisser du curseur ne le
-        // recrée pas. Les séries, elles, sont remplacées (une modalité peut disparaître).
+        // Les séries sont remplacées et non fusionnées (une modalité peut disparaître).
         replaceMerge={['series']}
-        onEvents={buildMonthZoomEvents({ months: multi.months, onRangeChange: onPeriodChange })}
       />
       {decomposition.total > decomposition.series.length ? (
         <Text variant="caption">
