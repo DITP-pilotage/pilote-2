@@ -15,6 +15,7 @@ import { DashboardStickybar } from '@/components/DashboardStickybar'
 import { DashboardSwitch } from '@/components/DashboardSwitch'
 import { analytics } from '@/analytics/tracker'
 import { SituationOverview } from '@/components/situation-overview/SituationOverview'
+import { SituationOverviewSkeleton } from '@/components/situation-overview/SituationOverviewSkeleton'
 import { SituationOverviewUnavailable } from '@/components/situation-overview/SituationOverviewUnavailable'
 import { FilteredIndicateursDescription } from '@/components/situation-overview/FilteredIndicateursDescription'
 import { FilteredIndicateursEmptyState } from '@/components/situation-overview/FilteredIndicateursEmptyState'
@@ -40,7 +41,6 @@ import {
   indicateursQueryOptions,
   loadIndicateurs,
   loadIndicateursEpingles,
-  prefetchIndicateurSituationCounts,
 } from '@/queries/indicateurs'
 import {
   allReferentielsQueryOptions,
@@ -112,7 +112,6 @@ export const Route = createFileRoute('/_authenticated/indicateurs/')({
     const [indicateurs] = await Promise.all([
       loadIndicateurs({ queryClient, query: toIndicateursQuery(deps) }),
       loadIndicateursEpingles({ queryClient, individus: splitCsv(deps.selectedIndividus) }),
-      prefetchIndicateurSituationCounts({ queryClient, query: toSituationCountsQuery(deps) }),
     ])
     return indicateurs
   },
@@ -192,7 +191,7 @@ function IndicateursListComponent() {
           fallback={<SituationOverviewUnavailable />}
           resetKey={JSON.stringify(toSituationCountsQuery(search))}
         >
-          <Suspense fallback={null}>
+          <Suspense fallback={<SituationOverviewSkeleton />}>
             <SituationOverview
               query={toSituationCountsQuery(search)}
               filters={situationFilters}

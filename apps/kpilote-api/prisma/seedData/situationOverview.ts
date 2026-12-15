@@ -5,12 +5,12 @@
 //
 // Avec le reste du seed, son bloc montre :
 // - les cinq niveaux de confiance, « Non renseigné » compris ;
-// - des évolutions défavorables à la baisse (IND-023, IND-033, générées) et à la
-//   hausse (IND-037, ci-dessous) ;
+// - des évolutions défavorables à la baisse (IND-023, IND-033) et à la hausse
+//   (IND-037), forcées ci-dessous ;
 // - des cibles à renseigner (IND-001, IND-003, IND-004, IND-005, IND-033 : cible
 //   attendue, aucun objectif sur NAT-FR).
 
-import { decimalsOf } from '@pilote/kpilote-shared/nombre'
+import { round } from 'es-toolkit'
 
 import { type IndiceConfiance } from '../../src/generated/prisma/enums.js'
 
@@ -56,14 +56,20 @@ export const niveauxConfianceSeed: ReadonlyArray<{
   },
 ]
 
-// Indicateurs dont la dernière valeur générée de chaque individu s'écarte de la
-// précédente dans le sens contraire au sens souhaité : l'agrégat national suit.
-// Facteur appliqué à la dernière date de la série générée, résultat arrondi à la
-// précision de la valeur d'origine.
+// Facteur appliqué à la dernière valeur générée de chaque individu, contraire au
+// sens souhaité. C'est l'agrégat national, lu sur NAT-FR, qui garantit l'évolution
+// défavorable : quelques individus peuvent rester stables ou favorables, leur
+// valeur précédente générée étant déjà plus basse (ou plus haute).
 const UNFAVORABLE_LAST_VALEUR_FACTOR: ReadonlyMap<string, number> = new Map([
+  // À la baisse : la dernière valeur monte de 10 %.
+  ['IND-023', 1.1],
+  ['IND-033', 1.1],
   // À la hausse : la dernière valeur baisse de 10 %.
   ['IND-037', 0.9],
 ])
+
+// Précision des valeurs recalculées : la plus fine des valeurs générées.
+const VALEUR_DECIMALS = 2
 
 type ValeurSeed = {
   indicateurPublicId: string
@@ -81,7 +87,7 @@ export const applyUnfavorableLastValeur = <T extends ValeurSeed>(
   const lastDate = valeurs.reduce((max, valeur) => (valeur.date > max ? valeur.date : max), '')
   return valeurs.map((valeur) =>
     valeur.date === lastDate
-      ? { ...valeur, valeur: Number((valeur.valeur * factor).toFixed(decimalsOf(valeur.valeur))) }
+      ? { ...valeur, valeur: round(valeur.valeur * factor, VALEUR_DECIMALS) }
       : valeur,
   )
 }

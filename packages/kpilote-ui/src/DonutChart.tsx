@@ -1,9 +1,9 @@
-import { sumBy } from 'es-toolkit'
 import { type ReactNode } from 'react'
 
 import { clsxm } from './clsxm'
+import { buildDonutArcs, type DonutSegment } from './donutArcs'
 
-export type DonutSegment = { key: string; value: number; className: string }
+export type { DonutSegment } from './donutArcs'
 
 const VIEWBOX = 100
 const THICKNESS = 10
@@ -16,20 +16,6 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 const GAP = 1.6
 // Opacité des segments qui ne sont pas mis en avant.
 const DIMMED_OPACITY = 0.25
-
-type DonutArc = DonutSegment & { length: number; start: number }
-
-// Longueur et départ de chaque segment sur le périmètre, dans l'ordre donné.
-const buildArcs = (segments: ReadonlyArray<DonutSegment>): ReadonlyArray<DonutArc> => {
-  const total = sumBy(segments, (segment) => segment.value)
-  if (total === 0) return []
-  const lengths = segments.map((segment) => (segment.value / total) * CIRCUMFERENCE)
-  return segments.map((segment, index) => ({
-    ...segment,
-    length: lengths[index] ?? 0,
-    start: sumBy(lengths.slice(0, index), (length) => length),
-  }))
-}
 
 // Anneau de répartition d'un total. Décoratif : les nombres qu'il illustre
 // s'écrivent à côté, il est donc masqué aux lecteurs d'écran. Les segments
@@ -62,7 +48,7 @@ export function DonutChart({
           strokeWidth={THICKNESS}
           className="stroke-surface-muted"
         />
-        {buildArcs(segments).map((segment) => {
+        {buildDonutArcs({ segments, circumference: CIRCUMFERENCE }).map((segment) => {
           const isHighlighted = highlighted.includes(segment.key)
           const isDimmed = highlighted.length > 0 && !isHighlighted
           return (

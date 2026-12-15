@@ -27,6 +27,11 @@ export function SituationOverview({
 }) {
   const { data: counts } = useSuspenseQuery(indicateurSituationCountsQueryOptions(query))
   const titleId = 'situation-overview-title'
+  const summary = situationSummary({
+    total: counts.total,
+    scopeTotal: counts.scopeTotal,
+    hasSelection: (query.individus?.length ?? 0) > 0,
+  })
   return (
     <section
       aria-labelledby={titleId}
@@ -80,13 +85,7 @@ export function SituationOverview({
           />
         ))}
       </div>
-      <p className="text-xs text-text-muted">
-        {situationSummary({
-          total: counts.total,
-          scopeTotal: counts.scopeTotal,
-          hasSelection: (query.individus?.length ?? 0) > 0,
-        })}
-      </p>
+      {summary ? <p className="text-xs text-text-muted">{summary}</p> : null}
     </section>
   )
 }

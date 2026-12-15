@@ -62,7 +62,7 @@ Une fonction de `apps/kpilote-api` prend les indicateurs d'un `where` (celui que
 
 ### Compteurs
 
-Nouvelle route `GET` (nom au choix du builder, dans le style des routes par lot existantes, par exemple `/indicateurs-compteurs` ; attention à ne pas entrer en collision avec `/indicateurs/{id}`).
+Nouvelle route `GET /compteurs-indicateurs` (le nom évite la collision avec `/indicateurs/{id}`).
 
 Paramètres : ceux de `GET /indicateurs` qui définissent le périmètre (`acces`, `individus`, `recherche`, `rechercheIdentifiant`, `ids`), plus `confiances` et `alertes` (voir ci-dessous). Pas de pagination, pas d'`epingle`.
 
@@ -71,12 +71,13 @@ Réponse :
 ```ts
 {
   total: number                       // indicateurs lisibles du périmètre, sans filtre
+  scopeTotal: number                  // indicateurs du périmètre, lisibles ou non (phrase de synthèse)
   confiances: Record<IndiceConfiance | 'NON_RENSEIGNE', number>  // les cinq clés, zéro compris
   alertes: { EVOLUTION_DEFAVORABLE: number; CIBLE_MANQUANTE: number }
 }
 ```
 
-Les compteurs appliquent la décision 3. Les noms exacts des champs et des valeurs d'enum sont au choix du builder, en respectant `kpilote-common.md` (technique en anglais, termes métier en français) ; les schémas zod vont dans `packages/kpilote-shared`.
+Les compteurs appliquent la décision 3. Le schéma de réponse est `situationCountsApiModelSchema` (`packages/kpilote-shared/src/situation.ts`).
 
 ### Filtres de la liste
 
@@ -98,9 +99,9 @@ Design validé le 2026-12-14, après plusieurs essais sur la page réelle (la pr
 - **Compteur à zéro** : reste affiché, n'est plus cliquable, s'atténue. S'il est déjà actif, il reste cliquable pour pouvoir le retirer.
 - **État actif** : l'étiquette garde son fond clair et prend un contour de sa couleur, pour que le picto reste lisible, sans coche ni gras qui changeraient sa largeur ; les autres étiquettes et les autres segments de l'anneau s'estompent, le segment choisi s'épaissit. La carte d'alerte garde son fond blanc et sa hauteur, prend un contour bleu, et une coche dans un rond bleu remplace son icône. Les boutons portent `aria-pressed`. L'anneau s'anime au clic et quand la répartition change, sauf si l'utilisateur a demandé à réduire les animations.
 - **Pas de rappel des filtres** : étiquettes et tuiles montrent ce qui est actif, un second clic retire un filtre. « Tout effacer » reste à droite du titre du bloc, grisé et inactif sans filtre, pour que rien ne bouge au premier clic.
-- **Phrase de synthèse** sous le bloc, comme Figma : « À l'agrégat de référence (ou : Sur le périmètre sélectionné), N indicateurs sont concernés par l'indice de confiance. Les M restants sont sans données. » N est le `total` des lisibles, M la différence avec `scopeTotal`, les indicateurs du périmètre lisibles ou non. La phrase de Figma sur les indicateurs pour qui aucun indice n'est attendu viendra avec un paramètre « indice de confiance attendu » sur l'indicateur, qui n'existe pas encore.
+- **Phrase de synthèse** sous le bloc, comme Figma : « À l'agrégat de référence (ou : Sur le périmètre sélectionné), N indicateurs sont concernés par l'indice de confiance. Les M restants sont sans données. » N est le `total` des lisibles, M la différence avec `scopeTotal`, les indicateurs du périmètre lisibles ou non. La phrase de Figma sur les indicateurs pour qui aucun indice n'est attendu viendra avec un paramètre « indice de confiance attendu » sur l'indicateur, qui n'existe pas encore. Sans indicateur dans le périmètre (`scopeTotal` à 0), pas de phrase : la liste le dit déjà.
 - **Titre de la liste** : « Mes indicateurs », avec « N indicateurs sur M » quand un filtre est actif. M est le `total` de la route des compteurs (indicateurs lisibles) : une liste filtrée ne contient que des lisibles (décision 5), le rapport compare donc des nombres de même nature. Pas de second appel à la liste.
-- **Chargement** : les compteurs se chargent dans le loader avec la liste, la page s'affiche d'un coup ; une erreur de calcul ne fait tomber que le bloc.
+- **Chargement** : la page n'attend pas les compteurs, qui lisent tout le périmètre et coûtent plus que la liste. Le bloc affiche un squelette de sa taille (comme les cartes), sans message de chargement ; une erreur de calcul ne fait tomber que le bloc. Un changement de filtre garde le bloc précédent jusqu'aux nouveaux compteurs (transition).
 - Pas de bouton « Analyse IA ».
 
 Le bloc vit dans `apps/kpilote-webapp` (composants métier), découpé selon `kpilote-react.md`. Les accords (« 1 évolution défavorable », « 3 évolutions défavorables ») passent par le helper de pluriel existant s'il y en a un.

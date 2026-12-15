@@ -40,9 +40,7 @@ export const indicateurSituationCountsQueryOptions = (params: CountIndicateurSit
     queryKey: ['indicateurs', SITUATION_COUNTS_KEY, params],
     queryFn: () => fetchIndicateurSituationCounts(params),
     staleTime: DEFAULT_STALE_TIME,
-    // Le loader attend les compteurs : une erreur ne doit pas retenir la page derrière
-    // plusieurs tentatives espacées. Une seule nouvelle tentative, puis le bloc l'annonce.
-    retry: 1,
+    retry: retryUnlessRefused,
   })
 
 // Les compteurs du bloc « En un coup d'œil » et les listes filtrées lisent la
@@ -54,16 +52,6 @@ export const invalidateIndicateurSituations = (queryClient: QueryClient) =>
     queryKey: ['indicateurs'],
     predicate: (query) => query.queryKey[1] !== ALL_INDICATEURS_KEY,
   })
-
-// Attendu par le loader avec la liste, pour que la page s'affiche d'un coup ; un
-// `prefetchQuery` ne lève pas : une erreur de calcul ne fait tomber que le bloc.
-export const prefetchIndicateurSituationCounts = ({
-  queryClient,
-  query,
-}: {
-  queryClient: QueryClient
-  query: CountIndicateurSituationsQuery
-}) => queryClient.prefetchQuery(indicateurSituationCountsQueryOptions(query))
 
 // Clé partielle de toutes les listes d'épinglés, quelle que soit la sélection.
 export const indicateursEpinglesKey = ['indicateurs', { epingle: true }] as const

@@ -83,6 +83,23 @@ describe.concurrent('countSituations : indicateurs des alertes', () => {
     ])
   })
 
+  it('trie les noms en français : accents et minuscules à leur place', () => {
+    const named = (id: string, nom: string): IndicateurSituation => ({
+      indicateur: { id, nom },
+      confiance: 'NON_RENSEIGNE',
+      alertes: ['EVOLUTION_DEFAVORABLE'],
+    })
+    const counts = countSituations({
+      situations: [named('IND-Z', 'Zones'), named('IND-E', 'Écoles'), named('IND-B', 'bornes')],
+      filters: NO_FILTER,
+    })
+    expect(counts.alerteIndicateurs.EVOLUTION_DEFAVORABLE.map(({ nom }) => nom)).toEqual([
+      'bornes',
+      'Écoles',
+      'Zones',
+    ])
+  })
+
   it(`s'arrête aux ${ALERTE_INDICATEURS_LIMIT} premiers`, () => {
     const situations = Array.from({ length: ALERTE_INDICATEURS_LIMIT + 3 }, (_, index) => ({
       ...compromisDefavorable,
@@ -97,12 +114,12 @@ describe.concurrent('countSituations : indicateurs des alertes', () => {
 describe.concurrent('matchesSituationFilters : alertes', () => {
   it("retient l'une ou l'autre des alertes sélectionnées", () => {
     const filters = { ...NO_FILTER, alertes: ['EVOLUTION_DEFAVORABLE', 'CIBLE_MANQUANTE'] } as const
-    const sansCible: IndicateurSituation = {
-      indicateur: { id: 'IND-SC', nom: 'sansCible' },
+    const withoutCible: IndicateurSituation = {
+      indicateur: { id: 'IND-SC', nom: 'withoutCible' },
       confiance: 'NON_RENSEIGNE',
       alertes: ['CIBLE_MANQUANTE'],
     }
-    expect(matchesSituationFilters({ situation: sansCible, filters })).toBe(true)
+    expect(matchesSituationFilters({ situation: withoutCible, filters })).toBe(true)
     expect(matchesSituationFilters({ situation: compromisDefavorable, filters })).toBe(true)
     expect(matchesSituationFilters({ situation: securise, filters })).toBe(false)
   })

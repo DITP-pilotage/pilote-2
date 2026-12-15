@@ -64,7 +64,7 @@ export const countSituations: (situations: ReadonlyArray<IndicateurSituation>, f
 - Create: `apps/kpilote-api/src/indicateur/loadIndicateurSituations.ts`
 - Create: `apps/kpilote-api/src/indicateur/queries/countIndicateurSituations.ts` + `.test.ts`
 - Modify: `apps/kpilote-api/src/niveauConfiance/queries/listDerniersNiveauxConfiance.ts` (extraire le cœur)
-- Create: `apps/kpilote-api/src/niveauConfiance/loadDerniersNiveauxConfiance.ts`
+- Create: `apps/kpilote-api/src/niveauConfiance/loadLastNiveauxConfiance.ts`
 - Modify: `apps/kpilote-api/src/indicateur/queries/listIndicateurs.ts` + `.test.ts`, `apps/kpilote-api/src/indicateur/routes.ts` + `routes.test.ts`
 - Modify: `packages/kpilote-shared/src/indicateur.ts` (schémas de query et de réponse)
 - Modify: `docs/taux-progression.md` (tableau des routes, « Quand on modifie »)
@@ -73,8 +73,8 @@ export const countSituations: (situations: ReadonlyArray<IndicateurSituation>, f
 - Consumes: Task 1.
 - Produces:
 ```ts
-// niveauConfiance/loadDerniersNiveauxConfiance.ts — cœur de la lecture par lot
-loadDerniersNiveauxConfiance(lectures: ReadonlyArray<{ indicateurId: string; individuId: string }>): Promise<Map<string /*indicateurId*/, IndiceConfiance>>
+// niveauConfiance/loadLastNiveauxConfiance.ts — cœur de la lecture par lot
+loadLastNiveauxConfiance(lectures: ReadonlyArray<{ indicateurId: string; individuId: string }>): Promise<Map<string /*indicateurId*/, IndiceConfiance>>
 // indicateur/buildIndicateursWhere.ts
 buildIndicateursWhere(query: Pick<ListIndicateursQuery, 'recherche' | 'rechercheIdentifiant' | 'ids' | 'acces' | 'epingle'>): Prisma.IndicateurWhereInput   // permissions comprises
 // indicateur/loadIndicateurSituations.ts
@@ -83,7 +83,7 @@ loadIndicateurSituations({ where, individus }: { where: Prisma.IndicateurWhereIn
 situationFiltersQuerySchema = { confiances: csv de confianceSituationSchema, optionnel }
 listIndicateursQuerySchema étendu de situationFiltersQuerySchema
 countIndicateurSituationsQuerySchema = acces, individus, recherche, rechercheIdentifiant, ids + situationFiltersQuerySchema
-indicateurSituationCountsApiModelSchema = { total, confiances }   // = SituationCounts
+situationCountsApiModelSchema = { total, scopeTotal, confiances }   // = SituationCounts
 // route
 GET /compteurs-indicateurs → countIndicateurSituations({ query }): ResultAsync<SituationCounts, never>
 ```
@@ -99,9 +99,9 @@ GET /compteurs-indicateurs → countIndicateurSituations({ query }): ResultAsync
   - avec un filtre, un indicateur non lisible sort de la liste ; sans filtre, il reste (régression).
   - `total` de la liste filtrée égale la somme des compteurs des confiances sélectionnées.
 - [ ] **Step 3:** `pnpm -F @pilote/kpilote-api test countIndicateurSituations listIndicateurs` → FAIL.
-- [ ] **Step 4:** extraire `loadDerniersNiveauxConfiance` (la requête `getDerniersNiveauxConfiance` et le `keyBy`), `listDerniersNiveauxConfiance` l'appelle ; ses tests restent verts sans modification.
+- [ ] **Step 4:** extraire `loadLastNiveauxConfiance` (la requête `getDerniersNiveauxConfiance` et le `keyBy`), `listDerniersNiveauxConfiance` l'appelle ; ses tests restent verts sans modification.
 - [ ] **Step 5:** extraire `buildIndicateursWhere` de `listIndicateurs` (filtres + `withIndicateurReadPermission`).
-- [ ] **Step 6:** `loadIndicateurSituations` : `findMany({ where, select: { id: true } })`, `resolveIndividusCibles`, `loadDerniersNiveauxConfiance`, une situation par indicateur lisible.
+- [ ] **Step 6:** `loadIndicateurSituations` : `findMany({ where, select: { id: true } })`, `resolveIndividusCibles`, `loadLastNiveauxConfiance`, une situation par indicateur lisible.
 - [ ] **Step 7:** `countIndicateurSituations` : where → situations → `countSituations`. `listIndicateurs` : si un filtre de situation est présent, `where = { AND: [where, { id: { in: idsRetenus } }] }` avec `idsRetenus` = situations qui passent `matchesSituationFilters`, avant `buildSegments`.
 - [ ] **Step 8:** route `GET /compteurs-indicateurs` dans `indicateur/routes.ts` (description OpenAPI : lisibles, recalcul croisé) ; description de `GET /indicateurs` complétée pour `confiances`. Test de route : 200 et forme de la réponse.
 - [ ] **Step 9:** tests → PASS ; `pnpm -F @pilote/kpilote-api lint`, `pnpm -F @pilote/kpilote-shared lint`, suite API complète.

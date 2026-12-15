@@ -1465,23 +1465,24 @@ const main = async () => {
 
   const contactsUtilesCount = 4
 
-  // Niveaux de confiance du bloc « En un coup d'œil » (seedData/situationOverview.ts). Les
-  // commentaires CONFIANCE de ditp.admin sur chaque couple sont remplacés à chaque
-  // passage, texte modifié compris : celui du seed reste le dernier publié, donc
-  // celui que lisent la carte et le bloc.
+  // Niveaux de confiance du bloc « En un coup d'œil » (seedData/situationOverview.ts). Tous
+  // les commentaires CONFIANCE de ditp.admin sur NAT-FR sont remplacés à chaque passage,
+  // y compris ceux d'un indicateur retiré de la liste : celui du seed reste le dernier
+  // publié, donc celui que lisent la carte et le bloc.
   const confianceIndividu = await prisma.individu.findUniqueOrThrow({
     where: { publicId: NIVEAUX_CONFIANCE_INDIVIDU },
     select: { id: true },
   })
+  await prisma.commentaire.deleteMany({
+    where: {
+      createdBy: ditpAdmin.id,
+      indicateurIndividu: { individuId: confianceIndividu.id, type: 'CONFIANCE' },
+    },
+  })
+  let niveauxConfianceCount = 0
   for (const item of niveauxConfianceSeed) {
     const indicateurId = indicateursParPublicId.get(item.indicateur)
     if (!indicateurId) continue
-    await prisma.commentaire.deleteMany({
-      where: {
-        createdBy: ditpAdmin.id,
-        indicateurIndividu: { indicateurId, individuId: confianceIndividu.id, type: 'CONFIANCE' },
-      },
-    })
     const commentaireId = uuidv7()
     await prisma.commentaire.create({
       data: {
@@ -1505,11 +1506,12 @@ const main = async () => {
         updatedBy: ditpAdmin.id,
       },
     })
+    niveauxConfianceCount += 1
   }
 
   const widgetLiaisonsCount = widgetsSeed.reduce((acc, w) => acc + w.referentielPublicIds.length, 0)
   console.log(
-    `Seed terminé : ${indicateursSeed.length} indicateurs, ${utilisateursSeed.length} utilisateurs, ${permissionsCount} permissions indicateur, ${referentielsSeed.length} référentiels, ${individusSeed.length} individus, ${liaisonsCount} liaisons indicateur-référentiel, ${relationsSeed.length} relations, ${valeursCount} valeurs écrites, ${objectifsCount} objectifs écrits (créés ou restaurés ; les lignes déjà conformes ne sont pas réécrites), ${valeursHorsJeuCount} valeurs et ${objectifsHorsJeuCount} objectifs hors jeu supprimés,${widgetsSeed.length} widgets, ${widgetLiaisonsCount} liaisons référentiel-widget, ${axesSeed.length} axes (${niveauxAxeCount} niveaux, ${modalitesCount} modalités), ${indicateursAxesSeed.length} indicateurs à axes (${valeursAxesCount} valeurs écrites), ${collectionsSeed.length} collections (${collectionLiaisonsCount} liaisons collection-indicateur, ${collectionPermissionsCount} permissions collection, ${collectionResponsablesCount} responsable collection, ${contactsUtilesCount} contacts utiles), ${indicateurResponsablesCount} responsables indicateur, ${niveauxConfianceSeed.length} niveaux de confiance.`,
+    `Seed terminé : ${indicateursSeed.length} indicateurs, ${utilisateursSeed.length} utilisateurs, ${permissionsCount} permissions indicateur, ${referentielsSeed.length} référentiels, ${individusSeed.length} individus, ${liaisonsCount} liaisons indicateur-référentiel, ${relationsSeed.length} relations, ${valeursCount} valeurs écrites, ${objectifsCount} objectifs écrits (créés ou restaurés ; les lignes déjà conformes ne sont pas réécrites), ${valeursHorsJeuCount} valeurs et ${objectifsHorsJeuCount} objectifs hors jeu supprimés,${widgetsSeed.length} widgets, ${widgetLiaisonsCount} liaisons référentiel-widget, ${axesSeed.length} axes (${niveauxAxeCount} niveaux, ${modalitesCount} modalités), ${indicateursAxesSeed.length} indicateurs à axes (${valeursAxesCount} valeurs écrites), ${collectionsSeed.length} collections (${collectionLiaisonsCount} liaisons collection-indicateur, ${collectionPermissionsCount} permissions collection, ${collectionResponsablesCount} responsable collection, ${contactsUtilesCount} contacts utiles), ${indicateurResponsablesCount} responsables indicateur, ${niveauxConfianceCount} niveaux de confiance.`,
   )
 }
 

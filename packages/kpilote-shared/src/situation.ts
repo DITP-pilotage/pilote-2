@@ -1,7 +1,7 @@
-import { countBy, sortBy } from 'es-toolkit'
+import { countBy } from 'es-toolkit'
 import { z } from 'zod'
 
-import { indiceConfianceSchema } from './indiceConfiance'
+import { indiceConfianceSchema } from './niveauConfiance'
 import { idsFilterSchema } from './pagination'
 import { indicateurPublicIdSchema } from './publicIds'
 
@@ -162,7 +162,9 @@ export const countSituations = ({
     forAlertes.filter((situation) => situation.alertes.includes(alerte))
   const alerteCountOf = (alerte: AlerteIndicateur): number => raisingOf(alerte).length
   const alerteIndicateursOf = (alerte: AlerteIndicateur): AlerteIndicateurApiModel[] =>
-    sortBy(raisingOf(alerte), [(situation) => situation.indicateur.nom])
+    // En français : « Écoles » se range parmi les E, pas après Z.
+    raisingOf(alerte)
+      .toSorted((a, b) => a.indicateur.nom.localeCompare(b.indicateur.nom, 'fr'))
       .slice(0, ALERTE_INDICATEURS_LIMIT)
       .map((situation) => situation.indicateur)
   return {

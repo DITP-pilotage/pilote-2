@@ -8,7 +8,9 @@ export type CategorieColor = {
 }
 
 const NON_RENSEIGNE_COLOR: CategorieColor = {
-  selection: 'border-text-muted bg-surface-muted text-text-muted',
+  // Contour marqué comme les autres niveaux : sans lui, la pastille sélectionnée
+  // semblait désactivée.
+  selection: 'border-text-muted bg-surface-muted text-text ring-1 ring-text-muted',
   fill: 'bg-confiance-non-renseigne',
   ring: 'stroke-confiance-non-renseigne',
 }

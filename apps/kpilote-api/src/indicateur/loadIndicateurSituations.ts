@@ -68,8 +68,9 @@ const ALERTE_CHECKS: Record<AlerteIndicateur, (reading: Reading) => Promise<bool
 // Situation de chaque indicateur lisible du périmètre, sur son individu lu,
 // avec les mêmes lectures que la carte indicateur. Un indicateur sans individu
 // lu est absent de la Map. Clé : id interne de l'indicateur.
-// Seules les `alertes` demandées sont évaluées : chacune résout une série par
-// indicateur, et une liste filtrée n'a besoin que des alertes qu'elle filtre.
+// Seules les `alertes` demandées sont évaluées : chacune fait ses lectures par
+// indicateur (la série pour l'évolution, les objectifs pour la cible), et une
+// liste filtrée n'a besoin que des alertes qu'elle filtre.
 export const loadIndicateurSituations = async ({
   where,
   individus,
@@ -102,7 +103,7 @@ export const loadIndicateurSituations = async ({
       })),
     ),
     // Une tâche par indicateur et par alerte, dans une seule file : chacune ouvre
-    // un contexte de résolution, on borne ceux qui vivent en même temps.
+    // ses lectures, on borne celles qui vivent en même temps.
     withConcurrency(
       checks.map(({ reading, alerte }) => async () => ({
         indicateurId: reading.indicateur.id,

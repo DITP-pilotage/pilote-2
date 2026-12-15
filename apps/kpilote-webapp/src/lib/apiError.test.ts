@@ -46,16 +46,16 @@ describe('apiErrorOf', () => {
   })
 })
 
-describe('retryUnlessRefused', () => {
-  const errorOfStatus = async (status: number): Promise<Error> => {
-    server.use(
-      http.put(apiUrl('/indicateurs/IND-1/epingle'), () => new HttpResponse(null, { status })),
-    )
-    const error = await errorOfPin()
-    if (error instanceof Error) return error
-    throw new Error('La requête aurait dû échouer.')
-  }
+const errorOfStatus = async (status: number): Promise<Error> => {
+  server.use(
+    http.put(apiUrl('/indicateurs/IND-1/epingle'), () => new HttpResponse(null, { status })),
+  )
+  const error = await errorOfPin()
+  if (error instanceof Error) return error
+  throw new Error('La requête aurait dû échouer.')
+}
 
+describe('retryUnlessRefused', () => {
   it('ne rejoue pas un refus de l’API', async () => {
     expect(retryUnlessRefused(0, await errorOfStatus(400))).toBe(false)
     expect(retryUnlessRefused(0, await errorOfStatus(404))).toBe(false)

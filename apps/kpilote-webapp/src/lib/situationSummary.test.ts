@@ -22,4 +22,8 @@ describe.concurrent('situationSummary', () => {
       'Sur le périmètre sélectionné, 12 indicateurs sont concernés par l’indice de confiance.',
     )
   })
+
+  it('ne dit rien quand le périmètre ne compte aucun indicateur', () => {
+    expect(situationSummary({ total: 0, scopeTotal: 0, hasSelection: true })).toBeNull()
+  })
 })
