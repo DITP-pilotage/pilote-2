@@ -166,7 +166,6 @@
   /* Largeurs maximales */
   --container-palette: 40rem;
   --container-dialog: 44rem;
-  --container-comment: 78ch; /* une ligne de commentaire reste lisible */
 
   /* Animations Collapsible (radix expose --radix-collapsible-content-height). */
   --animate-collapsible-down: collapsible-down 220ms ease-out;

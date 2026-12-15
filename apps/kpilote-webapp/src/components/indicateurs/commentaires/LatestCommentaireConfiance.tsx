@@ -21,7 +21,7 @@ export function LatestCommentaireConfiance({ commentaire }: { commentaire: Comme
       {commentaire.contenu ? (
         <RenduContenuHtml
           html={commentaire.contenu}
-          className="mt-1.5 line-clamp-5 max-w-comment text-sm leading-relaxed text-text"
+          className="mt-1.5 line-clamp-5 text-sm leading-relaxed text-text"
         />
       ) : null}
     </div>

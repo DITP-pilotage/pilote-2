@@ -20,7 +20,7 @@ const twMerge = extendTailwindMerge({
       ],
       shadow: ['raised', 'field', 'field-search', 'popover', 'palette', 'dialog', 'row-current'],
       spacing: ['app-header', 'control', 'stickybar', 'row-dense', 'sticky-offset'],
-      container: ['palette', 'dialog', 'comment'],
+      container: ['palette', 'dialog'],
     },
   },
 })

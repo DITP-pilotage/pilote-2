@@ -61,12 +61,8 @@ export function FilCommentaireCard({
       onBlur={onBlur}
       className="py-3.5 last:pb-0 focus:outline-none"
     >
-      {/* L'entrée a la largeur de lecture du texte, en-tête compris : « Modifier » reste
-          au bord du commentaire au lieu de partir au bord de la page. Les filets entre
-          les entrées, eux, gardent toute la largeur. */}
       <div
         className={clsxm(
-          'max-w-comment',
           // Le contour dit lequel des commentaires le lien visait.
           isFocused && 'rounded-md outline outline-2 outline-offset-4 outline-primary',
         )}
