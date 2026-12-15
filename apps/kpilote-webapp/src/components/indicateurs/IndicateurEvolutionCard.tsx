@@ -6,10 +6,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Suspense, useDeferredValue, useState } from 'react'
 
 import { EvolutionDecompositionControl } from '@/components/indicateurs/EvolutionDecompositionControl'
-import {
-  DEFAULT_EVOLUTION_PERIOD,
-  type EvolutionPeriod,
-} from '@/components/indicateurs/evolutionPeriod'
+import { type EvolutionPeriod } from '@/components/indicateurs/evolutionPeriod'
 import { EvolutionPeriodControl } from '@/components/indicateurs/EvolutionPeriodControl'
 import { listEvolutionSeries } from '@/components/indicateurs/evolutionSeries'
 import { listEvolutionTableAxes } from '@/components/indicateurs/evolutionTable'
@@ -62,7 +59,9 @@ export function IndicateurEvolutionCard({
   const individuNom = individus.find((individu) => individu.id === individuId)?.nom
   const [view, setView] = useState<EvolutionView>('CHART')
   const [showEnsemble, setShowEnsemble] = useState(true)
-  const [period, setPeriod] = useState<EvolutionPeriod>(DEFAULT_EVOLUTION_PERIOD)
+  // Tant que rien n'est choisi, la période se déduit des valeurs (`resolvePeriod`), que
+  // seuls le graphique et le contrôle lisent.
+  const [chosenPeriod, setChosenPeriod] = useState<EvolutionPeriod | null>(null)
 
   // Une décomposition se charge en arrière-plan : le graphique, le tableau et la période
   // restent sur l'affichage précédent, estompé, au lieu de céder la place au chargement
@@ -106,7 +105,7 @@ export function IndicateurEvolutionCard({
       legend={legend}
       showEnsemble={shownShowEnsemble}
       decomposition={decomposition}
-      period={period}
+      chosenPeriod={chosenPeriod}
     />
   )
 
@@ -145,8 +144,8 @@ export function IndicateurEvolutionCard({
                   indicateurId={indicateurId}
                   individuId={individuId}
                   series={series}
-                  period={period}
-                  onPeriodChange={setPeriod}
+                  chosenPeriod={chosenPeriod}
+                  onPeriodChange={setChosenPeriod}
                 />
               </Suspense>
             </div>

@@ -3,7 +3,11 @@ import { useSuspenseQueries } from '@tanstack/react-query'
 import { format } from 'echarts/core'
 import ReactECharts from 'echarts-for-react'
 
-import { type EvolutionPeriod, resolvePeriodRange } from '@/components/indicateurs/evolutionPeriod'
+import {
+  type EvolutionPeriod,
+  resolvePeriod,
+  resolvePeriodRange,
+} from '@/components/indicateurs/evolutionPeriod'
 import { type AxisTooltipParam } from '@/components/indicateurs/IndicateurValeursChart'
 import {
   buildMonthAxis,
@@ -33,7 +37,7 @@ type IndicateurValeursDecomposeesChartProps = {
   showEnsemble: boolean
   decomposition: Decomposition
   axeNom: string
-  period: EvolutionPeriod
+  chosenPeriod: EvolutionPeriod | null
 }
 
 // Avec plusieurs séries, un mois sans valeur est fréquent : on n'affiche que
@@ -80,7 +84,7 @@ function DecomposedChart({
   showEnsemble,
   decomposition,
   axeNom,
-  period,
+  chosenPeriod,
 }: IndicateurValeursDecomposeesChartProps) {
   // Une lecture par modalité, la même que celle du sélecteur : le cache est partagé.
   // L'ensemble est la lecture du graphique simple, déjà chargée par la fiche.
@@ -103,11 +107,12 @@ function DecomposedChart({
       valeurs: results[index]?.data.items ?? [],
     })),
   ]
+  const displayedValeurs = displayedSeries.flatMap((serie) => serie.valeurs)
   const multi = buildMonthlyMultiSeries({
     series: displayedSeries,
     range: resolvePeriodRange({
-      period,
-      bounds: monthBoundsOf(displayedSeries.flatMap((serie) => serie.valeurs)),
+      period: resolvePeriod({ chosenPeriod, valeurs: displayedValeurs }),
+      bounds: monthBoundsOf(displayedValeurs),
     }),
   })
   const modaliteSeries = multi.series.filter((serie) => serie.key !== ENSEMBLE_KEY)
