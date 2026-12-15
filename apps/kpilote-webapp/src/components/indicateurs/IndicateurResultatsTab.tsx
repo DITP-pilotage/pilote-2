@@ -62,7 +62,6 @@ export function IndicateurResultatsTab({
                 sensSouhaite={sensSouhaite}
                 cibleAttendue={cibleAttendue}
                 modalites={modalites}
-                legend={legend}
               />
 
               <Section

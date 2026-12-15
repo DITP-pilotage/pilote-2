@@ -6,8 +6,6 @@ import { clsxm } from './clsxm'
 type CardSectionProps = {
   /** Nom de la rubrique, en casse normale : les capitales viennent du style. */
   label: ReactNode
-  /** Ce qui précise le libellé, à sa suite : la modalité affichée, par exemple. */
-  details?: string | undefined
   /** À la suite du libellé : l'état que la rubrique résume. */
   badge?: ReactNode
   /** En regard du libellé, à droite : un pourcentage, un statut, une action. */
@@ -19,7 +17,7 @@ type CardSectionProps = {
 // façon de nommer une donnée dans une carte ou une synthèse : la même information porte
 // le même libellé, à la même place, d'un écran à l'autre. Les rubriques s'empilent dans
 // un `CardSectionStack`, qui porte leur espacement.
-export function CardSection({ label, details, badge, aside, children }: CardSectionProps) {
+export function CardSection({ label, badge, aside, children }: CardSectionProps) {
   return (
     <div className="flex min-w-0 flex-col">
       <div className="flex items-center justify-between gap-3">
@@ -28,9 +26,6 @@ export function CardSection({ label, details, badge, aside, children }: CardSect
         <div className="flex min-w-0 items-center gap-3">
           <Text as="p" variant="eyebrow">
             {label}
-            {details ? (
-              <span className="ml-1.5 font-normal normal-case tracking-normal">{details}</span>
-            ) : null}
           </Text>
           {badge ? <div className="flex h-4 shrink-0 items-center">{badge}</div> : null}
         </div>

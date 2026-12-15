@@ -31,7 +31,6 @@ type IndicateurSynthesePanelProps = {
   sensSouhaite: SensSouhaite
   cibleAttendue: boolean
   modalites: ReadonlyArray<string>
-  legend: string | null
 }
 
 // Synthèse de la fiche. À gauche, le chiffré : un seul chiffre en grand (la valeur
@@ -45,7 +44,6 @@ export function IndicateurSynthesePanel({
   sensSouhaite,
   cibleAttendue,
   modalites,
-  legend,
 }: IndicateurSynthesePanelProps) {
   const [{ data: synthese }, { data: valeurs }, { data: latestTaux }] = useSuspenseQueries({
     queries: [
@@ -68,7 +66,7 @@ export function IndicateurSynthesePanel({
     <section className="grid rounded-lg border border-border bg-surface lg:grid-cols-2">
       <CardSectionStack className="px-6 py-5">
         <div className="grid gap-4 sm:grid-cols-2">
-          <CardSection label="Valeur d'avancement" details={legend ?? undefined}>
+          <CardSection label="Valeur d'avancement">
             <IndicateurValeur valeur={latest} unite={unite} size="lg" />
           </CardSection>
           {latest !== null && (
