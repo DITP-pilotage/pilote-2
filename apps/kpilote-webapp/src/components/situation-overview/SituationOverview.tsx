@@ -46,7 +46,7 @@ export function SituationOverview({
           type="button"
           disabled={!hasSituationFilter(filters)}
           onClick={() => onFiltersChange(NO_SITUATION_FILTER)}
-          className="cursor-pointer text-sm text-primary underline disabled:cursor-default disabled:text-text-muted disabled:no-underline"
+          className="cursor-pointer text-sm text-primary underline disabled:cursor-default disabled:text-disabled-foreground disabled:no-underline"
         >
           Tout effacer
         </button>

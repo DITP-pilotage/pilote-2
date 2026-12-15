@@ -25,20 +25,27 @@
   /* Borders : `border` pour le cadre d'un objet et les filets de structure,
    * `border-strong` pour le contour d'un contrôle, `border-subtle` pour les
    * séparateurs de lignes à l'intérieur d'un objet. */
-  --color-border: #e0e0e0;
+  --color-border: #dddddd;
   --color-border-strong: #cecece;
   --color-border-subtle: #eeeeee;
 
+  /* Arrondis du DSFR : 4 px au plus pour un cadre, un champ ou un badge. Les boutons
+   * restent à angles droits (`rounded-none`, voir `Button`). */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
+
   --shadow-raised: 0 1px 3px rgba(0, 0, 18, 0.16);
 
-  /* Texte */
+  /* Texte : les trois gris du DSFR (titre, texte courant, mention). #929292 y est réservé
+   * à l'état désactivé : son contraste sur blanc (3,1:1) ne suffit pas au RGAA. */
   --color-text: #161616;
-  --color-text-muted: #666666;
-  --color-text-subtle: #929292;
+  --color-text-muted: #3a3a3a;
+  --color-text-subtle: #666666;
 
-  /* Bleu République — accent */
+  /* Bleu France : titre de page, liens, actions et élément actif. */
   --color-primary: #000091;
-  --color-primary-hover: #1212a8;
+  --color-primary-hover: #1212ff;
   --color-primary-foreground: #ffffff;
   --color-primary-tinted: #ececfe;
   --color-blue-425: #0a76f6;
