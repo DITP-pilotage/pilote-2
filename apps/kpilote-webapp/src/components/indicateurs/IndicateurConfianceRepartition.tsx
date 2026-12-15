@@ -38,7 +38,7 @@ export function IndicateurConfianceRepartition({
   // Sans carte, les compteurs et le tableau restent, sans bloc vide à la place de la carte.
   const carte = referentiel.widgets.find((widget) => hasWidgetRenderer(widget.type))
 
-  const description = `Dernier niveau de confiance publié des ${individus.length} ${pluralize({
+  const description = `Dernier indice de confiance publié des ${individus.length} ${pluralize({
     count: individus.length,
     singular: 'individu',
     plural: 'individus',
@@ -48,7 +48,7 @@ export function IndicateurConfianceRepartition({
     <Section
       id={id}
       tone="plain"
-      title="Niveaux de confiance par individu"
+      title="Indices de confiance par individu"
       description={description}
     >
       {/* Section enveloppe ses enfants dans un seul bloc : l'espacement se pose ici. */}
@@ -71,7 +71,7 @@ export function IndicateurConfianceRepartition({
         <div className={clsxm('grid grid-cols-1 gap-5', carte && 'lg:grid-cols-2')}>
           {carte ? (
             // min-w-0 : le canvas de la carte ne doit pas élargir la colonne au redimensionnement.
-            <Card title="Carte des niveaux de confiance" className="min-w-0">
+            <Card title="Carte des indices de confiance" className="min-w-0">
               <WidgetRenderer
                 widget={carte}
                 indicateurId={indicateurId}

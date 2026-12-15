@@ -47,7 +47,7 @@ export function buildCollectionActions(
     },
     {
       id: `collection:${collection.id}:confiance`,
-      label: 'Voir le niveau de confiance',
+      label: 'Voir l’indice de confiance',
       icon: ShieldCheck,
       run: goToOnglet('confiance'),
     },

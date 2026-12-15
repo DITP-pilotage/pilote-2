@@ -52,7 +52,7 @@ export function RepartitionConfiance({
             onClick={() => setTri('niveau')}
             className="justify-self-end"
           >
-            Niveau de confiance
+            Indice de confiance
           </EnTeteTri>
         </>
       }

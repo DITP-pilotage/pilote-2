@@ -33,7 +33,7 @@ export function IndicateurSyntheseConfiance() {
   return (
     <div className="flex h-full flex-col">
       <CardSection
-        label="Niveau de confiance"
+        label="Indice de confiance"
         badge={
           latest ? (
             // Un niveau tout juste publié charge son indice sans suspendre le bloc.
@@ -47,7 +47,7 @@ export function IndicateurSyntheseConfiance() {
         aside={
           latest && canEdit ? (
             <IconButton
-              label="Modifier le niveau de confiance"
+              label="Modifier l’indice de confiance"
               onClick={() => openNiveauConfianceModal(latest)}
               className="-mr-2"
             >
@@ -60,7 +60,7 @@ export function IndicateurSyntheseConfiance() {
           <LatestCommentaireConfiance commentaire={latest} />
         ) : (
           <p className="text-sm text-text-subtle">
-            Aucun niveau de confiance publié pour cet individu.
+            Aucun indice de confiance publié pour cet individu.
           </p>
         )}
       </CardSection>
@@ -85,7 +85,7 @@ export function IndicateurSyntheseConfiance() {
             className="ml-auto"
           >
             <Pencil />
-            {brouillon ? 'Reprendre le brouillon' : 'Ajouter un niveau de confiance'}
+            {brouillon ? 'Reprendre le brouillon' : 'Ajouter un indice de confiance'}
           </Button>
         ) : null}
       </div>

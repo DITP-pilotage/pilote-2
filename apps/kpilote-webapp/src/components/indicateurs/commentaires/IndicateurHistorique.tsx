@@ -74,7 +74,7 @@ export function IndicateurHistorique({
       id={id}
       tone="plain"
       title={individuNom ? `Historique pour ${individuNom}` : 'Historique'}
-      description="Niveaux de confiance et commentaires publiés sur cet individu, du plus récent au plus ancien."
+      description="Indices de confiance et commentaires publiés sur cet individu, du plus récent au plus ancien."
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
@@ -97,7 +97,7 @@ export function IndicateurHistorique({
               Ajouter un commentaire
             </Button>
             <Button type="button" onClick={addNiveauConfiance}>
-              Ajouter un niveau de confiance
+              Ajouter un indice de confiance
             </Button>
           </div>
         ) : null}

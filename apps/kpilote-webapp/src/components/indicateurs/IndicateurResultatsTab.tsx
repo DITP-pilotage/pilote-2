@@ -99,7 +99,7 @@ export function IndicateurResultatsTab({
                 </div>
               </Section>
 
-              <Suspense fallback={<RouteLoading message="Chargement des niveaux de confiance…" />}>
+              <Suspense fallback={<RouteLoading message="Chargement des indices de confiance…" />}>
                 <IndicateurConfianceRepartition
                   id={INDICATEUR_SECTION_IDS.confiance}
                   indicateurId={indicateurId}

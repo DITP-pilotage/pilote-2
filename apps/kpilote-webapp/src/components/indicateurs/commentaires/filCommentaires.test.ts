@@ -65,7 +65,7 @@ describe('buildFiltresFil', () => {
 
     expect(filtres).toEqual([
       { value: 'TOUS', label: 'Tous', count: 3 },
-      { value: 'CONFIANCE', label: 'Niveaux de confiance', count: 1 },
+      { value: 'CONFIANCE', label: 'Indices de confiance', count: 1 },
       { value: 'DEFAUT', label: 'Commentaires', count: 2 },
     ])
   })
@@ -74,13 +74,13 @@ describe('buildFiltresFil', () => {
 describe('emptyTitleOfFil', () => {
   it("dit que rien n'est publié quand le fil est vide", () => {
     expect(emptyTitleOfFil({ publies: [], filtre: 'TOUS' })).toBe(
-      'Aucun niveau de confiance ni commentaire publié pour le moment.',
+      'Aucun indice de confiance ni commentaire publié pour le moment.',
     )
   })
 
   it('nomme le type filtré quand le filtre vide le fil', () => {
     expect(emptyTitleOfFil({ publies: [ancienCommentaire], filtre: 'CONFIANCE' })).toBe(
-      'Aucun niveau de confiance publié pour le moment.',
+      'Aucun indice de confiance publié pour le moment.',
     )
   })
 })

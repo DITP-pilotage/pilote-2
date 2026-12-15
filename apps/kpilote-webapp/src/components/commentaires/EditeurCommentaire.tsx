@@ -120,7 +120,7 @@ function EditeurInterne({
         {avecNiveauConfiance && (
           <div className="mb-5">
             <Text variant="caption" weight="semibold" tone="muted" className="mb-2 block">
-              Niveau de confiance
+              Indice de confiance
             </Text>
             <Controller
               control={form.control}
@@ -155,7 +155,7 @@ function EditeurInterne({
               <>
                 {publicationBloquee && (
                   <Text variant="caption" tone="muted">
-                    Un niveau de confiance est requis pour publier.
+                    Un indice de confiance est requis pour publier.
                   </Text>
                 )}
                 <Button variant="secondary" size="sm" type="submit" disabled={enCours}>

@@ -13,7 +13,7 @@ export function IndicateurCardConfiance({
 }) {
   return (
     <div className="border-t border-border-subtle pt-4">
-      <CardSection label="Niveau de confiance">
+      <CardSection label="Indice de confiance">
         <CategorieConfiancePill categorie={dernierNiveau?.indice ?? NON_RENSEIGNE} />
       </CardSection>
     </div>

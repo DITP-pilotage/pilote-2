@@ -6,7 +6,7 @@ import { Button } from '@pilote/kpilote-ui/Button'
 export type TypeBrouillon = 'niveau' | 'commentaire'
 
 const LIBELLE_BROUILLON: Record<TypeBrouillon, string> = {
-  niveau: 'un brouillon de niveau de confiance',
+  niveau: 'un brouillon d’indice de confiance',
   commentaire: 'un brouillon de commentaire',
 }
 

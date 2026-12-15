@@ -21,7 +21,7 @@ type FormValues = z.infer<typeof formSchema>
 // Ce qui manque pour publier ; null quand le niveau peut l'être. Un niveau de confiance
 // se publie avec sa justification : sans elle, il s'afficherait seul dans la synthèse.
 const publishBlockerOf = ({ indice, contenu }: Partial<FormValues>): string | null => {
-  if (!indice) return 'Choisissez un niveau de confiance pour publier.'
+  if (!indice) return 'Choisissez un indice de confiance pour publier.'
   if (!contenu?.trim()) return 'Rédigez une justification pour publier.'
   return null
 }
@@ -29,9 +29,9 @@ const publishBlockerOf = ({ indice, contenu }: Partial<FormValues>): string | nu
 // Les mêmes trois titres que la modale de commentaire : ajout, modification d'un
 // élément publié, reprise d'un brouillon.
 const titleOf = (commentaire: CommentaireApiModel | null): string => {
-  if (!commentaire) return 'Ajouter un niveau de confiance'
-  if (commentaire.statut === 'PUBLIE') return 'Modifier le niveau de confiance'
-  return 'Reprendre le brouillon de niveau de confiance'
+  if (!commentaire) return 'Ajouter un indice de confiance'
+  if (commentaire.statut === 'PUBLIE') return 'Modifier l’indice de confiance'
+  return 'Reprendre le brouillon d’indice de confiance'
 }
 
 const aideOf = ({
@@ -88,7 +88,7 @@ export function ModaleNiveauConfianceFormulaire({
       <div className="flex flex-col gap-5">
         <div>
           <Text variant="kicker" className="mb-2 block">
-            Niveau de confiance
+            Indice de confiance
           </Text>
           <Controller
             control={form.control}

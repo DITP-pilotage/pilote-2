@@ -81,7 +81,7 @@ export function FilCommentaireCard({
             </Suspense>
           ) : null}
           <span className="font-medium text-text">
-            {avecNiveau ? 'Niveau de confiance' : 'Commentaire'}
+            {avecNiveau ? 'Indice de confiance' : 'Commentaire'}
           </span>
           <span className="text-text-subtle">{formatDateHeureFr(commentaire.updatedAt)}</span>
           <span className="text-text-subtle">{libelleAuteur(commentaire.auteurModification)}</span>
