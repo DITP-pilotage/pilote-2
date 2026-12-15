@@ -84,7 +84,6 @@ export function IndicateurSyntheseConfiance() {
             onClick={addNiveauConfiance}
             className="ml-auto"
           >
-            <Pencil />
             {brouillon ? 'Reprendre le brouillon' : 'Ajouter un indice de confiance'}
           </Button>
         ) : null}
