@@ -30,7 +30,6 @@ type IndicateurSynthesePanelProps = {
   unite: UniteIndicateurApiModel | null
   sensSouhaite: SensSouhaite
   cibleAttendue: boolean
-  referentielNom: string | null
   modalites: ReadonlyArray<string>
   legend: string | null
 }
@@ -45,7 +44,6 @@ export function IndicateurSynthesePanel({
   unite,
   sensSouhaite,
   cibleAttendue,
-  referentielNom,
   modalites,
   legend,
 }: IndicateurSynthesePanelProps) {
@@ -92,7 +90,6 @@ export function IndicateurSynthesePanel({
           referentielId={referentielId}
           individuId={individuId}
           modalites={modalites}
-          details={[referentielNom, legend, unite?.abbreviation].filter(Boolean).join(' · ')}
         />
       </CardSectionStack>
 

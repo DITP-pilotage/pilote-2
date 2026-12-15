@@ -222,7 +222,6 @@ function IndicateurDetailComponent() {
   const individuId = search.individu
   const referentielId = search.referentiel
   const referentielIds = indicateur.referentiels.map((c) => c.id)
-  const referentielNom = indicateur.referentiels.find((c) => c.id === referentielId)?.nom ?? null
   // L'individu se choisit dans la barre de l'onglet Résultats et dans celle du tableau des
   // valeurs.
   const changeIndividu = ({ individu, referentiel }: { individu: string; referentiel: string }) => {
@@ -302,7 +301,6 @@ function IndicateurDetailComponent() {
               unite={indicateur.unite}
               sensSouhaite={indicateur.sensSouhaite}
               cibleAttendue={indicateur.cibleAttendue}
-              referentielNom={referentielNom}
               modalites={modalites}
               legend={selectionLabel({ axes, selection })}
               axes={axes}

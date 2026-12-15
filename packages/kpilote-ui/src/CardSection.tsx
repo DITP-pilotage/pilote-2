@@ -6,7 +6,7 @@ import { clsxm } from './clsxm'
 type CardSectionProps = {
   /** Nom de la rubrique, en casse normale : les capitales viennent du style. */
   label: ReactNode
-  /** Ce qui précise le libellé, à sa suite : un référentiel, une modalité, une unité. */
+  /** Ce qui précise le libellé, à sa suite : la modalité affichée, par exemple. */
   details?: string | undefined
   /** À la suite du libellé : l'état que la rubrique résume. */
   badge?: ReactNode

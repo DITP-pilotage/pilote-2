@@ -16,15 +16,12 @@ export function MedianeView({
   referentielId,
   individuId,
   modalites,
-  details,
 }: {
   indicateurId: string
   referentielId: string
   /** Individu observé : son point est placé sur l'axe. */
   individuId: string
   modalites: ReadonlyArray<string>
-  /** Ce que la comparaison couvre : référentiel, modalité, unité. */
-  details: string
 }) {
   const { data: remarquables } = useSuspenseQuery(
     indicateurValeursRemarquablesQueryOptions(indicateurId, referentielId, modalites),
@@ -39,7 +36,7 @@ export function MedianeView({
   })
 
   return (
-    <CardSection label="Données de comparaison" details={details}>
+    <CardSection label="Données de comparaison">
       {viewModel === null ? (
         <p className="text-sm text-text-subtle">Comparaison indisponible</p>
       ) : (

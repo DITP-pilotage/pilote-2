@@ -23,7 +23,6 @@ export function IndicateurResultatsTab({
   unite,
   sensSouhaite,
   cibleAttendue,
-  referentielNom,
   modalites,
   legend,
   axes,
@@ -37,7 +36,6 @@ export function IndicateurResultatsTab({
   unite: UniteIndicateurApiModel | null
   sensSouhaite: SensSouhaite
   cibleAttendue: boolean
-  referentielNom: string | null
   modalites: ReadonlyArray<string>
   /** Indicateur à axes : la sélection en clair (« Ensemble », « Orange »…). */
   legend: string | null
@@ -63,7 +61,6 @@ export function IndicateurResultatsTab({
                 unite={unite}
                 sensSouhaite={sensSouhaite}
                 cibleAttendue={cibleAttendue}
-                referentielNom={referentielNom}
                 modalites={modalites}
                 legend={legend}
               />
