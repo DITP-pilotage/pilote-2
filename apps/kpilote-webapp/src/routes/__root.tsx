@@ -26,17 +26,23 @@ function RootComponent() {
       {/* Le panneau latéral de l'assistant prend sa place à droite de la page. */}
       <div className="flex min-h-screen bg-background text-text">
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-          {/* Une ligne de 56 px, opaque, fermée par un filet : le contenu qui défile
-              dessous ne transparaît pas. */}
-          <header className="sticky top-0 z-30 h-app-header border-b border-border bg-surface">
+          {/* Opaque, fermé par un filet ombré : le contenu qui défile dessous ne transparaît
+              pas. Sur mobile, l'en-tête collant reste bas, sans la devise. */}
+          <header className="sticky top-0 z-30 h-14 border-b border-border bg-surface shadow-raised sm:h-app-header">
             <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-6 px-6 sm:px-8">
               <Link
                 to="/"
-                className="flex shrink-0 items-center gap-3.5 transition-opacity hover:opacity-80"
-                aria-label="Accueil KPilote"
+                className="flex shrink-0 items-center gap-3.5 transition-opacity hover:opacity-80 sm:gap-8"
+                aria-label="Accueil KPILOTE"
               >
-                <Marianne compact />
-                <span className="hidden text-brand font-bold text-text sm:block">KPilote</span>
+                <Marianne compact className="sm:hidden" />
+                <Marianne className="hidden sm:inline-block" />
+                <span className="hidden flex-col sm:flex">
+                  <span className="text-brand font-bold text-text">KPILOTE</span>
+                  <span className="hidden text-sm text-text-muted lg:block">
+                    Piloter l&apos;action publique par les résultats
+                  </span>
+                </span>
               </Link>
 
               <HeaderNav auth={auth} />

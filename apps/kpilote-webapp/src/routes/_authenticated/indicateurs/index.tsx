@@ -168,8 +168,9 @@ function IndicateursListComponent() {
 
   return (
     <Page
-      title="Tableau de bord"
-      description="Consultez et gérez vos indicateurs par valeur ou par collection."
+      title="Mon tableau de bord"
+      titleTone="primary"
+      titleSize="title-lg"
       stickybar={
         <DashboardStickybar
           groups={groups}

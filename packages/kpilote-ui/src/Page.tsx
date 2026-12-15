@@ -9,6 +9,7 @@ type PageProps = {
   /** Précision posée à côté du titre, en gris : un identifiant, par exemple. */
   titleHint?: ReactNode
   titleTone?: 'neutral' | 'primary'
+  titleSize?: 'lg' | 'title-lg'
   description?: ReactNode
   back?: ReactNode
   actions?: ReactNode
@@ -46,6 +47,7 @@ export function Page({
   title,
   titleHint,
   titleTone = 'neutral',
+  titleSize = 'lg',
   description,
   back,
   actions,
@@ -67,7 +69,7 @@ export function Page({
               infobulle native. */}
           <Heading
             as="h1"
-            size="lg"
+            size={titleSize}
             tone={titleTone}
             className="line-clamp-2 text-balance break-words"
             title={typeof title === 'string' ? title : undefined}

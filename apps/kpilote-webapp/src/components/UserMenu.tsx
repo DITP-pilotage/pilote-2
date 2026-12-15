@@ -15,7 +15,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          className="group inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2 text-ui font-medium text-text transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary data-[state=open]:bg-surface-muted"
+          className="group inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-medium text-primary transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary data-[state=open]:bg-surface-muted"
         >
           Mon espace
           <ChevronDown

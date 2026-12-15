@@ -205,7 +205,13 @@ function IndicateurDetailComponent() {
 
   if (indicateur.referentiels.length === 0) {
     return (
-      <Page title={indicateur.nom} titleHint={indicateur.id} back={back}>
+      <Page
+        title={indicateur.nom}
+        titleHint={indicateur.id}
+        titleTone="primary"
+        titleSize="title-lg"
+        back={back}
+      >
         <EmptyState title="Aucun référentiel associé à cet indicateur." />
       </Page>
     )
@@ -213,7 +219,13 @@ function IndicateurDetailComponent() {
 
   if (!search.individu || !search.referentiel) {
     return (
-      <Page title={indicateur.nom} titleHint={indicateur.id} back={back}>
+      <Page
+        title={indicateur.nom}
+        titleHint={indicateur.id}
+        titleTone="primary"
+        titleSize="title-lg"
+        back={back}
+      >
         <EmptyState title="Aucun individu disponible dans les référentiels liés." />
       </Page>
     )
@@ -238,7 +250,14 @@ function IndicateurDetailComponent() {
   }
 
   return (
-    <Page title={indicateur.nom} titleHint={indicateur.id} back={back} actions={actionsFiche}>
+    <Page
+      title={indicateur.nom}
+      titleHint={indicateur.id}
+      titleTone="primary"
+      titleSize="title-lg"
+      back={back}
+      actions={actionsFiche}
+    >
       <Tabs
         value={onglet}
         onValueChange={(next) => {

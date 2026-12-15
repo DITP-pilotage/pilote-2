@@ -9,8 +9,11 @@ const twMerge = extendTailwindMerge({
       text: [
         '2xs',
         'ui',
+        'section-label',
         'brand',
         'title',
+        'title-sm',
+        'title-lg',
         'metric',
         'metric-lg',
         'display-sm',

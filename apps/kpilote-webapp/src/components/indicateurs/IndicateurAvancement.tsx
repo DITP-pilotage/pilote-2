@@ -2,11 +2,10 @@ import { type SensSouhaite, type UniteIndicateurApiModel } from '@pilote/kpilote
 import { useSuspenseQueries } from '@tanstack/react-query'
 
 import { IndicateurCardConfiance } from '@/components/indicateurs/IndicateurCardConfiance'
+import { IndicateurCardEvolution } from '@/components/indicateurs/IndicateurCardEvolution'
 import { IndicateurCardIndividu } from '@/components/indicateurs/IndicateurCardIndividu'
 import { IndicateurCible } from '@/components/indicateurs/IndicateurCible'
 import { IndicateurValeur } from '@/components/indicateurs/IndicateurValeur'
-import { IndicateurVariation } from '@/components/indicateurs/IndicateurVariation'
-import { formatMonthYearNumericFr, formatNumberFr } from '@/lib/format'
 import { type ReferentielGroup } from '@/lib/individus/hierarchy'
 import { derniereValeurQueryOptions } from '@/queries/dernieresValeurs'
 import { dernierNiveauConfianceQueryOptions } from '@/queries/derniersNiveauxConfiance'
@@ -21,11 +20,12 @@ export function IndicateurAvancementSkeleton() {
     >
       <span className="mt-1 h-4 w-32 rounded-sm bg-border" />
       <span className="mt-3 h-7.5 w-28 rounded-sm bg-border" />
-      <span className="mt-1.5 h-4 w-40 rounded-sm bg-border" />
+      <span className="mt-3 h-4 w-20 rounded-sm bg-border" />
+      <span className="mt-1 h-4 w-40 rounded-sm bg-border" />
       <span className="mt-auto flex flex-col gap-2 pt-3.5">
         <span className="h-4 w-full rounded-sm bg-border" />
         <span className="h-1 w-full rounded-xs bg-border" />
-        <span className="h-4 w-36 rounded-sm bg-border" />
+        <span className="h-4 w-36 self-end rounded-sm bg-border" />
       </span>
       <span className="mt-2.5 border-t border-border-subtle pt-2.5">
         <span className="block h-6 w-full rounded-sm bg-border" />
@@ -64,8 +64,6 @@ export function IndicateurAvancement({
       ],
     },
   )
-  const variation = latestValeur?.variation ?? null
-  const precedente = latestValeur?.precedente ?? null
   return (
     <div className="flex flex-1 flex-col">
       <IndicateurCardIndividu
@@ -78,17 +76,12 @@ export function IndicateurAvancement({
         }
       />
       <IndicateurValeur valeur={latestValeur} unite={unite} size="md" className="mt-3" />
-      {variation !== null && (
-        <p className="mt-0.5 text-ui text-text-muted">
-          <IndicateurVariation variation={variation} unite={unite} sensSouhaite={sensSouhaite} />
-        </p>
-      )}
-      {precedente && (
-        <p className="mt-0.5 text-xs text-text-subtle">
-          Valeur précédente : {formatNumberFr(precedente.valeur, unite)} (
-          {formatMonthYearNumericFr(precedente.date)})
-        </p>
-      )}
+      <IndicateurCardEvolution
+        variation={latestValeur?.variation ?? null}
+        precedente={latestValeur?.precedente ?? null}
+        unite={unite}
+        sensSouhaite={sensSouhaite}
+      />
       <div className="mt-auto pt-3.5">
         <IndicateurCible cible={latestTaux} cibleAttendue={cibleAttendue} unite={unite} compact />
         <IndicateurCardConfiance dernierNiveau={latestNiveau} />
