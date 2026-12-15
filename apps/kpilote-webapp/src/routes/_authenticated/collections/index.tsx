@@ -81,7 +81,6 @@ function CollectionsListComponent() {
   return (
     <Page
       title="Tableau de bord"
-      description="Consultez et gérez vos indicateurs par valeur ou par collection."
       stickybar={
         <DashboardStickybar
           groups={groups}
