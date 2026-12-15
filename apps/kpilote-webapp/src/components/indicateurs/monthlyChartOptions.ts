@@ -6,18 +6,22 @@ import { formatMonthShortFr, formatMonthYearShortFr, formatNumberFr } from '@/li
 // Options ECharts communes aux graphiques mensuels de la fiche (courbe simple et courbe
 // décomposée par axe) : axe des mois, axe des valeurs, unité, légende.
 
-// Deux étiquettes masquées entre deux étiquettes affichées : treize mois se lisent en
-// cinq repères au lieu de treize.
-const MONTH_LABEL_STEP = 3
+// Chaque mois a son repère tant qu'ils tiennent tous (« 6 mois » en compte sept). Au-delà,
+// un sur trois : treize mois se lisent en cinq repères.
+const MAX_MONTHS_ALL_LABELLED = 7
+const monthLabelStepOf = (months: ReadonlyArray<Month>): number =>
+  months.length <= MAX_MONTHS_ALL_LABELLED ? 1 : 3
 
 // L'année ne s'écrit que sur le premier repère et là où elle change :
 // « janv. 24, avr., juil., oct., janv. 25 ».
-export const buildMonthAxisLabels = (months: ReadonlyArray<Month>): string[] =>
-  months.map((month, index) => {
-    const previousShown = months[index - MONTH_LABEL_STEP]
+export const buildMonthAxisLabels = (months: ReadonlyArray<Month>): string[] => {
+  const step = monthLabelStepOf(months)
+  return months.map((month, index) => {
+    const previousShown = months[index - step]
     const startsYear = !previousShown || previousShown.bucket.year !== month.bucket.year
     return startsYear ? formatMonthYearShortFr(month.bucket) : formatMonthShortFr(month.bucket)
   })
+}
 
 export const buildMonthAxis = (months: ReadonlyArray<Month>) => {
   // Libellés complets (« avr. 24 ») : ce sont eux que l'infobulle affiche.
@@ -32,7 +36,7 @@ export const buildMonthAxis = (months: ReadonlyArray<Month>) => {
     data: fullLabels,
     boundaryGap: false,
     axisLabel: {
-      interval: MONTH_LABEL_STEP - 1,
+      interval: monthLabelStepOf(months) - 1,
       formatter: (value: string) => axisLabelByFullLabel[value] ?? value,
     },
   }

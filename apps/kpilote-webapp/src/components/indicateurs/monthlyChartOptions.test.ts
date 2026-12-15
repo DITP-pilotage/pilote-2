@@ -30,20 +30,32 @@ describe('buildMonthAxisLabels', () => {
   })
 
   it("écrit l'année au changement d'année même quand janvier n'est pas un repère", () => {
-    const labels = buildMonthAxisLabels(monthsFrom({ start: '2024-11-01', count: 7 }))
+    const labels = buildMonthAxisLabels(monthsFrom({ start: '2024-11-01', count: 13 }))
 
     expect([labels[0], labels[3], labels[6]]).toEqual(['nov. 24', 'févr. 25', 'mai'])
+  })
+
+  it('repère chaque mois d’une période courte', () => {
+    const labels = buildMonthAxisLabels(monthsFrom({ start: '2024-11-01', count: 4 }))
+
+    expect(labels).toEqual(['nov. 24', 'déc.', 'janv. 25', 'févr.'])
   })
 })
 
 describe('buildMonthAxis', () => {
   it("garde les libellés complets pour l'infobulle et affiche un repère sur trois", () => {
-    const axis = buildMonthAxis(monthsFrom({ start: '2024-01-01', count: 4 }))
+    const axis = buildMonthAxis(monthsFrom({ start: '2024-01-01', count: 13 }))
 
-    expect(axis.data).toEqual(['janv. 24', 'févr. 24', 'mars 24', 'avr. 24'])
+    expect(axis.data.slice(0, 4)).toEqual(['janv. 24', 'févr. 24', 'mars 24', 'avr. 24'])
     expect(axis.axisLabel.interval).toBe(2)
     expect(axis.axisLabel.formatter('avr. 24')).toBe('avr.')
     expect(axis.axisLabel.formatter('janv. 24')).toBe('janv. 24')
+  })
+
+  it('affiche tous les mois d’une période courte', () => {
+    const axis = buildMonthAxis(monthsFrom({ start: '2024-01-01', count: 7 }))
+
+    expect(axis.axisLabel.interval).toBe(0)
   })
 })
 

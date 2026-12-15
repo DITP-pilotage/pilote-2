@@ -20,9 +20,13 @@ describe('resolvePeriodRange', () => {
     })
   })
 
-  it('« 3 ans » couvre trente-sept mois jusqu’à la dernière valeur', () => {
-    expect(keysOf(resolvePeriodRange({ period: 'THREE_YEARS', bounds }))).toEqual({
-      start: '2022-12-01',
+  it('« 3 mois » et « 6 mois » comptent aussi le mois de départ', () => {
+    expect(keysOf(resolvePeriodRange({ period: 'THREE_MONTHS', bounds }))).toEqual({
+      start: '2025-09-01',
+      end: '2025-12-01',
+    })
+    expect(keysOf(resolvePeriodRange({ period: 'SIX_MONTHS', bounds }))).toEqual({
+      start: '2025-06-01',
       end: '2025-12-01',
     })
   })

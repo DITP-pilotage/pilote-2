@@ -6,22 +6,24 @@ import {
 import { formatMonthYearNumericFr } from '@/lib/format'
 
 // La période affichée par le graphique d'évolution.
-export const EVOLUTION_PERIODS = ['ONE_YEAR', 'THREE_YEARS', 'ALL'] as const
+export const EVOLUTION_PERIODS = ['THREE_MONTHS', 'SIX_MONTHS', 'ONE_YEAR', 'ALL'] as const
 export type EvolutionPeriod = (typeof EVOLUTION_PERIODS)[number]
 
-export const DEFAULT_EVOLUTION_PERIOD: EvolutionPeriod = 'ONE_YEAR'
+export const DEFAULT_EVOLUTION_PERIOD: EvolutionPeriod = 'SIX_MONTHS'
 
 export const LABEL_BY_EVOLUTION_PERIOD: Record<EvolutionPeriod, string> = {
+  THREE_MONTHS: '3 mois',
+  SIX_MONTHS: '6 mois',
   ONE_YEAR: '1 an',
-  THREE_YEARS: '3 ans',
   ALL: 'Tout',
 }
 
 // Un mois de plus que la durée : un indicateur saisi une fois par an montre deux valeurs
 // sur « 1 an », celle de décembre 2024 et celle de décembre 2025.
 const MONTHS_BY_PERIOD: Record<Exclude<EvolutionPeriod, 'ALL'>, number> = {
+  THREE_MONTHS: 4,
+  SIX_MONTHS: 7,
   ONE_YEAR: 13,
-  THREE_YEARS: 37,
 }
 
 // Une période se lit depuis la dernière valeur connue, ou depuis le mois courant à défaut.
