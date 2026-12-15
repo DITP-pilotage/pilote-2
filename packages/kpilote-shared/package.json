@@ -235,6 +235,10 @@
     "./meFeature": {
       "types": "./src/meFeature.ts",
       "default": "./src/meFeature.ts"
+    },
+    "./situation": {
+      "types": "./src/situation.ts",
+      "default": "./src/situation.ts"
     }
   },
   "files": [
