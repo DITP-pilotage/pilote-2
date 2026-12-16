@@ -370,8 +370,8 @@ export type SondeStatus = {
 | Cas                                         | Texte attendu                                                                                      |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | normal, 4 100 ms à 14 h 30                  | `État : normal. Dernière mesure à 14 h 30 : 4,1 s.`                                                |
-| perturbé depuis 14 h 00, 9 500 ms à 15 h 30 | `État : perturbé depuis 14 h 00. Dernière mesure à 15 h 30 : 9,5 s.`                               |
-| perturbé depuis la veille à 14 h 00         | `État : perturbé depuis le 14 décembre à 14 h 00. …`                                               |
+| perturbé depuis 14 h 00, 9 500 ms à 15 h 30 | `Albert est perturbé depuis 14 h 00. Dernière mesure à 15 h 30 : 9,5 s.`                           |
+| perturbé depuis la veille à 14 h 00         | `Albert est perturbé depuis le 14 décembre à 14 h 00. …`                                           |
 | dernière mesure en échec                    | `… Dernière mesure à 14 h 30 : échec.`                                                             |
 | sonde arrêtée depuis la veille              | `… Dernière mesure le 14 décembre à 14 h 30 : 4,1 s.`                                              |
 | aucune mesure                               | `Aucune mesure pour l'instant.`                                                                    |

@@ -13,21 +13,29 @@ const describeState = ({
   now: Date;
 }): string => {
   if (latest === null) return "Aucune mesure pour l'instant.";
+  if (status === $Enums.sonde_albert_status.NORMAL) return "État : normal.";
 
   const start =
     perturbationStartedAt === null
       ? ""
       : ` depuis ${formatSondeStart({ date: perturbationStartedAt, now })}`;
-  const state =
-    status === $Enums.sonde_albert_status.PERTURBE
-      ? `perturbé${start}`
-      : "normal";
+  return `Albert est perturbé${start}.`;
+};
+
+const describeLatest = ({
+  latest,
+  now,
+}: {
+  latest: SondeStatus["latest"];
+  now: Date;
+}): string | null => {
+  if (latest === null) return null;
+
   const result =
     latest.durationMs === null
       ? "échec"
       : formatSeconds({ ms: latest.durationMs });
-
-  return `État : ${state}. Dernière mesure ${formatSondeMoment({ date: latest.createdAt, now })} : ${result}.`;
+  return `Dernière mesure ${formatSondeMoment({ date: latest.createdAt, now })} : ${result}.`;
 };
 
 const describeReference = ({
@@ -52,7 +60,8 @@ export const sondeStatusText = ({
 }: {
   sondeStatus: SondeStatus;
   now: Date;
-}): { state: string; reference: string } => ({
+}): { state: string; latest: string | null; reference: string } => ({
   state: describeState({ sondeStatus, now }),
+  latest: describeLatest({ latest: sondeStatus.latest, now }),
   reference: describeReference(sondeStatus.reference),
 });

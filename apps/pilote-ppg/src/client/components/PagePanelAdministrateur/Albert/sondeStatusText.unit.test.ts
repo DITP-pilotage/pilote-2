@@ -24,7 +24,10 @@ describe("sondeStatusText", () => {
     {
       cas: "un état normal",
       values: {},
-      expected: "État : normal. Dernière mesure à 14 h 30 : 4,1 s.",
+      expected: {
+        state: "État : normal.",
+        latest: "Dernière mesure à 14 h 30 : 4,1 s.",
+      },
     },
     {
       cas: "une perturbation du jour",
@@ -37,8 +40,10 @@ describe("sondeStatusText", () => {
           failureReason: null,
         },
       },
-      expected:
-        "État : perturbé depuis 14 h 00. Dernière mesure à 15 h 30 : 9,5 s.",
+      expected: {
+        state: "Albert est perturbé depuis 14 h 00.",
+        latest: "Dernière mesure à 15 h 30 : 9,5 s.",
+      },
     },
     {
       cas: "une perturbation commencée la veille",
@@ -46,8 +51,10 @@ describe("sondeStatusText", () => {
         status: PERTURBE,
         perturbationStartedAt: new Date("2026-12-14T13:00:00Z"),
       },
-      expected:
-        "État : perturbé depuis le 14 décembre à 14 h 00. Dernière mesure à 14 h 30 : 4,1 s.",
+      expected: {
+        state: "Albert est perturbé depuis le 14 décembre à 14 h 00.",
+        latest: "Dernière mesure à 14 h 30 : 4,1 s.",
+      },
     },
     {
       cas: "une dernière mesure en échec",
@@ -58,7 +65,10 @@ describe("sondeStatusText", () => {
           failureReason: "TIMEOUT",
         },
       },
-      expected: "État : normal. Dernière mesure à 14 h 30 : échec.",
+      expected: {
+        state: "État : normal.",
+        latest: "Dernière mesure à 14 h 30 : échec.",
+      },
     },
     {
       cas: "une sonde arrêtée depuis la veille",
@@ -69,23 +79,25 @@ describe("sondeStatusText", () => {
           failureReason: null,
         },
       },
-      expected:
-        "État : normal. Dernière mesure le 14 décembre à 14 h 30 : 4,1 s.",
+      expected: {
+        state: "État : normal.",
+        latest: "Dernière mesure le 14 décembre à 14 h 30 : 4,1 s.",
+      },
     },
     {
       cas: "l'absence de mesure",
       values: { latest: null },
-      expected: "Aucune mesure pour l'instant.",
+      expected: { state: "Aucune mesure pour l'instant.", latest: null },
     },
   ])("décrit $cas", ({ values, expected }) => {
     // When
-    const { state } = sondeStatusText({
+    const { state, latest } = sondeStatusText({
       sondeStatus: sondeStatus(values),
       now: NOW,
     });
 
     // Then
-    expect(state).toEqual(expected);
+    expect({ state, latest }).toEqual(expected);
   });
 
   it.each([
