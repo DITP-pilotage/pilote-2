@@ -1,6 +1,7 @@
 import { api } from "@/server/framework/trpc/api";
 import { Icone } from "@/components/_commons/Icone";
 import { WarningIcon } from "@/components/_commons/Icones/WarningIcon";
+import { useEnv } from "@/client/hooks/useEnv";
 
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -9,12 +10,13 @@ const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
  * réussie, rien ne s'affiche : après un échec, `data` garde l'ancienne valeur.
  */
 export const BandeauAlbertPerturbe = () => {
+  const ffBandeau = useEnv("NEXT_PUBLIC_FF_BANDEAU_ALBERT_PERTURBE");
   const { data: isPerturbe, isSuccess } = api.albert.isPerturbe.useQuery(
     undefined,
-    { refetchInterval: REFRESH_INTERVAL_MS },
+    { enabled: ffBandeau, refetchInterval: REFRESH_INTERVAL_MS },
   );
 
-  if (!isSuccess || !isPerturbe) return null;
+  if (!ffBandeau || !isSuccess || !isPerturbe) return null;
 
   return (
     <div

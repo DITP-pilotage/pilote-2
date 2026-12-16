@@ -11,10 +11,7 @@ import type { Inject } from "@/server/albert/module";
 export class RunSondeAlbertUseCase {
   constructor(
     private readonly deps: Inject<
-      | "sondeAlbert"
-      | "mesureSondeRepository"
-      | "getReferenceSondeQuery"
-      | "recupererToutesLesVariablesContenuUseCase"
+      "sondeAlbert" | "mesureSondeRepository" | "getReferenceSondeQuery"
     >,
   ) {}
 
@@ -48,8 +45,6 @@ export class RunSondeAlbertUseCase {
     // Lu avant l'enregistrement : une mesure de retour à la normale prendrait
     // sinon la place de la première mesure anormale.
     const firstAbnormal = await mesureSondeRepository.findLatestNormal();
-    const { NEXT_PUBLIC_FF_BANDEAU_ALBERT_PERTURBE: bandeauEnabled } =
-      await this.deps.recupererToutesLesVariablesContenuUseCase.run();
     await mesureSondeRepository.save(mesure);
 
     return {
@@ -57,7 +52,6 @@ export class RunSondeAlbertUseCase {
       message: statusChangeMessage({
         mesure,
         startedAt: firstAbnormal?.createdAt ?? now,
-        bandeauEnabled,
       }),
     };
   }
