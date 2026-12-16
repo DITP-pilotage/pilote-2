@@ -98,7 +98,7 @@ Lenteur et panne donnent le même état **(Triko : un seul message)**.
 
 ### Les messages à l'équipe
 
-Un message Tchap part à chaque changement d'état, et seulement là, dans le salon `log.datajob.prod` (choix du ticket). Comme pour les autres rapports, rien n'est envoyé hors production.
+Un message Tchap part à chaque changement d'état, et seulement là, dans le salon `log.datajob.prod` (choix du ticket). Comme pour les autres rapports, rien n'est envoyé hors production, sauf si la route est appelée avec `?force=true`, pour les essais.
 
 ```
 ⚠️ Albert est perturbé depuis 14 h 00

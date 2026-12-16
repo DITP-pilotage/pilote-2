@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { z } from "zod";
 import { onlyCron } from "@/server/framework/guards/onlyCron";
 import { getContainer } from "@/server/dependances";
 import { logger } from "@/server/framework/logger";
@@ -10,7 +11,17 @@ const LOG_CONTEXT = {
   source: "cron/sonde-albert",
 } as const;
 
-async function handler(_req: NextApiRequest, res: NextApiResponse) {
+const querySchema = z.object({
+  /** Envoie le message Tchap même hors production. */
+  force: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((value) => value === "true"),
+});
+
+async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const { force } = querySchema.parse(req.query);
+
   try {
     const { mesure, message } = await getContainer("albert")
       .resolve("runSondeAlbertUseCase")
@@ -18,7 +29,7 @@ async function handler(_req: NextApiRequest, res: NextApiResponse) {
     const { status, durationMs, failureReason } = mesure;
 
     const { scalingoEnvironment, tchap } = configuration();
-    if (message !== null && scalingoEnvironment === "PROD") {
+    if (message !== null && (force || scalingoEnvironment === "PROD")) {
       envoieMessageTchap(
         message,
         tchap.baseUrl,
