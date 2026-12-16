@@ -1,6 +1,6 @@
 import { type DateTrunc } from '@pilote/kpilote-shared/dates'
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
-import { chunk, partition, uniq } from 'es-toolkit'
+import { chunk, groupBy, partition, uniq } from 'es-toolkit'
 
 import { getEmptyCombinaisonId } from '@/axe/combinaison'
 import {
@@ -50,6 +50,36 @@ export const loadAxesIndicateur = async (indicateurId: string): Promise<AxesIndi
     where: { axeId: { in: declarations.map((declaration) => declaration.axeId) } },
   })
   return { declarations, modalites }
+}
+
+// Les axes de plusieurs indicateurs, en deux requêtes : une lecture groupée les lit
+// pour tous ses indicateurs.
+export const loadAxesByIndicateur = async (
+  indicateurIds: ReadonlyArray<string>,
+): Promise<ReadonlyMap<string, AxesIndicateur>> => {
+  const declarations = await db().indicateurAxe.findMany({
+    where: { indicateurId: { in: [...indicateurIds] } },
+    orderBy: { ordre: 'asc' },
+  })
+  const axeIds = uniq(declarations.map((declaration) => declaration.axeId))
+  const modalites =
+    axeIds.length === 0 ? [] : await db().modalite.findMany({ where: { axeId: { in: axeIds } } })
+  const declarationsByIndicateur = groupBy(declarations, (declaration) => declaration.indicateurId)
+  const modalitesByAxe = groupBy(modalites, (modalite) => modalite.axeId)
+  return new Map(
+    indicateurIds.map((indicateurId) => {
+      const indicateurDeclarations = declarationsByIndicateur[indicateurId] ?? []
+      return [
+        indicateurId,
+        {
+          declarations: indicateurDeclarations,
+          modalites: indicateurDeclarations.flatMap(
+            (declaration) => modalitesByAxe[declaration.axeId] ?? [],
+          ),
+        },
+      ]
+    }),
+  )
 }
 
 // Les points d'une série qu'une lecture demande : tous, les N derniers, ou le
