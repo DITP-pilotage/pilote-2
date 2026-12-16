@@ -956,17 +956,17 @@ export const fixtures = {
     });
   },
 
-  async llmProbe(
-    overrides: Partial<Prisma.llm_probesUncheckedCreateInput> = {},
+  async mesureSondeAlbert(
+    overrides: Partial<Prisma.mesure_sonde_albertUncheckedCreateInput> = {},
   ) {
     const prisma = getPrisma();
-    return prisma.llm_probes.create({
+    return prisma.mesure_sonde_albert.create({
       data: {
         model: "openweight-large",
         duration_ms: 4000,
         time_to_first_output_ms: 300,
         output_tokens: 622,
-        status: $Enums.llm_probe_status.NORMAL,
+        status: $Enums.sonde_albert_status.NORMAL,
         ...overrides,
       },
     });

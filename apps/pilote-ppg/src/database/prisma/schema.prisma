@@ -1021,23 +1021,23 @@ model llm_calls {
   @@schema("public")
 }
 
-enum llm_probe_status {
+enum sonde_albert_status {
   NORMAL
-  DEGRADED
+  PERTURBE
 
   @@schema("public")
 }
 
-model llm_probes {
-  id                      String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  created_at              DateTime         @default(now())
+model mesure_sonde_albert {
+  id                      String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at              DateTime            @default(now())
   model                   String
   duration_ms             Int?
   time_to_first_output_ms Int?
   output_tokens           Int?
   failure_reason          String?
   reference_ms            Int?
-  status                  llm_probe_status
+  status                  sonde_albert_status
 
   @@index([created_at])
   @@schema("public")

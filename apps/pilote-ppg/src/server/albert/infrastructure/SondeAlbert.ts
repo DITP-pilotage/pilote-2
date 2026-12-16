@@ -1,9 +1,9 @@
 import { streamText } from "ai";
 import { Albert, DEFAULT_MODEL } from "@/server/albert/Albert";
 import {
-  PROBE_TIMEOUT_MS,
-  type ProbeMeasure,
-} from "@/server/albert/domain/LlmProbe";
+  SONDE_TIMEOUT_MS,
+  type MesureBrute,
+} from "@/server/albert/domain/MesureSonde";
 import { logger } from "@/server/framework/logger";
 
 const LAST_NUMBER = 300;
@@ -12,7 +12,7 @@ const LAST_NUMBER = 300;
  * Une réponse toujours identique, donc des durées comparables, et assez longue
  * (4 s en temps normal) pour qu'une seconde d'attente réseau ne la double pas.
  */
-export const PROBE_QUESTION = `Écris les nombres de 1 à ${LAST_NUMBER}, séparés par des virgules, sans rien d'autre.`;
+export const SONDE_QUESTION = `Écris les nombres de 1 à ${LAST_NUMBER}, séparés par des virgules, sans rien d'autre.`;
 
 const EXPECTED_ANSWER = Array.from(
   { length: LAST_NUMBER },
@@ -61,11 +61,11 @@ const describeAnswer = (answer: string): string => {
  * prompt système du chat (qui refuserait une question sans rapport avec
  * PILOTE), sans outil, et sans écrire dans `llm_calls`.
  */
-export class AlbertProbe {
+export class SondeAlbert {
   /** Ne lève jamais : tout échec est une mesure, avec sa raison. */
   async measure({
-    timeoutMs = PROBE_TIMEOUT_MS,
-  }: { timeoutMs?: number } = {}): Promise<ProbeMeasure> {
+    timeoutMs = SONDE_TIMEOUT_MS,
+  }: { timeoutMs?: number } = {}): Promise<MesureBrute> {
     const abortSignal = AbortSignal.timeout(timeoutMs);
     const start = performance.now();
     const elapsedMs = () => Math.round(performance.now() - start);
@@ -79,7 +79,7 @@ export class AlbertProbe {
     try {
       const { fullStream } = streamText({
         model: Albert.createProvider().chat(DEFAULT_MODEL),
-        prompt: PROBE_QUESTION,
+        prompt: SONDE_QUESTION,
         temperature: 0,
         reasoning: "low",
         maxRetries: 0,
@@ -121,7 +121,7 @@ export class AlbertProbe {
       logger.warn(
         {
           categorie: "albert",
-          source: "AlbertProbe",
+          source: "SondeAlbert",
           failureReason,
           detail: failureDetail ?? describeAnswer(answer),
         },

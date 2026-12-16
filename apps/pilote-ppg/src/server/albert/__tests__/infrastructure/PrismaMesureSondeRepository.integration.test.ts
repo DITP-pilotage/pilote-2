@@ -2,15 +2,17 @@ import { $Enums } from "@prisma/client";
 import { createIntegrationTest } from "@/test/createIntegrationTest";
 import { fixtures } from "@/test/fixtures";
 import { PrismaPilote } from "@/server/framework/persistence/PrismaPilote";
-import { PrismaLlmProbeRepository } from "@/server/albert/infrastructure/PrismaLlmProbeRepository";
+import { PrismaMesureSondeRepository } from "@/server/albert/infrastructure/PrismaMesureSondeRepository";
 
-const { NORMAL, DEGRADED } = $Enums.llm_probe_status;
+const { NORMAL, PERTURBE } = $Enums.sonde_albert_status;
 
-describe("PrismaLlmProbeRepository", () => {
-  let repository: PrismaLlmProbeRepository;
+describe("PrismaMesureSondeRepository", () => {
+  let repository: PrismaMesureSondeRepository;
 
   beforeEach(() => {
-    repository = new PrismaLlmProbeRepository({ prisma: new PrismaPilote() });
+    repository = new PrismaMesureSondeRepository({
+      prisma: new PrismaPilote(),
+    });
   });
 
   describe("#save", () => {
@@ -26,11 +28,11 @@ describe("PrismaLlmProbeRepository", () => {
           outputTokens: 640,
           failureReason: "UNEXPECTED_OUTPUT",
           referenceMs: 4200,
-          status: DEGRADED,
+          status: PERTURBE,
         });
 
         // Then
-        const result = await tx.llm_probes.findMany();
+        const result = await tx.mesure_sonde_albert.findMany();
         expect(result).toEqual([
           {
             id: expect.any(String),
@@ -41,7 +43,7 @@ describe("PrismaLlmProbeRepository", () => {
             output_tokens: 640,
             failure_reason: "UNEXPECTED_OUTPUT",
             reference_ms: 4200,
-            status: DEGRADED,
+            status: PERTURBE,
           },
         ]);
       }),
@@ -53,16 +55,16 @@ describe("PrismaLlmProbeRepository", () => {
       "rend la mesure la plus récente, avec toutes ses valeurs",
       createIntegrationTest(async () => {
         // Given
-        await fixtures.llmProbe({
+        await fixtures.mesureSondeAlbert({
           created_at: new Date("2026-12-14T13:30:00Z"),
           duration_ms: 9000,
           time_to_first_output_ms: 350,
           output_tokens: 640,
           failure_reason: "UNEXPECTED_OUTPUT",
           reference_ms: 4200,
-          status: DEGRADED,
+          status: PERTURBE,
         });
-        await fixtures.llmProbe({
+        await fixtures.mesureSondeAlbert({
           created_at: new Date("2026-12-14T13:00:00Z"),
         });
 
@@ -78,7 +80,7 @@ describe("PrismaLlmProbeRepository", () => {
           outputTokens: 640,
           failureReason: "UNEXPECTED_OUTPUT",
           referenceMs: 4200,
-          status: DEGRADED,
+          status: PERTURBE,
         });
       }),
     );
@@ -100,19 +102,19 @@ describe("PrismaLlmProbeRepository", () => {
       "rend la première mesure anormale d'une perturbation, encore à l'état normal",
       createIntegrationTest(async () => {
         // Given
-        await fixtures.llmProbe({
+        await fixtures.mesureSondeAlbert({
           created_at: new Date("2026-12-14T13:00:00Z"),
           status: NORMAL,
         });
-        await fixtures.llmProbe({
+        await fixtures.mesureSondeAlbert({
           created_at: new Date("2026-12-14T13:30:00Z"),
           duration_ms: 9000,
           status: NORMAL,
         });
-        await fixtures.llmProbe({
+        await fixtures.mesureSondeAlbert({
           created_at: new Date("2026-12-14T14:00:00Z"),
           duration_ms: 9500,
-          status: DEGRADED,
+          status: PERTURBE,
         });
 
         // When
@@ -136,7 +138,7 @@ describe("PrismaLlmProbeRepository", () => {
       "ne rend rien sans mesure à l'état normal",
       createIntegrationTest(async () => {
         // Given
-        await fixtures.llmProbe({ status: DEGRADED });
+        await fixtures.mesureSondeAlbert({ status: PERTURBE });
 
         // When
         const result = await repository.findLatestNormal();

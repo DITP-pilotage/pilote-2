@@ -1,11 +1,11 @@
 import { $Enums } from "@prisma/client";
-import type { LlmProbe } from "@/server/albert/domain/LlmProbe";
+import type { MesureSonde } from "@/server/albert/domain/MesureSonde";
 import { statusChangeMessage } from "@/server/albert/domain/statusChangeMessage";
 
 // 14 h à Paris
 const STARTED_AT = new Date("2026-12-14T13:00:00Z");
 
-const probe = (values: Partial<LlmProbe>): LlmProbe => ({
+const mesure = (values: Partial<MesureSonde>): MesureSonde => ({
   createdAt: new Date("2026-12-14T13:30:00Z"),
   model: "openweight-large",
   durationMs: null,
@@ -13,47 +13,47 @@ const probe = (values: Partial<LlmProbe>): LlmProbe => ({
   outputTokens: null,
   failureReason: null,
   referenceMs: 4200,
-  status: $Enums.llm_probe_status.DEGRADED,
+  status: $Enums.sonde_albert_status.PERTURBE,
   ...values,
 });
 
 const recovered = (referenceMs: number | null) =>
-  probe({
+  mesure({
     createdAt: new Date("2026-12-14T15:30:00Z"),
     durationMs: 4100,
     referenceMs,
-    status: $Enums.llm_probe_status.NORMAL,
+    status: $Enums.sonde_albert_status.NORMAL,
   });
 
 describe("statusChangeMessage", () => {
   it.each([
     {
       cas: "une lenteur",
-      changed: probe({ durationMs: 11200 }),
+      changed: mesure({ durationMs: 11200 }),
       expected:
         "⚠️ Albert est perturbé depuis 14 h 00\n\nLenteur : 11,2 s en réponse à la sonde, contre 4,2 s d'habitude (× 2,7)",
     },
     {
       cas: "une absence de réponse",
-      changed: probe({ failureReason: "TIMEOUT" }),
+      changed: mesure({ failureReason: "TIMEOUT" }),
       expected:
         "⚠️ Albert est perturbé depuis 14 h 00\n\nPanne : aucune réponse en 25 secondes",
     },
     {
       cas: "une erreur de l'API",
-      changed: probe({ failureReason: "HTTP_429" }),
+      changed: mesure({ failureReason: "HTTP_429" }),
       expected:
         "⚠️ Albert est perturbé depuis 14 h 00\n\nPanne : erreur 429 de l'API",
     },
     {
       cas: "une réponse inattendue",
-      changed: probe({ failureReason: "UNEXPECTED_OUTPUT" }),
+      changed: mesure({ failureReason: "UNEXPECTED_OUTPUT" }),
       expected:
         "⚠️ Albert est perturbé depuis 14 h 00\n\nPanne : réponse inattendue",
     },
     {
       cas: "une erreur sans code",
-      changed: probe({ failureReason: "UNKNOWN" }),
+      changed: mesure({ failureReason: "UNKNOWN" }),
       expected:
         "⚠️ Albert est perturbé depuis 14 h 00\n\nPanne : erreur inconnue",
     },
@@ -72,7 +72,7 @@ describe("statusChangeMessage", () => {
   ])("annonce $cas", ({ changed, expected }) => {
     // When
     const result = statusChangeMessage({
-      probe: changed,
+      mesure: changed,
       startedAt: STARTED_AT,
     });
 

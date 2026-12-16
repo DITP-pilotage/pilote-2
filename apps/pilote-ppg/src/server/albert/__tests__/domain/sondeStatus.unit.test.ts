@@ -1,12 +1,15 @@
 import { $Enums } from "@prisma/client";
-import type { LlmProbe, ProbeMeasure } from "@/server/albert/domain/LlmProbe";
+import type {
+  MesureBrute,
+  MesureSonde,
+} from "@/server/albert/domain/MesureSonde";
 import {
   isAbnormal,
   isRecent,
   nextStatus,
-} from "@/server/albert/domain/probeStatus";
+} from "@/server/albert/domain/sondeStatus";
 
-const { NORMAL, DEGRADED } = $Enums.llm_probe_status;
+const { NORMAL, PERTURBE } = $Enums.sonde_albert_status;
 const NOW = new Date("2026-12-14T14:00:00Z");
 const HALF_HOUR_AGO = new Date("2026-12-14T13:30:00Z");
 const TWO_HOURS_AGO = new Date("2026-12-14T12:00:00Z");
@@ -14,7 +17,7 @@ const REFERENCE_MS = 4000;
 const NORMAL_MS = 4000;
 const ABNORMAL_MS = 9000;
 
-const measure = (durationMs: number): ProbeMeasure => ({
+const mesureBrute = (durationMs: number): MesureBrute => ({
   model: "openweight-large",
   durationMs,
   timeToFirstOutputMs: 300,
@@ -22,10 +25,10 @@ const measure = (durationMs: number): ProbeMeasure => ({
   failureReason: null,
 });
 
-const previousProbe = (
-  values: Pick<LlmProbe, "status" | "durationMs"> & Partial<LlmProbe>,
-): LlmProbe => ({
-  ...measure(NORMAL_MS),
+const previousMesure = (
+  values: Pick<MesureSonde, "status" | "durationMs"> & Partial<MesureSonde>,
+): MesureSonde => ({
+  ...mesureBrute(NORMAL_MS),
   createdAt: HALF_HOUR_AGO,
   referenceMs: REFERENCE_MS,
   ...values,
@@ -35,27 +38,27 @@ describe("isAbnormal", () => {
   it.each([
     {
       cas: "un échec, même sans référence",
-      probe: { durationMs: null, failureReason: "TIMEOUT", referenceMs: null },
+      mesure: { durationMs: null, failureReason: "TIMEOUT", referenceMs: null },
       expected: true,
     },
     {
       cas: "plus de deux fois la référence",
-      probe: { durationMs: 8001, failureReason: null, referenceMs: 4000 },
+      mesure: { durationMs: 8001, failureReason: null, referenceMs: 4000 },
       expected: true,
     },
     {
       cas: "exactement deux fois la référence",
-      probe: { durationMs: 8000, failureReason: null, referenceMs: 4000 },
+      mesure: { durationMs: 8000, failureReason: null, referenceMs: 4000 },
       expected: false,
     },
     {
       cas: "une lenteur sans référence",
-      probe: { durationMs: 60000, failureReason: null, referenceMs: null },
+      mesure: { durationMs: 60000, failureReason: null, referenceMs: null },
       expected: false,
     },
-  ])("$cas → $expected", ({ probe, expected }) => {
+  ])("$cas → $expected", ({ mesure, expected }) => {
     // When
-    const result = isAbnormal(probe);
+    const result = isAbnormal(mesure);
 
     // Then
     expect(result).toEqual(expected);
@@ -85,43 +88,43 @@ describe("nextStatus", () => {
     },
     {
       cas: "normal, anormale puis anormale",
-      previous: previousProbe({ status: NORMAL, durationMs: ABNORMAL_MS }),
+      previous: previousMesure({ status: NORMAL, durationMs: ABNORMAL_MS }),
       durationMs: ABNORMAL_MS,
-      expected: DEGRADED,
+      expected: PERTURBE,
     },
     {
       cas: "normal, normale puis anormale",
-      previous: previousProbe({ status: NORMAL, durationMs: NORMAL_MS }),
+      previous: previousMesure({ status: NORMAL, durationMs: NORMAL_MS }),
       durationMs: ABNORMAL_MS,
       expected: NORMAL,
     },
     {
       cas: "normal, anormale puis normale",
-      previous: previousProbe({ status: NORMAL, durationMs: ABNORMAL_MS }),
+      previous: previousMesure({ status: NORMAL, durationMs: ABNORMAL_MS }),
       durationMs: NORMAL_MS,
       expected: NORMAL,
     },
     {
       cas: "perturbé, normale puis normale",
-      previous: previousProbe({ status: DEGRADED, durationMs: NORMAL_MS }),
+      previous: previousMesure({ status: PERTURBE, durationMs: NORMAL_MS }),
       durationMs: NORMAL_MS,
       expected: NORMAL,
     },
     {
       cas: "perturbé, anormale puis normale",
-      previous: previousProbe({ status: DEGRADED, durationMs: ABNORMAL_MS }),
+      previous: previousMesure({ status: PERTURBE, durationMs: ABNORMAL_MS }),
       durationMs: NORMAL_MS,
-      expected: DEGRADED,
+      expected: PERTURBE,
     },
     {
       cas: "perturbé, normale puis anormale",
-      previous: previousProbe({ status: DEGRADED, durationMs: NORMAL_MS }),
+      previous: previousMesure({ status: PERTURBE, durationMs: NORMAL_MS }),
       durationMs: ABNORMAL_MS,
-      expected: DEGRADED,
+      expected: PERTURBE,
     },
     {
       cas: "normal, anormale il y a 2 h puis anormale",
-      previous: previousProbe({
+      previous: previousMesure({
         status: NORMAL,
         durationMs: ABNORMAL_MS,
         createdAt: TWO_HOURS_AGO,
@@ -131,19 +134,19 @@ describe("nextStatus", () => {
     },
     {
       cas: "perturbé, normale il y a 2 h puis normale",
-      previous: previousProbe({
-        status: DEGRADED,
+      previous: previousMesure({
+        status: PERTURBE,
         durationMs: NORMAL_MS,
         createdAt: TWO_HOURS_AGO,
       }),
       durationMs: NORMAL_MS,
-      expected: DEGRADED,
+      expected: PERTURBE,
     },
   ])("$cas → $expected", ({ previous, durationMs, expected }) => {
     // When
     const result = nextStatus({
       previous,
-      measure: measure(durationMs),
+      mesureBrute: mesureBrute(durationMs),
       referenceMs: REFERENCE_MS,
       now: NOW,
     });
@@ -154,7 +157,7 @@ describe("nextStatus", () => {
 
   it("juge la mesure précédente avec sa propre référence", () => {
     // Given
-    const slowWithoutReference = previousProbe({
+    const slowWithoutReference = previousMesure({
       status: NORMAL,
       durationMs: ABNORMAL_MS,
       referenceMs: null,
@@ -163,7 +166,7 @@ describe("nextStatus", () => {
     // When
     const result = nextStatus({
       previous: slowWithoutReference,
-      measure: measure(ABNORMAL_MS),
+      mesureBrute: mesureBrute(ABNORMAL_MS),
       referenceMs: REFERENCE_MS,
       now: NOW,
     });

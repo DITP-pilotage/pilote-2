@@ -143,7 +143,7 @@ Perturbation de 2 h 30. Le bandeau est retiré.
 
 ### PR 1 : la sonde et les messages
 
-1. Migration et `schema.prisma` : table `llm_probes`.
+1. Migration et `schema.prisma` : table `mesure_sonde_albert`.
 
    | Colonne                   | Type                      | Rôle                                                                               |
    | ------------------------- | ------------------------- | ---------------------------------------------------------------------------------- |
@@ -155,7 +155,7 @@ Perturbation de 2 h 30. Le bandeau est retiré.
    | `output_tokens`           | entier, facultatif        | vérifie que la longueur est stable                                                 |
    | `failure_reason`          | texte, facultatif         | vide = réussite ; sinon `TIMEOUT`, `HTTP_<code>`, `UNEXPECTED_OUTPUT` ou `UNKNOWN` |
    | `reference_ms`            | entier, facultatif        | référence du moment, vide si elle n'existe pas encore                              |
-   | `status`                  | enum `NORMAL`, `DEGRADED` | état qui résulte de la mesure                                                      |
+   | `status`                  | enum `NORMAL`, `PERTURBE` | état qui résulte de la mesure                                                      |
 
    Pas de purge : 48 lignes par jour, aucune donnée personnelle.
 
@@ -180,7 +180,7 @@ Elle passe avant le bandeau : on voit ainsi si la référence est prête avant d
 
 ### Les données pour Metabase
 
-Rien à construire au-delà de la table `llm_probes` : une ligne par mesure, datée, avec la durée, l'échec éventuel et l'état. Les pics d'activité se lisent déjà dans `llm_calls.created_at`. Le tableau des colonnes ci-dessus suffit à la décrire à l'autre équipe.
+Rien à construire au-delà de la table `mesure_sonde_albert` : une ligne par mesure, datée, avec la durée, l'échec éventuel et l'état. Les pics d'activité se lisent déjà dans `llm_calls.created_at`. Le tableau des colonnes ci-dessus suffit à la décrire à l'autre équipe.
 
 ## Critères d'acceptation
 
@@ -195,18 +195,18 @@ Rien à construire au-delà de la table `llm_probes` : une ligne par mesure, dat
 - [ ] Interrupteur allumé, le bandeau apparaît et disparaît dans un chat déjà ouvert, sans rechargement ; interrupteur éteint, il n'apparaît jamais.
 - [ ] Si la dernière mesure a plus de 2 heures, le bandeau n'apparaît pas.
 - [ ] La saisie et l'envoi fonctionnent pendant une perturbation.
-- [ ] Chaque mesure, réussie ou en échec, est une ligne de `llm_probes`.
+- [ ] Chaque mesure, réussie ou en échec, est une ligne de `mesure_sonde_albert`.
 
 ## À vérifier avant la mise en production
 
 - **Scalingo :** sa documentation annonce 5 tâches planifiées au plus par application, sauf demande au support. `cron.json` en compte déjà 6, il y a donc sans doute une dérogation ; vérifier qu'une septième passe. Sinon, l'application des datajobs appelle la route toutes les 30 minutes.
 - **Tchap :** le compte qui envoie les messages de PILOTE doit être membre du salon `log.datajob.prod`.
 - **Clé Albert :** savoir si les evals utilisent la même clé ou le même quota que la production. Les commentaires de `evals/3-scenarios/judge.ts` le laissent penser. Les evals du lundi sont prévues à 4 h UTC, mais les six dernières ont démarré entre 12 h 34 et 20 h 37 UTC et ont duré de 30 minutes à 2 h 20. Si le quota est partagé, elles peuvent provoquer des erreurs 429 en pleine journée : le bandeau dirait vrai, puisque les utilisateurs les subissent aussi, mais la cause serait chez nous. Il faudrait alors une clé à part ou un autre horaire, dans un autre ticket.
-- **Metabase :** prévenir l'équipe qui le gère de l'arrivée de `llm_probes`, et vérifier que son compte de lecture voit la table.
+- **Metabase :** prévenir l'équipe qui le gère de l'arrivée de `mesure_sonde_albert`, et vérifier que son compte de lecture voit la table.
 
 ## Limites connues
 
-- Si la sonde elle-même s'arrête, le bandeau se masque mais personne n'est prévenu. Le trou se voit dans `llm_probes`.
+- Si la sonde elle-même s'arrête, le bandeau se masque mais personne n'est prévenu. Le trou se voit dans `mesure_sonde_albert`.
 - Si Albert est déjà lent pendant les 5 premiers jours, la référence est faussée vers le haut. Le bouton du panel administrateur permet de la refaire.
 - La sonde lit peu et écrit beaucoup : un ralentissement qui ne toucherait que la lecture des longs contextes lui échappe.
 

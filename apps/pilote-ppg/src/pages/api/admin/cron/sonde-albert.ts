@@ -12,10 +12,10 @@ const LOG_CONTEXT = {
 
 async function handler(_req: NextApiRequest, res: NextApiResponse) {
   try {
-    const { probe, message } = await getContainer("albert")
-      .resolve("runLlmProbeUseCase")
+    const { mesure, message } = await getContainer("albert")
+      .resolve("runSondeAlbertUseCase")
       .execute();
-    const { status, durationMs, failureReason } = probe;
+    const { status, durationMs, failureReason } = mesure;
 
     const { scalingoEnvironment, tchap } = configuration();
     if (message !== null && scalingoEnvironment === "PROD") {

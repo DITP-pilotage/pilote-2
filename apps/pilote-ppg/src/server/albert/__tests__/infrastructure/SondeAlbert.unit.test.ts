@@ -1,8 +1,8 @@
 import { z } from "zod";
 import {
-  AlbertProbe,
-  PROBE_QUESTION,
-} from "@/server/albert/infrastructure/AlbertProbe";
+  SondeAlbert,
+  SONDE_QUESTION,
+} from "@/server/albert/infrastructure/SondeAlbert";
 import { logger } from "@/server/framework/logger";
 
 vi.mock("@/config", () => ({
@@ -69,7 +69,7 @@ const neverResponds = (init: RequestInit) =>
     init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
   });
 
-describe("AlbertProbe", () => {
+describe("SondeAlbert", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
@@ -82,7 +82,7 @@ describe("AlbertProbe", () => {
       stubApi(async () => stream(answer(numbers({ count: 300, separator }))));
 
       // When
-      const result = await new AlbertProbe().measure();
+      const result = await new SondeAlbert().measure();
 
       // Then
       expect(result).toEqual({
@@ -102,7 +102,7 @@ describe("AlbertProbe", () => {
     );
 
     // When
-    await new AlbertProbe().measure();
+    await new SondeAlbert().measure();
 
     // Then
     const body = z
@@ -111,7 +111,7 @@ describe("AlbertProbe", () => {
     expect(body).toEqual(
       expect.objectContaining({
         model: "openweight-large",
-        messages: [{ role: "user", content: PROBE_QUESTION }],
+        messages: [{ role: "user", content: SONDE_QUESTION }],
         temperature: 0,
         reasoning_effort: "low",
         stream: true,
@@ -181,7 +181,7 @@ describe("AlbertProbe", () => {
       const fetchApi = stubApi(respond);
 
       // When
-      const result = await new AlbertProbe().measure({ timeoutMs: 200 });
+      const result = await new SondeAlbert().measure({ timeoutMs: 200 });
 
       // Then
       expect(result).toEqual(
@@ -223,14 +223,14 @@ describe("AlbertProbe", () => {
     stubApi(respond);
 
     // When
-    await new AlbertProbe().measure({ timeoutMs: 200 });
+    await new SondeAlbert().measure({ timeoutMs: 200 });
 
     // Then
     expect(vi.mocked(logger.warn).mock.calls).toEqual([
       [
         {
           categorie: "albert",
-          source: "AlbertProbe",
+          source: "SondeAlbert",
           failureReason,
           detail,
         },
@@ -246,7 +246,7 @@ describe("AlbertProbe", () => {
     );
 
     // When
-    await new AlbertProbe().measure();
+    await new SondeAlbert().measure();
 
     // Then
     expect(logger.warn).not.toHaveBeenCalled();

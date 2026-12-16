@@ -1,14 +1,14 @@
 import { DateTime } from "luxon";
 import { calculerMediane } from "@/client/utils/statistiques/statistiques";
-import type { LlmProbe } from "@/server/albert/domain/LlmProbe";
-import { isAbnormal } from "@/server/albert/domain/probeStatus";
+import type { MesureSonde } from "@/server/albert/domain/MesureSonde";
+import { isAbnormal } from "@/server/albert/domain/sondeStatus";
 import {
   MIN_REFERENCE_DAYS,
   REFERENCE_DAYS,
-} from "@/shared/albert/probeReference";
+} from "@/shared/albert/referenceSonde";
 
 /** La durée habituelle de la réponse à la sonde. */
-export type ProbeReference = {
+export type ReferenceSonde = {
   /** Arrondie à la milliseconde ; null sous MIN_REFERENCE_DAYS. */
   medianMs: number | null;
   days: number;
@@ -16,8 +16,8 @@ export type ProbeReference = {
   since: string | null;
 };
 
-export type ReferenceProbe = Pick<
-  LlmProbe,
+export type MesureForReference = Pick<
+  MesureSonde,
   "createdAt" | "durationMs" | "failureReason" | "referenceMs"
 >;
 
@@ -31,13 +31,13 @@ const isWorkingTime = ({ weekday, hour }: DateTime): boolean =>
  * perturbation n'entre pas dans la référence et ne la fait pas disparaître non
  * plus.
  */
-export const computeProbeReference = ({
-  probes,
+export const computeReferenceSonde = ({
+  mesures,
 }: {
-  probes: ReferenceProbe[];
-}): ProbeReference => {
-  const measures = probes
-    .filter((probe) => !isAbnormal(probe))
+  mesures: MesureForReference[];
+}): ReferenceSonde => {
+  const keptMesures = mesures
+    .filter((mesure) => !isAbnormal(mesure))
     .map(({ createdAt, durationMs }) => ({
       durationMs,
       parisTime: DateTime.fromJSDate(createdAt, { zone: "Europe/Paris" }),
@@ -48,11 +48,11 @@ export const computeProbeReference = ({
       day: parisTime.toFormat("yyyy-MM-dd"),
     }));
 
-  const days = [...new Set(measures.map(({ day }) => day))]
+  const days = [...new Set(keptMesures.map(({ day }) => day))]
     .sort()
     .slice(-REFERENCE_DAYS);
   const median = calculerMediane(
-    measures
+    keptMesures
       .filter(({ day }) => days.includes(day))
       .map(({ durationMs }) => durationMs),
   );

@@ -2,10 +2,10 @@ import { $Enums } from "@prisma/client";
 import { Duration } from "luxon";
 import { formatSeconds } from "@/components/PagePanelAdministrateur/Albert/turnCostFormat";
 import {
-  type LlmProbe,
-  PROBE_TIMEOUT_MS,
-} from "@/server/albert/domain/LlmProbe";
-import { formatProbeTime } from "@/shared/albert/probeTime";
+  type MesureSonde,
+  SONDE_TIMEOUT_MS,
+} from "@/server/albert/domain/MesureSonde";
+import { formatSondeTime } from "@/shared/albert/sondeTime";
 
 const ratio = new Intl.NumberFormat("fr-FR", {
   minimumFractionDigits: 1,
@@ -20,7 +20,7 @@ const describeFailure = (failureReason: string): string => {
 
   switch (failureReason) {
     case "TIMEOUT":
-      return `Panne : aucune réponse en ${PROBE_TIMEOUT_MS / 1000} secondes`;
+      return `Panne : aucune réponse en ${SONDE_TIMEOUT_MS / 1000} secondes`;
     case "UNEXPECTED_OUTPUT":
       return "Panne : réponse inattendue";
     default:
@@ -32,7 +32,7 @@ const describeCause = ({
   durationMs,
   referenceMs,
   failureReason,
-}: LlmProbe): string => {
+}: MesureSonde): string => {
   if (failureReason !== null) return describeFailure(failureReason);
   if (durationMs === null || referenceMs === null) {
     throw new Error("Une lenteur se juge avec une durée et une référence");
@@ -41,17 +41,17 @@ const describeCause = ({
 };
 
 const describeRecovery = ({
-  probe,
+  mesure,
   startedAt,
 }: {
-  probe: LlmProbe;
+  mesure: MesureSonde;
   startedAt: Date;
 }): string[] => {
-  const time = formatProbeTime({ date: probe.createdAt });
+  const time = formatSondeTime({ date: mesure.createdAt });
 
   // Sans référence, une lenteur ne se voit pas : on ne sait pas si Albert a
   // retrouvé sa vitesse.
-  if (probe.referenceMs === null) {
+  if (mesure.referenceMs === null) {
     return [
       `✅ Albert n'est plus signalé comme perturbé depuis ${time}`,
       "Référence en construction : seules les pannes sont détectées pour l'instant.",
@@ -59,7 +59,7 @@ const describeRecovery = ({
   }
 
   const length = Duration.fromMillis(
-    probe.createdAt.getTime() - startedAt.getTime(),
+    mesure.createdAt.getTime() - startedAt.getTime(),
   ).toFormat("h 'h' mm");
   return [
     `✅ Albert est revenu à la normale à ${time}`,
@@ -72,20 +72,20 @@ const describeRecovery = ({
  * phrases : Tchap reçoit du Markdown, qui colle deux lignes simples.
  */
 export const statusChangeMessage = ({
-  probe,
+  mesure,
   startedAt,
 }: {
-  probe: LlmProbe;
+  mesure: MesureSonde;
   /** La première mesure anormale de la perturbation. */
   startedAt: Date;
 }): string => {
   const sentences =
-    probe.status === $Enums.llm_probe_status.DEGRADED
+    mesure.status === $Enums.sonde_albert_status.PERTURBE
       ? [
-          `⚠️ Albert est perturbé depuis ${formatProbeTime({ date: startedAt })}`,
-          describeCause(probe),
+          `⚠️ Albert est perturbé depuis ${formatSondeTime({ date: startedAt })}`,
+          describeCause(mesure),
         ]
-      : describeRecovery({ probe, startedAt });
+      : describeRecovery({ mesure, startedAt });
 
   return sentences.join("\n\n");
 };

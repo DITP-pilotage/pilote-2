@@ -1,14 +1,14 @@
-import type { LlmProbe } from "./LlmProbe";
+import type { MesureSonde } from "./MesureSonde";
 
-export interface LlmProbeRepository {
-  save(probe: LlmProbe): Promise<void>;
+export interface MesureSondeRepository {
+  save(mesure: MesureSonde): Promise<void>;
 
-  findLatest(): Promise<LlmProbe | null>;
+  findLatest(): Promise<MesureSonde | null>;
 
   /**
    * La dernière mesure à l'état normal. Pendant une perturbation, c'est la
    * première mesure anormale : il en faut deux de suite pour changer d'état,
    * la première est donc encore enregistrée à l'état normal.
    */
-  findLatestNormal(): Promise<LlmProbe | null>;
+  findLatestNormal(): Promise<MesureSonde | null>;
 }
