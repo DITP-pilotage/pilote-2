@@ -75,7 +75,7 @@ Pourquoi : les cas (élément neuf ou existant, valeur inchangée, publication) 
 Pourquoi : une seule définition de clé et de fetch par lecture, réutilisée par les loaders et les composants.
 
 ### `useSuspenseQuery` par défaut
-`useQuery` seulement quand la requête est conditionnelle (`enabled:`).
+`useQuery` seulement quand la requête est conditionnelle (`enabled:`), ou pour un bloc secondaire qui s'affiche avant sa donnée (exception des loaders dans `kpilote-webapp.md`).
 
 ### Une mutation se déclenche par `mutate`, ses suites passent par `onSuccess` et `onError`
 Le composant appelle `mutation.mutate(variables, { onSuccess, onError })` : le toast de succès, la fermeture de la modale et la traduction des erreurs vivent dans ces callbacks. Pas de `try { await mutation.mutateAsync(...) } catch`.
