@@ -113,6 +113,10 @@
       "types": "./src/MultiToggle.tsx",
       "default": "./src/MultiToggle.tsx"
     },
+    "./NumberSkeleton": {
+      "types": "./src/NumberSkeleton.tsx",
+      "default": "./src/NumberSkeleton.tsx"
+    },
     "./Page": {
       "types": "./src/Page.tsx",
       "default": "./src/Page.tsx"

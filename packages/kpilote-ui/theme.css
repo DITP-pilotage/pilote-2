@@ -190,6 +190,23 @@
       height: 0;
     }
   }
+
+  /* Squelette de chargement : invisible pendant 400 ms (une attente que l'œil ne
+     remarque pas), puis il apparaît. Il garde sa place dès le départ : le contenu
+     qui arrive ne décale rien. `visibility` le retire aussi des lecteurs d'écran
+     pendant le délai. Un fondu sans mouvement : rien à couper sous
+     prefers-reduced-motion. */
+  --animate-delayed-fade-in: delayed-fade-in 150ms ease-out 400ms both;
+
+  @keyframes delayed-fade-in {
+    from {
+      opacity: 0;
+      visibility: hidden;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 /*

@@ -6,7 +6,7 @@ import {
 import { hasSituationFilter, type SituationFilters } from '@pilote/kpilote-shared/situation'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
-import { startTransition, Suspense } from 'react'
+import { startTransition } from 'react'
 import { z } from 'zod'
 import { joinCsv, splitCsv } from '@pilote/kpilote-shared/texte'
 
@@ -15,7 +15,6 @@ import { DashboardStickybar } from '@/components/DashboardStickybar'
 import { DashboardSwitch } from '@/components/DashboardSwitch'
 import { analytics } from '@/analytics/tracker'
 import { SituationOverview } from '@/components/situation-overview/SituationOverview'
-import { SituationOverviewSkeleton } from '@/components/situation-overview/SituationOverviewSkeleton'
 import { SituationOverviewUnavailable } from '@/components/situation-overview/SituationOverviewUnavailable'
 import { FilteredIndicateursDescription } from '@/components/situation-overview/FilteredIndicateursDescription'
 import { FilteredIndicateursEmptyState } from '@/components/situation-overview/FilteredIndicateursEmptyState'
@@ -122,6 +121,7 @@ export const Route = createFileRoute('/_authenticated/indicateurs/')({
 
 function IndicateursListComponent() {
   const search = Route.useSearch()
+  const countsQuery = toSituationCountsQuery(search)
   const navigate = useNavigate({ from: Route.fullPath })
   const { data } = useSuspenseQuery(indicateursQueryOptions(toIndicateursQuery(search)))
   const { data: referentiels } = useSuspenseQuery(allReferentielsQueryOptions)
@@ -145,12 +145,7 @@ function IndicateursListComponent() {
   const listVariant = hasSituationFilter(situationFilters)
     ? {
         count: undefined,
-        description: (
-          <FilteredIndicateursDescription
-            count={data.total}
-            query={toSituationCountsQuery(search)}
-          />
-        ),
+        description: <FilteredIndicateursDescription count={data.total} query={countsQuery} />,
         emptyState: (
           <FilteredIndicateursEmptyState
             onClear={() => changeSituationFilters(NO_SITUATION_FILTER)}
@@ -188,15 +183,13 @@ function IndicateursListComponent() {
       <div className="mb-7">
         <ErrorBoundary
           fallback={<SituationOverviewUnavailable />}
-          resetKey={JSON.stringify(toSituationCountsQuery(search))}
+          resetKey={JSON.stringify(countsQuery)}
         >
-          <Suspense fallback={<SituationOverviewSkeleton />}>
-            <SituationOverview
-              query={toSituationCountsQuery(search)}
-              filters={situationFilters}
-              onFiltersChange={changeSituationFilters}
-            />
-          </Suspense>
+          <SituationOverview
+            query={countsQuery}
+            filters={situationFilters}
+            onFiltersChange={changeSituationFilters}
+          />
         </ErrorBoundary>
       </div>
 

@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react'
+
 import { couleurIndice, iconeMeteoIndice } from '@/components/commentaires/niveauConfianceAffichage'
 import {
   type CategorieConfiance,
@@ -18,7 +20,7 @@ export function CategorieConfiancePill({
   count,
 }: {
   categorie: CategorieConfiance
-  count?: number
+  count?: ReactNode
 }) {
   return (
     <Pill className={pillClassOf(categorie)}>
