@@ -8,6 +8,7 @@ import {
   type ArbreModalites,
   type AxeCalcul,
   buildArbreModalites,
+  isTous,
   type ModaliteCalcul,
   type Selection,
 } from '@/axe/modalites'
@@ -568,7 +569,7 @@ const listSelectionChoices = ({
   axe: AxeCalcul
   modaliteId: string | undefined
 }): string[] => {
-  if (modaliteId === undefined) return [TOUS_KEY]
+  if (isTous(modaliteId)) return [TOUS_KEY]
   if (!isFonctionCalculAxe(axe.fonction)) return [modaliteId]
   return [TOUS_KEY, ...listAncestors({ arbre, modaliteId })]
 }

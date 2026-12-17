@@ -6,7 +6,8 @@ import {
   type ArbreModalites,
   type AxeCalcul,
   descendsFrom,
-  isLeaf,
+  isNiveauCalcule,
+  isTous,
   type Selection,
 } from '@/axe/modalites'
 import { type Cellule } from '@/valeurAvancement/cellule'
@@ -55,12 +56,7 @@ export const isCombinaisonLue = ({
   arbre: ArbreModalites
   modaliteByAxe: ReadonlyMap<string, string>
 }): boolean =>
-  axes.every((axe) => {
-    if (!isFonctionCalculAxe(axe.fonction)) return true
-    const modaliteId = modaliteByAxe.get(axe.id)
-    if (modaliteId === undefined) return false
-    return isLeaf({ arbre, modaliteId })
-  })
+  axes.every((axe) => !isNiveauCalcule({ axe, arbre, modaliteId: modaliteByAxe.get(axe.id) }))
 
 // Une combinaison lue tombe sous une sélection si, sur chaque axe calculé, sa
 // modalité est la modalité choisie ou l'une de ses descendantes (« Tous »
@@ -81,8 +77,10 @@ export const fallsUnder = ({
     const observedModalite = modaliteByAxe.get(axe.id)
     const selectedModalite = selection.get(axe.id)
     if (!isFonctionCalculAxe(axe.fonction)) return observedModalite === selectedModalite
-    if (selectedModalite === undefined) return true
-    if (observedModalite === undefined) return false
+    if (isTous(selectedModalite)) return true
+    // Garde de typage : une combinaison lue a une feuille sur chaque axe calculé
+    // (`isCombinaisonLue`), elle n'y est jamais sur « Tous ».
+    if (isTous(observedModalite)) return false
     return descendsFrom({ arbre, modaliteId: observedModalite, ancestor: selectedModalite })
   })
 

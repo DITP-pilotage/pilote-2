@@ -1,4 +1,4 @@
-import { type FonctionCalculAxe, isFonctionCalculAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 
 import {
@@ -6,7 +6,7 @@ import {
   type AxeCalcul,
   buildArbreModalites,
   descendOneLevel,
-  isLeaf,
+  isNiveauCalcule,
   type ModaliteCalcul,
   type Selection,
 } from '@/axe/modalites'
@@ -259,11 +259,9 @@ const findAxeToExpand = ({
   context: Context
   selection: Selection
 }): AxeCalcule | undefined =>
-  axes.findLast((axe): axe is AxeCalcule => {
-    if (!isFonctionCalculAxe(axe.fonction)) return false
-    const modaliteId = selection.get(axe.id)
-    return modaliteId === undefined || !isLeaf({ arbre, modaliteId })
-  })
+  axes.findLast((axe): axe is AxeCalcule =>
+    isNiveauCalcule({ axe, arbre, modaliteId: selection.get(axe.id) }),
+  )
 
 // Saisies d'un nœud saisi : celles de la combinaison observée qui correspond
 // exactement à sa sélection (sans axe, la combinaison vide).

@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionAgregationAxe, isFonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { toMap } from '@pilote/kpilote-shared/record'
 import { groupBy, keyBy, mapValues, partition } from 'es-toolkit'
 
@@ -59,6 +59,28 @@ export const isLeaf = ({
   arbre: ArbreModalites
   modaliteId: string
 }): boolean => (arbre.enfantsByModalite.get(modaliteId)?.length ?? 0) === 0
+
+// Un axe absent d'une combinaison ou d'une sélection vaut « Tous » : il n'y a
+// pas de modalité.
+export const isTous = (modaliteId: string | undefined): modaliteId is undefined =>
+  modaliteId === undefined
+
+// Le niveau qu'un axe calcule à partir de ses enfants, sur un axe en SUM ou AVG :
+// « Tous » ou une modalité parente. Un axe sans calcul (NONE) ne calcule aucun
+// niveau : chacun se saisit.
+export const isNiveauCalcule = ({
+  axe,
+  arbre,
+  modaliteId,
+}: {
+  axe: AxeCalcul
+  arbre: ArbreModalites
+  modaliteId: string | undefined
+}): boolean => {
+  if (!isFonctionCalculAxe(axe.fonction)) return false
+  if (isTous(modaliteId)) return true
+  return !isLeaf({ arbre, modaliteId })
+}
 
 // `modaliteId` est `ancestor` ou l'un de ses descendants.
 export const descendsFrom = ({
