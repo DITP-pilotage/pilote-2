@@ -3,6 +3,7 @@
 .github
 .gitignore
 .gitmodules
+apps/http-catcher
 apps/kpilote-api
 apps/pilote-ppg
 apps/pilote-ppg-auth

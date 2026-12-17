@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:17.9-alpine
+    container_name: pilote_http_catcher_postgres
+    ports:
+      # Publié sur la boucle locale seulement : le catcher ne sort pas du poste.
+      - '127.0.0.1:${POSTGRES_PORT:-5436}:5432'
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db_http_catcher:/var/lib/postgresql/data
+
+volumes:
+  db_http_catcher:
+    driver: local
