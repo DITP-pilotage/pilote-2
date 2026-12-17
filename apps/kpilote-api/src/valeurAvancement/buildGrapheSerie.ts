@@ -1,23 +1,21 @@
-import { type FonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 
 import {
-  type ArbreModalites,
-  type AxeCalcul,
-  buildArbreModalites,
-  descendOneLevel,
-  isNiveauCalcule,
-  type ModaliteCalcul,
-  type Selection,
-} from '@/axe/modalites'
-import {
-  findObservedCombinaison,
-  type ObservedCombinaison,
-  isObserved,
-  groupObservedCombinaisons,
-} from '@/axe/observationsIndividu'
+  buildCube,
+  type Combinaison,
+  type Cube,
+  detailPosition,
+  findCombinaison,
+  findLastPositionCalculee,
+} from '@/axe/cube'
+import { type AxeCalcul, type ModaliteCalcul, type Selection } from '@/axe/modalites'
 import { getFonctionAgregationActive } from '@/indicateur/resolveAgregation'
-import { celluleKey, type SaisiesCellule } from '@/valeurAvancement/cellule'
+import { type SaisiesCellule } from '@/valeurAvancement/cellule'
+import {
+  type CelluleCalcul,
+  indexSaisies,
+  type SaisiesIndex,
+} from '@/valeurAvancement/indexSaisies'
 import {
   type AgregationNoeud,
   type GrapheSerie,
@@ -85,27 +83,19 @@ import {
 // sur la combinaison vide.
 
 type Rule =
-  | {
-      type: 'agregationIndividus'
-      fonction: FonctionAgregation
-      enfants: ReadonlyArray<IndividuRef>
-    }
-  | { type: 'agregationAxe'; axe: AxeCalcule; selections: ReadonlyArray<Selection> }
+  | { type: 'agregationIndividus'; fonction: FonctionAgregation; enfants: CelluleCalcul[] }
+  | { type: 'agregationAxe'; fonction: FonctionAgregation; enfants: CelluleCalcul[] }
   | { type: 'saisie' }
-
-type AxeCalcule = AxeCalcul & { fonction: FonctionCalculAxe }
 
 // Entrées de la construction, en lecture seule.
 type Context = {
-  axes: ReadonlyArray<AxeCalcul>
-  arbre: ArbreModalites
+  cube: Cube
+  saisies: SaisiesIndex
   hierarchy: {
     enfantsByParent: ReadonlyMap<string, ReadonlyArray<IndividuRef>>
     fonctionAgregationByReferentiel: ReadonlyMap<string, FonctionAgregation>
     referentielByIndividu: ReadonlyMap<string, string>
   }
-  observedByIndividu: ReadonlyMap<string, ReadonlyArray<ObservedCombinaison>>
-  saisiesByCellule: ReadonlyMap<string, ReadonlyArray<SaisieTronquee>>
   resolvedIndividuIds: ReadonlySet<string>
 }
 
@@ -132,11 +122,10 @@ export const buildGrapheSerie = ({
   // Dans l'ordre de déclaration ; vide pour un indicateur sans axe.
   axes: ReadonlyArray<AxeCalcul>
   modalites: ReadonlyArray<ModaliteCalcul>
-  // Les saisies chargées, par cellule (individu × combinaison) : seulement celles
-  // des combinaisons lues (`isCombinaisonLue`).
+  // Les saisies chargées, par cellule (individu × combinaison).
   cellules: ReadonlyArray<SaisiesCellule>
   // combinaisonId → (axeId → modaliteId) ; vide pour un indicateur sans axe.
-  modalitesByCombinaison: ReadonlyMap<string, ReadonlyMap<string, string>>
+  modalitesByCombinaison: ReadonlyMap<string, Selection>
   // Individus dont l'appelant a déjà la série et la met dans le cache du moteur : on ne
   // construit rien sous leurs nœuds.
   resolvedIndividuIds?: ReadonlySet<string>
@@ -144,11 +133,10 @@ export const buildGrapheSerie = ({
   graphe: GrapheSerie
   noeud: (params: { individu: IndividuRef; selection?: Selection }) => Noeud
 } => {
-  // Une combinaison est observée pour un individu dès qu'elle porte une saisie.
-  const cellulesSaisies = cellules.filter((cellule) => cellule.saisies.length > 0)
+  const cube = buildCube({ axes, modalites })
   const context: Context = {
-    axes,
-    arbre: buildArbreModalites(modalites),
+    cube,
+    saisies: indexSaisies({ cube, cellules, modalitesByCombinaison }),
     hierarchy: {
       enfantsByParent,
       fonctionAgregationByReferentiel,
@@ -156,13 +144,6 @@ export const buildGrapheSerie = ({
         [...individus].map((individu) => [individu.id, individu.referentielId]),
       ),
     },
-    observedByIndividu: groupObservedCombinaisons({
-      cellules: cellulesSaisies,
-      modalitesByCombinaison,
-    }),
-    saisiesByCellule: new Map(
-      cellulesSaisies.map((cellule) => [celluleKey(cellule), cellule.saisies]),
-    ),
     resolvedIndividuIds,
   }
   const graphe: GrapheInProgress = {
@@ -178,143 +159,81 @@ export const buildGrapheSerie = ({
     },
     // Construction à la demande, à partir des nœuds cibles.
     noeud: ({ individu, selection = new Map() }) =>
-      buildNoeud({ context, graphe, individu, selection }),
+      buildNoeud({
+        context,
+        graphe,
+        cellule: { individu, combinaison: combinaisonOf({ cube, selection }) },
+      }),
   }
+}
+
+const combinaisonOf = (params: { cube: Cube; selection: Selection }): Combinaison => {
+  const combinaison = findCombinaison(params)
+  if (!combinaison) throw new Error('Sélection hors du cube : modalité inconnue de l’indicateur.')
+  return combinaison
 }
 
 const buildNoeud = ({
   context,
   graphe,
-  individu,
-  selection,
+  cellule,
 }: {
   context: Context
   graphe: GrapheInProgress
-  individu: IndividuRef
-  selection: Selection
+  cellule: CelluleCalcul
 }): Noeud => {
-  const noeud = noeudOf({ context, individu, selection })
+  const noeud = toNoeud(cellule)
   if (graphe.built.has(noeud.key)) return noeud
   graphe.built.add(noeud.key)
 
+  const rule = decideRule({ context, cellule })
+  if (rule.type === 'saisie') {
+    const saisies = context.saisies.saisiesOf(cellule)
+    if (saisies) graphe.saisiesByNoeud.set(noeud.key, saisies)
+    return noeud
+  }
   // Série déjà dans le cache du moteur : le nœud garde sa nature (dérivé ou saisi, que lisent
   // les contributions de son parent), mais on ne construit rien dessous.
-  const isResolved = context.resolvedIndividuIds.has(individu.id)
-  const rule = decideRule({ context, individu, selection })
-  switch (rule.type) {
-    case 'agregationIndividus':
-      graphe.agregationByNoeud.set(noeud.key, {
-        fonction: rule.fonction,
-        enfants: isResolved
-          ? []
-          : rule.enfants.map((enfant) =>
-              buildNoeud({ context, graphe, individu: enfant, selection }),
-            ),
-      })
-      break
-    case 'agregationAxe':
-      graphe.agregationByNoeud.set(noeud.key, {
-        fonction: rule.axe.fonction,
-        enfants: isResolved
-          ? []
-          : rule.selections.map((detail) =>
-              buildNoeud({ context, graphe, individu, selection: detail }),
-            ),
-      })
-      break
-    case 'saisie': {
-      const saisies = findSaisies({ context, individu, selection })
-      if (saisies) graphe.saisiesByNoeud.set(noeud.key, saisies)
-      break
-    }
-  }
+  const isResolved = context.resolvedIndividuIds.has(cellule.individu.id)
+  const enfants = isResolved ? [] : rule.enfants
+  graphe.agregationByNoeud.set(noeud.key, {
+    fonction: rule.fonction,
+    enfants: enfants.map((enfant) => buildNoeud({ context, graphe, cellule: enfant })),
+  })
   return noeud
 }
 
 const decideRule = ({
-  context,
-  individu,
-  selection,
+  context: { hierarchy, saisies },
+  cellule: { individu, combinaison },
 }: {
   context: Context
-  individu: IndividuRef
-  selection: Selection
+  cellule: CelluleCalcul
 }): Rule => {
-  const fonction = getFonctionAgregationActive({
-    individuId: individu.id,
-    hierarchy: context.hierarchy,
-  })
+  const fonction = getFonctionAgregationActive({ individuId: individu.id, hierarchy })
   if (fonction) {
+    const individusEnfants = hierarchy.enfantsByParent.get(individu.id) ?? []
     return {
       type: 'agregationIndividus',
       fonction,
-      enfants: context.hierarchy.enfantsByParent.get(individu.id) ?? [],
+      enfants: individusEnfants.map((enfant) => ({ individu: enfant, combinaison })),
     }
   }
-  const axe = findAxeToExpand({ context, selection })
-  if (axe) {
-    const observed = context.observedByIndividu.get(individu.id) ?? []
+  const position = findLastPositionCalculee(combinaison)
+  if (position) {
     return {
       type: 'agregationAxe',
-      axe,
-      selections: descendOneLevel({ arbre: context.arbre, axe, selection }).filter((detail) =>
-        isObserved({ axes: context.axes, arbre: context.arbre, observed, selection: detail }),
-      ),
+      fonction: position.axe.fonction,
+      enfants: detailPosition({ combinaison, position })
+        .map((detail) => ({ individu, combinaison: detail }))
+        .filter(saisies.isObserved),
     }
   }
   return { type: 'saisie' }
 }
 
-const noeudOf = ({
-  context: { axes, arbre },
-  individu,
-  selection,
-}: {
-  context: Context
-  individu: IndividuRef
-  selection: Selection
-}): Noeud => ({
-  key: [individu.id, ...axes.map((axe) => selection.get(axe.id) ?? '*')].join('~'),
+const toNoeud = ({ individu, combinaison }: CelluleCalcul): Noeud => ({
+  key: `${individu.id}~${combinaison.key}`,
   individuPublicId: individu.publicId,
-  modalites: axes.flatMap((axe) => {
-    const modaliteId = selection.get(axe.id)
-    const modalite = modaliteId === undefined ? undefined : arbre.modaliteById.get(modaliteId)
-    return modalite ? [modalite.publicId] : []
-  }),
+  modalites: combinaison.positions.flatMap(({ modalite }) => (modalite ? [modalite.publicId] : [])),
 })
-
-// Dernier axe calculé encore à détailler : sur la marginale ou une modalité parente.
-// Un axe sans calcul ne se détaille jamais : chacun de ses niveaux se saisit.
-const findAxeToExpand = ({
-  context: { axes, arbre },
-  selection,
-}: {
-  context: Context
-  selection: Selection
-}): AxeCalcule | undefined =>
-  axes.findLast((axe): axe is AxeCalcule =>
-    isNiveauCalcule({ axe, arbre, modaliteId: selection.get(axe.id) }),
-  )
-
-// Saisies d'un nœud saisi : celles de la combinaison observée qui correspond
-// exactement à sa sélection (sans axe, la combinaison vide).
-const findSaisies = ({
-  context: { axes, observedByIndividu, saisiesByCellule },
-  individu,
-  selection,
-}: {
-  context: Context
-  individu: IndividuRef
-  selection: Selection
-}): ReadonlyArray<SaisieTronquee> | undefined => {
-  const observed = findObservedCombinaison({
-    axes,
-    observed: observedByIndividu.get(individu.id) ?? [],
-    selection,
-  })
-  return observed
-    ? saisiesByCellule.get(
-        celluleKey({ individuId: individu.id, combinaisonId: observed.combinaisonId }),
-      )
-    : undefined
-}

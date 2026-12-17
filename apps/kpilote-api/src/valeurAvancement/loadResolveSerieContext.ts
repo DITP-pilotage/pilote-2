@@ -1,18 +1,10 @@
-import { isFonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { type DateTrunc } from '@pilote/kpilote-shared/dates'
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 import { chunk, groupBy, partition, uniq } from 'es-toolkit'
 
 import { getEmptyCombinaisonId } from '@/axe/combinaison'
-import {
-  type ArbreModalites,
-  type AxeCalcul,
-  buildArbreModalites,
-  isMarginale,
-  type ModaliteCalcul,
-  type Selection,
-} from '@/axe/modalites'
-import { isCombinaisonLue } from '@/axe/observationsIndividu'
+import { buildCube, type Cube, findCombinaison, listCombinaisonsFedBy } from '@/axe/cube'
+import { type AxeCalcul, type ModaliteCalcul, type Selection } from '@/axe/modalites'
 import { type Bucket, parseBucket } from '@/framework/bucket'
 import { db } from '@/framework/persistence/dbStore'
 import { type IndicateurAxeModel, type ModaliteModel } from '@/generated/prisma/models'
@@ -24,6 +16,7 @@ import { loadFonctionsAgregation, loadSousArbre } from '@/indicateur/loadIndicat
 import { getFonctionAgregationActive } from '@/indicateur/resolveAgregation'
 import { buildGrapheSerie } from '@/valeurAvancement/buildGrapheSerie'
 import { celluleKey, type SaisiesCellule } from '@/valeurAvancement/cellule'
+import { findCombinaisonSaisie } from '@/valeurAvancement/indexSaisies'
 import {
   type IndividuRef,
   type PointInterne,
@@ -110,14 +103,14 @@ export type Resolution = {
   // Dans l'ordre de déclaration ; vide pour un indicateur sans axe.
   axes: ReadonlyArray<AxeCalcul>
   modalites: ReadonlyArray<ModaliteCalcul>
-  arbre: ArbreModalites
+  cube: Cube
   // La combinaison vide seule pour un indicateur sans axe, null pour toutes.
   combinaisonIds: ReadonlyArray<string> | null
   // combinaisonId → (axeId → modaliteId), complété à chaque lot chargé.
   modalitesByCombinaison: Map<string, Map<string, string>>
-  // Rangs des sélections lues, par leur clé sur les axes de l'indicateur.
+  // Rangs des sélections lues, par clé de combinaison.
   selectionIndexesByKey: ReadonlyMap<string, ReadonlyArray<number>>
-  // combinaisonId → rangs des sélections lues sous lesquelles elle tombe.
+  // combinaisonId → rangs des sélections lues que ses saisies alimentent.
   selectionIndexesByCombinaison: Map<string, ReadonlyArray<number>>
   // Une seule instance par date distincte : un `PlainDate` pèse plus que la
   // valeur qu'il date, et un historique n'a que quelques dizaines de dates.
@@ -197,6 +190,7 @@ export const buildResolution = ({
     id: declaration.axeId,
     fonction: declaration.fonction,
   }))
+  const cube = buildCube({ axes: axesCalcul, modalites })
   return {
     indicateurId,
     dateTrunc,
@@ -212,10 +206,10 @@ export const buildResolution = ({
     },
     axes: axesCalcul,
     modalites,
-    arbre: buildArbreModalites(modalites),
+    cube,
     combinaisonIds: metadata.emptyCombinaisonId === null ? null : [metadata.emptyCombinaisonId],
     modalitesByCombinaison: new Map(),
-    selectionIndexesByKey: groupSelectionIndexesByKey({ axes: axesCalcul, selections }),
+    selectionIndexesByKey: groupSelectionIndexesByKey({ cube, selections }),
     selectionIndexesByCombinaison: new Map(),
     dateByIso: new Map(),
     seriesByIndividu: new Map(),
@@ -302,8 +296,8 @@ export const runResolutionStep = async ({
   step: ResolutionStep
   saisies: ReadonlyArray<SaisiesCellule>
 }): Promise<void> => {
-  const cellules = await withCombinaisonModalites({ resolution, cellules: saisies })
-  await resolveBatch({ resolution, step, cellules })
+  await loadModalitesOfCombinaisons({ resolution, cellules: saisies })
+  await resolveBatch({ resolution, step, cellules: saisies })
   for (const enfant of step.forgotten) resolution.seriesByIndividu.delete(enfant.id)
 }
 
@@ -483,53 +477,29 @@ const resolveBatch = async ({
 
 const EMPTY_SERIE: ReadonlyArray<PointInterne> = []
 
-// Une série n'a de points que sur une sélection observée : sous laquelle tombe au moins une
-// combinaison saisie de l'individu ou d'un de ses descendants. Les autres sélections restent
-// vides sans passer par le moteur. Une lecture de tout le cube (`loadSeriesBySelection`) en
-// demande des centaines pour chaque individu du sous-arbre, la plupart jamais saisies.
-
-// Clé d'une sélection sur les axes de l'indicateur, marginale comprise.
-const MARGINALE_KEY = '*'
-const selectionKeyOf = (modaliteIds: ReadonlyArray<string>): string => modaliteIds.join('~')
+// Une série n'a de points que sur une sélection observée : alimentée par au moins une saisie
+// de l'individu ou d'un de ses descendants. Les autres sélections restent vides sans passer
+// par le moteur. Une lecture de tout le cube (`loadSeriesBySelection`) en demande des
+// centaines pour chaque individu du sous-arbre, la plupart jamais saisies.
 
 const groupSelectionIndexesByKey = ({
-  axes,
+  cube,
   selections,
 }: {
-  axes: ReadonlyArray<AxeCalcul>
+  cube: Cube
   selections: ReadonlyArray<Selection>
 }): Map<string, number[]> => {
   const indexesByKey = new Map<string, number[]>()
   for (const [index, selection] of selections.entries()) {
-    const key = selectionKeyOf(axes.map((axe) => selection.get(axe.id) ?? MARGINALE_KEY))
-    indexesByKey.set(key, [...(indexesByKey.get(key) ?? []), index])
+    const combinaison = findCombinaison({ cube, selection })
+    if (!combinaison) continue
+    indexesByKey.set(combinaison.key, [...(indexesByKey.get(combinaison.key) ?? []), index])
   }
   return indexesByKey
 }
 
-// Une modalité et ses ancêtres, de la plus fine à la racine.
-const listAncestors = ({
-  arbre,
-  modaliteId,
-}: {
-  arbre: ArbreModalites
-  modaliteId: string
-}): string[] => {
-  const ancestors: string[] = []
-  for (
-    let id: string | null = modaliteId;
-    id !== null;
-    id = arbre.modaliteById.get(id)?.parentId ?? null
-  ) {
-    ancestors.push(id)
-  }
-  return ancestors
-}
-
-// Rangs des sélections lues qui contiennent une combinaison : sur chaque axe calculé, la
-// marginale, sa modalité ou l'un de ses ancêtres ; sur un axe sans calcul, sa modalité seule, ou
-// la marginale si elle n'en a pas (même règle que `isCombinaisonInSelection`). On énumère ces
-// sélections au lieu de tester chacune de celles qu'on lit.
+// Rangs des sélections lues que les saisies d'une combinaison alimentent ; aucun si elles ne
+// sont pas lues. On énumère ces sélections au lieu de tester chacune de celles qu'on lit.
 const listSelectionIndexes = ({
   resolution,
   combinaisonId,
@@ -539,39 +509,12 @@ const listSelectionIndexes = ({
 }): ReadonlyArray<number> => {
   const known = resolution.selectionIndexesByCombinaison.get(combinaisonId)
   if (known) return known
-  // Une combinaison absente de `modalitesByCombinaison` n'a pas de modalité (la combinaison vide).
-  const modaliteByAxe = resolution.modalitesByCombinaison.get(combinaisonId)
-  const keys = resolution.axes.reduce<string[][]>(
-    (prefixes, axe) => {
-      const choices = listSelectionChoices({
-        arbre: resolution.arbre,
-        axe,
-        modaliteId: modaliteByAxe?.get(axe.id),
-      })
-      return prefixes.flatMap((prefix) => choices.map((choice) => [...prefix, choice]))
-    },
-    [[]],
-  )
-  const indexes = keys.flatMap(
-    (key) => resolution.selectionIndexesByKey.get(selectionKeyOf(key)) ?? [],
-  )
+  const { cube, modalitesByCombinaison, selectionIndexesByKey } = resolution
+  const saisie = findCombinaisonSaisie({ cube, modalitesByCombinaison, combinaisonId })
+  const fed = saisie ? listCombinaisonsFedBy(saisie) : []
+  const indexes = fed.flatMap((combinaison) => selectionIndexesByKey.get(combinaison.key) ?? [])
   resolution.selectionIndexesByCombinaison.set(combinaisonId, indexes)
   return indexes
-}
-
-// Les choix d'un axe qui contiennent une modalité de combinaison (absente : la marginale).
-const listSelectionChoices = ({
-  arbre,
-  axe,
-  modaliteId,
-}: {
-  arbre: ArbreModalites
-  axe: AxeCalcul
-  modaliteId: string | undefined
-}): string[] => {
-  if (isMarginale(modaliteId)) return [MARGINALE_KEY]
-  if (!isFonctionCalculAxe(axe.fonction)) return [modaliteId]
-  return [MARGINALE_KEY, ...listAncestors({ arbre, modaliteId })]
 }
 
 // Rangs des sélections observées de chaque individu saisi du lot.
@@ -646,40 +589,30 @@ export const keepLastPoints = ({
   lastPointCount === null ? serie : serie.slice(Math.max(serie.length - lastPointCount, 0))
 
 // Les modalités des combinaisons qu'on découvre dans les saisies d'un lot (indicateur
-// à axes).
-const withCombinaisonModalites = async ({
-  resolution,
+// à axes), ajoutées à `modalitesByCombinaison`.
+const loadModalitesOfCombinaisons = async ({
+  resolution: { axes, modalitesByCombinaison },
   cellules,
 }: {
   resolution: Resolution
   cellules: ReadonlyArray<SaisiesCellule>
-}): Promise<ReadonlyArray<SaisiesCellule>> => {
-  if (resolution.axes.length === 0) return cellules
-
-  const { modalitesByCombinaison } = resolution
+}): Promise<void> => {
+  if (axes.length === 0) return
   const newCombinaisonIds = uniq(cellules.map((cellule) => cellule.combinaisonId)).filter(
     (combinaisonId) => !modalitesByCombinaison.has(combinaisonId),
   )
-  if (newCombinaisonIds.length > 0) {
-    const rows = await db().combinaisonModalite.findMany({
-      where: { combinaisonId: { in: newCombinaisonIds } },
-    })
-    // La combinaison vide n'a pas de ligne : elle reste sans modalité.
-    for (const combinaisonId of newCombinaisonIds) {
-      modalitesByCombinaison.set(combinaisonId, new Map())
-    }
-    for (const row of rows) {
-      modalitesByCombinaison.get(row.combinaisonId)?.set(row.axeId, row.modaliteId)
-    }
+  if (newCombinaisonIds.length === 0) return
+
+  const rows = await db().combinaisonModalite.findMany({
+    where: { combinaisonId: { in: newCombinaisonIds } },
+  })
+  // La combinaison vide n'a pas de ligne : elle reste sans modalité.
+  for (const combinaisonId of newCombinaisonIds) {
+    modalitesByCombinaison.set(combinaisonId, new Map())
   }
-  // Une saisie sur un niveau qu'un axe calcule est gardée, mais pas lue.
-  return cellules.filter((cellule) =>
-    isCombinaisonLue({
-      axes: resolution.axes,
-      arbre: resolution.arbre,
-      modaliteByAxe: modalitesByCombinaison.get(cellule.combinaisonId) ?? new Map(),
-    }),
-  )
+  for (const row of rows) {
+    modalitesByCombinaison.get(row.combinaisonId)?.set(row.axeId, row.modaliteId)
+  }
 }
 
 export type SaisieTronqueeRow = Omit<getValeursTronqueesForIndividus.Result, 'indicateurId'>

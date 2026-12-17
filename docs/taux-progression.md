@@ -133,7 +133,8 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 | Saisi ou agrégé, fonctions `SUM` et `AVG` | `indicateur/resolveAgregation.ts` |
 | Graphe de calcul, règles des axes | `valeurAvancement/buildGrapheSerie.ts` |
 | Cellule saisissable (tout niveau d'un axe) | `axe/rules.ts` (`checkCelluleSaisissable`) |
-| Saisie lue ou ignorée selon la fonction de l'axe, sélections observées | `axe/observationsIndividu.ts` (`isCombinaisonLue`, `isCombinaisonInSelection`) |
+| Positions d'un axe, combinaisons, saisie lue ou ignorée, combinaisons qu'une saisie alimente | `axe/cube.ts` (`isCombinaisonLue`, `isFedBy`, `listCombinaisonsFedBy`) |
+| Saisies d'un individu, cellules observées | `valeurAvancement/indexSaisies.ts` |
 | Série d'un nœud, report permissif, couverture | `valeurAvancement/resolveSerieNoeud.ts` |
 | Chargement par lots, derniers points et premier point d'une série, séries de plusieurs sélections | `valeurAvancement/loadResolveSerieContext.ts` |
 | Derniers points de plusieurs indicateurs en une lecture groupée | `valeurAvancement/loadLastPointsByIndicateur.ts` ; objectifs : `resolveObjectifsByIndicateur` (`objectifIndicateurIndividu/loadResolveObjectifContext.ts`) |
