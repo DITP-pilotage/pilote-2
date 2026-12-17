@@ -38,7 +38,7 @@ export type PointInterne =
     }
 
 // Un nœud du graphe de résolution : un individu et, pour un indicateur à axes,
-// les modalités fixées (« Tous » sur les autres axes). `key` l'identifie dans
+// les modalités fixées (la marginale sur les autres axes). `key` l'identifie dans
 // le graphe et dans le cache.
 export type Noeud = {
   key: string

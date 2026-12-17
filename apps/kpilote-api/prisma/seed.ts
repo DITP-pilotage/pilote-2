@@ -1138,7 +1138,7 @@ const main = async () => {
     }
 
     // Une combinaison par jeu de modalités, au plus une par axe ; aucune pour
-    // « Tous » (cf. src/axe/combinaison.ts pour la clé).
+    // la marginale (cf. src/axe/combinaison.ts pour la clé).
     const valeursSeed = applyScenariosToValeursAxes({
       indicateurPublicId: item.publicId,
       valeurs: buildValeursAxes({ indicateur: item, departementPublicIds }),

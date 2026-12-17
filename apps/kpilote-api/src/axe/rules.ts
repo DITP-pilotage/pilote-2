@@ -80,8 +80,8 @@ export const checkModalitesDeclarees = ({
 }
 
 // Une valeur se saisit sur toute cellule de l'indicateur : au plus une modalité
-// par axe déclaré, feuille ou parente, et un axe sans modalité vaut « Tous »
-// (PIL-2152). On ne présuppose pas la règle qui donnerait un niveau agrégé : il
+// par axe déclaré, feuille ou parente, et un axe sans modalité désigne sa
+// marginale (PIL-2152). On ne présuppose pas la règle qui donnerait un niveau agrégé : il
 // doit pouvoir se saisir. Quand l'axe le calcule (SUM, AVG), la saisie est gardée
 // mais pas lue (`isCombinaisonLue`), comme celle d'un individu agrégé. Renvoie
 // les modalités dans l'ordre de déclaration des axes.

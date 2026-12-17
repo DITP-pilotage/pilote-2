@@ -8,7 +8,7 @@ import { resolveIndicateurAndIndividuForWriteData } from '@/indicateur/resolveIn
 type CelluleForWrite = {
   indicateur: { id: string; publicId: string }
   individu: { id: string; publicId: string }
-  // Au plus une modalité par axe déclaré, dans l'ordre des axes ; un axe absent vaut « Tous ».
+  // Au plus une modalité par axe déclaré, dans l'ordre des axes ; un axe absent désigne sa marginale.
   modalites: RequestedModalite[]
 }
 

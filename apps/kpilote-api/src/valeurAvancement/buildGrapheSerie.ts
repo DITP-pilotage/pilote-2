@@ -31,7 +31,7 @@ import {
 // la spec multifiltre, §5.
 //
 // Un nœud est un individu et une sélection : pour chaque axe, une modalité, ou
-// « Tous » si l'axe est absent de la sélection. Pour un nœud, on applique la
+// la marginale si l'axe est absent de la sélection. Pour un nœud, on applique la
 // première règle qui convient (`decideRule`) :
 //
 // 1. L'individu se calcule à partir de ses individus enfants (il en a, et la
@@ -45,12 +45,12 @@ import {
 //      └── 13 · Jeunes
 //
 // 2. Sinon, si un axe calculé (SUM, AVG) n'est pas sur une feuille, le nœud se
-//    calcule à partir du niveau du dessous de cet axe. « Tous » se calcule à
+//    calcule à partir du niveau du dessous de cet axe. La marginale se calcule à
 //    partir des classes d'âge, « Jeunes » à partir de ses tranches. On ne prend
 //    que les modalités qui ont des saisies pour cet individu (cube creux), et on
 //    les combine avec la fonction de l'axe.
 //
-//      84 · Tous                     fonction de l'axe Âge
+//      84 · marginale                fonction de l'axe Âge
 //      ├── 84 · Jeunes               fonction de l'axe Âge
 //      │   ├── 84 · 16-17 ans        saisie
 //      │   └── 84 · 18-25 ans        saisie
@@ -62,24 +62,24 @@ import {
 //    suivant. L'ordre change le résultat dès qu'il y a une moyenne et des cases
 //    vides (point n°2, PIL-1963).
 //
-//      Opérateur déclaré en premier, Fraude en second :
-//      84 · Tous · Tous              Fraude, déclaré en dernier, se descend d'abord
-//      ├── 84 · Tous · TVA           puis Opérateur, combiné au plus près des saisies
+//      Opérateur déclaré en premier, Fraude en second (m. : marginale) :
+//      84 · m. · m.                  Fraude, déclaré en dernier, se descend d'abord
+//      ├── 84 · m. · TVA             puis Opérateur, combiné au plus près des saisies
 //      │   ├── 84 · Orange · TVA     saisie
 //      │   └── 84 · SFR · TVA        saisie
-//      └── 84 · Tous · IR
+//      └── 84 · m. · IR
 //          └── 84 · Orange · IR      saisie (SFR · IR, jamais saisi, est écarté)
 //
 // 3. Sinon, plus aucun axe n'est à calculer : on lit la valeur saisie sur le
 //    nœud. Sur un axe sans calcul (NONE), on arrive ici à n'importe quel niveau,
-//    « Tous » compris. Sur un axe calculé (SUM, AVG), seulement sur une feuille :
+//    marginale comprise. Sur un axe calculé (SUM, AVG), seulement sur une feuille :
 //    ses autres niveaux passent par la règle 2. Une valeur peut se saisir à tout
 //    niveau, mais celle d'un niveau qu'un axe calcule est gardée sans être lue.
 //
 //      84 · 16-17 ans                axe Âge en SUM : feuille, on lit sa saisie
 //      84 · Jeunes                   axe Âge en SUM : règle 2, sa saisie n'est pas lue
 //      84 · Jeunes                   axe Âge en NONE : on lit la saisie de « Jeunes »
-//      84 · Tous                     axe Âge en NONE : on lit la saisie de « Tous »
+//      84 · marginale                axe Âge en NONE : on lit la saisie de la marginale
 //
 // Sans axe, la règle 2 ne s'applique jamais : on retrouve le calcul historique
 // sur la combinaison vide.
@@ -283,7 +283,7 @@ const noeudOf = ({
   }),
 })
 
-// Dernier axe calculé encore à détailler : à « Tous » ou sur une modalité parente.
+// Dernier axe calculé encore à détailler : sur la marginale ou une modalité parente.
 // Un axe sans calcul ne se détaille jamais : chacun de ses niveaux se saisit.
 const findAxeToExpand = ({
   context: { axes, arbre },

@@ -8,7 +8,7 @@ import {
   type ArbreModalites,
   type AxeCalcul,
   buildArbreModalites,
-  isTous,
+  isMarginale,
   type ModaliteCalcul,
   type Selection,
 } from '@/axe/modalites'
@@ -136,7 +136,7 @@ type ResolveSeriesParams = {
   axes?: AxesIndicateur
 }
 
-// Sans sélection, « Tous » sur chaque axe.
+// Sans sélection, la marginale de chaque axe.
 type SelectionParams = { selection?: Selection }
 
 // Ce qu'une résolution lit avant tout calcul : le sous-arbre des cibles, les fonctions
@@ -488,8 +488,8 @@ const EMPTY_SERIE: ReadonlyArray<PointInterne> = []
 // vides sans passer par le moteur. Une lecture de tout le cube (`loadSeriesBySelection`) en
 // demande des centaines pour chaque individu du sous-arbre, la plupart jamais saisies.
 
-// Clé d'une sélection sur les axes de l'indicateur, « Tous » compris.
-const TOUS_KEY = '*'
+// Clé d'une sélection sur les axes de l'indicateur, marginale comprise.
+const MARGINALE_KEY = '*'
 const selectionKeyOf = (modaliteIds: ReadonlyArray<string>): string => modaliteIds.join('~')
 
 const groupSelectionIndexesByKey = ({
@@ -501,7 +501,7 @@ const groupSelectionIndexesByKey = ({
 }): Map<string, number[]> => {
   const indexesByKey = new Map<string, number[]>()
   for (const [index, selection] of selections.entries()) {
-    const key = selectionKeyOf(axes.map((axe) => selection.get(axe.id) ?? TOUS_KEY))
+    const key = selectionKeyOf(axes.map((axe) => selection.get(axe.id) ?? MARGINALE_KEY))
     indexesByKey.set(key, [...(indexesByKey.get(key) ?? []), index])
   }
   return indexesByKey
@@ -526,10 +526,10 @@ const listAncestors = ({
   return ancestors
 }
 
-// Rangs des sélections lues sous lesquelles tombe une combinaison : sur chaque axe calculé,
-// « Tous », sa modalité ou l'un de ses ancêtres ; sur un axe sans calcul, sa modalité seule, ou
-// « Tous » si elle n'en a pas (même règle que `fallsUnder`). On énumère ces sélections au lieu
-// de tester chacune de celles qu'on lit.
+// Rangs des sélections lues qui contiennent une combinaison : sur chaque axe calculé, la
+// marginale, sa modalité ou l'un de ses ancêtres ; sur un axe sans calcul, sa modalité seule, ou
+// la marginale si elle n'en a pas (même règle que `isCombinaisonInSelection`). On énumère ces
+// sélections au lieu de tester chacune de celles qu'on lit.
 const listSelectionIndexes = ({
   resolution,
   combinaisonId,
@@ -559,7 +559,7 @@ const listSelectionIndexes = ({
   return indexes
 }
 
-// Les choix d'un axe sous lesquels tombe une modalité de combinaison (absente : « Tous »).
+// Les choix d'un axe qui contiennent une modalité de combinaison (absente : la marginale).
 const listSelectionChoices = ({
   arbre,
   axe,
@@ -569,9 +569,9 @@ const listSelectionChoices = ({
   axe: AxeCalcul
   modaliteId: string | undefined
 }): string[] => {
-  if (isTous(modaliteId)) return [TOUS_KEY]
+  if (isMarginale(modaliteId)) return [MARGINALE_KEY]
   if (!isFonctionCalculAxe(axe.fonction)) return [modaliteId]
-  return [TOUS_KEY, ...listAncestors({ arbre, modaliteId })]
+  return [MARGINALE_KEY, ...listAncestors({ arbre, modaliteId })]
 }
 
 // Rangs des sélections observées de chaque individu saisi du lot.

@@ -20,7 +20,7 @@ import { type ModaliteSeed, axesSeed } from './axes.js'
 
 type AxeSeed = {
   axe: string
-  // SUM par défaut. NONE : chaque niveau de l'axe se saisit, « Tous » compris.
+  // SUM par défaut. NONE : chaque niveau de l'axe se saisit, marginale comprise.
   fonction?: FonctionAgregationAxe
   // Modalités feuilles de l'axe, dans l'ordre (cf. seedData/axes.ts).
   modalites: ReadonlyArray<{ publicId: string; poids: number }>
@@ -39,7 +39,7 @@ type IndicateurAxesSeed = {
   // feuilles (une par axe), pondérée par le produit des poids.
   axes: ReadonlyArray<AxeSeed>
   // Un seul axe : une valeur saisie aussi sur chaque modalité parente et sur
-  // « Tous », moyenne des feuilles pondérée par leur effectif. Un taux ne se
+  // la marginale, moyenne des feuilles pondérée par leur effectif. Un taux ne se
   // somme pas, et sa moyenne simple n'est pas le taux d'ensemble : la valeur
   // agrégée se saisit.
   agregatsSaisis?: { effectifs: Readonly<Record<string, number>> }
@@ -275,11 +275,11 @@ const ancestorsByModalite = (axePublicId: string): ReadonlyMap<string, ReadonlyA
   return ancestors
 }
 
-// « Tous » : l'axe absent de la combinaison.
-const TOUS = ''
+// La marginale : l'axe absent de la combinaison.
+const MARGINALE = ''
 
 // Pour chaque département et chaque date, une valeur sur chaque modalité parente
-// et sur « Tous » : la moyenne de ses feuilles présentes, pondérée par leur effectif.
+// et sur la marginale : la moyenne de ses feuilles présentes, pondérée par leur effectif.
 const buildAgregatsSaisis = ({
   indicateur,
   feuilles,
@@ -295,9 +295,9 @@ const buildAgregatsSaisis = ({
   }
   const ancestors = ancestorsByModalite(axe.axe)
   const contributions = feuilles.flatMap((feuille) => {
-    const modalite = feuille.modalitePublicIds[0] ?? TOUS
+    const modalite = feuille.modalitePublicIds[0] ?? MARGINALE
     const effectif = agregatsSaisis.effectifs[modalite] ?? 0
-    return [...(ancestors.get(modalite) ?? []), TOUS].map((niveau) => ({
+    return [...(ancestors.get(modalite) ?? []), MARGINALE].map((niveau) => ({
       ...feuille,
       niveau,
       effectif,
@@ -315,7 +315,7 @@ const buildAgregatsSaisis = ({
     return [
       {
         individuPublicId: first.individuPublicId,
-        modalitePublicIds: first.niveau === TOUS ? [] : [first.niveau],
+        modalitePublicIds: first.niveau === MARGINALE ? [] : [first.niveau],
         date: first.date,
         valeur: arrondir(
           sumBy(group, (contribution) => contribution.valeur * contribution.effectif) / effectif,
@@ -326,7 +326,7 @@ const buildAgregatsSaisis = ({
   })
 }
 
-// Objectif de fin d'année par département, sur « Tous » : le niveau de départ
+// Objectif de fin d'année par département, sur la marginale : le niveau de départ
 // augmenté de 30 %, ou réduit de 30 % pour un indicateur à la baisse. Les
 // régions et la France le calculent.
 const AMBITION = 0.3

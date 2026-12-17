@@ -10,7 +10,7 @@ export type Cellule = {
 
 // Clé d'une cellule pour les caches et les index en mémoire. L'individu seul ne
 // suffit pas : un même individu peut être calculé pour plusieurs combinaisons
-// dans une même lecture (ex. Orange, SFR et « Tous »).
+// dans une même lecture (ex. Orange, SFR et la marginale des opérateurs).
 export const celluleKey = ({ individuId, combinaisonId }: Cellule): string =>
   `${individuId}~${combinaisonId}`
 

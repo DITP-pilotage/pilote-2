@@ -85,8 +85,8 @@ const loadTauxProgressionContext = async ({
   // à part que pour une lecture limitée aux derniers points.
   const isSerieEntiere = lastPointCount === null
 
-  // Indicateur à axes : la série d'un individu est « Tous » (la marginale), le
-  // taux est donc marginale / objectif de l'individu (D6).
+  // Indicateur à axes : la série d'un individu est la marginale de chaque axe,
+  // le taux est donc marginale / objectif de l'individu (D6).
   const [{ serieOf }, { ctx: objectifCtx }, loadedFirstPoints] = await Promise.all([
     loadResolveSerieContext({
       indicateurId,

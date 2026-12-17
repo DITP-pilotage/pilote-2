@@ -4,7 +4,7 @@ import { groupBy, keyBy, mapValues, partition } from 'es-toolkit'
 
 // Axes et modalités tels que le calcul des séries les lit : chaque axe déclaré
 // sur un indicateur, ses modalités rangées en arbre, et une sélection d'une
-// modalité (ou « Tous ») par axe.
+// modalité (ou la marginale) par axe.
 
 export type AxeCalcul = {
   id: string
@@ -19,7 +19,7 @@ export type ModaliteCalcul = {
   parentId: string | null
 }
 
-// axeId → modaliteId ; un axe absent vaut « Tous ».
+// axeId → modaliteId ; un axe absent désigne sa marginale.
 export type Selection = ReadonlyMap<string, string>
 
 // Les modalités des axes, rangées en arbre (une forêt par axe).
@@ -60,13 +60,13 @@ export const isLeaf = ({
   modaliteId: string
 }): boolean => (arbre.enfantsByModalite.get(modaliteId)?.length ?? 0) === 0
 
-// Un axe absent d'une combinaison ou d'une sélection vaut « Tous » : il n'y a
-// pas de modalité.
-export const isTous = (modaliteId: string | undefined): modaliteId is undefined =>
+// Un axe absent d'une combinaison ou d'une sélection désigne sa marginale
+// (« Tous » à l'écran) : il n'y a pas de modalité.
+export const isMarginale = (modaliteId: string | undefined): modaliteId is undefined =>
   modaliteId === undefined
 
 // Le niveau qu'un axe calcule à partir de ses enfants, sur un axe en SUM ou AVG :
-// « Tous » ou une modalité parente. Un axe sans calcul (NONE) ne calcule aucun
+// la marginale ou une modalité parente. Un axe sans calcul (NONE) ne calcule aucun
 // niveau : chacun se saisit.
 export const isNiveauCalcule = ({
   axe,
@@ -78,7 +78,7 @@ export const isNiveauCalcule = ({
   modaliteId: string | undefined
 }): boolean => {
   if (!isFonctionCalculAxe(axe.fonction)) return false
-  if (isTous(modaliteId)) return true
+  if (isMarginale(modaliteId)) return true
   return !isLeaf({ arbre, modaliteId })
 }
 
@@ -102,7 +102,7 @@ export const descendsFrom = ({
   return false
 }
 
-// Descend l'axe d'un niveau : « Tous » donne les modalités racines, une
+// Descend l'axe d'un niveau : la marginale donne les modalités racines, une
 // modalité parente ses modalités enfants.
 export const descendOneLevel = ({
   arbre,

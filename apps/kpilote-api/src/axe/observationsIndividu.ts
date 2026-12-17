@@ -7,7 +7,7 @@ import {
   type AxeCalcul,
   descendsFrom,
   isNiveauCalcule,
-  isTous,
+  isMarginale,
   type Selection,
 } from '@/axe/modalites'
 import { type Cellule } from '@/valeurAvancement/cellule'
@@ -45,7 +45,7 @@ export const groupObservedCombinaisons = ({
 
 // Une saisie n'est lue que si rien ne calcule sa cellule : sur un axe calculé
 // (SUM, AVG), sa modalité est une feuille ; sur un axe sans calcul (NONE), tout
-// niveau convient, « Tous » compris. Une saisie sur un niveau calculé est gardée
+// niveau convient, marginale comprise. Une saisie sur un niveau calculé est gardée
 // mais ignorée, comme celle d'un individu agrégé.
 export const isCombinaisonLue = ({
   axes,
@@ -58,22 +58,23 @@ export const isCombinaisonLue = ({
 }): boolean =>
   axes.every((axe) => !isNiveauCalcule({ axe, arbre, modaliteId: modaliteByAxe.get(axe.id) }))
 
-// Une saisie compte-t-elle pour une sélection ? Le moteur ne calcule que les
-// sélections sous lesquelles au moins une saisie compte (cube creux).
+// La combinaison d'une saisie est-elle dans la sélection ? Le moteur ne calcule
+// que les sélections qui contiennent au moins une saisie (cube creux).
 //
 // On regarde chaque axe :
-// - axe calculé (SUM, AVG) : la saisie compte si sa modalité est celle de la
-//   sélection ou en descend. « Tous » prend toutes les saisies de l'axe.
+// - axe calculé (SUM, AVG) : la combinaison est dans la sélection si sa modalité
+//   est celle de la sélection ou en descend. La marginale contient toutes les
+//   saisies de l'axe.
 // - axe sans calcul (NONE) : aucun niveau ne se calcule à partir de ceux du
-//   dessous, donc la saisie ne compte que pour sa propre modalité, ou pour
-//   « Tous » si elle est elle-même saisie sur « Tous ».
+//   dessous, donc la combinaison n'est que dans sa propre modalité, ou dans la
+//   marginale si elle est elle-même saisie sur la marginale.
 //
 //   saisie        sélection     axe Âge en SUM        axe Âge en NONE
-//   16-17 ans     16-17 ans     compte                compte
-//   16-17 ans     Jeunes        compte                ne compte pas
-//   16-17 ans     Tous          compte                ne compte pas
-//   Tous          Tous          saisie jamais lue     compte
-export const fallsUnder = ({
+//   16-17 ans     16-17 ans     dedans                dedans
+//   16-17 ans     Jeunes        dedans                dehors
+//   16-17 ans     marginale     dedans                dehors
+//   marginale     marginale     saisie jamais lue     dedans
+export const isCombinaisonInSelection = ({
   axes,
   arbre,
   modaliteByAxe,
@@ -88,14 +89,14 @@ export const fallsUnder = ({
     const observedModalite = modaliteByAxe.get(axe.id)
     const selectedModalite = selection.get(axe.id)
     if (!isFonctionCalculAxe(axe.fonction)) return observedModalite === selectedModalite
-    if (isTous(selectedModalite)) return true
+    if (isMarginale(selectedModalite)) return true
     // Garde de typage : une combinaison lue a une feuille sur chaque axe calculé
-    // (`isCombinaisonLue`), elle n'y est jamais sur « Tous ».
-    if (isTous(observedModalite)) return false
+    // (`isCombinaisonLue`), elle n'y est jamais sur la marginale.
+    if (isMarginale(observedModalite)) return false
     return descendsFrom({ arbre, modaliteId: observedModalite, ancestor: selectedModalite })
   })
 
-// Une sélection est attendue si une combinaison observée de l'individu tombe dessous.
+// Une sélection est attendue si elle contient une combinaison observée de l'individu.
 export const isObserved = ({
   axes,
   arbre,
@@ -108,7 +109,7 @@ export const isObserved = ({
   selection: Selection
 }): boolean =>
   observed.some((combinaison) =>
-    fallsUnder({ axes, arbre, modaliteByAxe: combinaison.modaliteByAxe, selection }),
+    isCombinaisonInSelection({ axes, arbre, modaliteByAxe: combinaison.modaliteByAxe, selection }),
   )
 
 // La combinaison observée qui correspond exactement à une sélection complète
