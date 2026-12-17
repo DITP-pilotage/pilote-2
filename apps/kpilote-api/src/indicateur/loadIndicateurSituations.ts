@@ -6,17 +6,19 @@ import {
   CONFIANCE_NON_RENSEIGNEE,
   type IndicateurSituation,
 } from '@pilote/kpilote-shared/situation'
-import { groupBy } from 'es-toolkit'
 
-import { withConcurrency } from '@/framework/concurrency'
 import { db } from '@/framework/persistence/dbStore'
 import { type Prisma } from '@/generated/prisma/client'
 import { type SensSouhaite } from '@/generated/prisma/enums'
+import {
+  type IndicateurReading,
+  loadReadingsHierarchy,
+  type ReadingsHierarchy,
+} from '@/indicateur/loadIndicateurIndividuContext'
 import { loadLastNiveauxConfiance } from '@/niveauConfiance/loadLastNiveauxConfiance'
-import { loadResolveObjectifContext } from '@/objectifIndicateurIndividu/loadResolveObjectifContext'
-import { resolveObjectifIndividu } from '@/objectifIndicateurIndividu/resolveObjectifIndividu'
+import { resolveObjectifsByIndicateur } from '@/objectifIndicateurIndividu/loadResolveObjectifContext'
 import { computeVariation } from '@/valeurAvancement/computeVariation'
-import { loadLastPoints } from '@/valeurAvancement/loadLastPoints'
+import { loadLastPointsByIndicateur } from '@/valeurAvancement/loadLastPointsByIndicateur'
 import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCibles'
 
@@ -34,43 +36,90 @@ type Reading = {
   individu: IndividuRef
 }
 
-const hasUnfavorableEvolution = async ({ indicateur, individu }: Reading): Promise<boolean> => {
-  const points = await loadLastPoints({
-    indicateurId: indicateur.id,
-    individu,
+// Comme la carte : le dernier point et le précédent de la série de l'individu lu.
+const LAST_POINT_COUNT = 2
+
+const readingOf = ({ indicateur, individu }: Reading): IndicateurReading => ({
+  indicateurId: indicateur.id,
+  individu,
+})
+
+type AlerteReader = (params: {
+  readings: ReadonlyArray<Reading>
+  hierarchy: ReadingsHierarchy
+}) => Promise<ReadonlySet<string>>
+
+// Les indicateurs dont la dernière évolution va contre le sens souhaité, en une lecture
+// groupée des deux derniers points.
+const withUnfavorableEvolution: AlerteReader = async ({ readings, hierarchy }) => {
+  const pointsByIndicateur = await loadLastPointsByIndicateur({
+    readings: readings.map(readingOf),
+    hierarchy,
     dateTrunc: DATE_TRUNC,
+    lastPointCount: LAST_POINT_COUNT,
   })
-  if (!points?.previous) return false
-  const variation = computeVariation([points.last, points.previous])
-  if (variation === null) return false
-  return isUnfavorableVariation({ variation, sensSouhaite: indicateur.sensSouhaite })
+  const isUnfavorable = ({ indicateur }: Reading): boolean => {
+    const serie = pointsByIndicateur.get(indicateur.id) ?? []
+    const last = serie.at(-1)
+    const previous = serie.at(-2)
+    if (!last || !previous) return false
+    const variation = computeVariation([last, previous])
+    if (variation === null) return false
+    return isUnfavorableVariation({ variation, sensSouhaite: indicateur.sensSouhaite })
+  }
+  return new Set(readings.filter(isUnfavorable).map(({ indicateur }) => indicateur.id))
 }
 
 // Même lecture que le bloc « Cible » de la carte : le dernier taux n'est nul que si
 // l'individu lu n'a aucun objectif, saisi ou agrégé (l'objectif applicable retombe sur
-// le dernier, même échu). On ne charge donc que les objectifs, sans la série. Une
-// cible à zéro est renseignée.
-const hasMissingCible = async ({ indicateur, individu }: Reading): Promise<boolean> => {
-  if (!indicateur.cibleAttendue) return false
-  const { ctx } = await loadResolveObjectifContext({
-    indicateurId: indicateur.id,
-    individusCibles: [individu],
+// le dernier, même échu). On ne charge donc que les objectifs, sans la série, en une
+// lecture groupée. Une cible à zéro est renseignée.
+const withMissingCible: AlerteReader = async ({ readings, hierarchy }) => {
+  const expected = readings.filter(({ indicateur }) => indicateur.cibleAttendue)
+  const objectifsByIndicateur = await resolveObjectifsByIndicateur({
+    readings: expected.map(readingOf),
+    hierarchy,
     dateTrunc: DATE_TRUNC,
   })
-  return resolveObjectifIndividu({ individuId: individu.id, ctx, cache: new Map() }).size === 0
+  const isMissing = ({ indicateur }: Reading): boolean =>
+    (objectifsByIndicateur.get(indicateur.id)?.size ?? 0) === 0
+  return new Set(expected.filter(isMissing).map(({ indicateur }) => indicateur.id))
 }
 
-const ALERTE_CHECKS: Record<AlerteIndicateur, (reading: Reading) => Promise<boolean>> = {
-  EVOLUTION_DEFAVORABLE: hasUnfavorableEvolution,
-  CIBLE_MANQUANTE: hasMissingCible,
+// Les indicateurs qui lèvent chaque alerte, par id interne.
+const ALERTE_READERS: Record<AlerteIndicateur, AlerteReader> = {
+  EVOLUTION_DEFAVORABLE: withUnfavorableEvolution,
+  CIBLE_MANQUANTE: withMissingCible,
+}
+
+// Les alertes partagent la hiérarchie des lectures, chargée une fois. Elles se lisent
+// l'une après l'autre : chacune borne déjà ses lectures (`withConcurrency`), les lancer
+// ensemble doublerait les connexions prises au pool.
+const loadRaisedIdsByAlerte = async ({
+  readings,
+  alertes,
+}: {
+  readings: ReadonlyArray<Reading>
+  alertes: ReadonlyArray<AlerteIndicateur>
+}): Promise<ReadonlyArray<{ alerte: AlerteIndicateur; raisedIds: ReadonlySet<string> }>> => {
+  if (alertes.length === 0) return []
+  const hierarchy = await loadReadingsHierarchy(readings.map(readingOf))
+  const raisedIdsByAlerte: Array<{ alerte: AlerteIndicateur; raisedIds: ReadonlySet<string> }> = []
+  for (const alerte of alertes) {
+    raisedIdsByAlerte.push({
+      alerte,
+      raisedIds: await ALERTE_READERS[alerte]({ readings, hierarchy }),
+    })
+  }
+  return raisedIdsByAlerte
 }
 
 // Situation de chaque indicateur lisible du périmètre, sur son individu lu,
 // avec les mêmes lectures que la carte indicateur. Un indicateur sans individu
 // lu est absent de la Map. Clé : id interne de l'indicateur.
-// Seules les `alertes` demandées sont évaluées : chacune fait ses lectures par
-// indicateur (la série pour l'évolution, les objectifs pour la cible), et une
-// liste filtrée n'a besoin que des alertes qu'elle filtre.
+// Seules les `alertes` demandées sont évaluées : chacune fait une lecture groupée pour
+// tous les indicateurs (les deux derniers points pour l'évolution, les objectifs pour la
+// cible), et une liste filtrée n'a besoin que des alertes qu'elle filtre.
 export const loadIndicateurSituations = async ({
   where,
   individus,
@@ -94,28 +143,15 @@ export const loadIndicateurSituations = async ({
   })
   // Chaque alerte une seule fois, quel que soit le nombre de fois où la requête la répète.
   const wantedAlertes = ALERTES_INDICATEUR.filter((alerte) => alertes.includes(alerte))
-  const checks = readings.flatMap((reading) => wantedAlertes.map((alerte) => ({ reading, alerte })))
-  const [indiceOf, results] = await Promise.all([
+  const [indiceOf, raisedIdsByAlerte] = await Promise.all([
     loadLastNiveauxConfiance(
       readings.map(({ indicateur, individu }) => ({
         indicateurId: indicateur.id,
         individuId: individu.id,
       })),
     ),
-    // Une tâche par indicateur et par alerte, dans une seule file : chacune ouvre
-    // ses lectures, on borne celles qui vivent en même temps.
-    withConcurrency(
-      checks.map(({ reading, alerte }) => async () => ({
-        indicateurId: reading.indicateur.id,
-        alerte,
-        isRaised: await ALERTE_CHECKS[alerte](reading),
-      })),
-    ),
+    loadRaisedIdsByAlerte({ readings, alertes: wantedAlertes }),
   ])
-  const raisedByIndicateur = groupBy(
-    results.filter((result) => result.isRaised),
-    (result) => result.indicateurId,
-  )
   return new Map(
     readings.map(({ indicateur, individu }) => [
       indicateur.id,
@@ -124,7 +160,9 @@ export const loadIndicateurSituations = async ({
         confiance:
           indiceOf({ indicateurId: indicateur.id, individuId: individu.id }) ??
           CONFIANCE_NON_RENSEIGNEE,
-        alertes: (raisedByIndicateur[indicateur.id] ?? []).map((result) => result.alerte),
+        alertes: raisedIdsByAlerte
+          .filter(({ raisedIds }) => raisedIds.has(indicateur.id))
+          .map(({ alerte }) => alerte),
       },
     ]),
   )

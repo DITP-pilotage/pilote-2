@@ -10,15 +10,13 @@ export type NiveauConfianceAffichage = { indice: IndiceConfiance; label: string 
 //  - texte   : couleur de texte seule (affichage inline)
 //  - selection : pastille de filtre sélectionnée (fond clair gardé, contour marqué :
 //    le picto météo reste lisible)
-//  - fill    : pastille de couleur pleine, teinte de la carte des niveaux
-//  - ring    : trait du segment d'anneau de répartition, même teinte
+//  - ring    : trait du segment d'anneau de répartition, teinte de la carte des niveaux
 export type CouleurIndice = {
   actif: string
   selection: string
   inactif: string
   badge: string
   texte: string
-  fill: string
   ring: string
 }
 
@@ -29,7 +27,6 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
     inactif: 'border-error-tinted bg-error-tinted text-error hover:border-error',
     badge: 'bg-error-tinted text-error',
     texte: 'text-error',
-    fill: 'bg-confiance-objectif-compromis',
     ring: 'stroke-confiance-objectif-compromis',
   },
   APPUIS_NECESSAIRE: {
@@ -38,7 +35,6 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
     inactif: 'border-warning-tinted bg-warning-tinted text-warning hover:border-warning',
     badge: 'bg-warning-tinted text-warning',
     texte: 'text-warning',
-    fill: 'bg-confiance-appuis-necessaires',
     ring: 'stroke-confiance-appuis-necessaires',
   },
   OBJECTIF_ATTEIGNABLE: {
@@ -49,7 +45,6 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
       'border-green-bourgeon-tinted bg-green-bourgeon-tinted text-green-bourgeon hover:border-green-bourgeon',
     badge: 'bg-green-bourgeon-tinted text-green-bourgeon',
     texte: 'text-green-bourgeon',
-    fill: 'bg-confiance-objectif-atteignable',
     ring: 'stroke-confiance-objectif-atteignable',
   },
   OBJECTIF_SECURISE: {
@@ -60,7 +55,6 @@ const COULEUR_PAR_INDICE: Record<IndiceConfiance, CouleurIndice> = {
       'border-green-emeraude-tinted bg-green-emeraude-tinted text-green-emeraude hover:border-green-emeraude',
     badge: 'bg-green-emeraude-tinted text-green-emeraude',
     texte: 'text-green-emeraude',
-    fill: 'bg-confiance-objectif-securise',
     ring: 'stroke-confiance-objectif-securise',
   },
 }

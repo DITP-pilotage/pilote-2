@@ -69,6 +69,18 @@ Le découpage isole le calcul (testable sans DB) du chargement (testable par tes
 
 La mémoire d'une requête est celle d'une fratrie et des séries gardées, pas celle de tout le sous-arbre.
 
+Le chargement suit un plan (`planResolution`) : la liste des lots, chacun une fratrie (ou un paquet de cibles saisies), dans l'ordre du calcul. Ce plan ne dépend que de la hiérarchie et des fonctions d'agrégation ; `runResolutionStep` calcule un lot à partir de saisies déjà chargées. `loadResolveSerieContext` lit les saisies de chaque lot puis le calcule.
+
+`loadLastPointsByIndicateur` lit les derniers points de plusieurs indicateurs, chacun sur son individu lu (le bloc « En un coup d'œil » du tableau de bord) :
+- la hiérarchie vient de l'appelant (`loadReadingsHierarchy`) : un sous-arbre par individu lu distinct et les fonctions d'agrégation de tous les indicateurs, chargés une fois et partagés avec la lecture des objectifs ; les axes se lisent en deux requêtes pour tous (`loadAxesByIndicateur`) ;
+- les plans de tous les indicateurs déroulés ensemble : à chaque tour, les prochains lots se regroupent par requête (mêmes individus saisis, mêmes combinaisons visées), et chaque groupe est lu en une requête `getValeursTronqueesForIndividus` sur tous ses indicateurs ; les groupes d'un tour se lisent en parallèle (`withConcurrency`) ;
+- des indicateurs de même hiérarchie et mêmes agrégations lisent leurs fratries aux mêmes tours, donc en une requête pour tous ; une fratrie que deux plans lisent à des tours différents (individus lus différents) se relit à chacun. Le résultat de chaque indicateur est celui de sa lecture seule (`loadLastPointsByIndicateur.test.ts`) ;
+- un indicateur ne se lit qu'une fois par appel : le résultat est rangé par indicateur, une seconde lecture est refusée plutôt que perdue.
+
+`resolveObjectifsByIndicateur` rend les objectifs résolus de chaque indicateur sur son individu lu, sur la même hiérarchie : une requête `getObjectifsTronquesForIndividus` par paquet d'au plus `MAX_INDICATEURS_PER_OBJECTIFS_QUERY` indicateurs lus sur un même individu, résolu aussitôt. Une requête rend tout le sous-arbre de chacun de ses indicateurs : le paquet borne la mémoire, et seuls les objectifs résolus de l'individu lu restent.
+
+`loadIndicateurSituations` charge cette hiérarchie une fois pour ses alertes, et les évalue l'une après l'autre : chacune borne déjà ses lectures par `withConcurrency`.
+
 ## Calcul de la série
 
 ### Distinction feuille / agrégé

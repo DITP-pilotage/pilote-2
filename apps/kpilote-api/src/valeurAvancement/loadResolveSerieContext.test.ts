@@ -280,7 +280,7 @@ describe.concurrent('loadResolveSerieContext', () => {
 
       const rows = await db().$queryRawTyped(
         getValeursTronqueesForIndividus(
-          indicateurId,
+          [indicateurId],
           individus.map((individu) => individu.id),
           'month',
           null,

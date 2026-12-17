@@ -1,6 +1,7 @@
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
-import { groupBy } from 'es-toolkit'
+import { groupBy, uniq, uniqBy } from 'es-toolkit'
 
+import { withConcurrency } from '@/framework/concurrency'
 import { db } from '@/framework/persistence/dbStore'
 import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 
@@ -75,4 +76,87 @@ export const loadFonctionsAgregation = async (
       indicateurReferentiel.fonctionAgregation,
     ]),
   )
+}
+
+// Les fonctions d'agrégation de plusieurs indicateurs, en une requête. Un indicateur
+// sans référentiel lié a une Map vide.
+const loadFonctionsAgregationByIndicateur = async (
+  indicateurIds: ReadonlyArray<string>,
+): Promise<ReadonlyMap<string, Map<string, FonctionAgregation>>> => {
+  const indicateurReferentiels = await db().indicateurReferentiel.findMany({
+    where: { indicateurId: { in: [...indicateurIds] } },
+  })
+  const byIndicateur = groupBy(
+    indicateurReferentiels,
+    (indicateurReferentiel) => indicateurReferentiel.indicateurId,
+  )
+  return new Map(
+    indicateurIds.map((indicateurId) => [
+      indicateurId,
+      new Map(
+        (byIndicateur[indicateurId] ?? []).map((indicateurReferentiel) => [
+          indicateurReferentiel.referentielId,
+          indicateurReferentiel.fonctionAgregation,
+        ]),
+      ),
+    ]),
+  )
+}
+
+type SousArbre = Awaited<ReturnType<typeof loadSousArbre>>
+
+// Le sous-arbre de chaque individu, une fois par individu distinct : plusieurs
+// indicateurs lus sur le même individu partagent sa hiérarchie.
+const loadSousArbreByIndividu = async (
+  individus: ReadonlyArray<IndividuRef>,
+): Promise<ReadonlyMap<string, SousArbre>> => {
+  const distincts = uniqBy([...individus], (individu) => individu.id)
+  const entries = await withConcurrency(
+    distincts.map(
+      (individu) => async () => [individu.id, await loadSousArbre([individu])] as const,
+    ),
+  )
+  return new Map(entries)
+}
+
+// Un indicateur lu sur un individu, dans une lecture groupée de plusieurs indicateurs.
+export type IndicateurReading = { indicateurId: string; individu: IndividuRef }
+
+// La hiérarchie d'une lecture groupée : le sous-arbre de chaque individu lu et les
+// fonctions d'agrégation de chaque indicateur. Les lectures groupées d'un même appel
+// (derniers points, objectifs) la chargent une fois et la partagent.
+export type ReadingsHierarchy = {
+  sousArbreByIndividu: ReadonlyMap<string, SousArbre>
+  fonctionsByIndicateur: ReadonlyMap<string, Map<string, FonctionAgregation>>
+}
+
+export const loadReadingsHierarchy = async (
+  readings: ReadonlyArray<IndicateurReading>,
+): Promise<ReadingsHierarchy> => {
+  const [sousArbreByIndividu, fonctionsByIndicateur] = await Promise.all([
+    loadSousArbreByIndividu(readings.map((reading) => reading.individu)),
+    loadFonctionsAgregationByIndicateur(uniq(readings.map((reading) => reading.indicateurId))),
+  ])
+  return { sousArbreByIndividu, fonctionsByIndicateur }
+}
+
+// Le sous-arbre d'un individu lu ; l'individu seul s'il n'a pas été chargé.
+export const sousArbreOf = ({
+  hierarchy,
+  individu,
+}: {
+  hierarchy: ReadingsHierarchy
+  individu: IndividuRef
+}): SousArbre =>
+  hierarchy.sousArbreByIndividu.get(individu.id) ?? {
+    allNodes: new Map([[individu.id, individu]]),
+    enfantsByParent: new Map(),
+  }
+
+// Une lecture groupée rend un résultat par indicateur : un indicateur lu deux fois
+// perdrait une de ses lectures sans le dire.
+export const assertOneReadingPerIndicateur = (readings: ReadonlyArray<IndicateurReading>) => {
+  const indicateurIds = readings.map((reading) => reading.indicateurId)
+  if (uniq(indicateurIds).length === indicateurIds.length) return
+  throw new Error('Une lecture groupée lit chaque indicateur une seule fois.')
 }

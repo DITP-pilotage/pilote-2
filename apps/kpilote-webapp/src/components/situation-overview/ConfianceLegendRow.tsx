@@ -1,15 +1,15 @@
-import { iconeMeteoIndice } from '@/components/commentaires/niveauConfianceAffichage'
+import { NumberSkeleton } from '@pilote/kpilote-ui/NumberSkeleton'
+
+import { CategorieConfiancePill } from '@/components/indicateurs/CategorieConfiancePill'
 import { colorOfCategorie } from '@/components/situation-overview/categorieColor'
-import {
-  type CategorieConfiance,
-  labelOfCategorie,
-  NON_RENSEIGNE,
-} from '@/components/widgets/carteConfiance'
+import { type CategorieConfiance } from '@/components/widgets/carteConfiance'
 import { clsxm } from '@/lib/clsxm'
 
-// Étiquette de la légende de l'anneau, cliquable comme filtre. Une catégorie vide ne
+// Étiquette de la légende de l'anneau, cliquable comme filtre : la pastille de niveau
+// des cartes, cerclée de sa couleur une fois sélectionnée. Une catégorie vide ne
 // filtre rien : elle ne se clique plus, sauf si elle est déjà sélectionnée, pour
-// pouvoir la retirer. Quand d'autres sont sélectionnées, elle s'estompe.
+// pouvoir la retirer. Quand d'autres sont sélectionnées, elle s'estompe. Tant que
+// les compteurs ne sont pas arrivés (`count` absent), un squelette tient la place du nombre.
 export function ConfianceLegendRow({
   categorie,
   count,
@@ -18,12 +18,11 @@ export function ConfianceLegendRow({
   onToggle,
 }: {
   categorie: CategorieConfiance
-  count: number
+  count: number | undefined
   isSelected: boolean
   isDimmed: boolean
   onToggle: () => void
 }) {
-  const color = colorOfCategorie(categorie)
   const isEmpty = count === 0 && !isSelected
   return (
     <button
@@ -32,25 +31,13 @@ export function ConfianceLegendRow({
       disabled={isEmpty}
       onClick={onToggle}
       className={clsxm(
-        'inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-left text-sm transition-[background-color,opacity] duration-200',
-        'disabled:cursor-default disabled:opacity-45',
-        isSelected ? color.selection : 'border-border enabled:hover:bg-surface-muted',
-        isDimmed && 'opacity-50',
+        'inline-flex cursor-pointer rounded-full transition-[filter,opacity] duration-200',
+        'enabled:hover:brightness-95 disabled:cursor-default disabled:opacity-45',
+        isSelected && colorOfCategorie(categorie).selection,
+        isDimmed && 'opacity-70',
       )}
     >
-      <span className={clsxm('size-2.5 rounded-full', color.fill)} aria-hidden />
-      {categorie === NON_RENSEIGNE ? (
-        <span
-          aria-hidden
-          className="size-3.5 rounded-full border-2 border-dashed border-text-muted"
-        />
-      ) : (
-        <img src={iconeMeteoIndice(categorie)} alt="" aria-hidden className="h-5 w-auto" />
-      )}
-      <span className={clsxm('whitespace-nowrap', !isSelected && 'text-text')}>
-        {labelOfCategorie(categorie)}
-      </span>
-      <span className="font-extrabold tabular-nums">{count}</span>
+      <CategorieConfiancePill categorie={categorie} count={count ?? <NumberSkeleton />} />
     </button>
   )
 }
