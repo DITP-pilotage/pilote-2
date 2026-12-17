@@ -51,11 +51,19 @@ async function enregistrerParseursDeTableauxDEnums(
  * de l'adapter : sinon le seul fait d'importer un module qui importe le client
  * Prisma ouvre une connexion. Les tests unitaires, qui n'ont pas de base, en
  * heritaient alors que leurs dependances sont mockees.
+ *
+ * Un echec de l'enregistrement n'est pas garde : la requete suivante le retente.
+ * Sinon une base injoignable au demarrage casse le conteneur jusqu'a son redemarrage.
  */
-function poolAvecParseursPrets(pool: pg.Pool): pg.Pool {
+export function poolAvecParseursPrets(pool: pg.Pool): pg.Pool {
   let pret: Promise<void> | null = null;
   const parseursPrets = () =>
-    (pret ??= enregistrerParseursDeTableauxDEnums(pool));
+    (pret ??= enregistrerParseursDeTableauxDEnums(pool).catch(
+      (erreur: unknown) => {
+        pret = null;
+        throw erreur;
+      },
+    ));
 
   return new Proxy(pool, {
     get(cible, propriete, recepteur) {
