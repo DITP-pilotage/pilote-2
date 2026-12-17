@@ -49,7 +49,7 @@ Les agents ne saisissent qu'à leur propre niveau. Tout le reste est reconstruit
 
 **6. Les valeurs agrégées se reportent de façon permissive.** À chaque bucket où au moins un enfant a une valeur, le parent a un point : il combine la dernière valeur connue de chaque enfant à cette date. Un enfant sans valeur connue est noté manquant, et le point expose sa couverture (enfants avec valeur sur enfants au total). On affiche l'information au plus tôt, quitte à ce qu'elle soit partielle et que cela se voie.
 
-**7. Les axes se combinent avant la hiérarchie des individus.** Pour un individu et une sélection de modalités, le graphe de calcul (`buildGrapheSerie`, `decideRule`) applique la première règle qui convient :
+**7. Les axes se combinent avant la hiérarchie des individus.** Pour un individu et une sélection de modalités, le graphe de calcul (`buildGrapheSerie`, `sourceOf`) applique la première règle qui convient :
 
 1. l'individu est agrégé : ses enfants sont la même sélection chez chacun de ses individus enfants, combinés par la fonction du référentiel ;
 2. sinon, si un axe calculé (`SUM`, `AVG`) n'est pas sur une feuille, le nœud se calcule à partir du niveau du dessous de cet axe (« Tous » à partir des classes d'âge, « Jeunes » à partir de ses tranches), en ne prenant que les modalités qui ont des saisies pour cet individu, combinées par la fonction de l'axe. Avec deux axes à calculer, on descend d'abord le dernier déclaré : le calcul combine donc en premier les modalités du premier axe déclaré ;

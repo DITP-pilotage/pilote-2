@@ -109,25 +109,28 @@ const computeSerieSaisie = ({
   }))
 }
 
-const sortKeyOf = (noeud: Noeud): string => [noeud.individuPublicId, ...noeud.modalites].join('|')
-
 // Même ordre que `localeCompare`, sans recréer le collator à chaque comparaison.
 const collator = new Intl.Collator()
 
-// Calcule la série dérivée d'un parent par combineLatest permissif sur ses
-// enfants directs (cf. design doc D3) :
-// - Pour chaque bucket distinct rencontré dans une série enfant, on émet un
-//   point dérivé qui agrège les "dernières valeurs connues" de chaque enfant
-//   à cette date (carry-forward).
-// - On émet dès qu'au moins un enfant a une valeur (≠ rxjs strict) ; les
-//   enfants sans valeur connue figurent en `manquante`.
-// - Implémentation linéaire O(N×E) via pointers triés ASC : on n'utilise pas
-//   binary search car les buckets sont déjà parcourus en ordre croissant.
-// - Récursion + mémoïsation via `resolveSerieNoeud` : la série d'un enfant
-//   intermédiaire (ex. région) n'est calculée qu'une fois même si plusieurs
-//   parents (ou plusieurs cibles dans la même requête) la sollicitent.
+const sortKeyOf = (noeud: Noeud): string => [noeud.individuPublicId, ...noeud.modalites].join('|')
+
+// Tri stable par publicId (puis modalités) pour des contributions déterministes, avec la
+// clé de chaque enfant calculée une seule fois.
+const sortNoeuds = (noeuds: ReadonlyArray<Noeud>): Noeud[] =>
+  noeuds
+    .map((noeud) => ({ noeud, sortKey: sortKeyOf(noeud) }))
+    .sort((a, b) => collator.compare(a.sortKey, b.sortKey))
+    .map(({ noeud }) => noeud)
+
+// Un enfant d'une série dérivée, et la lecture de sa dernière valeur connue.
+type Enfant = { noeud: Noeud; lastPointAt: LastPointReader }
+
+// Calcule la série dérivée d'un parent à partir de ses enfants directs (cf. design doc D3) :
+// - un point par bucket rencontré dans la série d'au moins un enfant ;
+// - ce point agrège la dernière valeur connue de chaque enfant à cette date (report) ;
+// - un enfant sans valeur connue ne bloque pas le point : il y figure en `manquante`.
 const computeSerieDerivee = async ({
-  agregation: { fonction: fonctionAgregation, enfants },
+  agregation,
   graphe,
   cache,
 }: {
@@ -135,119 +138,107 @@ const computeSerieDerivee = async ({
   graphe: GrapheSerie
   cache: Map<string, ReadonlyArray<PointInterne>>
 }): Promise<ReadonlyArray<PointInterne>> => {
-  // Tri stable par publicId (puis modalités) pour des contributions déterministes,
-  // avec la clé de chaque enfant calculée une seule fois.
-  const sortedEnfants = enfants
-    .map((enfant) => ({ enfant, sortKey: sortKeyOf(enfant) }))
-    .sort((a, b) => collator.compare(a.sortKey, b.sortKey))
-    .map(({ enfant }) => enfant)
-
-  type EnfantState = {
-    enfant: Noeud
-    points: ReadonlyArray<PointInterne>
-    isAgrege: boolean
-    pointer: number // index de la dernière valeur ≤ bucket courant (-1 = aucune)
-  }
-  // Résolution séquentielle des enfants : la mémoïsation garantit que chaque
-  // sous-arbre n'est calculé qu'une fois, donc le parallélisme n'apporterait
-  // rien et empêcherait le yield bucket-par-bucket d'avoir l'effet voulu.
-  const states: EnfantState[] = []
-  for (const enfant of sortedEnfants) {
-    states.push({
-      enfant,
-      points: await resolveSerieNoeud({ noeud: enfant, graphe, cache }),
-      isAgrege: graphe.agregationByNoeud.has(enfant.key),
-      pointer: -1,
-    })
+  // Enfants résolus l'un après l'autre : chaque sous-arbre n'est calculé qu'une fois (cache),
+  // donc le parallélisme n'apporterait rien et empêcherait le yield bucket par bucket d'avoir
+  // l'effet voulu.
+  const enfants: Enfant[] = []
+  const series: ReadonlyArray<PointInterne>[] = []
+  for (const noeud of sortNoeuds(agregation.enfants)) {
+    const serie = await resolveSerieNoeud({ noeud, graphe, cache })
+    series.push(serie)
+    enfants.push({ noeud, lastPointAt: createLastPointReader(serie) })
   }
 
-  // Union des buckets distincts présents dans une série enfant (triés ASC).
-  // Indexés par leur ISO string (`BucketKey`) parce que `PlainDate` n'a pas
-  // d'égalité de valeur native pour `Set`/`Map` ; on conserve l'instance
-  // `PlainDate` pour propager le bucket aux `PointInterne` sortants.
-  const bucketsByKey = new Map<BucketKey, Bucket>()
-  for (const state of states) {
-    for (const point of state.points) {
-      const key = formatBucket(point.bucket)
-      if (!bucketsByKey.has(key)) bucketsByKey.set(key, point.bucket)
-    }
-  }
-  const buckets = [...bucketsByKey.values()].sort(compareBuckets)
-
-  const result: PointInterne[] = []
-
-  for (const bucket of buckets) {
+  const points: PointInterne[] = []
+  for (const bucket of listBuckets(series)) {
     // Yield à chaque bucket : voir doc en tête de `resolveSerieNoeud`.
     await yieldToEventLoop()
-    // Carry-forward via pointers triés ASC.
-    // `state.pointer` = index dans `state.points` de la **dernière** valeur
-    // de l'enfant dont bucket ≤ B courant (-1 = aucune valeur encore portée).
-    // L'union des buckets est parcourue ASC : si `points[k].bucket ≤ B₁`, alors
-    // `points[k].bucket ≤ B₂` pour tout B₂ ≥ B₁ → le pointer ne peut qu'avancer,
-    // jamais reculer. Coût amorti O(N+E) par enfant (vs O(N×E) si on re-scannait
-    // à chaque bucket).
-    // Test `[pointer+1] ≤ B` (et non `<`) : un `<` raterait l'égalité quand
-    // l'enfant a une valeur **exactement** sur B et on resterait sur la précédente.
-    //
-    // Exemple — enfant avec buckets = [Jan, Juin] (val 10 puis 20) :
-    //   B=Jan  → pointer 0  (val 10)
-    //   B=Mar  → pointer 0  (val 10, carry-forward)
-    //   B=Juin → pointer 1  (val 20)
-    //   B=Aoû  → pointer 1  (val 20, carry-forward — au-delà du dernier bucket)
-    for (const state of states) {
-      while (
-        state.pointer + 1 < state.points.length &&
-        compareBuckets(state.points[state.pointer + 1]!.bucket, bucket) <= 0
-      ) {
-        state.pointer++
-      }
-    }
-
-    const contributions: ContributionInterne[] = []
-    const valeursToAggregate: Decimal[] = []
-
-    for (const state of states) {
-      const current = state.pointer >= 0 ? state.points[state.pointer] : undefined
-      if (!current) {
-        contributions.push({
-          individuPublicId: state.enfant.individuPublicId,
-          modalites: state.enfant.modalites,
-          valeur: null,
-          dateOrigine: null,
-          source: 'manquante',
-        })
-        continue
-      }
-      // Pour un enfant feuille (saisie) on expose la date d'origine pré-troncature ;
-      // pour un enfant déjà dérivé, on n'a que la date de son bucket le plus récent.
-      const dateOrigine = current.type === 'saisie' ? current.dateOrigine : current.bucket
-      contributions.push({
-        individuPublicId: state.enfant.individuPublicId,
-        modalites: state.enfant.modalites,
-        valeur: current.valeur,
-        dateOrigine,
-        source: state.isAgrege ? 'derivee' : 'saisie',
-      })
-      valeursToAggregate.push(current.valeur)
-    }
-
-    // Permissif : on n'émet pas tant qu'aucun enfant n'a saisi ; dès la première
-    // valeur connue d'un enfant, le point sort avec une couverture < total.
-    if (valeursToAggregate.length === 0) continue
-
-    const valeur = aggregate({ valeurs: valeursToAggregate, fonction: fonctionAgregation })
-    result.push({
-      type: 'derivee',
-      bucket,
-      valeur,
-      fonctionAgregation,
-      contributions,
-      couverture: {
-        nbEnfantsAvecValeur: valeursToAggregate.length,
-        nbEnfantsTotal: states.length,
-      },
-    })
+    points.push(computePointDerive({ bucket, fonction: agregation.fonction, enfants }))
   }
+  return points
+}
 
-  return result
+// Les buckets distincts de plusieurs séries, du plus ancien au plus récent. Dédoublonnés par
+// leur clé ISO : `PlainDate` n'a pas d'égalité de valeur pour `Set` ou `Map`.
+const listBuckets = (series: ReadonlyArray<ReadonlyArray<PointInterne>>): Bucket[] => {
+  const bucketByKey = new Map<BucketKey, Bucket>()
+  for (const serie of series) {
+    for (const { bucket } of serie) {
+      const key = formatBucket(bucket)
+      if (!bucketByKey.has(key)) bucketByKey.set(key, bucket)
+    }
+  }
+  return [...bucketByKey.values()].sort(compareBuckets)
+}
+
+// Le dernier point connu d'une série à un bucket ; `undefined` avant le premier.
+type LastPointReader = (bucket: Bucket) => PointInterne | undefined
+
+// Report des valeurs d'une série. Les buckets se demandent du plus ancien au plus récent : le
+// lecteur ne fait qu'avancer dans la série, qui n'est parcourue qu'une fois en tout.
+//
+//   série : janvier 10, juin 20
+//   janvier → 10, mars → 10 (report), juin → 20, août → 20 (report)
+const createLastPointReader = (serie: ReadonlyArray<PointInterne>): LastPointReader => {
+  let knownCount = 0
+  return (bucket) => {
+    while (isKnownAt({ point: serie[knownCount], bucket })) knownCount += 1
+    return serie[knownCount - 1]
+  }
+}
+
+const isKnownAt = ({
+  point,
+  bucket,
+}: {
+  point: PointInterne | undefined
+  bucket: Bucket
+}): boolean => point !== undefined && compareBuckets(point.bucket, bucket) <= 0
+
+// Le point d'un parent à un bucket. Au moins un enfant y a une valeur : le bucket vient de
+// l'une de leurs séries.
+const computePointDerive = ({
+  bucket,
+  fonction,
+  enfants,
+}: {
+  bucket: Bucket
+  fonction: FonctionAgregation
+  enfants: ReadonlyArray<Enfant>
+}): PointInterne => {
+  const contributions: ContributionInterne[] = []
+  const valeurs: Decimal[] = []
+  for (const { noeud, lastPointAt } of enfants) {
+    const point = lastPointAt(bucket)
+    contributions.push(toContribution({ noeud, point }))
+    if (point) valeurs.push(point.valeur)
+  }
+  return {
+    type: 'derivee',
+    bucket,
+    valeur: aggregate({ valeurs, fonction }),
+    fonctionAgregation: fonction,
+    contributions,
+    couverture: { nbEnfantsAvecValeur: valeurs.length, nbEnfantsTotal: enfants.length },
+  }
+}
+
+const toContribution = ({
+  noeud: { individuPublicId, modalites },
+  point,
+}: {
+  noeud: Noeud
+  point: PointInterne | undefined
+}): ContributionInterne => {
+  if (!point) {
+    return { individuPublicId, modalites, valeur: null, dateOrigine: null, source: 'manquante' }
+  }
+  return {
+    individuPublicId,
+    modalites,
+    valeur: point.valeur,
+    // Une saisie porte sa date d'origine, avant troncature ; un point dérivé n'a que son bucket.
+    dateOrigine: point.type === 'saisie' ? point.dateOrigine : point.bucket,
+    source: point.type,
+  }
 }

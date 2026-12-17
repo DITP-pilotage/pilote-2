@@ -2,6 +2,7 @@ import { type DateTrunc } from '@pilote/kpilote-shared/dates'
 import { groupBy, uniq } from 'es-toolkit'
 
 import { getEmptyCombinaisonId } from '@/axe/combinaison'
+import { type Selection } from '@/axe/modalites'
 import { withConcurrency } from '@/framework/concurrency'
 import { db } from '@/framework/persistence/dbStore'
 import { getValeursTronqueesForIndividus } from '@/generated/prisma/sql'
@@ -139,6 +140,8 @@ export const loadLastPointsByIndicateur = async ({
   ])
 
   const window = { type: 'LAST', count: lastPointCount } as const
+  // La marginale de chaque axe.
+  const selection: Selection = new Map()
   const runs: Run[] = readings.map((reading) => {
     const { allNodes, enfantsByParent } = sousArbreOf({ hierarchy, individu: reading.individu })
     const axes = axesByIndicateur.get(reading.indicateurId)
@@ -146,7 +149,7 @@ export const loadLastPointsByIndicateur = async ({
       indicateurId: reading.indicateurId,
       individusCibles: [reading.individu],
       dateTrunc,
-      selections: [new Map()],
+      selections: [selection],
       window,
       metadata: {
         allNodes,
@@ -174,7 +177,7 @@ export const loadLastPointsByIndicateur = async ({
   return new Map(
     runs.map((run) => [
       run.reading.indicateurId,
-      run.resolution.seriesByIndividu.get(run.reading.individu.id)?.at(0) ?? [],
+      run.resolution.seriesByIndividu.get(run.reading.individu.id)?.get(selection) ?? [],
     ]),
   )
 }

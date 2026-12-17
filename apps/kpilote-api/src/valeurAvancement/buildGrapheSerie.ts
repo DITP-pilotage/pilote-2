@@ -24,68 +24,24 @@ import {
   type SaisieTronquee,
 } from '@/valeurAvancement/resolveSerieNoeud'
 
-// Construit le graphe de résolution consommé par `resolveSerieNoeud`, pour
-// tout indicateur, avec ou sans axe. Fonctions pures ; règle et schémas dans
-// la spec multifiltre, §5.
+// Construit le graphe de résolution consommé par `resolveSerieNoeud`, pour tout
+// indicateur, avec ou sans axe. Fonctions pures ; la règle est dans la spec
+// multifiltre, §5.
 //
-// Un nœud est un individu et une sélection : pour chaque axe, une modalité, ou
-// la marginale si l'axe est absent de la sélection. Pour un nœud, on applique la
-// première règle qui convient (`decideRule`) :
-//
-// 1. L'individu se calcule à partir de ses individus enfants (il en a, et la
-//    fonction de son référentiel n'est pas NONE) : ses enfants sont la même
-//    sélection pour chacun d'eux, combinés avec la fonction du référentiel. Les
-//    axes se combinent donc avant la hiérarchie des individus (chemin 1,
-//    PIL-1963).
-//
-//      PACA · Jeunes                 fonction du référentiel des régions
-//      ├── 84 · Jeunes
-//      └── 13 · Jeunes
-//
-// 2. Sinon, si un axe calculé (SUM, AVG) n'est pas sur une feuille, le nœud se
-//    calcule à partir du niveau du dessous de cet axe. La marginale se calcule à
-//    partir des classes d'âge, « Jeunes » à partir de ses tranches. On ne prend
-//    que les modalités qui ont des saisies pour cet individu (cube creux), et on
-//    les combine avec la fonction de l'axe.
-//
-//      84 · marginale                fonction de l'axe Âge
-//      ├── 84 · Jeunes               fonction de l'axe Âge
-//      │   ├── 84 · 16-17 ans        saisie
-//      │   └── 84 · 18-25 ans        saisie
-//      └── 84 · Adultes              fonction de l'axe Âge
-//          └── 84 · 26-44 ans        saisie (45-64 ans, jamais saisi, est écarté)
-//
-//    Avec deux axes à calculer, on descend d'abord le dernier déclaré. Le calcul
-//    combine donc en premier les modalités du premier axe déclaré, puis celles du
-//    suivant. L'ordre change le résultat dès qu'il y a une moyenne et des cases
-//    vides (point n°2, PIL-1963).
-//
-//      Opérateur déclaré en premier, Fraude en second (m. : marginale) :
-//      84 · m. · m.                  Fraude, déclaré en dernier, se descend d'abord
-//      ├── 84 · m. · TVA             puis Opérateur, combiné au plus près des saisies
-//      │   ├── 84 · Orange · TVA     saisie
-//      │   └── 84 · SFR · TVA        saisie
-//      └── 84 · m. · IR
-//          └── 84 · Orange · IR      saisie (SFR · IR, jamais saisi, est écarté)
-//
-// 3. Sinon, plus aucun axe n'est à calculer : on lit la valeur saisie sur le
-//    nœud. Sur un axe sans calcul (NONE), on arrive ici à n'importe quel niveau,
-//    marginale comprise. Sur un axe calculé (SUM, AVG), seulement sur une feuille :
-//    ses autres niveaux passent par la règle 2. Une valeur peut se saisir à tout
-//    niveau, mais celle d'un niveau qu'un axe calcule est gardée sans être lue.
-//
-//      84 · 16-17 ans                axe Âge en SUM : feuille, on lit sa saisie
-//      84 · Jeunes                   axe Âge en SUM : règle 2, sa saisie n'est pas lue
-//      84 · Jeunes                   axe Âge en NONE : on lit la saisie de « Jeunes »
-//      84 · marginale                axe Âge en NONE : on lit la saisie de la marginale
-//
-// Sans axe, la règle 2 ne s'applique jamais : on retrouve le calcul historique
-// sur la combinaison vide.
+// Pour chaque cellule (un individu et une combinaison), trois questions dans l'ordre
+// (`sourceOf`) : se calcule-t-elle à partir des individus enfants, sinon à partir d'un
+// axe, sinon c'est une saisie. Les axes se combinent donc avant la hiérarchie des
+// individus (chemin 1, PIL-1963). Sans axe, la deuxième question ne se pose jamais : on
+// retrouve le calcul historique sur la combinaison vide.
 
-type Rule =
-  | { type: 'agregationIndividus'; fonction: FonctionAgregation; enfants: CelluleCalcul[] }
-  | { type: 'agregationAxe'; fonction: FonctionAgregation; enfants: CelluleCalcul[] }
-  | { type: 'saisie' }
+// D'où vient la série d'une cellule.
+type Source = Agregation | { type: 'saisie'; saisies: ReadonlyArray<SaisieTronquee> | undefined }
+
+type Agregation = {
+  type: 'agregation'
+  fonction: FonctionAgregation
+  enfants: ReadonlyArray<CelluleCalcul>
+}
 
 // Entrées de la construction, en lecture seule.
 type Context = {
@@ -186,50 +142,95 @@ const buildNoeud = ({
   if (graphe.built.has(noeud.key)) return noeud
   graphe.built.add(noeud.key)
 
-  const rule = decideRule({ context, cellule })
-  if (rule.type === 'saisie') {
-    const saisies = context.saisies.saisiesOf(cellule)
-    if (saisies) graphe.saisiesByNoeud.set(noeud.key, saisies)
+  const source = sourceOf({ context, cellule })
+  if (source.type === 'saisie') {
+    if (source.saisies) graphe.saisiesByNoeud.set(noeud.key, source.saisies)
     return noeud
   }
-  // Série déjà dans le cache du moteur : le nœud garde sa nature (dérivé ou saisi, que lisent
-  // les contributions de son parent), mais on ne construit rien dessous.
+  // Série déjà dans le cache du moteur : le nœud reste agrégé, mais on ne construit rien
+  // dessous.
   const isResolved = context.resolvedIndividuIds.has(cellule.individu.id)
-  const enfants = isResolved ? [] : rule.enfants
+  const enfants = isResolved ? [] : source.enfants
   graphe.agregationByNoeud.set(noeud.key, {
-    fonction: rule.fonction,
+    fonction: source.fonction,
     enfants: enfants.map((enfant) => buildNoeud({ context, graphe, cellule: enfant })),
   })
   return noeud
 }
 
-const decideRule = ({
-  context: { hierarchy, saisies },
+type SourceParams = { context: Context; cellule: CelluleCalcul }
+
+// Question 3, quand les deux premières répondent non : la cellule est une saisie. Sur un
+// axe sans calcul (NONE), c'est vrai à tout niveau, marginale comprise ; sur un axe calculé
+// (SUM, AVG), seulement sur une feuille.
+//
+//   84 · 16-17 ans                axe Âge en SUM : feuille, on lit sa saisie
+//   84 · Jeunes                   axe Âge en SUM : calculé, sa saisie n'est pas lue
+//   84 · Jeunes                   axe Âge en NONE : on lit la saisie de « Jeunes »
+//   84 · marginale                axe Âge en NONE : on lit la saisie de la marginale
+const sourceOf = (params: SourceParams): Source => {
+  const agregation = findAgregationIndividus(params) ?? findAgregationAxe(params)
+  if (agregation) return agregation
+  return { type: 'saisie', saisies: params.context.saisies.saisiesOf(params.cellule) }
+}
+
+// Question 1 : l'individu se calcule-t-il à partir de ses individus enfants ? Oui s'il en a
+// et que la fonction de son référentiel n'est pas NONE. On lit la même combinaison chez
+// chacun d'eux.
+//
+//   PACA · Jeunes                 fonction du référentiel des régions
+//   ├── 84 · Jeunes
+//   └── 13 · Jeunes
+const findAgregationIndividus = ({
+  context: { hierarchy },
   cellule: { individu, combinaison },
-}: {
-  context: Context
-  cellule: CelluleCalcul
-}): Rule => {
+}: SourceParams): Agregation | null => {
   const fonction = getFonctionAgregationActive({ individuId: individu.id, hierarchy })
-  if (fonction) {
-    const individusEnfants = hierarchy.enfantsByParent.get(individu.id) ?? []
-    return {
-      type: 'agregationIndividus',
-      fonction,
-      enfants: individusEnfants.map((enfant) => ({ individu: enfant, combinaison })),
-    }
+  if (!fonction) return null
+  const enfants = hierarchy.enfantsByParent.get(individu.id) ?? []
+  return {
+    type: 'agregation',
+    fonction,
+    enfants: enfants.map((enfant) => ({ individu: enfant, combinaison })),
   }
+}
+
+// Question 2 : un axe calculé (SUM, AVG) est-il sur sa marginale ou sur une modalité
+// parente ? On le descend d'un niveau, en ne gardant que les cellules observées pour cet
+// individu (cube creux).
+//
+//   84 · marginale                fonction de l'axe Âge
+//   ├── 84 · Jeunes               fonction de l'axe Âge
+//   │   ├── 84 · 16-17 ans        saisie
+//   │   └── 84 · 18-25 ans        saisie
+//   └── 84 · Adultes              fonction de l'axe Âge
+//       └── 84 · 26-44 ans        saisie (45-64 ans, jamais saisi, est écarté)
+//
+// Avec deux axes à calculer, on descend d'abord le dernier déclaré. Le calcul combine donc
+// en premier les modalités du premier axe déclaré, puis celles du suivant. L'ordre change
+// le résultat dès qu'il y a une moyenne et des cases vides (point n°2, PIL-1963).
+//
+//   Opérateur déclaré en premier, Fraude en second (m. : marginale) :
+//   84 · m. · m.                  Fraude, déclaré en dernier, se descend d'abord
+//   ├── 84 · m. · TVA             puis Opérateur, combiné au plus près des saisies
+//   │   ├── 84 · Orange · TVA     saisie
+//   │   └── 84 · SFR · TVA        saisie
+//   └── 84 · m. · IR
+//       └── 84 · Orange · IR      saisie (SFR · IR, jamais saisi, est écarté)
+const findAgregationAxe = ({
+  context: { saisies },
+  cellule: { individu, combinaison },
+}: SourceParams): Agregation | null => {
   const position = findLastPositionCalculee(combinaison)
-  if (position) {
-    return {
-      type: 'agregationAxe',
-      fonction: position.axe.fonction,
-      enfants: detailPosition({ combinaison, position })
-        .map((detail) => ({ individu, combinaison: detail }))
-        .filter(saisies.isObserved),
-    }
+  if (!position) return null
+  const details = detailPosition({ combinaison, position })
+  return {
+    type: 'agregation',
+    fonction: position.axe.fonction,
+    enfants: details
+      .map((detail) => ({ individu, combinaison: detail }))
+      .filter(saisies.isObserved),
   }
-  return { type: 'saisie' }
 }
 
 const toNoeud = ({ individu, combinaison }: CelluleCalcul): Noeud => ({
