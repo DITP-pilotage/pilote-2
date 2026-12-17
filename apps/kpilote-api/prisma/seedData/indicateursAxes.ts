@@ -1,35 +1,102 @@
-import { type SensSouhaite, type UniteIndicateurCode } from '@pilote/kpilote-shared/indicateur'
+import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import {
+  type FonctionAgregation,
+  type SensSouhaite,
+  type UniteIndicateurCode,
+} from '@pilote/kpilote-shared/indicateur'
+import { groupBy, sumBy } from 'es-toolkit'
+
+import { type ModaliteSeed, axesSeed } from './axes.js'
 
 // Indicateurs de démonstration à axes (multifiltre, cf.
 // docs/superpowers/specs/2026-11-12-kpilote-multifiltre-axes-design.md). Les
-// valeurs sont saisies par département et par modalité feuille ; régions et
-// France se calculent (chemin 1). Comme pour seedData/geo.ts, tout est
-// déterministe (aucun random) : un seed relancé ne réécrit rien.
+// valeurs sont saisies par département et par modalité feuille, et pour
+// certains aussi aux niveaux agrégés de l'axe (PIL-2152) ; régions et France
+// se calculent (chemin 1). Comme pour seedData/geo.ts, tout est déterministe
+// (aucun random) : un seed relancé ne réécrit rien.
 //
 // Cube creux : certaines combinaisons n'ont jamais de valeur dans certains
 // départements (`estAbsente`), pour montrer qu'elles ne comptent pas.
 
 type AxeSeed = {
   axe: string
+  // SUM par défaut. NONE : chaque niveau de l'axe se saisit, « Tous » compris.
+  fonction?: FonctionAgregationAxe
   // Modalités feuilles de l'axe, dans l'ordre (cf. seedData/axes.ts).
   modalites: ReadonlyArray<{ publicId: string; poids: number }>
 }
 
-export const indicateursAxesSeed: ReadonlyArray<{
+type IndicateurAxesSeed = {
   publicId: string
   nom: string
   unite: UniteIndicateurCode
   // À la hausse par défaut.
   sensSouhaite?: SensSouhaite
   description: string
+  // Fonction des référentiels (département → région → France), SUM par défaut.
+  fonctionAgregation?: Exclude<FonctionAgregation, 'NONE'>
   // Axes dans l'ordre de déclaration. Une valeur par combinaison de modalités
   // feuilles (une par axe), pondérée par le produit des poids.
   axes: ReadonlyArray<AxeSeed>
+  // Un seul axe : une valeur saisie aussi sur chaque modalité parente et sur
+  // « Tous », moyenne des feuilles pondérée par leur effectif. Un taux ne se
+  // somme pas, et sa moyenne simple n'est pas le taux d'ensemble : la valeur
+  // agrégée se saisit.
+  agregatsSaisis?: { effectifs: Readonly<Record<string, number>> }
   dates: ReadonlyArray<string>
   base: (indexDepartement: number) => number
   croissanceParDate: number
   decimales: number
-}> = [
+}
+
+// Taux d'emploi des sortants de formation par âge, saisi à tous les niveaux de
+// l'axe. Deux indicateurs aux mêmes saisies, l'un sans calcul sur l'axe, l'autre
+// en moyenne, montrent l'écart entre le taux d'ensemble et la moyenne simple des
+// tranches.
+const tauxEmploi = ({
+  publicId,
+  nom,
+  description,
+  fonction,
+}: {
+  publicId: string
+  nom: string
+  description: string
+  fonction: FonctionAgregationAxe
+}): IndicateurAxesSeed => ({
+  publicId,
+  nom,
+  unite: 'POURCENTAGE',
+  description,
+  fonctionAgregation: 'AVG',
+  axes: [
+    {
+      axe: 'AXE-TRANCHE-AGE',
+      fonction,
+      // Écart du taux de la tranche au taux du département.
+      modalites: [
+        { publicId: 'TRANCHE-16-17', poids: 0.7 },
+        { publicId: 'TRANCHE-18-25', poids: 0.85 },
+        { publicId: 'TRANCHE-26-44', poids: 1.1 },
+        { publicId: 'TRANCHE-45-64', poids: 0.95 },
+      ],
+    },
+  ],
+  agregatsSaisis: {
+    effectifs: {
+      'TRANCHE-16-17': 5,
+      'TRANCHE-18-25': 25,
+      'TRANCHE-26-44': 45,
+      'TRANCHE-45-64': 25,
+    },
+  },
+  dates: ['2025-01-01', '2025-04-01', '2025-07-01', '2025-10-01'],
+  base: (indexDepartement) => 55 + ((indexDepartement * 13) % 20),
+  croissanceParDate: 0.03,
+  decimales: 1,
+})
+
+export const indicateursAxesSeed: ReadonlyArray<IndicateurAxesSeed> = [
   {
     publicId: 'IND-101',
     nom: 'Lignes fibre raccordées, par opérateur',
@@ -110,6 +177,20 @@ export const indicateursAxesSeed: ReadonlyArray<{
     croissanceParDate: 0.04,
     decimales: 2,
   },
+  tauxEmploi({
+    publicId: 'IND-105',
+    nom: 'Taux d’emploi des sortants de formation, par âge',
+    description:
+      'Part des sortants de formation en emploi six mois après, saisie par département pour chaque tranche, chaque classe d’âge et l’ensemble. L’axe n’a pas de méthode de calcul : chaque niveau affiche le taux saisi, pondéré par les effectifs. Régions et France en moyenne des départements.',
+    fonction: 'NONE',
+  }),
+  tauxEmploi({
+    publicId: 'IND-106',
+    nom: 'Taux d’emploi des sortants de formation, par âge (moyenne simple)',
+    description:
+      'Mêmes saisies que IND-105, mais l’axe est en moyenne : classes d’âge et ensemble sont la moyenne simple des tranches, et les taux saisis à ces niveaux ne sont pas lus. Régions et France en moyenne des départements.',
+    fonction: 'AVG',
+  }),
 ]
 
 // Combinaisons de modalités feuilles, une par axe, dans l'ordre des axes. Avec
@@ -138,18 +219,31 @@ const arrondir = (valeur: number, decimales: number): number => {
   return Math.round(valeur * facteur) / facteur
 }
 
+type ValeurAxesSeed = {
+  individuPublicId: string
+  modalitePublicIds: ReadonlyArray<string>
+  date: string
+  valeur: number
+}
+
 export const buildValeursAxes = ({
   indicateur,
   departementPublicIds,
 }: {
   indicateur: (typeof indicateursAxesSeed)[number]
   departementPublicIds: ReadonlyArray<string>
-}): ReadonlyArray<{
-  individuPublicId: string
-  modalitePublicIds: ReadonlyArray<string>
-  date: string
-  valeur: number
-}> =>
+}): ReadonlyArray<ValeurAxesSeed> => {
+  const feuilles = buildValeursFeuilles({ indicateur, departementPublicIds })
+  return [...feuilles, ...buildAgregatsSaisis({ indicateur, feuilles })]
+}
+
+const buildValeursFeuilles = ({
+  indicateur,
+  departementPublicIds,
+}: {
+  indicateur: (typeof indicateursAxesSeed)[number]
+  departementPublicIds: ReadonlyArray<string>
+}): ReadonlyArray<ValeurAxesSeed> =>
   departementPublicIds.flatMap((individuPublicId, indexDepartement) =>
     combinaisons(indicateur.axes).flatMap(({ modalitePublicIds, poids }, indexCombinaison) =>
       estAbsente(indexDepartement, indexCombinaison)
@@ -167,6 +261,70 @@ export const buildValeursAxes = ({
           })),
     ),
   )
+
+// Les ancêtres de chaque modalité d'un axe, du plus proche au plus lointain.
+const ancestorsByModalite = (axePublicId: string): ReadonlyMap<string, ReadonlyArray<string>> => {
+  const ancestors = new Map<string, ReadonlyArray<string>>()
+  const visit = (modalites: ReadonlyArray<ModaliteSeed>, parents: ReadonlyArray<string>) => {
+    for (const modalite of modalites) {
+      ancestors.set(modalite.publicId, parents)
+      visit(modalite.enfants ?? [], [modalite.publicId, ...parents])
+    }
+  }
+  visit(axesSeed.find((axe) => axe.publicId === axePublicId)?.modalites ?? [], [])
+  return ancestors
+}
+
+// « Tous » : l'axe absent de la combinaison.
+const TOUS = ''
+
+// Pour chaque département et chaque date, une valeur sur chaque modalité parente
+// et sur « Tous » : la moyenne de ses feuilles présentes, pondérée par leur effectif.
+const buildAgregatsSaisis = ({
+  indicateur,
+  feuilles,
+}: {
+  indicateur: (typeof indicateursAxesSeed)[number]
+  feuilles: ReadonlyArray<ValeurAxesSeed>
+}): ReadonlyArray<ValeurAxesSeed> => {
+  const { agregatsSaisis, axes } = indicateur
+  if (!agregatsSaisis) return []
+  const [axe] = axes
+  if (!axe || axes.length > 1) {
+    throw new Error(`${indicateur.publicId} : agrégats saisis sur un seul axe`)
+  }
+  const ancestors = ancestorsByModalite(axe.axe)
+  const contributions = feuilles.flatMap((feuille) => {
+    const modalite = feuille.modalitePublicIds[0] ?? TOUS
+    const effectif = agregatsSaisis.effectifs[modalite] ?? 0
+    return [...(ancestors.get(modalite) ?? []), TOUS].map((niveau) => ({
+      ...feuille,
+      niveau,
+      effectif,
+    }))
+  })
+  const groups = groupBy(
+    contributions,
+    (contribution) =>
+      `${contribution.individuPublicId}|${contribution.date}|${contribution.niveau}`,
+  )
+  return Object.values(groups).flatMap((group) => {
+    const [first] = group
+    const effectif = sumBy(group, (contribution) => contribution.effectif)
+    if (!first || effectif === 0) return []
+    return [
+      {
+        individuPublicId: first.individuPublicId,
+        modalitePublicIds: first.niveau === TOUS ? [] : [first.niveau],
+        date: first.date,
+        valeur: arrondir(
+          sumBy(group, (contribution) => contribution.valeur * contribution.effectif) / effectif,
+          indicateur.decimales,
+        ),
+      },
+    ]
+  })
+}
 
 // Objectif de fin d'année par département, sur « Tous » : le niveau de départ
 // augmenté de 30 %, ou réduit de 30 % pour un indicateur à la baisse. Les
