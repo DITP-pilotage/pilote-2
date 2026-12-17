@@ -25,7 +25,7 @@ export class ChantiersSignalesDataFetcher {
   }): Promise<ChantierTerritoireSignale[]> {
     const prisma = this.deps.prisma.getInstance();
 
-    return prisma.chantier_territoire.findMany({
+    const chantierTerritoires = await prisma.chantier_territoire.findMany({
       where: {
         territoire_code: params.territoireCode,
         est_applicable: true,
@@ -38,7 +38,6 @@ export class ChantiersSignalesDataFetcher {
       select: {
         id: true,
         meteo: true,
-        tendance: true,
         nombre_propositions_valeur_actuelle: true,
         maille: true,
         chantier_identite: {
@@ -46,10 +45,20 @@ export class ChantiersSignalesDataFetcher {
         },
         chantier_territoire_jalon: {
           where: { jalon: params.jalon },
-          select: { ecart: true, taux_avancement: true },
+          select: { ecart: true, taux_avancement: true, tendance: true },
         },
       },
     });
+
+    return chantierTerritoires.map(
+      ({ chantier_territoire_jalon, ...chantierTerritoire }) => ({
+        ...chantierTerritoire,
+        tendance: chantier_territoire_jalon[0]?.tendance ?? null,
+        chantier_territoire_jalon: chantier_territoire_jalon.map(
+          ({ ecart, taux_avancement }) => ({ ecart, taux_avancement }),
+        ),
+      }),
+    );
   }
 
   async recupererPvaIds(

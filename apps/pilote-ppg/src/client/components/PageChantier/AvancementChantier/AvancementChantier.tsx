@@ -61,6 +61,7 @@ const AvancementChantier: FunctionComponent<AvancementChantierProps> = ({
   const { récupérerDétailsSurUnTerritoire } = useTerritoireHabilitation();
 
   const territoireSélectionné = récupérerDétailsSurUnTerritoire(territoireCode);
+  const { derniereEvolution } = donneesComparaisonDuTauxDAvancement;
 
   const territoireSélectionnéParent = territoireSélectionné.codeParent
     ? récupérerDétailsSurUnTerritoire(territoireSélectionné.codeParent)
@@ -307,29 +308,31 @@ const AvancementChantier: FunctionComponent<AvancementChantierProps> = ({
           <strong className="m-[var(--text-spacing)] text-xs print:text-base mb-0 text-center">
             EVOLUTION TEMPORELLE
           </strong>
-          <p className="text-sm print:text-base ml-1 mb-2">2026</p>
-          <BadgeTendance
-            tendance={donneesComparaisonDuTauxDAvancement.ppgTendanceChantier}
-          />
+          <p className="text-sm print:text-base ml-1 mb-2">
+            {derniereEvolution.jalon}
+          </p>
+          {derniereEvolution.tendance === null ? (
+            <p className="text-xs print:text-base m-0 font-bold text-primary">
+              Non calculable
+            </p>
+          ) : (
+            <BadgeTendance tendance={derniereEvolution.tendance} />
+          )}
           <div className="m-[var(--text-spacing)] text-xs print:text-base mb-0 mt-2 text-center">
             <strong className="mr-1">tendance</strong>
-            du taux d'avancement 2026 par rapport au taux d'avancement
-            précédemment mesuré sur{" "}
-            {
-              tuileTendanceTAAPartirDeLaMaille[territoireSélectionné.maille]
-            }{" "}
-            {donneesComparaisonDuTauxDAvancement.ppgTauxDAvancementValeurPrecedente !==
-              null &&
-            donneesComparaisonDuTauxDAvancement.ppgDateTauxDAvancementValeurPrecedente !==
-              null ? (
+            du taux d'avancement {derniereEvolution.jalon} par rapport au taux
+            d'avancement précédemment mesuré sur{" "}
+            {tuileTendanceTAAPartirDeLaMaille[territoireSélectionné.maille]}{" "}
+            {derniereEvolution.tauxAvancementPrecedent !== null &&
+            derniereEvolution.dateTauxAvancementPrecedent !== null ? (
               <div className="flex justify-center">
                 ({" "}
                 <strong className="text-primary">
-                  {`${donneesComparaisonDuTauxDAvancement.ppgTauxDAvancementValeurPrecedente.toFixed(0) + "%"}`}
+                  {`${derniereEvolution.tauxAvancementPrecedent.toFixed(0) + "%"}`}
                 </strong>
                 {", "}
                 <p className="text-xs print:text-base mb-0 ml-1">
-                  {`${formaterDate(donneesComparaisonDuTauxDAvancement.ppgDateTauxDAvancementValeurPrecedente, "MM/YYYY")}`}
+                  {`${formaterDate(derniereEvolution.dateTauxAvancementPrecedent, "MM/YYYY")}`}
                 </p>
                 )
               </div>

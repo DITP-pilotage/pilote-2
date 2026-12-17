@@ -50,7 +50,11 @@ SELECT
             - mediane_par_chantier_jalon.mediane::NUMERIC
         )::NUMERIC,
         1
-    ) AS ecart
+    ) AS ecart,
+    tendance_ch_jalon.taux_avancement_precedent,
+    tendance_ch_jalon.date_taux_avancement_precedent::DATE
+        AS date_taux_avancement_precedent,
+    tendance_ch_jalon.tendance::TYPE_TENDANCE AS tendance
 FROM {{ ref('stg_ppg_metadata__chantiers') }} AS meta_ch
 CROSS JOIN {{ source('db_schema_public', 'territoire') }} AS territoire
 CROSS JOIN {{ ref('jalons_a_etudier') }} AS jalons_a_considerer
@@ -66,3 +70,9 @@ LEFT JOIN
         meta_ch.id = mediane_par_chantier_jalon.chantier_id
         AND UPPER(territoire.maille::TEXT) = mediane_par_chantier_jalon.maille
         AND jalons_a_considerer.jalon = mediane_par_chantier_jalon.jalon
+LEFT JOIN
+    {{ ref('compute_tendance_ch_jalon') }} AS tendance_ch_jalon
+    ON
+        meta_ch.id = tendance_ch_jalon.chantier_id
+        AND territoire.zone_id = tendance_ch_jalon.zone_id
+        AND jalons_a_considerer.jalon = tendance_ch_jalon.jalon

@@ -84,7 +84,7 @@ Un jalon est l'année de référence des cibles. Sans précision de l'utilisateu
 - En retard : écart inférieur ou égal à −10 points. En avance : écart supérieur ou égal à +10 points. Entre les deux : dans la médiane.
 - En difficulté : niveau de confiance « Objectifs compromis » ou « Appuis nécessaires », que le chantier soit en retard ou non. Un chantier peut être à la fois en retard et en difficulté.
 - L'analyse « en retard » n'existe pas au niveau national.
-- Tendance : en hausse, en baisse ou stable.
+- Tendance : la dernière évolution du taux d'avancement (en hausse, en baisse ou stable). Elle est toujours calculée sur le jalon par défaut, quel que soit le jalon demandé, et absente quand elle n'est pas calculable.
 - Niveau de confiance, saisi par les équipes : Objectifs sécurisés, Objectifs atteignables, Appuis nécessaires, Objectifs compromis.
 - Signalements : des catégories d'alerte, décrites par l'outil des chantiers signalés.
 

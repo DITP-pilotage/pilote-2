@@ -3,7 +3,7 @@ import TableauRéformesAvancement from "@/components/PageAccueil/TableauRéforme
 import TableauRéformesMétéo from "@/components/PageAccueil/TableauRéformes/Météo/TableauRéformesMétéo";
 import TypologiesPictos from "@/components/PageAccueil/PageChantiers/TableauChantiers/TypologiesPictos/TypologiesPictos";
 import { DonnéesTableauChantiers } from "@/components/PageAccueil/PageChantiers/TableauChantiers/TableauChantiers.interface";
-import { BadgeTendance } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/BadgeTendance";
+import { CelluleTendance } from "@/components/PageAccueil/PageChantiers/TableauChantiers/Tendance/CelluleTendance";
 import TableauChantiersEcart from "@/components/PageAccueil/PageChantiers/TableauChantiers/Écart/TableauChantiersÉcart";
 import { IconeMinistere } from "@/client/utils/mapperIconeMinistereVersIcone";
 import { createDataTableHook } from "@/components/shared/DataTable/createDataTableHook";
@@ -69,7 +69,7 @@ export default function useRapportDétailléTableauChantiers(
       header: "Tendance",
       id: "tendance",
       cell: (cellContext) => (
-        <BadgeTendance
+        <CelluleTendance
           estArchive={chantiersSontArchives}
           tendance={cellContext.getValue()}
         />

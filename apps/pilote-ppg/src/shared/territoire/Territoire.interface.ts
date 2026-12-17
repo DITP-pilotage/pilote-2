@@ -1,7 +1,10 @@
 import { Avancement } from "@/shared/chantier/avancement/Avancement.interface";
 import { Meteo } from "@/shared/meteo/Meteo.interface";
 import { Maille } from "@/shared/maille/Maille.interface";
-import { ChantierTendance } from "@/shared/chantier/Chantier.interface";
+import {
+  ChantierTendance,
+  DerniereEvolution,
+} from "@/shared/chantier/Chantier.interface";
 
 export const codesInseeDépartements = [
   "01",
@@ -146,9 +149,7 @@ export type CoordinateurTerritorial = {
 
 export type DonneesComparaisonDuTauxDAvancementType = {
   ppgEcartMedian: number | null;
-  ppgTendanceChantier: ChantierTendance | null;
-  ppgTauxDAvancementValeurPrecedente: number | null;
-  ppgDateTauxDAvancementValeurPrecedente: string | null;
+  derniereEvolution: DerniereEvolution;
 };
 
 export type TerritoiresDonnées = Record<CodeInsee, TerritoireDonnées>;

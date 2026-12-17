@@ -12,8 +12,7 @@ import { convertitEnPondération } from "@/client/utils/ponderation/ponderation"
 import { IndicateurPondération } from "@/components/PageChantier/PageChantier.interface";
 import { DétailsIndicateurTerritoire } from "@/shared/indicateur/DetailsIndicateur.interface";
 import { territoireCodeVersMailleCodeInsee } from "@/server/utils/territoires";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
-import { configuration } from "@/config";
+import { recupererJalonParDefaut } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/recupererJalon";
 import { getContainer } from "@/server/dependances";
 import { loadBootstrap } from "@/server/app/bootstrap/loadBootstrap";
 import { pageChantier } from "@/components/PageChantier/PageChantierServerSideContext";
@@ -38,12 +37,8 @@ export const getServerSideProps = async (
 
   const chantierId = query.id as string;
   const searchParams = loadChantierDetailSearchParams(query);
-  const jalon =
-    searchParams.jalon ??
-    getAnneeDateDeBascule(
-      new Date(),
-      configuration().dateBasculeAffichageValeursAnneePrecedente,
-    );
+  const jalonParDefaut = recupererJalonParDefaut();
+  const jalon = searchParams.jalon ?? jalonParDefaut;
 
   const session = await auth(context);
 
@@ -94,7 +89,13 @@ export const getServerSideProps = async (
     ] = await Promise.all([
       getContainer("chantiers")
         .resolve("recupererChantierUseCase")
-        .run(chantierId, session.habilitations, session.profil, jalon),
+        .run(
+          chantierId,
+          session.habilitations,
+          session.profil,
+          jalon,
+          jalonParDefaut,
+        ),
       getContainer("chantiers")
         .resolve("indicateurSQLRepository")
         .récupérerParChantierId(chantierId),
@@ -230,6 +231,7 @@ export const getServerSideProps = async (
         listeResponsablesLocaux,
         listeCoordinateursTerritorials,
         jalon,
+        jalonParDefaut,
         datajobsExecution,
       },
     };

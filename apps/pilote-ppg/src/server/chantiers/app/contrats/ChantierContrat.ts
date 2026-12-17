@@ -26,30 +26,37 @@ export function créerDonnéesTerritoires(
   territoires: Territoire[],
   chantierRows: EntreePrismaChantier[],
   utilisateurParId: Map<string, UtilisateurEnrichi>,
+  jalon: number,
+  jalonParDefaut: number,
 ) {
   let donnéesTerritoires: TerritoiresDonnées = {};
 
   territoires.forEach((t) => {
     const chantierRow = chantierRows.find((c) => c.territoire_code === t.code);
+    const chantierJalon = chantierRow?.chantier_territoire_jalon.find(
+      (chantierTerritoireJalon) => chantierTerritoireJalon.jalon === jalon,
+    );
+    const chantierJalonParDefaut = chantierRow?.chantier_territoire_jalon.find(
+      (chantierTerritoireJalon) =>
+        chantierTerritoireJalon.jalon === jalonParDefaut,
+    );
 
     donnéesTerritoires[t.code] = {
       territoireCode: t.code,
       codeInsee: t.codeInsee,
       avancement: {
         annuel: verifyValeurIsNotNullOrUndefined(
-          chantierRow?.chantier_territoire_jalon.at(0)?.taux_avancement,
+          chantierJalon?.taux_avancement,
         ),
       },
       estApplicable: chantierRow?.est_applicable ?? null,
       météo: (chantierRow?.meteo as Meteo) ?? "NON_RENSEIGNEE",
-      écart: chantierRow?.chantier_territoire_jalon?.at(0)?.ecart ?? null,
-      tendance: chantierRow?.tendance || null,
+      écart: chantierJalon?.ecart ?? null,
+      tendance: chantierJalonParDefaut?.tendance ?? null,
       dateDeMàjDonnéesQualitatives:
         chantierRow?.derniere_maj_date_qualitative?.toISOString() || null,
       dateTauxAvancementAnnuel:
-        chantierRow?.chantier_territoire_jalon
-          .at(0)
-          ?.date_taux_avancement?.toISOString() ?? null,
+        chantierJalon?.date_taux_avancement?.toISOString() ?? null,
       responsableLocal: [],
       coordinateurTerritorial: [],
       mailleSourceDonnees: chantierRow?.donnees_maille_source
@@ -85,6 +92,8 @@ export const presenterEnChantierContrat = (
   territoires: Territoire[],
   ministères: Ministère[],
   utilisateurParId: Map<string, UtilisateurEnrichi>,
+  jalon: number,
+  jalonParDefaut: number,
 ): Chantier => {
   const chantierMailleNationale = chantierIdentite.chantier_territoire.find(
     (c) => c.maille === "NAT",
@@ -97,6 +106,16 @@ export const presenterEnChantierContrat = (
   if (!chantierMailleNationale) {
     throw new ErreurChantierSansMailleNationale(chantierIdentite.id);
   }
+
+  const chantierMailleNationaleJalon =
+    chantierMailleNationale.chantier_territoire_jalon.find(
+      (chantierTerritoireJalon) => chantierTerritoireJalon.jalon === jalon,
+    );
+  const chantierMailleNationaleJalonParDefaut =
+    chantierMailleNationale.chantier_territoire_jalon.find(
+      (chantierTerritoireJalon) =>
+        chantierTerritoireJalon.jalon === jalonParDefaut,
+    );
 
   const result: Chantier = {
     id: chantierIdentite.id,
@@ -117,20 +136,18 @@ export const presenterEnChantierContrat = (
           codeInsee: chantierMailleNationale.code_insee,
           avancement: {
             annuel: verifyValeurIsNotNullOrUndefined(
-              chantierMailleNationale.chantier_territoire_jalon.at(0)
-                ?.taux_avancement,
+              chantierMailleNationaleJalon?.taux_avancement,
             ),
           },
           météo: (chantierMailleNationale?.meteo as Meteo) ?? "NON_RENSEIGNEE",
           écart: null,
-          tendance: chantierMailleNationale.tendance,
+          tendance: chantierMailleNationaleJalonParDefaut?.tendance ?? null,
           dateDeMàjDonnéesQualitatives:
             chantierMailleNationale.derniere_maj_date_qualitative?.toISOString() ??
             null,
           dateTauxAvancementAnnuel:
-            chantierMailleNationale.chantier_territoire_jalon
-              .at(0)
-              ?.date_taux_avancement?.toISOString() ?? null,
+            chantierMailleNationaleJalon?.date_taux_avancement?.toISOString() ??
+            null,
           estApplicable: chantierMailleNationale.est_applicable,
           responsableLocal: [],
           coordinateurTerritorial: [],
@@ -148,11 +165,15 @@ export const presenterEnChantierContrat = (
         territoires.filter((t) => t.maille === "departementale"),
         listeChantiersMailleDépartementale,
         utilisateurParId,
+        jalon,
+        jalonParDefaut,
       ),
       regionale: créerDonnéesTerritoires(
         territoires.filter((t) => t.maille === "regionale"),
         listeChantiersMailleRégionale,
         utilisateurParId,
+        jalon,
+        jalonParDefaut,
       ),
     },
     responsables: {

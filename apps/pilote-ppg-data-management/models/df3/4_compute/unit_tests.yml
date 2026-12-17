@@ -233,3 +233,123 @@ unit_tests:
         - {indic_id: IND-009, zone_id: D01, metric_date: 2023-11-01, vacg: 50}
         - {indic_id: IND-009, zone_id: D01, metric_date: 2023-12-01, vacg: 30}
         - {indic_id: IND-009, zone_id: D01, metric_date: 2024-01-01, vacg: 10}
+
+  - name: test_compute_tendance_ch_jalon
+    description: |
+      Vérifie le taux précédent et la tendance de chaque {chantier, zone, jalon} (indicateurs en hausse, VI 0, VC 100 : le taux d'un indicateur vaut sa VA) :
+      - CH-A : la date précédente est la dernière date de VA avant le point actuel, taux pondéré de tous les indicateurs (en hausse) ;
+      - CH-B : la VA d'un indicateur de poids nul ne compte pas parmi les dates ;
+      - CH-C : jalon passé, les VA postérieures au point actuel du jalon sont ignorées ;
+      - CH-D : une seule date de VA, pas de taux précédent ni de tendance ;
+      - CH-E : un indicateur sans VA à la date précédente, pas de taux précédent ni de tendance ;
+      - CH-F : valeurs différentes mais arrondis égaux (stagnation) ;
+      - CH-G : taux actuel nul, pas de tendance ;
+      - CH-H : en baisse.
+    model: compute_tendance_ch_jalon
+    given:
+      # Format SQL : la table d'origine a des colonnes tableau, que dbt ne sait pas caster depuis une fixture dict
+      - input: ref('compute_ta_ch_jalon')
+        format: sql
+        rows: |
+          SELECT 'CH-A'::TEXT AS chantier_id, 'D29'::TEXT AS zone_id, 2026 AS jalon, 55::NUMERIC AS taa_courant_ch, DATE '2026-07-01' AS date_ta
+          UNION ALL SELECT 'CH-B', 'D29', 2026, 32, DATE '2026-06-01'
+          UNION ALL SELECT 'CH-C', 'D29', 2024, 20, DATE '2024-12-01'
+          UNION ALL SELECT 'CH-D', 'D29', 2026, 50, DATE '2026-04-01'
+          UNION ALL SELECT 'CH-E', 'D29', 2026, 55, DATE '2026-08-01'
+          UNION ALL SELECT 'CH-F', 'D29', 2026, 45.4, DATE '2026-05-01'
+          UNION ALL SELECT 'CH-G', 'D29', 2026, NULL, NULL
+          UNION ALL SELECT 'CH-H', 'D29', 2026, 60, DATE '2026-03-01'
+      - input: ref('compute_ta_indic')
+        rows:
+          - {indic_id: IND-A1, zone_id: D29, metric_date: 2025-12-01, vaca: 40, vig: 0}
+          - {indic_id: IND-A1, zone_id: D29, metric_date: 2026-07-01, vaca: 60, vig: 0}
+          - {indic_id: IND-A2, zone_id: D29, metric_date: 2025-12-01, vaca: 50, vig: 0}
+          - {indic_id: IND-B1, zone_id: D29, metric_date: 2026-03-01, vaca: 30, vig: 0}
+          - {indic_id: IND-B1, zone_id: D29, metric_date: 2026-06-01, vaca: 32, vig: 0}
+          - {indic_id: IND-B2, zone_id: D29, metric_date: 2026-05-01, vaca: 80, vig: 0}
+          - {indic_id: IND-C1, zone_id: D29, metric_date: 2024-06-01, vaca: 10, vig: 0}
+          - {indic_id: IND-C1, zone_id: D29, metric_date: 2024-12-01, vaca: 20, vig: 0}
+          - {indic_id: IND-C1, zone_id: D29, metric_date: 2025-06-01, vaca: 90, vig: 0}
+          - {indic_id: IND-D1, zone_id: D29, metric_date: 2026-04-01, vaca: 50, vig: 0}
+          - {indic_id: IND-E1, zone_id: D29, metric_date: 2026-01-01, vaca: 40, vig: 0}
+          - {indic_id: IND-E1, zone_id: D29, metric_date: 2026-08-01, vaca: 50, vig: 0}
+          - {indic_id: IND-E2, zone_id: D29, metric_date: 2026-08-01, vaca: 60, vig: 0}
+          - {indic_id: IND-F1, zone_id: D29, metric_date: 2026-02-01, vaca: 44.6, vig: 0}
+          - {indic_id: IND-F1, zone_id: D29, metric_date: 2026-05-01, vaca: 45.4, vig: 0}
+          - {indic_id: IND-G1, zone_id: D29, metric_date: 2026-02-01, vaca: 10, vig: 0}
+          - {indic_id: IND-H1, zone_id: D29, metric_date: 2026-01-01, vaca: 70, vig: 0}
+          - {indic_id: IND-H1, zone_id: D29, metric_date: 2026-03-01, vaca: 60, vig: 0}
+      - input: ref('stg_ppg_metadata__indicateurs')
+        rows:
+          - {id: IND-A1, chantier_id: CH-A}
+          - {id: IND-A2, chantier_id: CH-A}
+          - {id: IND-B1, chantier_id: CH-B}
+          - {id: IND-B2, chantier_id: CH-B}
+          - {id: IND-C1, chantier_id: CH-C}
+          - {id: IND-D1, chantier_id: CH-D}
+          - {id: IND-E1, chantier_id: CH-E}
+          - {id: IND-E2, chantier_id: CH-E}
+          - {id: IND-F1, chantier_id: CH-F}
+          - {id: IND-G1, chantier_id: CH-G}
+          - {id: IND-H1, chantier_id: CH-H}
+      # Format SQL : la colonne enum zone_type ne peut pas être castée depuis une fixture dict
+      - input: ref('int_ponderation_reelle')
+        format: sql
+        rows: |
+          SELECT 'IND-A1'::TEXT AS indic_id, 'D29'::TEXT AS zone_id, 'CH-A'::TEXT AS chantier_id, 50::DOUBLE PRECISION AS poids_zone_reel
+          UNION ALL SELECT 'IND-A2', 'D29', 'CH-A', 50
+          UNION ALL SELECT 'IND-B1', 'D29', 'CH-B', 100
+          UNION ALL SELECT 'IND-B2', 'D29', 'CH-B', 0
+          UNION ALL SELECT 'IND-C1', 'D29', 'CH-C', 100
+          UNION ALL SELECT 'IND-D1', 'D29', 'CH-D', 100
+          UNION ALL SELECT 'IND-E1', 'D29', 'CH-E', 50
+          UNION ALL SELECT 'IND-E2', 'D29', 'CH-E', 50
+          UNION ALL SELECT 'IND-F1', 'D29', 'CH-F', 100
+          UNION ALL SELECT 'IND-G1', 'D29', 'CH-G', 100
+          UNION ALL SELECT 'IND-H1', 'D29', 'CH-H', 100
+      - input: ref('get_vca_jalon')
+        rows:
+          - {indic_id: IND-A1, zone_id: D29, jalon: 2026, vca: 100}
+          - {indic_id: IND-A2, zone_id: D29, jalon: 2026, vca: 100}
+          - {indic_id: IND-B1, zone_id: D29, jalon: 2026, vca: 100}
+          - {indic_id: IND-B2, zone_id: D29, jalon: 2026, vca: 100}
+          - {indic_id: IND-C1, zone_id: D29, jalon: 2024, vca: 100}
+          - {indic_id: IND-D1, zone_id: D29, jalon: 2026, vca: 100}
+          - {indic_id: IND-E1, zone_id: D29, jalon: 2026, vca: 100}
+          - {indic_id: IND-E2, zone_id: D29, jalon: 2026, vca: 100}
+          - {indic_id: IND-F1, zone_id: D29, jalon: 2026, vca: 100}
+          - {indic_id: IND-G1, zone_id: D29, jalon: 2026, vca: 100}
+          - {indic_id: IND-H1, zone_id: D29, jalon: 2026, vca: 100}
+      - input: source('ppg_metadata', 'metadata_parametrage_indicateurs')
+        rows:
+          - {indic_id: IND-A1, tendance: HAUSSE}
+          - {indic_id: IND-A2, tendance: HAUSSE}
+          - {indic_id: IND-B1, tendance: HAUSSE}
+          - {indic_id: IND-B2, tendance: HAUSSE}
+          - {indic_id: IND-C1, tendance: HAUSSE}
+          - {indic_id: IND-D1, tendance: HAUSSE}
+          - {indic_id: IND-E1, tendance: HAUSSE}
+          - {indic_id: IND-E2, tendance: HAUSSE}
+          - {indic_id: IND-F1, tendance: HAUSSE}
+          - {indic_id: IND-G1, tendance: HAUSSE}
+          - {indic_id: IND-H1, tendance: HAUSSE}
+      - input: ref('get_n_indic_in_ta_expected')
+        rows:
+          - {chantier_id: CH-A, zone_id: D29, n_indic_in_ta_expected: 2}
+          - {chantier_id: CH-B, zone_id: D29, n_indic_in_ta_expected: 1}
+          - {chantier_id: CH-C, zone_id: D29, n_indic_in_ta_expected: 1}
+          - {chantier_id: CH-D, zone_id: D29, n_indic_in_ta_expected: 1}
+          - {chantier_id: CH-E, zone_id: D29, n_indic_in_ta_expected: 2}
+          - {chantier_id: CH-F, zone_id: D29, n_indic_in_ta_expected: 1}
+          - {chantier_id: CH-G, zone_id: D29, n_indic_in_ta_expected: 1}
+          - {chantier_id: CH-H, zone_id: D29, n_indic_in_ta_expected: 1}
+    expect:
+      rows:
+        - {chantier_id: CH-A, zone_id: D29, jalon: 2026, taux_avancement_precedent: "45.000", date_taux_avancement_precedent: 2025-12-01, tendance: HAUSSE}
+        - {chantier_id: CH-B, zone_id: D29, jalon: 2026, taux_avancement_precedent: "30.000", date_taux_avancement_precedent: 2026-03-01, tendance: HAUSSE}
+        - {chantier_id: CH-C, zone_id: D29, jalon: 2024, taux_avancement_precedent: "10.000", date_taux_avancement_precedent: 2024-06-01, tendance: HAUSSE}
+        - {chantier_id: CH-D, zone_id: D29, jalon: 2026, taux_avancement_precedent: null, date_taux_avancement_precedent: null, tendance: null}
+        - {chantier_id: CH-E, zone_id: D29, jalon: 2026, taux_avancement_precedent: null, date_taux_avancement_precedent: null, tendance: null}
+        - {chantier_id: CH-F, zone_id: D29, jalon: 2026, taux_avancement_precedent: "44.600", date_taux_avancement_precedent: 2026-02-01, tendance: STAGNATION}
+        - {chantier_id: CH-G, zone_id: D29, jalon: 2026, taux_avancement_precedent: null, date_taux_avancement_precedent: null, tendance: null}
+        - {chantier_id: CH-H, zone_id: D29, jalon: 2026, taux_avancement_precedent: "70.000", date_taux_avancement_precedent: 2026-01-01, tendance: BAISSE}

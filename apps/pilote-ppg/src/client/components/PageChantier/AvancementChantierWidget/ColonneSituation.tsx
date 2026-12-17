@@ -15,8 +15,13 @@ const getLabelMaille = (territoireCode: string): string => {
 };
 
 export const ColonneSituation: FunctionComponent = () => {
-  const { chantierInformations, territoireCode, jalon, chantier } =
-    pageChantier.useServerSidePropsContext();
+  const {
+    chantierInformations,
+    territoireCode,
+    jalon,
+    jalonParDefaut,
+    chantier,
+  } = pageChantier.useServerSidePropsContext();
   const widget = useMesureWidget();
 
   const chantierId = chantierInformations.id;
@@ -24,9 +29,10 @@ export const ColonneSituation: FunctionComponent = () => {
   const isNational = territoireCode === "NAT-FR";
 
   const [situation] = api.chantier.recupererSituationChantier.useSuspenseQuery(
-    { chantierId, jalon, territoireCode },
+    { chantierId, jalon, jalonParDefaut, territoireCode },
     { staleTime: WIDGET_STALE_TIME },
   );
+  const { derniereEvolution } = situation;
 
   return (
     <div
@@ -64,24 +70,31 @@ export const ColonneSituation: FunctionComponent = () => {
       <div className="flex flex-col gap-3 justify-center items-center">
         <div className="flex flex-col items-center">
           <strong className="mb-0 text-center">Evolution temporelle</strong>
-          <span>{jalon}</span>
+          <span>{derniereEvolution.jalon}</span>
         </div>
-        <BadgeTendance estArchive={estArchive} tendance={situation.tendance} />
+        {derniereEvolution.tendance === null ? (
+          <p className="mb-0 font-bold text-primary">Non calculable</p>
+        ) : (
+          <BadgeTendance
+            estArchive={estArchive}
+            tendance={derniereEvolution.tendance}
+          />
+        )}
         <div className="text-sm text-center">
           <strong className="mr-1">tendance</strong>
           du taux d'avancement par rapport au taux précédemment mesuré
-          {situation.tauxAvancementPrecedent !== null &&
-          situation.dateTauxAvancementPrecedent !== null ? (
+          {derniereEvolution.tauxAvancementPrecedent !== null &&
+          derniereEvolution.dateTauxAvancementPrecedent !== null ? (
             <>
               {" "}
               (
               <strong className="text-primary">
-                {situation.tauxAvancementPrecedent.toFixed(0)}%
+                {derniereEvolution.tauxAvancementPrecedent.toFixed(0)}%
               </strong>
               {", "}
               <span>
                 {PiloteDateFormatter.isoMonthFranceMetropolitaine(
-                  situation.dateTauxAvancementPrecedent,
+                  derniereEvolution.dateTauxAvancementPrecedent,
                 )}
               </span>
               )

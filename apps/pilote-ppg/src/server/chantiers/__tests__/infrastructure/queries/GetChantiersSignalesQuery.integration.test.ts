@@ -37,7 +37,6 @@ describe("GetChantiersSignalesQuery", () => {
         zone_id: "zone-1",
         meteo: "NON_RENSEIGNEE",
         est_applicable: true,
-        tendance: "BAISSE",
         nombre_propositions_valeur_actuelle: 0,
       });
       await fixtures.chantierTerritoireJalon({
@@ -47,6 +46,7 @@ describe("GetChantiersSignalesQuery", () => {
         maille: "NAT",
         zone_id: "zone-1",
         jalon: 2025,
+        tendance: "BAISSE",
         ecart: -15,
         taux_avancement: null,
       });
@@ -58,7 +58,6 @@ describe("GetChantiersSignalesQuery", () => {
         zone_id: "zone-1",
         meteo: "SOLEIL",
         est_applicable: true,
-        tendance: "HAUSSE",
         nombre_propositions_valeur_actuelle: 0,
       });
       await fixtures.chantierTerritoireJalon({
@@ -68,6 +67,7 @@ describe("GetChantiersSignalesQuery", () => {
         maille: "NAT",
         zone_id: "zone-1",
         jalon: 2025,
+        tendance: "HAUSSE",
         ecart: -5,
         taux_avancement: 50,
       });

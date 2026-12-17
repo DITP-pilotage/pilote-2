@@ -19,8 +19,7 @@ import {
   presenterEnInformationIndicateurContrat,
 } from "@/server/app/contrats/InformationIndicateurContrat";
 import { getFiltresActifs } from "@/stores/useFiltresStore/useFiltresStore";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
-import { configuration } from "@/config";
+import { recupererJalonParDefaut } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/recupererJalon";
 import { getContainer } from "@/server/dependances";
 
 const loadSearchParams = createLoader({
@@ -53,12 +52,8 @@ export async function getServerSideProps(
     };
   }
   const searchParams = loadSearchParams(query);
-  const jalon =
-    searchParams.jalon ??
-    getAnneeDateDeBascule(
-      new Date(),
-      configuration().dateBasculeAffichageValeursAnneePrecedente,
-    );
+  const jalonParDefaut = recupererJalonParDefaut();
+  const jalon = searchParams.jalon ?? jalonParDefaut;
 
   const session = await auth(context);
   if (!session || !estAutoriséAImporterDesIndicateurs(session.profil)) {
@@ -67,7 +62,13 @@ export async function getServerSideProps(
 
   const chantier = await getContainer("chantiers")
     .resolve("recupererChantierUseCase")
-    .run(params.id, session.habilitations, session.profil, jalon);
+    .run(
+      params.id,
+      session.habilitations,
+      session.profil,
+      jalon,
+      jalonParDefaut,
+    );
 
   const indicateurRepository = getContainer("chantiers").resolve(
     "indicateurSQLRepository",
