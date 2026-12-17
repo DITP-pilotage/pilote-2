@@ -13,8 +13,8 @@ import { type AxeCalcul, type ModaliteCalcul, type Selection } from '@/axe/modal
 //                  │   └── 18-25 ans
 //                  └── Adultes
 //
-// Les exemples de ce fichier croisent cet axe avec un axe Opérateur plat (Orange, SFR), tous
-// deux en SUM sauf mention contraire, et notent une combinaison « Jeunes · Orange ».
+// Les exemples de ce fichier croisent cet axe avec un axe Contrat plat (CDI, CDD), tous deux
+// en SUM sauf mention contraire, et notent une combinaison « Jeunes · CDI ».
 
 // Une position sur un axe : une modalité, ou la marginale, racine de l'arbre.
 export type Position = {
@@ -119,9 +119,9 @@ const toCombinaison = (positions: ReadonlyArray<Position>): Combinaison => ({
 // La combinaison d'une sélection. `undefined` si une modalité n'est pas dans le cube :
 // créée ou supprimée pendant la lecture.
 //
-//   { Âge : Jeunes }                        → Jeunes · marginale
-//   { Âge : Jeunes, Opérateur : Orange }    → Jeunes · Orange
-//   { }                                     → marginale · marginale
+//   { Âge : Jeunes }                   → Jeunes · marginale
+//   { Âge : Jeunes, Contrat : CDI }    → Jeunes · CDI
+//   { }                                → marginale · marginale
 export const findCombinaison = ({
   cube,
   selection,
@@ -139,18 +139,18 @@ export const findCombinaison = ({
 // Une saisie n'est lue que si aucun axe ne calcule sa combinaison. Sur un niveau
 // calculé, elle est gardée mais ignorée, comme celle d'un individu agrégé.
 //
-//   16-17 ans · Orange     lue : une feuille sur chaque axe
-//   Jeunes · Orange        ignorée : Jeunes se calcule (lue si l'axe Âge est en NONE)
+//   16-17 ans · CDI     lue : une feuille sur chaque axe
+//   Jeunes · CDI        ignorée : Jeunes se calcule (lue si l'axe Âge est en NONE)
 export const isCombinaisonLue = (combinaison: Combinaison): boolean =>
   !combinaison.positions.some(isCalculee)
 
 // La saisie alimente la combinaison : sur chaque axe, sa position alimente celle de la
 // combinaison. `zip` met les deux positions de chaque axe côte à côte.
 //
-//   La saisie « 16-17 ans · Orange » alimente-t-elle « Jeunes · marginale » ?
-//     Âge           16-17 ans alimente 16-17 ans, Jeunes, marginale     Jeunes y est
-//     Opérateur     Orange alimente Orange, marginale                   marginale y est
-//   → oui. Et « Jeunes · SFR » ? Non : Orange n'alimente pas SFR.
+//   La saisie « 16-17 ans · CDI » alimente-t-elle « Jeunes · marginale » ?
+//     Âge         16-17 ans alimente 16-17 ans, Jeunes, marginale     Jeunes y est
+//     Contrat     CDI alimente CDI, marginale                         marginale y est
+//   → oui. Et « Jeunes · CDD » ? Non : CDI n'alimente pas CDD.
 export const isFedBy = ({
   combinaison,
   saisie,
@@ -166,27 +166,27 @@ export const isFedBy = ({
 // Chaque position alimentée sur un axe se croise avec chacune de celles des autres axes
 // (`cartesianProduct`).
 //
-//   La saisie « 16-17 ans · Orange » en alimente 3 × 2 = 6 :
-//                   Orange                  marginale
-//     16-17 ans     16-17 ans · Orange      16-17 ans · marginale
-//     Jeunes        Jeunes · Orange         Jeunes · marginale
-//     marginale     marginale · Orange      marginale · marginale
+//   La saisie « 16-17 ans · CDI » en alimente 3 × 2 = 6 :
+//                   CDI                  marginale
+//     16-17 ans     16-17 ans · CDI      16-17 ans · marginale
+//     Jeunes        Jeunes · CDI         Jeunes · marginale
+//     marginale     marginale · CDI      marginale · marginale
 export const listCombinaisonsFedBy = (saisie: Combinaison): Combinaison[] =>
   cartesianProduct(...saisie.positions.map((position) => position.feeds)).map(toCombinaison)
 
 // La position du dernier axe déclaré qui reste à calculer ; `undefined` si la combinaison
 // est une saisie.
 //
-//   Jeunes · marginale     → marginale de l'axe Opérateur
-//   Jeunes · Orange        → Jeunes (Orange est une feuille)
-//   16-17 ans · Orange     → undefined
+//   Jeunes · marginale     → marginale de l'axe Contrat
+//   Jeunes · CDI           → Jeunes (CDI est une feuille)
+//   16-17 ans · CDI        → undefined
 export const findLastPositionCalculee = (combinaison: Combinaison): PositionCalculee | undefined =>
   combinaison.positions.findLast(isCalculee)
 
 // Descend un axe d'un niveau : une combinaison par enfant de la position. Les autres axes ne
 // bougent pas.
 //
-//   Jeunes · Orange, en descendant Jeunes     → 16-17 ans · Orange, 18-25 ans · Orange
+//   Jeunes · CDI, en descendant Jeunes     → 16-17 ans · CDI, 18-25 ans · CDI
 export const detailPosition = ({
   combinaison,
   position,
