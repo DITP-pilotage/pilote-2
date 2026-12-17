@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-import { HONO_PATHS_EXCLUDE } from './src/server/honoPaths'
+import { HONO_PATHS_EXCLUDE } from './src/server/honoPaths.ts'
 
 // Pas de bloc `build` : le module ne tourne que par ce serveur de dev.
 export default defineConfig({
