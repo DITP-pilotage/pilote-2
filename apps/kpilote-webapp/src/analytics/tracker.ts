@@ -5,6 +5,7 @@ import {
 import type { AnalyticsConfig } from '@pilote/kpilote-shared/analytics/schema'
 
 import { env } from '@/env'
+import { isLocalhostUrl } from '@/lib/url'
 
 const respectDoNotTrack = (): boolean =>
   typeof navigator !== 'undefined' &&
@@ -25,9 +26,14 @@ const config: AnalyticsConfig | null =
 // Au-delà, les envois retenus partent sans dimensions : l'analytics n'attend pas l'API.
 export const DIMENSIONS_TIMEOUT_MS = 3000
 
+const targetsLocalhost = env.matomoUrl !== undefined && isLocalhostUrl(env.matomoUrl)
+// Un poste de développement n'émet que vers un outil local de capture (apps/http-catcher) : un
+// .env de recette copié en local pointe vers le vrai Matomo et reste muet (ADR 0001, condition 3).
+const canEmitFromThisBuild = import.meta.env.PROD || targetsLocalhost
+
 export const analytics = createBrowserAnalytics({
   config,
-  enabled: import.meta.env.PROD && env.analyticsEnabled,
+  enabled: canEmitFromThisBuild && env.analyticsEnabled,
   doNotTrack: respectDoNotTrack(),
   waitForDimensions: { timeoutMs: DIMENSIONS_TIMEOUT_MS },
 })
@@ -37,9 +43,9 @@ const describeInactive = (reason: InactiveAnalyticsReason): string => {
     case 'not-configured':
       return 'VITE_MATOMO_URL ou VITE_MATOMO_SITE_ID est absente du build'
     case 'disabled':
-      return import.meta.env.PROD
+      return canEmitFromThisBuild
         ? "VITE_ANALYTICS_ENABLED n'est pas à true dans le build"
-        : 'build de développement'
+        : 'build de développement, et VITE_MATOMO_URL ne pointe pas sur un hôte localhost'
     case 'do-not-track':
       return 'Do Not Track est actif dans le navigateur'
   }

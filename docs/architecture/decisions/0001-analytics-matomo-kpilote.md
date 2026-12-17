@@ -79,7 +79,7 @@ si l'analytics est branché. On fabrique l'émetteur mort si l'une de ces condit
 | --- | --- |
 | `VITE_ANALYTICS_ENABLED` n'est pas `true` | L'intention. Sépare « configuré » de « voulu » : on coupe l'analytics sans perdre la configuration Matomo, et l'état est lisible d'un coup d'œil dans les variables de l'environnement. |
 | `VITE_MATOMO_URL` ou `VITE_MATOMO_SITE_ID` est absent | La cible. Critère de validation du Lot 1 : « sans configuration Matomo, aucun appel externe n'est émis ». |
-| Le build n'est pas un build de production | Le poste de développement. Répond à « ne pas envoyer d'événements en local / test », y compris si quelqu'un copie un `.env` de recette en local. À ne pas confondre avec l'environnement de déploiement : un déploiement de recette est un build de production, donc il émet. |
+| Le build n'est pas un build de production, sauf si `VITE_MATOMO_URL` pointe sur un hôte `localhost` | Le poste de développement. Répond à « ne pas envoyer d'événements en local / test », y compris si quelqu'un copie un `.env` de recette en local. À ne pas confondre avec l'environnement de déploiement : un déploiement de recette est un build de production, donc il émet. L'exception (ajoutée le 2026-12-17) sert à recetter le tracking en local avec `apps/http-catcher`, qui reçoit les envois à la place de Matomo ; elle ne s'applique pas à un `.env` de recette copié en local, qui pointe vers le vrai Matomo et reste donc muet. |
 | `navigator.doNotTrack` est actif | L'utilisateur. Voir la responsabilité héritée au point 2. |
 
 Une cinquième barrière existe hors de ce code : la CSP n'autorise l'origine Matomo sur
