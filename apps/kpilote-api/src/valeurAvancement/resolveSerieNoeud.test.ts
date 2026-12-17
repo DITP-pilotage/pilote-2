@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { buildCube } from '@/axe/cube'
 import { parseBucket } from '@/framework/bucket'
 import { Decimal } from '@/framework/decimal'
 import { buildGrapheSerie } from '@/valeurAvancement/buildGrapheSerie'
@@ -57,8 +58,7 @@ const buildContext = (input: {
     fonctionAgregationByReferentiel: new Map(
       Object.entries(input.fonctionAgregationByReferentiel ?? {}),
     ),
-    axes: [],
-    modalites: [],
+    cube: buildCube({ axes: [], modalites: [] }),
     cellules: saisies.map(([individuId, individuSaisies]) => ({
       individuId,
       combinaisonId: COMBINAISON,

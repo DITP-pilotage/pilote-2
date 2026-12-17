@@ -4,7 +4,7 @@ import { groupBy, mapValues } from 'es-toolkit'
 
 import { buildCube, type Cube, findCombinaison } from '@/axe/cube'
 import { type AxesIndicateur } from '@/axe/loadAxesIndicateur'
-import { type AxeCalcul, type ModaliteCalcul, type Selection } from '@/axe/modalites'
+import { type AxeCalcul, type Selection } from '@/axe/modalites'
 import { type Bucket } from '@/framework/bucket'
 import { getFonctionAgregationActive } from '@/indicateur/resolveAgregation'
 import { type IndividuRef, type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
@@ -23,7 +23,6 @@ export type Resolution = {
   }
   // Dans l'ordre de déclaration ; vide pour un indicateur sans axe.
   axes: ReadonlyArray<AxeCalcul>
-  modalites: ReadonlyArray<ModaliteCalcul>
   cube: Cube
   // La combinaison vide seule pour un indicateur sans axe, null pour toutes.
   combinaisonIds: ReadonlyArray<string> | null
@@ -91,7 +90,6 @@ export const buildResolution = ({
       ),
     },
     axes: axesCalcul,
-    modalites,
     cube,
     combinaisonIds: metadata.emptyCombinaisonId === null ? null : [metadata.emptyCombinaisonId],
     modalitesByCombinaison: new Map(),

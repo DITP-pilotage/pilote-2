@@ -1,14 +1,13 @@
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 
 import {
-  buildCube,
   type Combinaison,
   type Cube,
   detailPosition,
   findCombinaison,
   findLastPositionCalculee,
 } from '@/axe/cube'
-import { type AxeCalcul, type ModaliteCalcul, type Selection } from '@/axe/modalites'
+import { type Selection } from '@/axe/modalites'
 import { getFonctionAgregationActive } from '@/indicateur/resolveAgregation'
 import { type SaisiesCellule } from '@/valeurAvancement/cellule'
 import {
@@ -66,8 +65,7 @@ export const buildGrapheSerie = ({
   individus,
   enfantsByParent,
   fonctionAgregationByReferentiel,
-  axes,
-  modalites,
+  cube,
   cellules,
   modalitesByCombinaison,
   resolvedIndividuIds = new Set(),
@@ -75,9 +73,7 @@ export const buildGrapheSerie = ({
   individus: Iterable<IndividuRef>
   enfantsByParent: ReadonlyMap<string, ReadonlyArray<IndividuRef>>
   fonctionAgregationByReferentiel: ReadonlyMap<string, FonctionAgregation>
-  // Dans l'ordre de déclaration ; vide pour un indicateur sans axe.
-  axes: ReadonlyArray<AxeCalcul>
-  modalites: ReadonlyArray<ModaliteCalcul>
+  cube: Cube
   // Les saisies chargées, par cellule (individu × combinaison).
   cellules: ReadonlyArray<SaisiesCellule>
   // combinaisonId → (axeId → modaliteId) ; vide pour un indicateur sans axe.
@@ -89,7 +85,6 @@ export const buildGrapheSerie = ({
   graphe: GrapheSerie
   noeud: (params: { individu: IndividuRef; selection?: Selection }) => Noeud
 } => {
-  const cube = buildCube({ axes, modalites })
   const context: Context = {
     cube,
     saisies: indexSaisies({ cube, cellules, modalitesByCombinaison }),

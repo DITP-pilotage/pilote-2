@@ -1,6 +1,7 @@
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 import { describe, expect, it } from 'vitest'
 
+import { buildCube } from '@/axe/cube'
 import { type AxeCalcul, type ModaliteCalcul } from '@/axe/modalites'
 import { compareBuckets, parseBucket } from '@/framework/bucket'
 import { Decimal } from '@/framework/decimal'
@@ -70,8 +71,7 @@ const cube = ({
     individus: [PACA, D84, D13],
     enfantsByParent: new Map([[PACA.id, [D84, D13]]]),
     fonctionAgregationByReferentiel: new Map([[REF_REG, fonctionReg]]),
-    axes,
-    modalites,
+    cube: buildCube({ axes, modalites }),
     cellules: [...cellules.values()],
     modalitesByCombinaison,
   })
@@ -406,8 +406,7 @@ describe('buildGrapheSerie — individus déjà résolus', () => {
         [REF_PAYS, 'SUM'],
         [REF_REG, 'SUM'],
       ]),
-      axes: [],
-      modalites: [],
+      cube: buildCube({ axes: [], modalites: [] }),
       cellules: [],
       modalitesByCombinaison: new Map(),
       resolvedIndividuIds: new Set([PACA.id]),
