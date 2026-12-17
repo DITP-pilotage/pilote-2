@@ -56,7 +56,7 @@ apps/http-catcher/
       broadcaster.ts        diffuseur en mémoire
       createApp.ts          routes Hono (dépôt injecté)      + createApp.test.ts
       pgRepository.ts       dépôt Postgres
-      env.ts                DATABASE_URL
+      env.ts                HTTP_CATCHER_DATABASE_URL
       app.ts                câblage réel, exporté pour Vite
     client/
       api/requests.ts       fetchRequests, fetchSources, deleteRequests
@@ -327,7 +327,7 @@ export const createApp = ({ repository, broadcaster }: {
 
 **Interfaces:**
 - Consumes: `CapturedRequestRepository`, `createApp`, `createBroadcaster`.
-- Produces: `createPgRepository({ pool }: { pool: Pool }): CapturedRequestRepository` ; `serverEnv.DATABASE_URL: string` ; `app: Hono` définitif.
+- Produces: `createPgRepository({ pool }: { pool: Pool }): CapturedRequestRepository` ; `serverEnv.databaseUrl: string` ; `app: Hono` définitif.
 
 - [ ] **Step 1 : `docker-compose.yml`.**
 
@@ -350,7 +350,7 @@ volumes:
     driver: local
 ```
 
-- [ ] **Step 2 : `.env.example` et `env.ts`.** `.env.example` : `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5436/postgres` et `POSTGRES_PORT=5436`. `env.ts` : charger `.env` par `process.loadEnvFile()` seulement si le fichier existe (pas de dépendance `dotenv`), puis valider par zod avec la valeur de `.env.example` comme défaut de `DATABASE_URL`.
+- [ ] **Step 2 : `.env.example` et `env.ts`.** `.env.example` : `HTTP_CATCHER_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5436/postgres` et `POSTGRES_PORT=5436`. `env.ts` : charger `.env` par `process.loadEnvFile()` seulement si le fichier existe (pas de dépendance `dotenv`), puis valider par zod avec la valeur de `.env.example` comme défaut de `HTTP_CATCHER_DATABASE_URL`.
 
 - [ ] **Step 3 : `pgRepository.ts`.** Schéma appliqué une fois, par une promesse mémorisée attendue en tête de chaque méthode :
 

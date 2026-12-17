@@ -7,7 +7,7 @@ import { useSourceFilter } from '@/client/lib/useSourceFilter'
 
 export function App() {
   const { source, setSource } = useSourceFilter()
-  const status = useRequestStream({ source })
+  const status = useRequestStream()
 
   return (
     <div className="min-h-screen bg-surface font-sans text-text">

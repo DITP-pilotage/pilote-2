@@ -96,8 +96,9 @@ de `as never` ni `as unknown`, un composant par fichier, textes affichés en fra
   pris par ppg et kpilote-api), publié sur `127.0.0.1` seulement, volume nommé.
 - Le conteneur est lancé à la main par le développeur (`docker compose up -d`) : aucun script
   du module ne le démarre.
-- `DATABASE_URL` lue dans `.env` (validée par zod), avec `.env.example` qui donne la valeur
-  locale par défaut.
+- `HTTP_CATCHER_DATABASE_URL` lue dans `.env` (validée par zod), avec `.env.example` qui donne
+  la valeur locale par défaut. Le nom est propre au module : `DATABASE_URL` est lue par ppg et
+  kpilote-api, et un export resté dans le shell enverrait le catcher écrire dans leur base.
 - Accès par `pg` (un `Pool`), sans Prisma : une seule table, pas de migrations. Le schéma est
   appliqué par un `CREATE TABLE IF NOT EXISTS` idempotent, une fois, avant le premier accès.
 - Table `captured_request` :

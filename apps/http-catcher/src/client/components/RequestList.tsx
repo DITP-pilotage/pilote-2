@@ -2,14 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 
 import { EmptyState } from '@/client/components/EmptyState'
 import { RequestRow } from '@/client/components/RequestRow'
-import { requestsQueryOptions } from '@/client/queries/requests'
+import { mergeRequests } from '@/client/lib/liveRequests'
+import { liveRequestsQueryOptions, requestsQueryOptions } from '@/client/queries/requests'
 
 export function RequestList({ source }: { source: string | undefined }) {
-  const { data, isPending, isError } = useQuery(requestsQueryOptions({ source }))
+  const history = useQuery(requestsQueryOptions({ source }))
+  const { data: live } = useQuery(liveRequestsQueryOptions())
 
-  if (isPending) return null
-
-  if (isError) {
+  if (history.isError) {
     return (
       <div role="alert" className="rounded border border-danger bg-surface-raised p-6 text-sm">
         <p className="font-bold text-danger">La base du catcher ne répond pas.</p>
@@ -21,11 +21,15 @@ export function RequestList({ source }: { source: string | undefined }) {
     )
   }
 
-  if (data.length === 0) return <EmptyState source={source} />
+  const requests = mergeRequests({ history: history.data, live, source })
+
+  if (requests.length === 0) {
+    return history.isPending ? null : <EmptyState source={source} />
+  }
 
   return (
     <ul className="overflow-hidden rounded border border-border">
-      {data.map((view) => (
+      {requests.map((view) => (
         <RequestRow key={view.id} view={view} />
       ))}
     </ul>

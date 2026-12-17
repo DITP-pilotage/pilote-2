@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { mergeLiveRequest } from '@/client/lib/liveRequests'
-import { REQUESTS_KEY, requestsQueryOptions, sourcesQueryOptions } from '@/client/queries/requests'
+import { appendLiveRequest } from '@/client/lib/liveRequests'
+import { reloadHistory } from '@/client/lib/reloadHistory'
+import { liveRequestsQueryOptions, sourcesQueryOptions } from '@/client/queries/requests'
 import { type CapturedRequestView, capturedRequestViewSchema } from '@/shared/capturedRequest'
 
 export type StreamStatus = 'live' | 'disconnected'
@@ -19,30 +20,22 @@ const parseIncoming = (event: MessageEvent<unknown>): CapturedRequestView | unde
   }
 }
 
-/** Ouvre le flux en direct et range chaque requête reçue dans le cache de la liste affichée. */
-export const useRequestStream = ({ source }: { source: string | undefined }): StreamStatus => {
+/** Ouvre le flux en direct et range chaque requête reçue dans le tampon des requêtes en direct. */
+export const useRequestStream = (): StreamStatus => {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<StreamStatus>('disconnected')
-  // Le flux reste ouvert quand le filtre change : il lit le filtre courant par cette référence.
-  const sourceRef = useRef(source)
-
-  useEffect(() => {
-    sourceRef.current = source
-  }, [source])
 
   useEffect(() => {
     const stream = new EventSource(STREAM_URL)
-    let hasDropped = false
 
     const onOpen = (): void => {
       setStatus('live')
-      // Des requêtes ont pu arriver pendant la coupure : on relit l'historique.
-      if (hasDropped) void queryClient.invalidateQueries({ queryKey: [REQUESTS_KEY] })
-      hasDropped = false
+      // À chaque ouverture, première comprise : une requête a pu être captée avant que le flux
+      // soit abonné, pendant la première lecture de l'historique ou pendant une coupure.
+      void reloadHistory(queryClient)
     }
 
     const onError = (): void => {
-      hasDropped = true
       setStatus('disconnected')
     }
 
@@ -50,18 +43,9 @@ export const useRequestStream = ({ source }: { source: string | undefined }): St
       const incoming = parseIncoming(event)
       if (!incoming) return
 
-      const currentSource = sourceRef.current
-      const { queryKey } = requestsQueryOptions({ source: currentSource })
-      const current = queryClient.getQueryData(queryKey)
-      if (current === undefined) {
-        // L'historique est encore en chargement : on le relance pour qu'il contienne cette requête.
-        void queryClient.invalidateQueries({ queryKey })
-      } else {
-        queryClient.setQueryData(
-          queryKey,
-          mergeLiveRequest({ current, incoming, source: currentSource }),
-        )
-      }
+      queryClient.setQueryData(liveRequestsQueryOptions().queryKey, (live = []) =>
+        appendLiveRequest({ live, incoming }),
+      )
 
       const knownSources = queryClient.getQueryData(sourcesQueryOptions().queryKey) ?? []
       if (!knownSources.includes(incoming.source)) {

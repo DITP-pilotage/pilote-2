@@ -12,7 +12,7 @@ declare global {
 }
 
 const createRuntime = (): Runtime => {
-  const pool = new Pool({ connectionString: serverEnv.DATABASE_URL })
+  const pool = new Pool({ connectionString: serverEnv.databaseUrl })
   // Sans écouteur, une connexion inactive qui tombe (base arrêtée) ferait tomber le serveur de dev.
   pool.on('error', (error) => {
     console.error('[http-catcher] connexion Postgres perdue', error)
