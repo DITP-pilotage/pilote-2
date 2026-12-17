@@ -58,10 +58,21 @@ export const isCombinaisonLue = ({
 }): boolean =>
   axes.every((axe) => !isNiveauCalcule({ axe, arbre, modaliteId: modaliteByAxe.get(axe.id) }))
 
-// Une combinaison lue tombe sous une sélection si, sur chaque axe calculé, sa
-// modalité est la modalité choisie ou l'une de ses descendantes (« Tous »
-// couvre tout) ; sur un axe sans calcul, la sélection se lit telle quelle : sa
-// modalité est exactement celle choisie, ou l'axe est absent des deux.
+// Une saisie compte-t-elle pour une sélection ? Le moteur ne calcule que les
+// sélections sous lesquelles au moins une saisie compte (cube creux).
+//
+// On regarde chaque axe :
+// - axe calculé (SUM, AVG) : la saisie compte si sa modalité est celle de la
+//   sélection ou en descend. « Tous » prend toutes les saisies de l'axe.
+// - axe sans calcul (NONE) : aucun niveau ne se calcule à partir de ceux du
+//   dessous, donc la saisie ne compte que pour sa propre modalité, ou pour
+//   « Tous » si elle est elle-même saisie sur « Tous ».
+//
+//   saisie        sélection     axe Âge en SUM        axe Âge en NONE
+//   16-17 ans     16-17 ans     compte                compte
+//   16-17 ans     Jeunes        compte                ne compte pas
+//   16-17 ans     Tous          compte                ne compte pas
+//   Tous          Tous          saisie jamais lue     compte
 export const fallsUnder = ({
   axes,
   arbre,

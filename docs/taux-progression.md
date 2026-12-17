@@ -52,8 +52,8 @@ Les agents ne saisissent qu'à leur propre niveau. Tout le reste est reconstruit
 **7. Les axes se combinent avant la hiérarchie des individus.** Pour un individu et une sélection de modalités, le graphe de calcul (`buildGrapheSerie`, `decideRule`) applique la première règle qui convient :
 
 1. l'individu est agrégé : ses enfants sont la même sélection chez chacun de ses individus enfants, combinés par la fonction du référentiel ;
-2. sinon, un axe calculé (`SUM`, `AVG`) reste à détailler (à « Tous » ou sur une modalité parente) : on le descend d'un niveau, en ne gardant que les sélections observées pour cet individu, combinées par la fonction de l'axe. Parmi plusieurs axes, on détaille le dernier déclaré ;
-3. sinon, le nœud est saisi : une modalité feuille sur chaque axe calculé, et n'importe quel niveau, « Tous » compris, sur un axe sans calcul (`NONE`).
+2. sinon, si un axe calculé (`SUM`, `AVG`) n'est pas sur une feuille, le nœud se calcule à partir du niveau du dessous de cet axe (« Tous » à partir des classes d'âge, « Jeunes » à partir de ses tranches), en ne prenant que les modalités qui ont des saisies pour cet individu, combinées par la fonction de l'axe. Avec deux axes à calculer, on descend d'abord le dernier déclaré : le calcul combine donc en premier les modalités du premier axe déclaré ;
+3. sinon, plus aucun axe n'est à calculer : on lit la valeur saisie sur le nœud. Sur un axe sans calcul (`NONE`), on arrive ici à n'importe quel niveau, « Tous » compris ; sur un axe calculé (`SUM`, `AVG`), seulement sur une feuille, ses autres niveaux passant par le point 2 (règle 7 bis).
 
 Sans sélection, la série d'un individu est « Tous » sur chaque axe.
 
