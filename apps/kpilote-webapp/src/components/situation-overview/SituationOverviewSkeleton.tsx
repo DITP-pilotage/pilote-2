@@ -25,7 +25,7 @@ export function SituationOverviewSkeleton() {
             <span className="size-28 shrink-0 rounded-full border-10 border-border" />
             <span className="flex flex-wrap content-center gap-2">
               {CONFIANCE_TAG_WIDTHS.map((width) => (
-                <span key={width} className={clsxm('h-8 rounded-md bg-border', width)} />
+                <span key={width} className={clsxm('h-6 rounded-full bg-border', width)} />
               ))}
             </span>
           </div>

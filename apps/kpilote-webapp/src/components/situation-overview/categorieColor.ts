@@ -3,7 +3,6 @@ import { type CategorieConfiance, NON_RENSEIGNE } from '@/components/widgets/car
 
 export type CategorieColor = {
   selection: string
-  fill: string
   ring: string
 }
 
@@ -11,8 +10,9 @@ const NON_RENSEIGNE_COLOR: CategorieColor = {
   // Contour marqué comme les autres niveaux : sans lui, la pastille sélectionnée
   // semblait désactivée.
   selection: 'border-text-muted bg-surface-muted text-text ring-1 ring-text-muted',
-  fill: 'bg-confiance-non-renseigne',
-  ring: 'stroke-confiance-non-renseigne',
+  // Le gris de la carte des niveaux, trop clair, ne se distinguerait pas des segments
+  // estompés quand « Non renseigné » est sélectionné.
+  ring: 'stroke-border-strong',
 }
 
 // Couleurs d'une catégorie du bloc, « Non renseigné » compris.
