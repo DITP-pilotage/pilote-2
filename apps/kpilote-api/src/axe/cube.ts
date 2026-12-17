@@ -12,6 +12,9 @@ import { type AxeCalcul, type ModaliteCalcul, type Selection } from '@/axe/modal
 //                  │   ├── 16-17 ans
 //                  │   └── 18-25 ans
 //                  └── Adultes
+//
+// Les exemples de ce fichier croisent cet axe avec un axe Opérateur plat (Orange, SFR), tous
+// deux en SUM sauf mention contraire, et notent une combinaison « Jeunes · Orange ».
 
 // Une position sur un axe : une modalité, ou la marginale, racine de l'arbre.
 export type Position = {
@@ -49,6 +52,14 @@ type PositionCalculee = Position & { axe: { fonction: FonctionCalculAxe } }
 
 const NO_PARENT = ''
 
+// Construit l'arbre de chaque axe en descendant depuis sa marginale. `positionByModalite` se
+// remplit au passage : chaque position construite s'y inscrit.
+//
+// Une position se contient dans ses propres `feeds` : on crée donc l'objet avec des tableaux
+// vides, puis on les remplit.
+//   marginale     feeds : marginale
+//   Jeunes        feeds : Jeunes, puis ceux de la marginale
+//   16-17 ans     feeds : 16-17 ans, puis ceux de Jeunes
 export const buildCube = ({
   axes,
   modalites,
@@ -107,6 +118,10 @@ const toCombinaison = (positions: ReadonlyArray<Position>): Combinaison => ({
 
 // La combinaison d'une sélection. `undefined` si une modalité n'est pas dans le cube :
 // créée ou supprimée pendant la lecture.
+//
+//   { Âge : Jeunes }                        → Jeunes · marginale
+//   { Âge : Jeunes, Opérateur : Orange }    → Jeunes · Orange
+//   { }                                     → marginale · marginale
 export const findCombinaison = ({
   cube,
   selection,
@@ -123,11 +138,19 @@ export const findCombinaison = ({
 
 // Une saisie n'est lue que si aucun axe ne calcule sa combinaison. Sur un niveau
 // calculé, elle est gardée mais ignorée, comme celle d'un individu agrégé.
+//
+//   16-17 ans · Orange     lue : une feuille sur chaque axe
+//   Jeunes · Orange        ignorée : Jeunes se calcule (lue si l'axe Âge est en NONE)
 export const isCombinaisonLue = (combinaison: Combinaison): boolean =>
   !combinaison.positions.some(isCalculee)
 
 // La saisie alimente la combinaison : sur chaque axe, sa position alimente celle de la
-// combinaison.
+// combinaison. `zip` met les deux positions de chaque axe côte à côte.
+//
+//   La saisie « 16-17 ans · Orange » alimente-t-elle « Jeunes · marginale » ?
+//     Âge           16-17 ans alimente 16-17 ans, Jeunes, marginale     Jeunes y est
+//     Opérateur     Orange alimente Orange, marginale                   marginale y est
+//   → oui. Et « Jeunes · SFR » ? Non : Orange n'alimente pas SFR.
 export const isFedBy = ({
   combinaison,
   saisie,
@@ -140,14 +163,30 @@ export const isFedBy = ({
   )
 
 // Toutes les combinaisons que la saisie alimente : celles pour lesquelles `isFedBy` est vrai.
+// Chaque position alimentée sur un axe se croise avec chacune de celles des autres axes
+// (`cartesianProduct`).
+//
+//   La saisie « 16-17 ans · Orange » en alimente 3 × 2 = 6 :
+//                   Orange                  marginale
+//     16-17 ans     16-17 ans · Orange      16-17 ans · marginale
+//     Jeunes        Jeunes · Orange         Jeunes · marginale
+//     marginale     marginale · Orange      marginale · marginale
 export const listCombinaisonsFedBy = (saisie: Combinaison): Combinaison[] =>
   cartesianProduct(...saisie.positions.map((position) => position.feeds)).map(toCombinaison)
 
-// La position du dernier axe déclaré qui reste à calculer.
+// La position du dernier axe déclaré qui reste à calculer ; `undefined` si la combinaison
+// est une saisie.
+//
+//   Jeunes · marginale     → marginale de l'axe Opérateur
+//   Jeunes · Orange        → Jeunes (Orange est une feuille)
+//   16-17 ans · Orange     → undefined
 export const findLastPositionCalculee = (combinaison: Combinaison): PositionCalculee | undefined =>
   combinaison.positions.findLast(isCalculee)
 
-// Descend un axe d'un niveau : une combinaison par enfant de la position.
+// Descend un axe d'un niveau : une combinaison par enfant de la position. Les autres axes ne
+// bougent pas.
+//
+//   Jeunes · Orange, en descendant Jeunes     → 16-17 ans · Orange, 18-25 ans · Orange
 export const detailPosition = ({
   combinaison,
   position,
