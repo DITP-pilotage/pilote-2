@@ -3,7 +3,12 @@ import type { Hono } from 'hono'
 import { type Broadcaster, createBroadcaster } from '@/server/broadcaster'
 import { createApp } from '@/server/createApp'
 import { type CapturedRequestRepository, createInMemoryRepository } from '@/server/repository'
-import type { CapturedRequest, CapturedRequestView } from '@/shared/capturedRequest'
+import {
+  type CapturedRequest,
+  type CapturedRequestView,
+  capturedRequestViewListSchema,
+  capturedRequestViewSchema,
+} from '@/shared/capturedRequest'
 import { MAX_BODY_BYTES } from '@/shared/limits'
 
 const PPG_ORIGIN = 'https://pilote.modernisation.localhost'
@@ -194,5 +199,163 @@ describe('réception sous /in', () => {
     expect(await response.json()).toEqual({ message: "La requête n'a pas pu être enregistrée." })
     expect(received).toEqual([])
     expect(logError).toHaveBeenCalled()
+  })
+})
+
+const REQUEST_EVENT = /event: request\ndata: (.*)\n\n/
+
+const readRequestEvent = async (
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+): Promise<string> => {
+  const decoder = new TextDecoder()
+  let received = ''
+  for (;;) {
+    const match = REQUEST_EVENT.exec(received)
+    if (match?.[1] !== undefined) return match[1]
+    const { done, value } = await reader.read()
+    if (done) throw new Error('flux fermé avant la requête attendue')
+    received += decoder.decode(value, { stream: true })
+  }
+}
+
+const rejectAfter = (delayMs: number): Promise<never> =>
+  new Promise((_resolve, reject) => {
+    setTimeout(() => reject(new Error(`rien reçu en ${delayMs} ms`)), delayMs)
+  })
+
+describe("API de l'écran", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("liste les requêtes les plus récentes d'abord, décodées", async () => {
+    const { app } = setup()
+    await app.request('/in/ppg/a')
+    await app.request('/in/kpilote/matomo.php?rec=1', { method: 'POST' })
+
+    const response = await app.request('/api/requests')
+
+    expect(response.status).toBe(200)
+    const views = capturedRequestViewListSchema.parse(await response.json())
+    expect(views).toEqual([
+      expect.objectContaining({
+        source: 'kpilote',
+        decoded: expect.objectContaining({ kind: 'matomo-page-view' }),
+      }),
+      expect.objectContaining({ source: 'ppg', decoded: { kind: 'raw' } }),
+    ])
+  })
+
+  it('filtre par source', async () => {
+    const { app } = setup()
+    await app.request('/in/ppg/a')
+    await app.request('/in/kpilote/b')
+
+    const response = await app.request('/api/requests?source=ppg')
+
+    expect(await response.json()).toEqual([expect.objectContaining({ source: 'ppg', path: '/a' })])
+  })
+
+  it('borne le nombre de lignes', async () => {
+    const { app } = setup()
+    await app.request('/in/ppg/a')
+    await app.request('/in/ppg/b')
+    await app.request('/in/ppg/c')
+
+    const response = await app.request('/api/requests?limit=2')
+
+    expect(await response.json()).toEqual([
+      expect.objectContaining({ path: '/c' }),
+      expect.objectContaining({ path: '/b' }),
+    ])
+  })
+
+  it.each(['0', '501', 'abc'])('refuse limit=%s', async (limit) => {
+    const { app } = setup()
+
+    const response = await app.request(`/api/requests?limit=${limit}`)
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ message: 'Paramètres invalides.' })
+  })
+
+  it('refuse un filtre de source invalide', async () => {
+    const { app } = setup()
+
+    const response = await app.request('/api/requests?source=A_B')
+
+    expect(response.status).toBe(400)
+  })
+
+  it('liste les sources triées', async () => {
+    const { app } = setup()
+    await app.request('/in/ppg/x')
+    await app.request('/in/brevo/x')
+
+    const response = await app.request('/api/sources')
+
+    expect(await response.json()).toEqual(['brevo', 'ppg'])
+  })
+
+  it('vide une source', async () => {
+    const { app, repository } = setup()
+    await app.request('/in/ppg/x')
+    await app.request('/in/brevo/x')
+
+    const response = await app.request('/api/requests?source=ppg', { method: 'DELETE' })
+
+    expect(response.status).toBe(204)
+    expect(await listAll(repository)).toEqual([expect.objectContaining({ source: 'brevo' })])
+  })
+
+  it('vide tout sans filtre', async () => {
+    const { app, repository } = setup()
+    await app.request('/in/ppg/x')
+    await app.request('/in/brevo/x')
+
+    const response = await app.request('/api/requests', { method: 'DELETE' })
+
+    expect(response.status).toBe(204)
+    expect(await listAll(repository)).toEqual([])
+  })
+
+  it("n'ouvre pas l'API aux autres origines", async () => {
+    const { app } = setup()
+
+    const response = await app.request('/api/requests', {
+      headers: { Origin: 'https://autre.localhost' },
+    })
+
+    expect(response.headers.get('access-control-allow-origin')).toBeNull()
+  })
+
+  it('répond 500 quand la lecture échoue', async () => {
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { app } = setup({ list: () => Promise.reject(new Error('base éteinte')) })
+
+    const response = await app.request('/api/requests')
+
+    expect(response.status).toBe(500)
+    expect(await response.json()).toEqual({ message: 'La base du catcher ne répond pas.' })
+    expect(logError).toHaveBeenCalled()
+  })
+
+  it('pousse chaque requête captée dans le flux', async () => {
+    const { app } = setup()
+    const response = await app.request('/api/requests/stream')
+    expect(response.headers.get('content-type')).toMatch(/^text\/event-stream/)
+    const reader = response.body?.getReader()
+    if (!reader) throw new Error('flux sans corps')
+
+    await app.request('/in/ppg/matomo.php?rec=1&e_c=a&e_a=b', { method: 'POST' })
+    const data = await Promise.race([readRequestEvent(reader), rejectAfter(1000)])
+    await reader.cancel()
+
+    expect(capturedRequestViewSchema.parse(JSON.parse(data))).toEqual(
+      expect.objectContaining({
+        source: 'ppg',
+        decoded: expect.objectContaining({ kind: 'matomo-event' }),
+      }),
+    )
   })
 })

@@ -1,13 +1,30 @@
 import { type Context, Hono } from 'hono'
+import { streamSSE } from 'hono/streaming'
+import { z } from 'zod'
 
 import type { Broadcaster } from '@/server/broadcaster'
 import { redactHeaders } from '@/server/redactHeaders'
 import type { CapturedRequestRepository } from '@/server/repository'
 import { toView } from '@/shared/decodeRequest'
-import { MAX_BODY_BYTES, SOURCE_PATTERN } from '@/shared/limits'
+import { DEFAULT_LIMIT, MAX_BODY_BYTES, MAX_LIMIT, SOURCE_PATTERN } from '@/shared/limits'
 
 const INVALID_SOURCE_MESSAGE = 'Source invalide.'
 const CAPTURE_FAILED_MESSAGE = "La requête n'a pas pu être enregistrée."
+const INVALID_QUERY_MESSAGE = 'Paramètres invalides.'
+const DATABASE_DOWN_MESSAGE = 'La base du catcher ne répond pas.'
+const UNEXPECTED_ERROR_MESSAGE = 'Erreur inattendue.'
+
+// Le proxy local coupe une connexion restée muette : un battement la garde ouverte.
+const STREAM_PING_MS = 25_000
+
+const sourceFilterSchema = z.string().regex(SOURCE_PATTERN).optional()
+
+const listQuerySchema = z.object({
+  source: sourceFilterSchema,
+  limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
+})
+
+const deleteQuerySchema = z.object({ source: sourceFilterSchema })
 
 // Le CORS est ouvert pour la réception seulement : l'origine appelante est renvoyée telle
 // quelle, parce que `sendBeacon` envoie ses requêtes avec les credentials.
@@ -100,6 +117,57 @@ export const createApp = ({
 
   app.all('/in/:source', capture)
   app.all('/in/:source/*', capture)
+
+  // Aucun en-tête CORS sous /api : un autre site ouvert dans le navigateur ne doit pouvoir
+  // ni lire ni vider les captures.
+  app.get('/api/requests', async (context) => {
+    const query = listQuerySchema.safeParse(context.req.query())
+    if (!query.success) return context.json({ message: INVALID_QUERY_MESSAGE }, 400)
+
+    const requests = await repository.list({
+      source: query.data.source,
+      limit: query.data.limit,
+    })
+    return context.json(requests.map(toView))
+  })
+
+  app.delete('/api/requests', async (context) => {
+    const query = deleteQuerySchema.safeParse(context.req.query())
+    if (!query.success) return context.json({ message: INVALID_QUERY_MESSAGE }, 400)
+
+    await repository.deleteAll({ source: query.data.source })
+    return context.body(null, 204)
+  })
+
+  app.get('/api/sources', async (context) => context.json(await repository.listSources()))
+
+  app.get('/api/requests/stream', (context) =>
+    streamSSE(context, async (stream) => {
+      // L'abonnement passe avant tout `await` : aucune requête ne doit se glisser entre
+      // l'ouverture du flux et l'abonnement.
+      const unsubscribe = broadcaster.subscribe((view) => {
+        void stream.writeSSE({ event: 'request', data: JSON.stringify(view) })
+      })
+      const ping = setInterval(() => {
+        void stream.writeSSE({ event: 'ping', data: '' })
+      }, STREAM_PING_MS)
+
+      await new Promise<void>((resolve) => {
+        stream.onAbort(() => {
+          unsubscribe()
+          clearInterval(ping)
+          resolve()
+        })
+      })
+    }),
+  )
+
+  app.onError((error, context) => {
+    console.error('[http-catcher] erreur', error)
+    const isApiPath = context.req.path.startsWith('/api/')
+    const message = isApiPath ? DATABASE_DOWN_MESSAGE : UNEXPECTED_ERROR_MESSAGE
+    return context.json({ message }, 500)
+  })
 
   return app
 }
