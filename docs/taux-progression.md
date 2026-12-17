@@ -136,7 +136,9 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 | Positions d'un axe, combinaisons, saisie lue ou ignorée, combinaisons qu'une saisie alimente | `axe/cube.ts` (`isCombinaisonLue`, `isFedBy`, `listCombinaisonsFedBy`) |
 | Saisies d'un individu, cellules observées | `valeurAvancement/indexSaisies.ts` |
 | Série d'un nœud, report permissif, couverture | `valeurAvancement/resolveSerieNoeud.ts` |
-| Chargement par lots, derniers points et premier point d'une série, séries de plusieurs sélections | `valeurAvancement/loadResolveSerieContext.ts` |
+| Lectures d'une série : entière, derniers points, premier point, plusieurs sélections | `valeurAvancement/loadResolveSerieContext.ts` |
+| Lots d'une résolution, calcul d'un lot | `valeurAvancement/planResolution.ts`, `valeurAvancement/runResolutionStep.ts` (état partagé : `resolution.ts`) |
+| Sélections observées d'un individu | `valeurAvancement/observedSelections.ts` |
 | Derniers points de plusieurs indicateurs en une lecture groupée | `valeurAvancement/loadLastPointsByIndicateur.ts` ; objectifs : `resolveObjectifsByIndicateur` (`objectifIndicateurIndividu/loadResolveObjectifContext.ts`) |
 | Saisies tronquées par bucket | `prisma/sql/getValeursTronqueesForIndividus.sql` et `getPremieresValeursTronqueesForIndividus.sql` (sous `apps/kpilote-api`) |
 | Objectifs agrégés, report strict | `objectifIndicateurIndividu/resolveObjectifIndividu.ts` |

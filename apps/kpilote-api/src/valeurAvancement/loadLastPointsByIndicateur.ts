@@ -2,6 +2,7 @@ import { type DateTrunc } from '@pilote/kpilote-shared/dates'
 import { groupBy, uniq } from 'es-toolkit'
 
 import { getEmptyCombinaisonId } from '@/axe/combinaison'
+import { loadAxesByIndicateur } from '@/axe/loadAxesIndicateur'
 import { type Selection } from '@/axe/modalites'
 import { withConcurrency } from '@/framework/concurrency'
 import { db } from '@/framework/persistence/dbStore'
@@ -12,16 +13,11 @@ import {
   type ReadingsHierarchy,
   sousArbreOf,
 } from '@/indicateur/loadIndicateurIndividuContext'
-import {
-  buildResolution,
-  loadAxesByIndicateur,
-  planResolution,
-  type Resolution,
-  type ResolutionStep,
-  runResolutionStep,
-  toSaisiesCellules,
-} from '@/valeurAvancement/loadResolveSerieContext'
+import { toSaisiesCellules } from '@/valeurAvancement/loadSaisiesTronquees'
+import { planResolution, type ResolutionStep } from '@/valeurAvancement/planResolution'
+import { buildResolution, getSerie, type Resolution } from '@/valeurAvancement/resolution'
 import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { runResolutionStep } from '@/valeurAvancement/runResolutionStep'
 
 // Une résolution en cours : ses lots, et le rang du prochain.
 type Run = {
@@ -175,9 +171,9 @@ export const loadLastPointsByIndicateur = async ({
   }
 
   return new Map(
-    runs.map((run) => [
-      run.reading.indicateurId,
-      run.resolution.seriesByIndividu.get(run.reading.individu.id)?.get(selection) ?? [],
+    runs.map(({ reading: { indicateurId, individu }, resolution }) => [
+      indicateurId,
+      getSerie({ seriesByIndividu: resolution.seriesByIndividu, individu, selection }),
     ]),
   )
 }

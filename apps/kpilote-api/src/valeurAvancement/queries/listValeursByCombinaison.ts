@@ -9,6 +9,7 @@ import {
 import { groupBy, keyBy, mapValues, sortBy, zip } from 'es-toolkit'
 import { err, ok, type Result, ResultAsync } from 'neverthrow'
 
+import { loadAxesIndicateur } from '@/axe/loadAxesIndicateur'
 import { type Selection } from '@/axe/modalites'
 import { isFeatureActive } from '@/feature/isFeatureActive'
 import { requireCurrentPrincipalId } from '@/framework/auth/userContext'
@@ -16,10 +17,7 @@ import { NotFoundError } from '@/framework/errors/AppError'
 import { db } from '@/framework/persistence/dbStore'
 import { loadIndividusByPublicId } from '@/indicateur/loadIndicateurIndividuContext'
 import { withIndicateurReadPermission } from '@/indicateur/permissions'
-import {
-  loadAxesIndicateur,
-  loadSeriesBySelection,
-} from '@/valeurAvancement/loadResolveSerieContext'
+import { loadSeriesBySelection } from '@/valeurAvancement/loadResolveSerieContext'
 import { toValeurAvancementSummaryApiModel } from '@/valeurAvancement/utils'
 
 const DEFAULT_DATE_TRUNC: DateTrunc = 'month'
