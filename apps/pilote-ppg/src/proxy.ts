@@ -5,6 +5,7 @@ import { z } from "zod";
 import { cheminDeRetourSur } from "@/server/authentification/domain/cheminDeRetour";
 import { CHEMIN_CONNEXION } from "@/server/authentification/domain/cheminsAuthentification";
 import { getContainer } from "@/server/dependances";
+import { matomoOriginOf } from "@/server/framework/csp/matomoOrigin";
 import { isCrossOriginUnsafeRequest } from "@/server/framework/guards/crossOriginRequest";
 import { logger } from "./server/framework/logger";
 
@@ -76,9 +77,21 @@ export async function proxy(request: NextRequest) {
 
   // Ajout du CSP pour empecher les attaques XSS côté serveur
   if (isDev) {
+    // En développement, l'URL Matomo peut pointer vers un outil local de capture
+    // (apps/http-catcher) : son origine rejoint connect-src. La CSP de production
+    // ne lit pas cette variable.
+    const devConnectSources = [
+      "https://stats.beta.gouv.fr/",
+      matomoOriginOf(process.env.NEXT_PUBLIC_MATOMO_URL),
+      "'self'",
+      "ws:",
+      "wss:",
+    ]
+      .filter((source) => source !== undefined)
+      .join(" ");
     response.headers.set(
       "Content-Security-Policy",
-      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://fichiers.numerique.gouv.fr/; font-src 'self'; connect-src https://stats.beta.gouv.fr/ 'self' ws: wss:; frame-src 'self' https://video.finances.gouv.fr/ http://sh1.sendinblue.com https://sh1.sendinblue.com; object-src 'none'; base-uri 'self'; form-action 'self'; media-src 'self' https://video.finances.gouv.fr/ https://fichiers.numerique.gouv.fr/",
+      `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://fichiers.numerique.gouv.fr/; font-src 'self'; connect-src ${devConnectSources}; frame-src 'self' https://video.finances.gouv.fr/ http://sh1.sendinblue.com https://sh1.sendinblue.com; object-src 'none'; base-uri 'self'; form-action 'self'; media-src 'self' https://video.finances.gouv.fr/ https://fichiers.numerique.gouv.fr/`,
     );
   } else {
     response.headers.set(
