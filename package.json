@@ -9,6 +9,7 @@
     "dev:ppg": "pnpm -F @pilote/ppg dev",
     "dev:kpilote-api": "pnpm -F @pilote/kpilote-api dev",
     "dev:kpilote-webapp": "pnpm -F @pilote/kpilote-webapp dev",
+    "dev:http-catcher": "pnpm -F @pilote/http-catcher dev",
     "build": "pnpm -F ${APP_PACKAGE:-@pilote/ppg} deploy:prepare && pnpm -F ${APP_PACKAGE:-@pilote/ppg} build && pnpm -F ${APP_PACKAGE:-@pilote/ppg} deploy:bundle",
     "build:dev": "pnpm -F ${APP_PACKAGE:-@pilote/ppg} build:dev",
     "start": "bash start.sh",
