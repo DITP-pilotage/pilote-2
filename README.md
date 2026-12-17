@@ -99,6 +99,8 @@ pnpm -F @pilote/kpilote-admin dev     # https://kpilote-admin.modernisation.loca
 
 Les apps kpilote sont servies en HTTPS sur des domaines `*.localhost` via [portless](https://www.npmjs.com/package/portless). La base de kpilote-api se lance avec `docker compose up -d` dans `apps/kpilote-api` (voir son [README](apps/kpilote-api/README.md)).
 
+`pnpm dev:http-catcher` lance un outil local qui capte les requêtes sortantes pour les afficher en direct, à commencer par les envois Matomo de pilote-ppg et de kpilote-webapp (voir son [README](apps/http-catcher/README.md)).
+
 ### Développement
 
 ```bash

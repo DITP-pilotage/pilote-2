@@ -2,6 +2,8 @@
 
 Deux familles indépendantes : **pilote-ppg** (historique, Next.js) et **kpilote** (API, webapp, back-office, packages partagés). `pilote-ppg` n'importe aucun package `@pilote/kpilote-*`, et réciproquement : ne factorise jamais de code entre les deux.
 
+`apps/http-catcher` est un outil de poste de développement, hors des deux familles : il n'importe aucun paquet `@pilote/kpilote-*` ni code de `pilote-ppg`, et rien ne l'importe.
+
 ## Où sont les règles
 
 Les conventions de code font foi pour toute tâche qui touche du code. Elles vivent dans `.claude/rules/` et se chargent automatiquement selon les fichiers lus ou modifiés :
