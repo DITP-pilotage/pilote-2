@@ -1,5 +1,5 @@
 import { type FonctionCalculAxe, isFonctionCalculAxe } from '@pilote/kpilote-shared/axe'
-import { cartesianProduct, groupBy, isNotNil, zip } from 'es-toolkit'
+import { cartesianProduct, groupBy, zip } from 'es-toolkit'
 
 import { type AxeCalcul, type ModaliteCalcul, type Selection } from '@/axe/modalites'
 
@@ -116,8 +116,7 @@ const toCombinaison = (positions: ReadonlyArray<Position>): Combinaison => ({
   positions,
 })
 
-// La combinaison d'une sélection. `undefined` si une modalité n'est pas dans le cube :
-// créée ou supprimée pendant la lecture.
+// La combinaison d'une sélection.
 //
 //   { Âge : Jeunes }                   → Jeunes · marginale
 //   { Âge : Jeunes, Contrat : CDI }    → Jeunes · CDI
@@ -128,12 +127,15 @@ export const findCombinaison = ({
 }: {
   cube: Cube
   selection: Selection
-}): Combinaison | undefined => {
+}): Combinaison => {
   const positions = cube.marginales.map((marginale) => {
     const modaliteId = selection.get(marginale.axe.id)
-    return modaliteId === undefined ? marginale : cube.positionByModalite.get(modaliteId)
+    if (modaliteId === undefined) return marginale
+    const position = cube.positionByModalite.get(modaliteId)
+    if (!position) throw new Error(`Modalité absente du cube : ${modaliteId}.`)
+    return position
   })
-  return positions.every(isNotNil) ? toCombinaison(positions) : undefined
+  return toCombinaison(positions)
 }
 
 // Une saisie n'est lue que si aucun axe ne calcule sa combinaison. Sur un niveau
