@@ -19,7 +19,7 @@ import {
   presenterEnInformationIndicateurContrat,
 } from "@/server/app/contrats/InformationIndicateurContrat";
 import { getFiltresActifs } from "@/stores/useFiltresStore/useFiltresStore";
-import { recupererJalonParDefaut } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/recupererJalon";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 import { getContainer } from "@/server/dependances";
 
 const loadSearchParams = createLoader({

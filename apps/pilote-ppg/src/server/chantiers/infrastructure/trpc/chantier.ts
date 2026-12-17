@@ -6,7 +6,7 @@ import {
 import { getContainer } from "@/server/dependances";
 import { Habilitation } from "@/shared/utilisateur/habilitation/Habilitation";
 import { TerritoireNonAutoriséErreur } from "@/shared/errors/authorization-errors";
-import { recupererJalonParDefaut } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/recupererJalon";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 
 export const chantierRouter = createTRPCRouter({
   recupererTousSynthetisesAccessiblesEnLecture: protectedProcedure.query(

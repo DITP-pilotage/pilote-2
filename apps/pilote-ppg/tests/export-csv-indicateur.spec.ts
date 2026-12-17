@@ -3,7 +3,7 @@ import { configuration } from "@/config";
 import fs from "node:fs";
 import { test } from "./fixtures";
 import { AppActions } from "./actions/app.actions";
-import { getAnneeDateDeBascule } from "../src/client/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+import { getAnneeDateDeBascule } from "../src/shared/jalon/getAnneeDateDeBascule";
 
 const jalonParDefaut = getAnneeDateDeBascule(
   new Date(),

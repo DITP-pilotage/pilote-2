@@ -6,8 +6,7 @@ import { endpointProtege } from "@/server/app/error-boundary/endpoint-protege";
 import { recupererUtilisateurAuthentifieOpenApi } from "@/server/app/open-api/endpointOpenApi";
 import { ForbiddenError } from "@/shared/errors/forbidden-error";
 import { BadRequestError } from "@/shared/errors/bad-request-error";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
-import { configuration } from "@/config";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 
 const handle = async (request: NextApiRequest, response: NextApiResponse) => {
   assert(request.query.chantierId, "Le chantier id est obligatoire");
@@ -39,10 +38,7 @@ const handle = async (request: NextApiRequest, response: NextApiResponse) => {
         .handle(
           request.query.chantierId as string,
           utilisateurAuthentifie.habilitations.lecture.territoires,
-          getAnneeDateDeBascule(
-            new Date(),
-            configuration().dateBasculeAffichageValeursAnneePrecedente,
-          ),
+          recupererJalonParDefaut(),
         );
       response.status(200).json(donneeChantier);
       break;

@@ -9,7 +9,7 @@ import { personReference } from "@/shared/personne/personReference";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { Perimetre } from "@/server/albert/domain/Perimetre";
 import { TERRITOIRE_NATIONAL } from "@/server/albert/tools/perimetre";
-import { recupererJalonParDefaut } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/recupererJalon";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 import {
   libelleNiveauDeConfiance,
   libelleTendance,

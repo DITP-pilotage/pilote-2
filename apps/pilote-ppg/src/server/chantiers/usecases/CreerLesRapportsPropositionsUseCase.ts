@@ -1,8 +1,7 @@
 import { logger } from "@/server/framework/logger";
 import { creerRapportPropositionsAvancement } from "@/server/chantiers/domain/RapportPropositionsAvancement";
 import { genererParametresEnvoieRapportProposition } from "@/server/chantiers/app/contrats/ParametresEnvoieEmailRapportProposition";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
-import { configuration } from "@/config";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 import type { Inject } from "@/server/chantiers/module";
 
 export interface CreerLesRapportsPropositionsResultat {
@@ -28,10 +27,7 @@ export class CreerLesRapportsPropositionsUseCase {
     const indicateursNonAJourParChantier =
       await this.dependencies.indicateurRepository.recupererIndicateursNonAJourParChantierId();
 
-    const jalon = getAnneeDateDeBascule(
-      new Date(),
-      configuration().dateBasculeAffichageValeursAnneePrecedente,
-    );
+    const jalon = recupererJalonParDefaut();
     const indicateursAParametrerParChantier =
       await this.dependencies.indicateurRepository.recupererIndicateursAParametrerParChantierId(
         jalon,

@@ -28,8 +28,7 @@ import { Chantier } from "@/server/chantiers/domain/Chantier";
 import { FiltreQueryParams } from "@/server/chantiers/app/contrats/FiltreQueryParams";
 import { MailleInterne } from "@/shared/maille/Maille.interface";
 import { RepartitionMeteoContrat } from "@/server/fiche-territoriale/app/contrats/RepartitionMeteoContrat";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
-import { configuration } from "@/config";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 import { getContainer } from "@/server/dependances";
 import { loadBootstrap } from "@/server/app/bootstrap/loadBootstrap";
 import type { Bootstrap } from "@/components/_commons/Bootstrap/BootstrapContext";
@@ -91,10 +90,7 @@ export const getServerSideProps: GetServerSideProps<
     territoireCodeVersMailleCodeInsee(territoireCode);
 
   const mailleQuery = searchParams.maille;
-  const jalonParDefaut = getAnneeDateDeBascule(
-    new Date(),
-    configuration().dateBasculeAffichageValeursAnneePrecedente,
-  );
+  const jalonParDefaut = recupererJalonParDefaut();
   const jalon = searchParams.jalon ?? jalonParDefaut;
 
   const mailleSelectionnee =

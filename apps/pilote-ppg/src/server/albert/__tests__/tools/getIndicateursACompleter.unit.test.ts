@@ -21,13 +21,9 @@ import type { GetIndicateursIdentiteQuery } from "@/server/chantiers/query/GetIn
 import type { GetTerritoiresIdentiteQuery } from "@/server/chantiers/query/GetTerritoiresIdentiteQuery";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { Perimetre } from "@/server/albert/domain/Perimetre";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
-import { configuration } from "@/config";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 
-const JALON = getAnneeDateDeBascule(
-  new Date(),
-  configuration().dateBasculeAffichageValeursAnneePrecedente,
-);
+const JALON = recupererJalonParDefaut();
 
 const LIGNE_VA: LigneIndicateurNonAJour = {
   chantierId: "CH-001",

@@ -1,8 +1,7 @@
 import type { $Enums } from "@prisma/client";
 import { tool, type ModelMessage } from "ai";
 import { z } from "zod";
-import { configuration } from "@/config";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 import type { GetIndicateursNonAJourQuery } from "@/server/chantiers/infrastructure/queries/GetIndicateursNonAJourQuery";
 import type {
   GetIndicateursSansViVcQuery,
@@ -216,10 +215,7 @@ Ne l'utilise pas pour :
           return { clarification: clarification(input), ...acces.champsAcces };
         }
 
-        const jalon = getAnneeDateDeBascule(
-          new Date(),
-          configuration().dateBasculeAffichageValeursAnneePrecedente,
-        );
+        const jalon = recupererJalonParDefaut();
         const filtres = {
           chantierIds: acces.chantierIds,
           territoireCodes: acces.territoireCodes,

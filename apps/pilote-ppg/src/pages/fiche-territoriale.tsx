@@ -6,8 +6,7 @@ import { PageFicheTerritoriale } from "@/components/PageFicheTerritoriale/PageFi
 import { auth } from "@/server/authentification/infrastructure/nextauth/[...nextauth]";
 import { estAutoriséAConsulterLaFicheTerritoriale } from "@/client/utils/fiche-territoriale/fiche-territoriale";
 import { ficheTerritorialeHandler } from "@/server/fiche-territoriale/infrastructure/handlers/FicheTerritorialeHandler";
-import { configuration } from "@/config";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 
 const loadSearchParams = createLoader({
   jalon: parseAsInteger,
@@ -35,12 +34,7 @@ export const getServerSideProps = async (
     throw new Error("Veuillez choisir un département ou une région");
   }
 
-  const jalon =
-    searchParams.jalon ??
-    getAnneeDateDeBascule(
-      new Date(),
-      configuration().dateBasculeAffichageValeursAnneePrecedente,
-    );
+  const jalon = searchParams.jalon ?? recupererJalonParDefaut();
 
   const ficheTerritoriale =
     await ficheTerritorialeHandler().recupererFicheTerritoriale(

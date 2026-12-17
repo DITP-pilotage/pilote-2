@@ -12,7 +12,7 @@ import { convertitEnPondération } from "@/client/utils/ponderation/ponderation"
 import { IndicateurPondération } from "@/components/PageChantier/PageChantier.interface";
 import { DétailsIndicateurTerritoire } from "@/shared/indicateur/DetailsIndicateur.interface";
 import { territoireCodeVersMailleCodeInsee } from "@/server/utils/territoires";
-import { recupererJalonParDefaut } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/recupererJalon";
+import { recupererJalonParDefaut } from "@/server/utils/recupererJalon";
 import { getContainer } from "@/server/dependances";
 import { loadBootstrap } from "@/server/app/bootstrap/loadBootstrap";
 import { pageChantier } from "@/components/PageChantier/PageChantierServerSideContext";

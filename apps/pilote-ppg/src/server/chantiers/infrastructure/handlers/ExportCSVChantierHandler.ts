@@ -5,12 +5,14 @@ import assert from "node:assert/strict";
 import { auth } from "@/server/authentification/infrastructure/nextauth/[...nextauth]";
 import { Habilitation } from "@/shared/utilisateur/habilitation/Habilitation";
 import { configuration } from "@/config";
-import { recupererJalon } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/recupererJalon";
+import {
+  recupererJalon,
+  recupererJalonParDefaut,
+} from "@/server/utils/recupererJalon";
 import { OptionsExport } from "@/server/chantiers/usecases/OptionsExport";
 import { getContainer } from "@/server/dependances";
 import { Maille } from "@/shared/maille/Maille.interface";
 import { ExportCsvDesChantiersUseCase } from "@/server/chantiers/usecases/ExportCsvDesChantiersUseCase";
-import { getAnneeDateDeBascule } from "@/components/_commons/IndicateursChantier/Bloc/ValeurEtDate/getAnneeDateDeBascule";
 import { ecrireCsvEnStreaming } from "@/server/framework/csv/ecrireCsvEnStreaming";
 
 export const handleExportDesChantiers = async (
@@ -22,10 +24,7 @@ export const handleExportDesChantiers = async (
 
   response.setHeader("Content-Type", "text/csv");
 
-  const jalonParDefaut = getAnneeDateDeBascule(
-    new Date(),
-    configuration().dateBasculeAffichageValeursAnneePrecedente,
-  );
+  const jalonParDefaut = recupererJalonParDefaut();
   const jalonSelectionne = recupererJalon(
     request.query?.jalon as string | undefined,
   );
