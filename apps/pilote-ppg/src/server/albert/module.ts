@@ -1,6 +1,7 @@
 import { ListerConversationsAdminQuery } from "@/server/albert/queries/ListerConversationsAdminQuery";
 import { RecupererConversationAdminQuery } from "@/server/albert/queries/RecupererConversationAdminQuery";
 import { GetDailyTurnCostsQuery } from "@/server/albert/queries/GetDailyTurnCostsQuery";
+import { GetReferenceSondeQuery } from "@/server/albert/queries/GetReferenceSondeQuery";
 import { ResolvePersonsQuery } from "@/server/albert/queries/ResolvePersonsQuery";
 import type { UtilisateurRepository } from "@/server/chantiers/domain/ports/UtilisateurRepository";
 import { PrismaUtilisateurRepository } from "@/server/chantiers/infrastructure/adapters/PrismaUtilisateurRepository";
@@ -33,10 +34,14 @@ import { ListerConversationsUseCase } from "@/server/albert/usecases/ListerConve
 import { RecupererConversationUseCase } from "@/server/albert/usecases/RecupererConversationUseCase";
 import { SupprimerConversationUseCase } from "@/server/albert/usecases/SupprimerConversationUseCase";
 import { PurgerConversationsExpireesUseCase } from "@/server/albert/usecases/PurgerConversationsExpireesUseCase";
+import { RunSondeAlbertUseCase } from "@/server/albert/usecases/RunSondeAlbertUseCase";
+import { SondeAlbert } from "@/server/albert/infrastructure/SondeAlbert";
+import { PrismaMesureSondeRepository } from "@/server/albert/infrastructure/PrismaMesureSondeRepository";
 import { PrismaTerritoireResolver } from "@/server/albert/infrastructure/PrismaTerritoireResolver";
 import { PrismaChatConversationRepository } from "@/server/albert/infrastructure/PrismaChatConversationRepository";
 import type { TerritoireResolver } from "@/server/albert/domain/TerritoireResolver";
 import type { ChatConversationRepository } from "@/server/albert/domain/ChatConversationRepository";
+import type { MesureSondeRepository } from "@/server/albert/domain/MesureSondeRepository";
 import {
   defineModule,
   type ExtractScope,
@@ -106,6 +111,10 @@ type AlbertOwnCradle = {
   listerConversationsAdminQuery: ListerConversationsAdminQuery;
   recupererConversationAdminQuery: RecupererConversationAdminQuery;
   getDailyTurnCostsQuery: GetDailyTurnCostsQuery;
+  sondeAlbert: SondeAlbert;
+  mesureSondeRepository: MesureSondeRepository;
+  getReferenceSondeQuery: GetReferenceSondeQuery;
+  runSondeAlbertUseCase: RunSondeAlbertUseCase;
   resolvePersonsQuery: ResolvePersonsQuery;
   utilisateurRepository: UtilisateurRepository;
 };
@@ -188,6 +197,10 @@ export const albertModule = defineModule<NoExports, AlbertCradle>()({
         RecupererConversationAdminQuery,
       ),
       getDailyTurnCostsQuery: asModuleClass(GetDailyTurnCostsQuery),
+      sondeAlbert: asModuleClass(SondeAlbert),
+      mesureSondeRepository: asModuleClass(PrismaMesureSondeRepository),
+      getReferenceSondeQuery: asModuleClass(GetReferenceSondeQuery),
+      runSondeAlbertUseCase: asModuleClass(RunSondeAlbertUseCase),
       resolvePersonsQuery: asModuleClass(ResolvePersonsQuery),
       utilisateurRepository: asModuleClass(PrismaUtilisateurRepository),
     } satisfies VerifyCradle<AlbertOwnCradle>);

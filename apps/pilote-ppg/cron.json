@@ -17,6 +17,9 @@
     },
     {
       "command": "0 3 * * * curl -X POST -H \"Authorization: Bearer $CRON_AUTH_SECRET\" \"$APP_URL/api/admin/cron/purge-logs\" && curl -X POST -H \"Authorization: Bearer $CRON_AUTH_SECRET\" \"$APP_URL/api/admin/cron/purge-conversations-albert\""
+    },
+    {
+      "command": "*/30 * * * * curl -X POST -H \"Authorization: Bearer $CRON_AUTH_SECRET\" \"$APP_URL/api/admin/cron/sonde-albert\""
     }
   ]
 }

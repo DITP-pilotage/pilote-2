@@ -359,6 +359,12 @@ const config = convict({
       default: "",
       env: "TCHAP_ROOM_ID_RAPPORT_SERVICE_AUTRE",
     },
+    roomIdAlbert: {
+      format: String,
+      default: "",
+      doc: "Salon Tchap prévenu quand Albert est perturbé, puis revenu à la normale",
+      env: "TCHAP_ROOM_ID_ALBERT",
+    },
   },
   scalingoEnvironment: {
     format: String,
