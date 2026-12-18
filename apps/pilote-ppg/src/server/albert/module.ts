@@ -3,6 +3,7 @@ import { RecupererConversationAdminQuery } from "@/server/albert/queries/Recuper
 import { GetDailyTurnCostsQuery } from "@/server/albert/queries/GetDailyTurnCostsQuery";
 import { GetReferenceSondeQuery } from "@/server/albert/queries/GetReferenceSondeQuery";
 import { GetSondeStatusQuery } from "@/server/albert/queries/GetSondeStatusQuery";
+import { IsAlbertPerturbeQuery } from "@/server/albert/queries/IsAlbertPerturbeQuery";
 import { ResolvePersonsQuery } from "@/server/albert/queries/ResolvePersonsQuery";
 import type { UtilisateurRepository } from "@/server/chantiers/domain/ports/UtilisateurRepository";
 import { PrismaUtilisateurRepository } from "@/server/chantiers/infrastructure/adapters/PrismaUtilisateurRepository";
@@ -120,6 +121,7 @@ type AlbertOwnCradle = {
   getReferenceSondeQuery: GetReferenceSondeQuery;
   runSondeAlbertUseCase: RunSondeAlbertUseCase;
   getSondeStatusQuery: GetSondeStatusQuery;
+  isAlbertPerturbeQuery: IsAlbertPerturbeQuery;
   resetReferenceSondeUseCase: ResetReferenceSondeUseCase;
   resolvePersonsQuery: ResolvePersonsQuery;
   utilisateurRepository: UtilisateurRepository;
@@ -213,6 +215,7 @@ export const albertModule = defineModule<NoExports, AlbertCradle>()({
       getReferenceSondeQuery: asModuleClass(GetReferenceSondeQuery),
       runSondeAlbertUseCase: asModuleClass(RunSondeAlbertUseCase),
       getSondeStatusQuery: asModuleClass(GetSondeStatusQuery),
+      isAlbertPerturbeQuery: asModuleClass(IsAlbertPerturbeQuery),
       resetReferenceSondeUseCase: asModuleClass(ResetReferenceSondeUseCase),
       resolvePersonsQuery: asModuleClass(ResolvePersonsQuery),
       utilisateurRepository: asModuleClass(PrismaUtilisateurRepository),

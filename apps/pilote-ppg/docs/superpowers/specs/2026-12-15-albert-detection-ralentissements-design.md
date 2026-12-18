@@ -103,15 +103,14 @@ Un message Tchap part à chaque changement d'état, et seulement là, dans le sa
 ```
 ⚠️ Albert est perturbé depuis 14 h 00
 Lenteur : 11,2 s en réponse à la sonde, contre 4,2 s d'habitude (× 2,7)
-Le bandeau est affiché aux utilisateurs.
 
 ✅ Albert est revenu à la normale à 16 h 30
-Perturbation de 2 h 30. Le bandeau est retiré.
+Perturbation de 2 h 30.
 ```
 
 - « depuis » est l'heure de la première des deux mesures anormales ; l'heure de retour est celle de la mesure qui confirme. Heures de Paris.
 - La cause est celle de la dernière mesure. Pour un échec : « Panne : aucune réponse en 25 secondes », « Panne : erreur 429 de l'API » ou « Panne : réponse inattendue ».
-- Interrupteur éteint, la dernière phrase devient « Le bandeau est désactivé. » dans les deux messages.
+- Les messages ne disent rien du bandeau : l'interrupteur n'est lu que côté front.
 - Sans référence, on ne sait pas si Albert a retrouvé sa vitesse. Le second message devient « Albert n'est plus signalé comme perturbé depuis 16 h 30 », suivi de « Référence en construction : seules les pannes sont détectées pour l'instant. »
 
 ### Le bandeau
@@ -135,7 +134,7 @@ Perturbation de 2 h 30. Le bandeau est retiré.
 
 ### L'interrupteur (Triko : bandeau éteint au départ)
 
-`NEXT_PUBLIC_FF_BANDEAU_ALBERT_PERTURBE`, « Bandeau Albert perturbé », à `false` par défaut, dans la liste des feature flips du panel administrateur. Il ne commande que le bandeau : la sonde et les messages Tchap fonctionnent dès la mise en production.
+`NEXT_PUBLIC_FF_BANDEAU_ALBERT_PERTURBE`, « Bandeau Albert perturbé », à `false` par défaut, dans la liste des feature flips du panel administrateur. Il ne commande que le bandeau : la sonde et les messages Tchap fonctionnent dès la mise en production. Il est lu côté front seulement, avec `useEnv` **(Triko)** ; éteint, le chat n'interroge pas l'état d'Albert.
 
 À savoir pour l'allumer : une référence construite pendant les congés de fin d'année risque d'être trop basse, si l'API est moins chargée. Attendre quelques semaines de mesures normales en janvier, ou repartir d'une nouvelle référence à la rentrée. Le bloc « Sonde » montre quand elle est prête.
 
@@ -175,7 +174,7 @@ Elle passe avant le bandeau : on voit ainsi si la référence est prête avant d
 ### PR 3 : le bandeau et son interrupteur
 
 1. Le feature flip, ajouté comme les autres (`config.ts`, `VariableContenuDisponible.ts`, `.env.example`, `.env.e2e`).
-2. Une lecture tRPC du routeur `albert`, ouverte aux utilisateurs qui ont accès à l'assistant, qui répond seulement si le bandeau doit s'afficher. L'interrupteur, l'état et l'âge de la mesure sont jugés côté serveur.
+2. Une lecture tRPC du routeur `albert`, ouverte aux utilisateurs qui ont accès à l'assistant, qui dit si Albert est perturbé. L'état et l'âge de la mesure sont jugés côté serveur, l'interrupteur côté front.
 3. Le composant du bandeau dans `AlbertContenu`.
 
 ### Les données pour Metabase

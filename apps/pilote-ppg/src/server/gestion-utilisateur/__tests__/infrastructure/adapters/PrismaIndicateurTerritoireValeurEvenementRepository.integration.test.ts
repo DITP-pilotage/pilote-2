@@ -45,18 +45,21 @@ describe("PrismaIndicateurTerritoireValeurEvenementRepository", () => {
           territoire_code: "NAT-FR",
           id_auteur_modification: auteurNonCible.id,
           type_evenement: "VALEUR_CREEE",
+          ordre: 1,
         });
         const evenement2 = await fixtures.indicateurTerritoireValeurEvenement({
           indic_id: indicateur.id,
           territoire_code: "NAT-FR",
           id_auteur_modification: auteurASupprimer.id,
           type_evenement: "VALEUR_CREEE",
+          ordre: 2,
         });
         const evenement3 = await fixtures.indicateurTerritoireValeurEvenement({
           indic_id: indicateur.id,
           territoire_code: "NAT-FR",
           id_auteur_modification: auteurASupprimer.id,
           type_evenement: "VALEUR_CREEE",
+          ordre: 3,
         });
 
         // When
@@ -69,6 +72,7 @@ describe("PrismaIndicateurTerritoireValeurEvenementRepository", () => {
         const evenementsAnonymises =
           await tx.indicateur_territoire_valeur_evenement.findMany({
             where: { id_auteur_modification: auteurAnonyme.id },
+            orderBy: { ordre: "asc" },
           });
         expect(evenementsAnonymises).toEqual([
           expect.objectContaining({ id: evenement2.id }),

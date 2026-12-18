@@ -242,6 +242,12 @@ const config = convict({
       doc: "Affiche le bouton ProConnect sur l'écran de connexion",
       env: "NEXT_PUBLIC_FF_PROCONNECT",
     },
+    bandeauAlbertPerturbe: {
+      format: Boolean,
+      default: false,
+      doc: "Affiche un bandeau dans l'assistant quand la sonde signale Albert comme perturbé",
+      env: "NEXT_PUBLIC_FF_BANDEAU_ALBERT_PERTURBE",
+    },
   },
   analytics: {
     doc: "Matomo Analytics",
