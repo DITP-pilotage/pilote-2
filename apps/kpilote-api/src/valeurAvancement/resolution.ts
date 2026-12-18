@@ -1,5 +1,5 @@
 import { type DateTrunc } from '@pilote/kpilote-shared/dates'
-import { groupBy, mapValues } from 'es-toolkit'
+import { groupBy } from 'es-toolkit'
 
 import { buildCube, type Cube, findCombinaison } from '@/axe/cube'
 import { type AxesIndicateur } from '@/axe/loadAxesIndicateur'
@@ -81,30 +81,11 @@ export const buildResolution = ({
     cube,
     combinaisonIds: metadata.emptyCombinaisonId === null ? null : [metadata.emptyCombinaisonId],
     modalitesByCombinaison: new Map(),
-    selectionsByKey: groupSelectionsByKey({ cube, selections }),
+    selectionsByKey: groupBy(selections, (selection) => findCombinaison({ cube, selection }).key),
     fedSelectionsByCombinaison: new Map(),
     dateByIso: new Map(),
     seriesByIndividu: new Map(),
   }
-}
-
-// Les sélections demandées, par clé de combinaison. Celles qui citent une modalité inconnue
-// du cube sont écartées : elles n'ont pas de valeur.
-const groupSelectionsByKey = ({
-  cube,
-  selections,
-}: {
-  cube: Cube
-  selections: ReadonlyArray<Selection>
-}): Record<string, Selection[]> => {
-  const entries = selections.flatMap((selection) => {
-    const combinaison = findCombinaison({ cube, selection })
-    return combinaison ? [{ key: combinaison.key, selection }] : []
-  })
-  return mapValues(
-    groupBy(entries, ({ key }) => key),
-    (group) => group.map(({ selection }) => selection),
-  )
 }
 
 // Même décision que la question 1 du graphe (`buildGrapheCalcul`) : l'individu se calcule à

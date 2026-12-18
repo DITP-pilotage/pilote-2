@@ -32,7 +32,7 @@ export const findCombinaisonSaisie = ({
 }): Combinaison | undefined => {
   const selection = modalitesByCombinaison.get(combinaisonId) ?? new Map()
   const combinaison = findCombinaison({ cube, selection })
-  return combinaison && isCombinaisonLue(combinaison) ? combinaison : undefined
+  return isCombinaisonLue(combinaison) ? combinaison : undefined
 }
 
 // Écarte les cellules sans saisie et celles qu'un axe calcule.

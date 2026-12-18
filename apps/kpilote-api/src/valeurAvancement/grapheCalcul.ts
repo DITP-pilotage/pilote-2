@@ -1,12 +1,6 @@
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 
-import {
-  type Combinaison,
-  type Cube,
-  detailPosition,
-  findCombinaison,
-  findLastPositionCalculee,
-} from '@/axe/cube'
+import { type Cube, detailPosition, findCombinaison, findLastPositionCalculee } from '@/axe/cube'
 import { type Selection } from '@/axe/modalites'
 import {
   getFonctionAgregation,
@@ -94,15 +88,9 @@ export const buildGrapheCalcul = ({
         hierarchy,
         saisies,
         graphe,
-        cellule: { individu, combinaison: combinaisonOf({ cube, selection }) },
+        cellule: { individu, combinaison: findCombinaison({ cube, selection }) },
       }),
   }
-}
-
-const combinaisonOf = (params: { cube: Cube; selection: Selection }): Combinaison => {
-  const combinaison = findCombinaison(params)
-  if (!combinaison) throw new Error('Sélection hors du cube : modalité inconnue de l’indicateur.')
-  return combinaison
 }
 
 const buildCelluleRef = ({
