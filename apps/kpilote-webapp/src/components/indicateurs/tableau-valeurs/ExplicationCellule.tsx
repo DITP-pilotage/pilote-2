@@ -39,7 +39,7 @@ export function ExplicationCellule({
       return (
         <span>
           Valeur saisie en {month} : <strong>{formatNumberFr(explication.valeur)}</strong>.
-          {hasAxes ? ' Une modalité feuille sur chaque axe : rien ne la calcule.' : null}
+          {hasAxes ? ' Elle est lue telle quelle : rien ne la calcule.' : null}
         </span>
       )
     case 'reportee':

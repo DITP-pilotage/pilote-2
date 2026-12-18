@@ -43,9 +43,7 @@ describe('traduireErreursBatch', () => {
           },
           { code: 'MODALITE_INCONNUE', indices: [2], modalite: 'OP-XXX' },
           { code: 'AXE_NON_DECLARE', indices: [3], modalite: 'FR-TVA' },
-          { code: 'MODALITES_MEME_AXE', indices: [4], axe: 'AXE-OPERATEUR' },
-          { code: 'MODALITE_MANQUANTE', indices: [5, 6], axe: 'AXE-OPERATEUR' },
-          { code: 'MODALITE_NON_FEUILLE', indices: [7], modalite: 'FR-FISCALE' },
+          { code: 'MODALITES_MEME_AXE', indices: [4, 5], axe: 'AXE-OPERATEUR' },
         ],
       },
     })
@@ -53,9 +51,7 @@ describe('traduireErreursBatch', () => {
       'Doublon DEPT-84 / OP-ORANGE / 2024-01-15 (lignes 2, 3).',
       'Modalité inconnue « OP-XXX » (ligne 4).',
       'Modalité « FR-TVA » d’un axe que l’indicateur ne déclare pas (ligne 5).',
-      'Plusieurs modalités de l’axe « AXE-OPERATEUR » (ligne 6).',
-      'Modalité manquante pour l’axe « AXE-OPERATEUR » (lignes 7, 8).',
-      'Modalité « FR-FISCALE » non saisissable : sa valeur se calcule à partir de ses sous-modalités (ligne 9).',
+      'Plusieurs modalités de l’axe « AXE-OPERATEUR » (lignes 6, 7).',
     ])
   })
 })
@@ -65,14 +61,14 @@ describe('traduireErreursBatch : nom des axes', () => {
     const messages = traduireErreursBatch({
       details: {
         errors: [
-          { code: 'MODALITE_MANQUANTE', indices: [0], axe: 'AXE-OPERATEUR' },
+          { code: 'MODALITES_MEME_AXE', indices: [0], axe: 'AXE-OPERATEUR' },
           { code: 'MODALITES_MEME_AXE', indices: [1], axe: 'AXE-INCONNU' },
         ],
       },
       axes: [{ id: 'AXE-OPERATEUR', nom: 'Opérateur' }],
     })
     expect(messages).toEqual([
-      'Modalité manquante pour l’axe « Opérateur » (ligne 2).',
+      'Plusieurs modalités de l’axe « Opérateur » (ligne 2).',
       'Plusieurs modalités de l’axe « AXE-INCONNU » (ligne 3).',
     ])
   })

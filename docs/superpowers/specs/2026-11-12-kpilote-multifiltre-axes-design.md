@@ -51,7 +51,7 @@ Ces termes sont fixés. Ils valent pour le code, la doc et les tickets.
 | **Niveau** (d'axe) | Un étage d'un axe imbriqué : Famille → Type de fraude. Un axe plat a un seul niveau. Dans le code : `NiveauAxe`.                      | Code, admin                                                                                                         |
 | **Combinaison**    | L'ensemble des modalités qui précisent une valeur, au plus une par axe. La combinaison vide = aucune modalité.                        | Code, base                                                                                                          |
 | **Cellule**        | Le point qui porte une valeur : un individu + une combinaison. Concept de domaine, pas de table.                                      | Code                                                                                                                |
-| **Marginale**      | Le « Tous » d'un axe, calculé à la lecture, jamais stocké.                                                                            | Code, doc. À l'écran : « Tous » dans les sélecteurs, « Ensemble » / « tous opérateurs confondus » dans les légendes |
+| **Marginale**      | Le « Tous » d'un axe. Calculée à la lecture sur un axe en SUM ou AVG ; saisie et lue telle quelle sur un axe sans calcul (NONE, PIL-2152).                                                                            | Code, doc. À l'écran : « Tous » dans les sélecteurs, « Ensemble » / « tous opérateurs confondus » dans les légendes |
 
 Termes à **ne pas** employer :
 
@@ -75,12 +75,12 @@ Termes à **ne pas** employer :
 | D6  | Le taux de progression d'un indicateur à axes se calcule sur la **marginale** (tous les axes à « Tous ») divisée par l'objectif de l'individu. Pas de taux pour une modalité.                                                                                                                                                          |
 | D7  | **Combinaisons partagées** entre indicateurs, identifiant **uuid**, **clés étrangères** vers les modalités (pas de clé texte), une **ligne « combinaison vide » globale**.                                                                                                                                                             |
 | D8  | **Ordre d'agrégation : chemin 1** (arbitrage du point n°1, commentaire de PIL-1963). On combine d'abord les axes au grain territorial le plus fin, puis on remonte la hiérarchie territoriale existante. Entre plusieurs axes : l'ordre de déclaration sur l'indicateur, réglable dans l'admin (proposition du point n°2 de PIL-1963). |
-| D9  | On ne **saisit** que sur des modalités **feuilles**. Les niveaux parents et la marginale se calculent.                                                                                                                                                                                                                                 |
+| D9  | ~~On ne **saisit** que sur des modalités **feuilles**. Les niveaux parents et la marginale se calculent.~~ Révisée par PIL-2152 : une valeur se **saisit à tout niveau** d'un axe, marginale comprise. Sur un axe en SUM ou AVG, les niveaux parents et la marginale se calculent, et une saisie à ces niveaux est gardée mais pas lue. Sur un axe sans calcul (NONE), chaque niveau se lit tel qu'il est saisi. Règle 7 bis de `docs/taux-progression.md`.                                                                                                                                                                                                                                 |
 | D10 | Fiche indicateur : un sélecteur par axe, **comparaison** (médiane, min, max) et **carte** pour une modalité, graphique « **Décomposer par** ».                                                                                                                                                                                         |
 | D11 | **Hors périmètre** : sélecteur de modalité sur les tableaux de bord `/indicateurs` et les collections (donc pas de `nonApplicable`), cloisonnement des droits par modalité, commentaires et confiance par modalité.                                                                                                                    |
 | D12 | **Pas de feature flag.** Chaque PR part en prod telle quelle. Tant qu'aucun indicateur n'a d'axe, rien ne change pour l'existant. La prod kpilote ne contient que des données fictives manipulées par l'équipe.                                                                                                                        |
 | D13 | Déclaration des axes d'un indicateur par un champ `axes` optionnel de `PUT /indicateurs/{id}` (absent = inchangé). La route dédiée envisagée au départ protégeait le contrat de pilote-ppg, dont la synchronisation a été supprimée (#2668).                                                                                           |
-| D14 | **Une fonction par axe et par indicateur** (SUM ou AVG), appliquée à chaque niveau de l'axe puis à « Tous ». Pas de fonction par niveau : les niveaux d'un axe découpent la même population, aucun cas réaliste ne demande de les mélanger. Pas de NONE : on ne saisit que sur des feuilles (D9).                                      |
+| D14 | **Une fonction par axe et par indicateur** (SUM ou AVG), appliquée à chaque niveau de l'axe puis à « Tous ». Pas de fonction par niveau : les niveaux d'un axe découpent la même population, aucun cas réaliste ne demande de les mélanger. ~~Pas de NONE : on ne saisit que sur des feuilles (D9).~~ NONE ajouté par PIL-2152 : aucun niveau de l'axe ne se calcule, chacun se saisit (D9 révisée).                                      |
 
 ---
 
@@ -146,12 +146,13 @@ valeur, le moteur pose trois questions dans l'ordre et s'arrête à la première
    de son référentiel n'est pas NONE (PACA à partir du 84 et du 13). Le moteur calcule alors la même cellule,
    avec les mêmes modalités, pour chaque individu enfant, puis combine avec la fonction du référentiel. C'est le
    calcul existant.
-2. **Sinon, reste-t-il un axe à « Tous » ou sur une modalité parente ?** Cela n'arrive qu'à un individu saisi :
-   sans individu enfant, ou dont le référentiel a la fonction NONE. Le moteur descend alors cet axe d'un niveau,
-   ne garde que les modalités observées pour cet individu, et combine avec la fonction de l'axe (détail
-   ci-dessous).
-3. **Sinon, la cellule est entièrement précisée** : c'est une saisie, sur une modalité feuille de chaque axe
-   (D9). Le moteur lit la valeur. Sans axe, on arrive directement ici.
+2. **Sinon, reste-t-il un axe calculé (SUM, AVG) à « Tous » ou sur une modalité parente ?** Cela n'arrive
+   qu'à un individu saisi : sans individu enfant, ou dont le référentiel a la fonction NONE. Le moteur descend
+   alors cet axe d'un niveau, ne garde que les modalités observées pour cet individu, et combine avec la
+   fonction de l'axe (détail ci-dessous). Un axe sans calcul (NONE) ne se descend jamais.
+3. **Sinon, la cellule est une saisie** : une modalité feuille sur chaque axe calculé, et n'importe quel niveau,
+   marginale comprise, sur un axe sans calcul (D9 révisée par PIL-2152). Le moteur lit la valeur. Sans axe, on
+   arrive directement ici.
 
 ### La question 2 en détail
 
@@ -222,7 +223,8 @@ Vaucluse (84) et Bouches-du-Rhône (13). Valeurs : 84 × France Travail = 1, 84 
 - Écritures `PUT /indicateurs/{id}/valeurs` et `valeurs:batch` : champ optionnel `modalites` en plus de
   `individu`. Format historique `{individu, date, valeur}` inchangé pour un indicateur sans axe.
 - Nouvelles erreurs : `MODALITE_MANQUANTE`, `MODALITE_INCONNUE`, `AXE_NON_DECLARE`, saisie sur une modalité non
-  feuille, doublon dans un lot.
+  feuille, doublon dans un lot. `MODALITE_MANQUANTE` et `MODALITE_NON_FEUILLE` ont disparu avec PIL-2152 : une
+  cellule accepte la marginale et les modalités parentes.
 - Rétrocompatibilité : les réponses existantes ne changent pas ; seuls des champs s'ajoutent.
 
 ---
@@ -287,7 +289,9 @@ Pour lire un fichier du POC : `git show origin/claude/individu-dimension-poc-f01
 4. ~~**Total connu, ventilation partielle.**~~ Tranché (2026-11-17, PIL-1994) : pas de cas particulier. Sur un
    indicateur à axes, on ne saisit que sur une combinaison complète de modalités feuilles (D9) : un total
    ventilé en partie est une saisie invalide. Le moteur ne change pas. Qui veut porter un écart crée une
-   modalité feuille dédiée (ex. « Non ventilé ») dans l'admin ; rien ne le suggère dans l'API.
+   modalité feuille dédiée (ex. « Non ventilé ») dans l'admin ; rien ne le suggère dans l'API. Révisé par
+   PIL-2152 : un total se saisit désormais sur la marginale. Sur un axe sans calcul, il est lu tel quel ; sur un
+   axe calculé, il est gardé mais la marginale affichée reste le calcul.
 
 ---
 

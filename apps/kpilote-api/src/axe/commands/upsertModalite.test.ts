@@ -235,6 +235,34 @@ describe.concurrent('upsertModalite', () => {
   )
 
   it(
+    'ne compte pas les valeurs d’un indicateur qui ne calcule pas l’axe',
+    integrationTest(async () => {
+      const { axePublicId } = await axeImbrique()
+      const sociale = await fixtures.modalite({
+        nom: 'Fraude sociale',
+        niveau: { axe: { publicId: axePublicId }, ordre: 1 },
+      })
+      const indicateur = { publicId: testIndicateurId() }
+      await fixtures.indicateurAxe({ indicateur, axe: { publicId: axePublicId }, fonction: 'NONE' })
+      await fixtures.valeurAvancement({
+        indicateur,
+        individu: { publicId: testIndividuId() },
+        combinaison: { modalites: [sociale] },
+      })
+
+      const result = await runAsAdmin('principal-upsert-modalite-parent-axe-sans-calcul', () =>
+        upsertModalite({
+          axePublicId,
+          publicId: testModaliteId(),
+          body: { nom: 'Cotisations', parent: sociale.publicId },
+        }),
+      )
+
+      expect(result.isOk()).toBe(true)
+    }),
+  )
+
+  it(
     'compte les valeurs saisies sur une combinaison de plusieurs axes',
     integrationTest(async () => {
       const { axePublicId } = await axeImbrique()

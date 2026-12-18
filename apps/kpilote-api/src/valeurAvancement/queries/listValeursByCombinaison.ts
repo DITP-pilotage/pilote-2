@@ -30,7 +30,7 @@ export type ListValeursByCombinaisonError = {
   max: number
 }
 
-// Toutes les sélections du cube : pour chaque axe, « Tous » (axe absent de la sélection) ou
+// Toutes les sélections du cube : pour chaque axe, la marginale (axe absent de la sélection) ou
 // l'une de ses modalités, feuille ou parente.
 const buildSelections = ({
   axeIds,
@@ -124,7 +124,7 @@ const performList = async ({
   return ok({ items })
 }
 
-// Les séries de toutes les combinaisons d'un individu (« Tous », modalités parentes et
+// Les séries de toutes les combinaisons d'un individu (marginale, modalités parentes et
 // feuilles, sur chaque axe), calculées par le même moteur que `listValeursForIndicateur`.
 export const listValeursByCombinaison = ({
   indicateurPublicId,

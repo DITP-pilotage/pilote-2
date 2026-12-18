@@ -57,4 +57,28 @@ export const axesSeed: ReadonlyArray<{
       },
     ],
   },
+  {
+    publicId: 'AXE-TRANCHE-AGE',
+    nom: 'Âge en sortie de formation',
+    description: 'Classes d’âge et leurs tranches.',
+    niveaux: ['Classe d’âge', 'Tranche'],
+    modalites: [
+      {
+        publicId: 'TRANCHE-JEUNES',
+        nom: 'Jeunes',
+        enfants: [
+          { publicId: 'TRANCHE-16-17', nom: '16-17 ans' },
+          { publicId: 'TRANCHE-18-25', nom: '18-25 ans' },
+        ],
+      },
+      {
+        publicId: 'TRANCHE-ADULTES',
+        nom: 'Adultes',
+        enfants: [
+          { publicId: 'TRANCHE-26-44', nom: '26-44 ans' },
+          { publicId: 'TRANCHE-45-64', nom: '45-64 ans' },
+        ],
+      },
+    ],
+  },
 ]

@@ -311,6 +311,87 @@ describe('buildGrapheSerie — deux axes', () => {
   })
 })
 
+// --- Axe sans calcul (NONE, PIL-2152) ----------------------------------------
+
+describe('buildGrapheSerie — axe sans calcul', () => {
+  const AGE = 'age'
+  const OP = 'op'
+  const modalitesAge = [
+    modalite('jeunes', AGE),
+    modalite('j1015', AGE, 'jeunes'),
+    modalite('j1520', AGE, 'jeunes'),
+    modalite('vieux', AGE),
+    modalite('v3040', AGE, 'vieux'),
+    modalite('v4050', AGE, 'vieux'),
+  ]
+  const ages = (valeurs: ReadonlyArray<Valeur>) =>
+    cube({
+      fonctionReg: 'SUM',
+      axes: [{ id: AGE, fonction: 'NONE' }],
+      modalites: modalitesAge,
+      valeurs,
+    })
+
+  it('lit chaque niveau tel qu’il est saisi, sans le recalculer', async () => {
+    const graphe = ages([
+      { individu: D84, modalites: { [AGE]: 'j1015' }, valeur: 10 },
+      { individu: D84, modalites: { [AGE]: 'j1520' }, valeur: 20 },
+      { individu: D84, modalites: { [AGE]: 'jeunes' }, valeur: 40 },
+      { individu: D84, modalites: { [AGE]: 'v3040' }, valeur: 5 },
+      { individu: D84, modalites: {}, valeur: 100 },
+    ])
+
+    expect(await lastPointOf(graphe, D84)).toMatchObject({
+      type: 'saisie',
+      valeur: new Decimal(100),
+    })
+    expect(await valeurOf(graphe, D84, { [AGE]: 'jeunes' })).toBe(40)
+    expect(await valeurOf(graphe, D84, { [AGE]: 'j1015' })).toBe(10)
+  })
+
+  it('laisse vide un niveau qui n’a pas de saisie, même si ses enfants en ont', async () => {
+    const graphe = ages([
+      { individu: D84, modalites: { [AGE]: 'v3040' }, valeur: 5 },
+      { individu: D84, modalites: { [AGE]: 'v4050' }, valeur: 15 },
+    ])
+
+    expect(await lastPointOf(graphe, D84, { [AGE]: 'vieux' })).toBeUndefined()
+    expect(await lastPointOf(graphe, D84)).toBeUndefined()
+  })
+
+  it('combine la hiérarchie des individus sur la sélection : PACA = 100 + 50', async () => {
+    const graphe = ages([
+      { individu: D84, modalites: {}, valeur: 100 },
+      { individu: D13, modalites: {}, valeur: 50 },
+    ])
+
+    expect(await valeurOf(graphe, PACA)).toBe(150)
+  })
+
+  it('avec un axe calculé, ne détaille que lui, et lit l’axe sans calcul tel quel', async () => {
+    const graphe = cube({
+      fonctionReg: 'SUM',
+      axes: [
+        { id: AGE, fonction: 'NONE' },
+        { id: OP, fonction: 'SUM' },
+      ],
+      modalites: [...modalitesAge, modalite('ft', OP), modalite('caf', OP)],
+      valeurs: [
+        { individu: D84, modalites: { [OP]: 'ft' }, valeur: 5 },
+        { individu: D84, modalites: { [AGE]: 'j1015', [OP]: 'caf' }, valeur: 1 },
+      ],
+    })
+
+    // La CAF n'a de saisie que sur 10-15 : elle n'est pas attendue sous « Tous » les âges.
+    expect(await lastPointOf(graphe, D84)).toMatchObject({
+      valeur: new Decimal(5),
+      couverture: { nbEnfantsAvecValeur: 1, nbEnfantsTotal: 1 },
+    })
+    expect(await valeurOf(graphe, D84, { [AGE]: 'j1015' })).toBe(1)
+    expect(await lastPointOf(graphe, D84, { [AGE]: 'jeunes' })).toBeUndefined()
+  })
+})
+
 describe('buildGrapheSerie — individus déjà résolus', () => {
   it('ne construit rien sous un individu déjà résolu, qui reste un nœud dérivé', () => {
     const REF_PAYS = 'ref-pays'
