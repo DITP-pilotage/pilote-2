@@ -19,7 +19,7 @@ import {
   testRegIds,
 } from '@/test/randomIds'
 import { loadLastPointsByIndicateur } from '@/valeurAvancement/loadLastPointsByIndicateur'
-import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
+import { loadSeriesByIndividu } from '@/valeurAvancement/loadSeries'
 
 const LAST_POINT_COUNT = 2
 
@@ -186,7 +186,7 @@ const lastPointsOf = async ({
   indicateurId: string
   individu: IndividuRef
 }) => {
-  const { serieOf } = await loadResolveSerieContext({
+  const { serieOf } = await loadSeriesByIndividu({
     indicateurId,
     individusCibles: [individu],
     dateTrunc: 'month',

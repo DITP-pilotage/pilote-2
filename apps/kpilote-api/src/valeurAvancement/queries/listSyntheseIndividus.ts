@@ -18,7 +18,7 @@ import { type IndividuRef } from '@/individu/individuRef'
 import { computeEcartMediane } from '@/valeurAvancement/computeEcartMediane'
 import { computeMediane } from '@/valeurAvancement/computeMediane'
 import { computeVariation } from '@/valeurAvancement/computeVariation'
-import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
+import { loadSeriesByIndividu } from '@/valeurAvancement/loadSeries'
 import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 // Aligné sur listValeursForIndicateur : on raisonne sur les buckets mensuels
@@ -60,7 +60,7 @@ export const listSyntheseIndividus = (
 // Pour chaque individu demandé : variation (derniers 2 buckets de sa série) et
 // écart à la médiane des dernières valeurs des pairs de son référentiel.
 // Saisie pour les feuilles, dérivée pour les agrégés — on réutilise le moteur
-// de séries : un seul `loadResolveSerieContext` couvre la population complète
+// de séries : un seul `loadSeriesByIndividu` couvre la population complète
 // des référentiels concernés, en ne chargeant que les deux dernières saisies
 // de chaque cellule. Comme pour les valeurs remarquables, la "dernière valeur" est
 // le dernier bucket de la série calculée (pas d'alignement sur une date pivot).
@@ -89,7 +89,7 @@ const buildSynthese = async ({
 
   const dateTrunc: DateTrunc = query.dateTrunc ?? DEFAULT_DATE_TRUNC
   const startedAt = performance.now()
-  const { serieOf, allNodes } = await loadResolveSerieContext({
+  const { serieOf, allNodes } = await loadSeriesByIndividu({
     indicateurId: indicateur.id,
     individusCibles: population,
     dateTrunc,

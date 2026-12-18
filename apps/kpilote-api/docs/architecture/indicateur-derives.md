@@ -49,9 +49,9 @@ HTTP route  ─►  use case          ─►  functional core      ◄──  Ty
 
 Trois responsabilités séparées :
 
-- **Use case** (`queries/listValeursForIndicateur.ts`) — permissions et conversion des points. Le chargement (arbre, liens indicateur↔référentiel, saisies tronquées) passe par `loadResolveSerieContext.ts`. Aucun calcul métier.
+- **Use case** (`queries/listValeursForIndicateur.ts`) — permissions et conversion des points. Le chargement (arbre, liens indicateur↔référentiel, saisies tronquées) passe par `loadSeries.ts`. Aucun calcul métier.
 - **Functional core** (`grapheCalcul.ts` + `serieCellule.ts`) — algorithme pur, sans Prisma. `buildGrapheCalcul` construit le graphe des cellules (individu × modalités fixées) ; `computeSerieCellule` en calcule les séries. Mémoïsé par `noeud.key`.
-- **TypedSQL** (`prisma/sql/getValeursTronqueesForIndividus.sql`) — charge les saisies pré-tronquées et pré-dédoublonnées d'une fratrie (les enfants directs d'un même parent), une requête par fratrie que le calcul atteint, limitée aux N dernières saisies par cellule quand la lecture ne demande que les derniers points (`loadResolveSerieContext.ts`).
+- **TypedSQL** (`prisma/sql/getValeursTronqueesForIndividus.sql`) — charge les saisies pré-tronquées et pré-dédoublonnées d'une fratrie (les enfants directs d'un même parent), une requête par fratrie que le calcul atteint, limitée aux N dernières saisies par cellule quand la lecture ne demande que les derniers points (`loadSeries.ts`).
 
 Le découpage isole le calcul (testable sans DB) du chargement (testable par tests d'intégration).
 
@@ -60,7 +60,7 @@ Le découpage isole le calcul (testable sans DB) du chargement (testable par tes
 `buildSeries` (`listValeursForIndicateur.ts`) déroule trois phases :
 
 1. **Résolution des cibles** — `loadIndividusByPublicId` traduit les `publicId` demandés en `id` internes + `referentielId`.
-2. **Chargement et calcul, fratrie par fratrie** — `loadResolveSerieContext` :
+2. **Chargement et calcul, fratrie par fratrie** — `loadSeriesByIndividu` :
    - charge la hiérarchie (`loadSousArbre`, BFS itératif niveau par niveau sur la table `relation`) et les fonctions d'agrégation (`loadFonctionsAgregation`, map `referentielId → FonctionAgregation`) ;
    - descend sous un individu seulement si son référentiel agrège, charge les saisies d'une fratrie (les enfants directs d'un même parent) en une requête `$queryRawTyped`, déjà groupées par bucket, calcule le parent avec le moteur, puis oublie ce qui n'est pas une cible ;
    - ne passe par le moteur que les sélections observées de chaque individu (une combinaison saisie de l'individu ou d'un de ses descendants tombe dessous) et ne reconstruit pas le graphe sous un individu déjà calculé (`resolvedIndividuIds`) : une lecture de tout le cube (`loadSeriesBySelection`) demande des centaines de sélections, la plupart jamais saisies ;
@@ -69,7 +69,7 @@ Le découpage isole le calcul (testable sans DB) du chargement (testable par tes
 
 La mémoire d'une requête est celle d'une fratrie et des séries gardées, pas celle de tout le sous-arbre.
 
-Le chargement suit un plan (`planResolution`) : la liste des lots, chacun une fratrie (ou un paquet de cibles saisies), dans l'ordre du calcul. Ce plan ne dépend que de la hiérarchie et des fonctions d'agrégation ; `runResolutionStep` calcule un lot à partir de saisies déjà chargées. `loadResolveSerieContext` lit les saisies de chaque lot puis le calcule.
+Le chargement suit un plan (`planResolution`) : la liste des lots, chacun une fratrie (ou un paquet de cibles saisies), dans l'ordre du calcul. Ce plan ne dépend que de la hiérarchie et des fonctions d'agrégation ; `runResolutionStep` calcule un lot à partir de saisies déjà chargées. `loadSeriesByIndividu` lit les saisies de chaque lot puis le calcule.
 
 `loadLastPointsByIndicateur` lit les derniers points de plusieurs indicateurs, chacun sur son individu lu (le bloc « En un coup d'œil » du tableau de bord) :
 - la hiérarchie vient de l'appelant (`loadReadingsHierarchy`) : un sous-arbre par individu lu distinct et les fonctions d'agrégation de tous les indicateurs, chargés une fois et partagés avec la lecture des objectifs ; les axes se lisent en deux requêtes pour tous (`loadAxesByIndicateur`) ;

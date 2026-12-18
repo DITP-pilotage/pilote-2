@@ -110,7 +110,7 @@ const runGroupStep = async ({
 // Les N derniers points de la série de chaque indicateur sur son individu lu, par id
 // d'indicateur ; une série vide sans valeur. Un indicateur ne se lit qu'une fois.
 //
-// Même calcul que `loadResolveSerieContext` pour chacun, mais une seule lecture : la
+// Même calcul que `loadSeriesByIndividu` pour chacun, mais une seule lecture : la
 // hiérarchie fournie par l'appelant, les axes en deux requêtes pour tous, puis les lots
 // de tous les indicateurs déroulés ensemble, tour par tour. À chaque tour, une requête
 // par fratrie pour tous ceux qui la lisent à ce tour, et les requêtes du tour en

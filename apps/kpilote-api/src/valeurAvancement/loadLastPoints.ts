@@ -1,7 +1,7 @@
 import { type DateTrunc } from '@pilote/kpilote-shared/dates'
 
 import { type IndividuRef } from '@/individu/individuRef'
-import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
+import { loadSeriesByIndividu } from '@/valeurAvancement/loadSeries'
 import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 // Dernier point de la série d'un individu et le précédent, saisis ou agrégés :
@@ -15,7 +15,7 @@ export const loadLastPoints = async ({
   individu: IndividuRef
   dateTrunc: DateTrunc
 }): Promise<{ last: PointInterne; previous: PointInterne | undefined } | null> => {
-  const { serieOf } = await loadResolveSerieContext({
+  const { serieOf } = await loadSeriesByIndividu({
     indicateurId,
     individusCibles: [individu],
     dateTrunc,

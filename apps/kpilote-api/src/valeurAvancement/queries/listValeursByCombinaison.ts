@@ -17,7 +17,7 @@ import { NotFoundError } from '@/framework/errors/AppError'
 import { db } from '@/framework/persistence/dbStore'
 import { loadIndividusByPublicId } from '@/indicateur/loadIndicateurIndividuContext'
 import { withIndicateurReadPermission } from '@/indicateur/permissions'
-import { loadSeriesBySelection } from '@/valeurAvancement/loadResolveSerieContext'
+import { loadSeriesBySelection } from '@/valeurAvancement/loadSeries'
 import { toValeurAvancementSummaryApiModel } from '@/valeurAvancement/utils'
 
 const DEFAULT_DATE_TRUNC: DateTrunc = 'month'

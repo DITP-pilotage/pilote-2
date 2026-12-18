@@ -39,7 +39,7 @@ import {
   loadReferentielsWithIndividus,
   type ReferentielWithIndividus,
 } from '@/valeurAvancement/loadReferentielsWithIndividus'
-import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
+import { loadSeriesByIndividu } from '@/valeurAvancement/loadSeries'
 import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 /** L'indicateur s'il existe et que le principal peut le lire, `null` sinon : l'API ne distingue pas. */
@@ -99,7 +99,7 @@ const readSeries = async ({
   indicateurId: string
   referentiels: ReadonlyArray<ReferentielWithIndividus>
 }): Promise<Series> => {
-  const { serieOf } = await loadResolveSerieContext({
+  const { serieOf } = await loadSeriesByIndividu({
     indicateurId,
     individusCibles: referentiels.flatMap((referentiel) => referentiel.individus),
     dateTrunc: DATE_TRUNC,

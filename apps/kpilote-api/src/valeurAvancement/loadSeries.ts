@@ -17,14 +17,11 @@ import { runResolutionStep } from '@/valeurAvancement/runResolutionStep'
 import { type PointInterne } from '@/valeurAvancement/serieCellule'
 import { type SerieWindow } from '@/valeurAvancement/serieWindow'
 
-// Son test la lit depuis ce fichier.
-export { keepLastPoints } from '@/valeurAvancement/serieWindow'
-
 // Les lectures de séries d'un indicateur : série entière, derniers points, premier point, ou
 // plusieurs sélections d'un même individu. Toutes passent par `resolveSeries`, qui déroule le
 // plan des lots (`planResolution`) et calcule chacun (`runResolutionStep`).
 
-export type SerieContext = {
+export type SeriesByIndividu = {
   // Série d'un individu cible sur la sélection demandée ; vide s'il n'a aucune valeur.
   serieOf: (individu: IndividuRef) => ReadonlyArray<PointInterne>
   allNodes: Map<string, IndividuRef>
@@ -72,7 +69,7 @@ const loadResolutionMetadata = async ({
 //
 // `window` : les points demandés. Une lecture limitée reste juste parce que les
 // extrémités d'une cellule dérivée ne dépendent que des extrémités de ses enfants,
-// cf. `loadResolveSerieContext` et `loadFirstPoints`.
+// cf. `loadSeriesByIndividu` et `loadFirstPoints`.
 const resolveSeries = async ({
   indicateurId,
   individusCibles,
@@ -113,12 +110,12 @@ const resolveSeries = async ({
 // la série entière. Les N derniers points d'une cellule dérivée ne dépendent que des
 // N derniers points de ses enfants (le report prend la dernière valeur connue
 // de chaque enfant), donc on ne charge que les N dernières saisies par cellule.
-export const loadResolveSerieContext = async ({
+export const loadSeriesByIndividu = async ({
   lastPointCount = null,
   selection = new Map(),
   ...params
 }: ResolveSeriesParams &
-  SelectionParams & { lastPointCount?: number | null }): Promise<SerieContext> => {
+  SelectionParams & { lastPointCount?: number | null }): Promise<SeriesByIndividu> => {
   const { seriesByIndividu, allNodes } = await resolveSeries({
     ...params,
     selections: [selection],

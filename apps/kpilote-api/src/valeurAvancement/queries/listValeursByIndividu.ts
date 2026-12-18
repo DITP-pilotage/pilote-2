@@ -14,7 +14,7 @@ import { NotFoundError } from '@/framework/errors/AppError'
 import { db } from '@/framework/persistence/dbStore'
 import { loadIndividusByPublicId } from '@/indicateur/loadIndicateurIndividuContext'
 import { withIndicateurReadPermission } from '@/indicateur/permissions'
-import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
+import { loadSeriesByIndividu } from '@/valeurAvancement/loadSeries'
 import { toValeurAvancementSummaryApiModel } from '@/valeurAvancement/utils'
 
 const DEFAULT_DATE_TRUNC: DateTrunc = 'month'
@@ -43,7 +43,7 @@ const performList = async ({
 
   const individus = await loadIndividusByPublicId(params.individus)
   if (individus.length === 0) return ok({ items: [] })
-  const { serieOf } = await loadResolveSerieContext({
+  const { serieOf } = await loadSeriesByIndividu({
     indicateurId: indicateur.id,
     individusCibles: individus,
     dateTrunc: params.dateTrunc ?? DEFAULT_DATE_TRUNC,
