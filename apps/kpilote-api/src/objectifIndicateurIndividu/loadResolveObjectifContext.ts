@@ -14,13 +14,13 @@ import {
   type ReadingsHierarchy,
   sousArbreOf,
 } from '@/indicateur/loadIndicateurIndividuContext'
+import { type IndividuRef } from '@/individu/individuRef'
 import {
   type ObjectifSaisieBucketise,
   type PointObjectifInterne,
   resolveObjectifIndividu,
   type ResolveObjectifContext,
 } from '@/objectifIndicateurIndividu/resolveObjectifIndividu'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 
 export type ObjectifHierarchy = {
   indicateurId: string

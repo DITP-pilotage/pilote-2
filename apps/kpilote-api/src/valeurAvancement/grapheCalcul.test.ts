@@ -1,17 +1,18 @@
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 import { describe, expect, it } from 'vitest'
 
+import { buildCube } from '@/axe/cube'
 import { type AxeCalcul, type ModaliteCalcul } from '@/axe/modalites'
 import { compareBuckets, parseBucket } from '@/framework/bucket'
 import { Decimal } from '@/framework/decimal'
-import { buildGrapheSerie } from '@/valeurAvancement/buildGrapheSerie'
+import { type IndividuRef } from '@/individu/individuRef'
 import { celluleKey, type SaisiesCellule } from '@/valeurAvancement/cellule'
+import { buildGrapheCalcul } from '@/valeurAvancement/grapheCalcul'
 import {
-  type IndividuRef,
+  computeSerieCellule,
   type PointInterne,
-  resolveSerieNoeud,
   type SaisieTronquee,
-} from '@/valeurAvancement/resolveSerieNoeud'
+} from '@/valeurAvancement/serieCellule'
 
 // Exemples de la spec multifiltre (§5) et des points à arbitrer de PIL-1963.
 // Schémas : https://claude.ai/artifact/TduZuyP6atJ4bMZuQoHQQh
@@ -66,25 +67,25 @@ const cube = ({
     cellule.saisies.sort((a, b) => compareBuckets(a.bucket, b.bucket))
     cellules.set(key, cellule)
   }
-  return buildGrapheSerie({
-    individus: [PACA, D84, D13],
-    enfantsByParent: new Map([[PACA.id, [D84, D13]]]),
-    fonctionAgregationByReferentiel: new Map([[REF_REG, fonctionReg]]),
-    axes,
-    modalites,
+  return buildGrapheCalcul({
+    hierarchy: {
+      enfantsByParent: new Map([[PACA.id, [D84, D13]]]),
+      fonctionAgregationByReferentiel: new Map([[REF_REG, fonctionReg]]),
+    },
+    cube: buildCube({ axes, modalites }),
     cellules: [...cellules.values()],
     modalitesByCombinaison,
   })
 }
 
 const lastPointOf = async (
-  { graphe, noeud }: ReturnType<typeof cube>,
+  { graphe, cellule }: ReturnType<typeof cube>,
   individu: IndividuRef,
   selection: Record<string, string> = {},
 ): Promise<PointInterne | undefined> =>
   (
-    await resolveSerieNoeud({
-      noeud: noeud({ individu, selection: new Map(Object.entries(selection)) }),
+    await computeSerieCellule({
+      cellule: cellule({ individu, selection: new Map(Object.entries(selection)) }),
       graphe,
       cache: new Map(),
     })
@@ -103,7 +104,7 @@ const valeursPaca: Valeur[] = [
   { individu: D13, modalites: { [OPERATEUR]: 'ft' }, valeur: 3 },
 ]
 
-describe('buildGrapheSerie — un axe', () => {
+describe('buildGrapheCalcul — un axe', () => {
   const paca = (fonctionReg: 'SUM' | 'AVG', fonctionAxe: 'SUM' | 'AVG') =>
     cube({
       fonctionReg,
@@ -171,7 +172,7 @@ describe('buildGrapheSerie — un axe', () => {
 
 // --- Axe imbriqué sur trois niveaux ------------------------------------------
 
-describe('buildGrapheSerie — axe imbriqué', () => {
+describe('buildGrapheCalcul — axe imbriqué', () => {
   const FRAUDE = 'fraude'
   const graphe = cube({
     fonctionReg: 'SUM',
@@ -229,8 +230,11 @@ describe('buildGrapheSerie — axe imbriqué', () => {
       ],
     })
     const serieOf = async (selection: Record<string, string>) =>
-      resolveSerieNoeud({
-        noeud: withDates.noeud({ individu: D84, selection: new Map(Object.entries(selection)) }),
+      computeSerieCellule({
+        cellule: withDates.cellule({
+          individu: D84,
+          selection: new Map(Object.entries(selection)),
+        }),
         graphe: withDates.graphe,
         cache: new Map(),
       })
@@ -258,7 +262,7 @@ describe('buildGrapheSerie — axe imbriqué', () => {
 
 // --- Deux axes (point n°2 de PIL-1963) ----------------------------------------
 
-describe('buildGrapheSerie — deux axes', () => {
+describe('buildGrapheCalcul — deux axes', () => {
   const OP = 'op'
   const FR = 'fr'
   const modalitesDeuxAxes = [
@@ -313,7 +317,7 @@ describe('buildGrapheSerie — deux axes', () => {
 
 // --- Axe sans calcul (NONE, PIL-2152) ----------------------------------------
 
-describe('buildGrapheSerie — axe sans calcul', () => {
+describe('buildGrapheCalcul — axe sans calcul', () => {
   const AGE = 'age'
   const OP = 'op'
   const modalitesAge = [
@@ -392,32 +396,32 @@ describe('buildGrapheSerie — axe sans calcul', () => {
   })
 })
 
-describe('buildGrapheSerie — individus déjà résolus', () => {
-  it('ne construit rien sous un individu déjà résolu, qui reste un nœud dérivé', () => {
+describe('buildGrapheCalcul — individus déjà résolus', () => {
+  it('ne construit rien sous un individu déjà résolu, qui reste une cellule dérivée', () => {
     const REF_PAYS = 'ref-pays'
     const FRANCE: IndividuRef = { id: 'fr', publicId: 'FR', referentielId: REF_PAYS }
-    const { graphe, noeud } = buildGrapheSerie({
-      individus: [FRANCE, PACA, D84, D13],
-      enfantsByParent: new Map([
-        [FRANCE.id, [PACA]],
-        [PACA.id, [D84, D13]],
-      ]),
-      fonctionAgregationByReferentiel: new Map<string, FonctionAgregation>([
-        [REF_PAYS, 'SUM'],
-        [REF_REG, 'SUM'],
-      ]),
-      axes: [],
-      modalites: [],
+    const { graphe, cellule } = buildGrapheCalcul({
+      hierarchy: {
+        enfantsByParent: new Map([
+          [FRANCE.id, [PACA]],
+          [PACA.id, [D84, D13]],
+        ]),
+        fonctionAgregationByReferentiel: new Map<string, FonctionAgregation>([
+          [REF_PAYS, 'SUM'],
+          [REF_REG, 'SUM'],
+        ]),
+      },
+      cube: buildCube({ axes: [], modalites: [] }),
       cellules: [],
       modalitesByCombinaison: new Map(),
       resolvedIndividuIds: new Set([PACA.id]),
     })
 
-    const france = noeud({ individu: FRANCE })
-    const paca = noeud({ individu: PACA })
+    const france = cellule({ individu: FRANCE })
+    const paca = cellule({ individu: PACA })
 
-    expect(graphe.agregationByNoeud.get(france.key)?.enfants).toEqual([paca])
-    expect(graphe.agregationByNoeud.get(paca.key)).toEqual({ fonction: 'SUM', enfants: [] })
-    expect(graphe.agregationByNoeud.size).toBe(2)
+    expect(graphe.agregationByCellule.get(france.key)?.enfants).toEqual([paca])
+    expect(graphe.agregationByCellule.get(paca.key)).toEqual({ fonction: 'SUM', enfants: [] })
+    expect(graphe.agregationByCellule.size).toBe(2)
   })
 })

@@ -39,7 +39,7 @@ Les agents ne saisissent qu'à leur propre niveau. Tout le reste est reconstruit
 
 **1. La saisie est la seule donnée stockée.** Les valeurs agrégées, les taux et les taux de collection ne sont jamais enregistrés : ils sont calculés à chaque lecture. Il n'y a ni table dérivée, ni cache à invalider. Ajouter, corriger ou supprimer une saisie change tous les résultats à la lecture suivante. Une valeur et une valeur cible sont des décimaux à deux décimales.
 
-**2. Un individu est saisi ou agrégé, selon l'indicateur.** Un individu est agrégé s'il a au moins un enfant direct et que son référentiel est lié à l'indicateur avec une fonction d'agrégation autre que `NONE` (`getFonctionAgregationActive`). Sinon il est saisi. Ce n'est pas une propriété de l'individu : le même département peut être saisi pour un indicateur et sans objet pour un autre.
+**2. Un individu est saisi ou agrégé, selon l'indicateur.** Un individu est agrégé s'il a au moins un enfant direct et que son référentiel est lié à l'indicateur avec une fonction d'agrégation autre que `NONE` (`getFonctionAgregation`). Sinon il est saisi. Ce n'est pas une propriété de l'individu : le même département peut être saisi pour un indicateur et sans objet pour un autre.
 
 **3. La série d'un individu agrégé ignore ses propres saisies.** Si une région a des saisies alors que l'indicateur agrège les régions, elles ne sont pas lues : la série exposée est toujours la série calculée. Il n'y a qu'une source de vérité par individu et par indicateur. La saisie sur un individu agrégé n'est pas bloquée à l'écriture.
 
@@ -49,17 +49,17 @@ Les agents ne saisissent qu'à leur propre niveau. Tout le reste est reconstruit
 
 **6. Les valeurs agrégées se reportent de façon permissive.** À chaque bucket où au moins un enfant a une valeur, le parent a un point : il combine la dernière valeur connue de chaque enfant à cette date. Un enfant sans valeur connue est noté manquant, et le point expose sa couverture (enfants avec valeur sur enfants au total). On affiche l'information au plus tôt, quitte à ce qu'elle soit partielle et que cela se voie.
 
-**7. Les axes se combinent avant la hiérarchie des individus.** Pour un individu et une sélection de modalités, le graphe de calcul (`buildGrapheSerie`, `decideRule`) applique la première règle qui convient :
+**7. Les axes se combinent avant la hiérarchie des individus.** Pour un individu et une sélection de modalités, le graphe de calcul (`buildGrapheCalcul`, `sourceOf`) applique la première règle qui convient :
 
 1. l'individu est agrégé : ses enfants sont la même sélection chez chacun de ses individus enfants, combinés par la fonction du référentiel ;
-2. sinon, si un axe calculé (`SUM`, `AVG`) n'est pas sur une feuille, le nœud se calcule à partir du niveau du dessous de cet axe (« Tous » à partir des classes d'âge, « Jeunes » à partir de ses tranches), en ne prenant que les modalités qui ont des saisies pour cet individu, combinées par la fonction de l'axe. Avec deux axes à calculer, on descend d'abord le dernier déclaré : le calcul combine donc en premier les modalités du premier axe déclaré ;
-3. sinon, plus aucun axe n'est à calculer : on lit la valeur saisie sur le nœud. Sur un axe sans calcul (`NONE`), on arrive ici à n'importe quel niveau, « Tous » compris ; sur un axe calculé (`SUM`, `AVG`), seulement sur une feuille, ses autres niveaux passant par le point 2 (règle 7 bis).
+2. sinon, si un axe calculé (`SUM`, `AVG`) n'est pas sur une feuille, la cellule se calcule à partir du niveau du dessous de cet axe (« Tous » à partir des classes d'âge, « Jeunes » à partir de ses tranches), en ne prenant que les modalités qui ont des saisies pour cet individu, combinées par la fonction de l'axe. Avec deux axes à calculer, on descend d'abord le dernier déclaré : le calcul combine donc en premier les modalités du premier axe déclaré ;
+3. sinon, plus aucun axe n'est à calculer : on lit la valeur saisie sur la cellule. Sur un axe sans calcul (`NONE`), on arrive ici à n'importe quel niveau, « Tous » compris ; sur un axe calculé (`SUM`, `AVG`), seulement sur une feuille, ses autres niveaux passant par le point 2 (règle 7 bis).
 
 Sans sélection, la série d'un individu est « Tous » sur chaque axe.
 
 **7 bis. Une valeur se saisit à tout niveau d'un axe ; la méthode de calcul de l'axe décide si elle est lue.** On ne présuppose pas la règle qui donnerait un niveau agrégé (PIL-2152) : une saisie peut porter sur une modalité feuille ou parente, ou sur « Tous » (l'axe absent de la combinaison), en saisie manuelle comme en import. Sur un axe calculé (`SUM`, `AVG`), la saisie d'un niveau agrégé est gardée mais pas lue : la valeur calculée s'affiche, comme pour un individu agrégé (règle 3). Sur un axe sans calcul (`NONE`), chaque niveau se lit tel qu'il est saisi : rien ne le recalcule, rien ne vérifie la cohérence entre niveaux, et un niveau sans saisie reste vide même si ses enfants en ont. L'observation suit la même règle : sur un axe sans calcul, une saisie ne fait attendre que sa propre sélection (une saisie de « 10-15 ans » ne fait pas attendre « Jeunes »). La saisie qui n'est pas lue n'est pas chargée dans le graphe (`isCombinaisonLue`) : elle ne compte ni dans les sélections observées ni dans la couverture.
 
-**8. Le calcul est une fonction pure, le chargement suit le calcul.** `resolveSerieNoeud` ne touche pas à la base : il reçoit un graphe et des saisies. `loadResolveSerieContext` charge par lots, une fratrie à la fois, calcule le parent, puis oublie ce qui n'est pas demandé. Une lecture de plusieurs sélections pour un même individu (`loadSeriesBySelection`) les résout ensemble : chaque fratrie n'est chargée qu'une fois, et un nœud que plusieurs sélections partagent ne se calcule qu'une fois. Pour chaque individu, seules les sélections observées passent par le moteur : celles sous lesquelles tombe une combinaison saisie de l'individu ou d'un de ses descendants. Les autres n'ont aucun point et restent vides sans calcul. Sous un individu déjà calculé, le graphe ne reconstruit rien : sa série est relue telle quelle. La hiérarchie se parcourt en mémoire, sans requête récursive. Les lots d'une résolution (`planResolution`) ne dépendent que de la hiérarchie et des fonctions d'agrégation, pas des saisies : on les connaît avant toute lecture. Une lecture groupée de plusieurs indicateurs (`loadLastPointsByIndicateur`) en profite : elle déroule les lots de tous ses indicateurs ensemble et lit une fratrie en une seule requête pour tous ceux qui en sont au même point. Chaque indicateur garde son propre calcul ; seul le chargement est mis en commun, et le résultat est celui de sa lecture seule.
+**8. Le calcul est une fonction pure, le chargement suit le calcul.** `computeSerieCellule` ne touche pas à la base : il reçoit un graphe et des saisies. `loadSeriesByIndividu` charge par lots, une fratrie à la fois, calcule le parent, puis oublie ce qui n'est pas demandé. Une lecture de plusieurs sélections pour un même individu (`loadSeriesBySelection`) les résout ensemble : chaque fratrie n'est chargée qu'une fois, et une cellule que plusieurs sélections partagent ne se calcule qu'une fois. Pour chaque individu, seules les sélections observées passent par le moteur : celles sous lesquelles tombe une combinaison saisie de l'individu ou d'un de ses descendants. Les autres n'ont aucun point et restent vides sans calcul. Sous un individu déjà calculé, le graphe ne reconstruit rien : sa série est relue telle quelle. La hiérarchie se parcourt en mémoire, sans requête récursive. Les lots d'une résolution (`planResolution`) ne dépendent que de la hiérarchie et des fonctions d'agrégation, pas des saisies : on les connaît avant toute lecture. Une lecture groupée de plusieurs indicateurs (`loadLastPointsByIndicateur`) en profite : elle déroule les lots de tous ses indicateurs ensemble et lit une fratrie en une seule requête pour tous ceux qui en sont au même point. Chaque indicateur garde son propre calcul ; seul le chargement est mis en commun, et le résultat est celui de sa lecture seule.
 
 **9. Les filtres de dates s'appliquent en sortie.** `dateDebut` et `dateFin` ne restreignent pas le chargement : un point reporte une valeur qui peut être antérieure à la fenêtre. Ils filtrent les points calculés.
 
@@ -130,12 +130,16 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 
 | Règle | Fichier (sous `apps/kpilote-api/src`, sauf mention) |
 | --- | --- |
-| Saisi ou agrégé, fonctions `SUM` et `AVG` | `indicateur/resolveAgregation.ts` |
-| Graphe de calcul, règles des axes | `valeurAvancement/buildGrapheSerie.ts` |
+| Hiérarchie des individus, saisi ou agrégé | `indicateur/individuHierarchy.ts` (`getFonctionAgregation`) |
+| Fonctions `SUM` et `AVG` | `indicateur/resolveAgregation.ts` |
+| Graphe de calcul, règles des axes | `valeurAvancement/grapheCalcul.ts` |
 | Cellule saisissable (tout niveau d'un axe) | `axe/rules.ts` (`checkCelluleSaisissable`) |
-| Saisie lue ou ignorée selon la fonction de l'axe, sélections observées | `axe/observationsIndividu.ts` (`isCombinaisonLue`, `isCombinaisonInSelection`) |
-| Série d'un nœud, report permissif, couverture | `valeurAvancement/resolveSerieNoeud.ts` |
-| Chargement par lots, derniers points et premier point d'une série, séries de plusieurs sélections | `valeurAvancement/loadResolveSerieContext.ts` |
+| Positions d'un axe, combinaisons, saisie lue ou ignorée, combinaisons qu'une saisie alimente | `axe/cube.ts` (`isCombinaisonLue`, `isFedBy`, `listCombinaisonsFedBy`) |
+| Saisies d'un individu, cellules observées | `valeurAvancement/indexSaisies.ts` |
+| Série d'une cellule, report permissif, couverture | `valeurAvancement/serieCellule.ts` |
+| Lectures d'une série : entière, derniers points, premier point, plusieurs sélections | `valeurAvancement/loadSeries.ts` |
+| Lots d'une résolution, calcul d'un lot | `valeurAvancement/planResolution.ts`, `valeurAvancement/runResolutionStep.ts` (état partagé : `resolution.ts`) |
+| Sélections observées d'un individu | `valeurAvancement/observedSelections.ts` |
 | Derniers points de plusieurs indicateurs en une lecture groupée | `valeurAvancement/loadLastPointsByIndicateur.ts` ; objectifs : `resolveObjectifsByIndicateur` (`objectifIndicateurIndividu/loadResolveObjectifContext.ts`) |
 | Saisies tronquées par bucket | `prisma/sql/getValeursTronqueesForIndividus.sql` et `getPremieresValeursTronqueesForIndividus.sql` (sous `apps/kpilote-api`) |
 | Objectifs agrégés, report strict | `objectifIndicateurIndividu/resolveObjectifIndividu.ts` |
@@ -176,7 +180,7 @@ Les outils de l'assistant (`assistant/tools/getSyntheseIndicateur.ts`, `getEvolu
 
 `computeTauxProgressionPoints`, partagé par la série de taux, le dernier taux et le taux des collections, sépare le chargement du calcul :
 
-1. Il charge en parallèle les séries des individus (`loadResolveSerieContext`, fratrie par fratrie), les objectifs (`loadResolveObjectifContext`, en un lot) et, pour un indicateur à la baisse, les valeurs initiales (`loadValeursInitiales`, décidé par `needsValeurInitiale`).
+1. Il charge en parallèle les séries des individus (`loadSeriesByIndividu`, fratrie par fratrie), les objectifs (`loadResolveObjectifContext`, en un lot) et, pour un indicateur à la baisse, les valeurs initiales (`loadValeursInitiales`, décidé par `needsValeurInitiale`).
 2. Pour chaque individu, il lit sa série (`serieOf`) et ses objectifs, saisis ou agrégés (`resolveObjectifIndividu`), triés par date cible.
 3. `resolveTauxProgression`, pur, prend chaque point de la série : il écarte l'individu sans objectif, cherche l'objectif applicable (règle 12) et calcule le taux (règles 17 et 18). Il ne sait pas si une valeur ou un objectif est saisi ou agrégé.
 4. La query filtre ensuite les points par `dateDebut` et `dateFin` (règle 9), puis les trie par individu, puis par date.

@@ -23,12 +23,9 @@ import {
   testRegId,
   testRegIds,
 } from '@/test/randomIds'
-import {
-  keepLastPoints,
-  loadFirstPoints,
-  loadResolveSerieContext,
-} from '@/valeurAvancement/loadResolveSerieContext'
-import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { loadFirstPoints, loadSeriesByIndividu } from '@/valeurAvancement/loadSeries'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
+import { keepLastPoints } from '@/valeurAvancement/serieWindow'
 
 type Cibles = { indicateur: string; cibles: ReadonlyArray<string> }
 
@@ -53,7 +50,7 @@ const resolveSeries = async ({
   (publicId: string) => ReadonlyArray<PointInterne>
 > => {
   const { indicateurId, individusCibles, cibleOf } = await loadCibles(params)
-  const { serieOf } = await loadResolveSerieContext({
+  const { serieOf } = await loadSeriesByIndividu({
     indicateurId,
     individusCibles,
     dateTrunc: 'month',
@@ -128,7 +125,7 @@ const regionAuxSaisiesDecalees = async () => {
   return { indicateur, region, deptA, deptB }
 }
 
-describe.concurrent('loadResolveSerieContext', () => {
+describe.concurrent('loadSeriesByIndividu', () => {
   it(
     'calcule un individu agrégé à partir des saisies de ses enfants',
     integrationTest(async () => {

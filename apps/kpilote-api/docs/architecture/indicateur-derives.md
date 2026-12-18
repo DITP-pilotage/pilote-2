@@ -43,15 +43,15 @@ Exposer, pour un indicateur donné, la **série temporelle** de valeurs d'un ind
 
 ```
 HTTP route  ─►  use case          ─►  functional core      ◄──  TypedSQL
-/valeurs        listValeurs…ts        resolveSerieNoeud         getValeursTronquees…sql
+/valeurs        listValeurs…ts        computeSerieCellule       getValeursTronquees…sql
                 (orchestration I/O)   (pur, mémoïsé)            (bulk, par bucket)
 ```
 
 Trois responsabilités séparées :
 
-- **Use case** (`queries/listValeursForIndicateur.ts`) — permissions et conversion des points. Le chargement (arbre, liens indicateur↔référentiel, saisies tronquées) passe par `loadResolveSerieContext.ts`. Aucun calcul métier.
-- **Functional core** (`buildGrapheSerie.ts` + `resolveSerieNoeud.ts`) — algorithme pur, sans Prisma. `buildGrapheSerie` construit le graphe des nœuds (individu × modalités fixées) ; `resolveSerieNoeud` en calcule les séries. Mémoïsé par `noeud.key`.
-- **TypedSQL** (`prisma/sql/getValeursTronqueesForIndividus.sql`) — charge les saisies pré-tronquées et pré-dédoublonnées d'une fratrie (les enfants directs d'un même parent), une requête par fratrie que le calcul atteint, limitée aux N dernières saisies par cellule quand la lecture ne demande que les derniers points (`loadResolveSerieContext.ts`).
+- **Use case** (`queries/listValeursForIndicateur.ts`) — permissions et conversion des points. Le chargement (arbre, liens indicateur↔référentiel, saisies tronquées) passe par `loadSeries.ts`. Aucun calcul métier.
+- **Functional core** (`grapheCalcul.ts` + `serieCellule.ts`) — algorithme pur, sans Prisma. `buildGrapheCalcul` construit le graphe des cellules (individu × modalités fixées) ; `computeSerieCellule` en calcule les séries. Mémoïsé par `noeud.key`.
+- **TypedSQL** (`prisma/sql/getValeursTronqueesForIndividus.sql`) — charge les saisies pré-tronquées et pré-dédoublonnées d'une fratrie (les enfants directs d'un même parent), une requête par fratrie que le calcul atteint, limitée aux N dernières saisies par cellule quand la lecture ne demande que les derniers points (`loadSeries.ts`).
 
 Le découpage isole le calcul (testable sans DB) du chargement (testable par tests d'intégration).
 
@@ -60,7 +60,7 @@ Le découpage isole le calcul (testable sans DB) du chargement (testable par tes
 `buildSeries` (`listValeursForIndicateur.ts`) déroule trois phases :
 
 1. **Résolution des cibles** — `loadIndividusByPublicId` traduit les `publicId` demandés en `id` internes + `referentielId`.
-2. **Chargement et calcul, fratrie par fratrie** — `loadResolveSerieContext` :
+2. **Chargement et calcul, fratrie par fratrie** — `loadSeriesByIndividu` :
    - charge la hiérarchie (`loadSousArbre`, BFS itératif niveau par niveau sur la table `relation`) et les fonctions d'agrégation (`loadFonctionsAgregation`, map `referentielId → FonctionAgregation`) ;
    - descend sous un individu seulement si son référentiel agrège, charge les saisies d'une fratrie (les enfants directs d'un même parent) en une requête `$queryRawTyped`, déjà groupées par bucket, calcule le parent avec le moteur, puis oublie ce qui n'est pas une cible ;
    - ne passe par le moteur que les sélections observées de chaque individu (une combinaison saisie de l'individu ou d'un de ses descendants tombe dessous) et ne reconstruit pas le graphe sous un individu déjà calculé (`resolvedIndividuIds`) : une lecture de tout le cube (`loadSeriesBySelection`) demande des centaines de sélections, la plupart jamais saisies ;
@@ -69,7 +69,7 @@ Le découpage isole le calcul (testable sans DB) du chargement (testable par tes
 
 La mémoire d'une requête est celle d'une fratrie et des séries gardées, pas celle de tout le sous-arbre.
 
-Le chargement suit un plan (`planResolution`) : la liste des lots, chacun une fratrie (ou un paquet de cibles saisies), dans l'ordre du calcul. Ce plan ne dépend que de la hiérarchie et des fonctions d'agrégation ; `runResolutionStep` calcule un lot à partir de saisies déjà chargées. `loadResolveSerieContext` lit les saisies de chaque lot puis le calcule.
+Le chargement suit un plan (`planResolution`) : la liste des lots, chacun une fratrie (ou un paquet de cibles saisies), dans l'ordre du calcul. Ce plan ne dépend que de la hiérarchie et des fonctions d'agrégation ; `runResolutionStep` calcule un lot à partir de saisies déjà chargées. `loadSeriesByIndividu` lit les saisies de chaque lot puis le calcule.
 
 `loadLastPointsByIndicateur` lit les derniers points de plusieurs indicateurs, chacun sur son individu lu (le bloc « En un coup d'œil » du tableau de bord) :
 - la hiérarchie vient de l'appelant (`loadReadingsHierarchy`) : un sous-arbre par individu lu distinct et les fonctions d'agrégation de tous les indicateurs, chargés une fois et partagés avec la lecture des objectifs ; les axes se lisent en deux requêtes pour tous (`loadAxesByIndicateur`) ;
@@ -85,9 +85,9 @@ Le chargement suit un plan (`planResolution`) : la liste des lots, chacun une fr
 
 ### Distinction feuille / agrégé
 
-`getFonctionAgregationActive` (`indicateur/resolveAgregation.ts`) : un individu est agrégé pour cet indicateur s'il a **au moins un enfant direct** *et* que son référentiel est lié à l'indicateur avec une `fonctionAgregation ≠ NONE`. Sinon il est feuille — sa série, ce sont ses saisies. Pour un indicateur à axes, la série d'une feuille sur « Tous » ou sur une modalité parente est elle aussi dérivée quand l'axe a une méthode de calcul (`SUM`, `AVG`) : `buildGrapheSerie` (règle 2 de `decideRule`) la calcule à partir des modalités enfants observées, avec la fonction de l'axe. Sur un axe sans calcul (`NONE`), chaque niveau, « Tous » compris, est saisi : sa série, ce sont ses saisies.
+`getFonctionAgregation` (`indicateur/individuHierarchy.ts`) : un individu est agrégé pour cet indicateur s'il a **au moins un enfant direct** *et* que son référentiel est lié à l'indicateur avec une `fonctionAgregation ≠ NONE`. Sinon il est feuille — sa série, ce sont ses saisies. Pour un indicateur à axes, la série d'une feuille sur « Tous » ou sur une modalité parente est elle aussi dérivée quand l'axe a une méthode de calcul (`SUM`, `AVG`) : `buildGrapheCalcul` (`findAgregationAxe`) la calcule à partir des modalités enfants observées, avec la fonction de l'axe. Sur un axe sans calcul (`NONE`), chaque niveau, « Tous » compris, est saisi : sa série, ce sont ses saisies.
 
-Une valeur se saisit à tout niveau d'un axe (PIL-2152). Sur un axe calculé, la saisie d'un niveau agrégé est gardée mais pas lue : `withCombinaisonModalites` écarte les combinaisons que l'axe calcule (`isCombinaisonLue`), avant le graphe et le calcul des sélections observées. Sur un axe sans calcul, l'observation est exacte (`isCombinaisonInSelection`) : une saisie ne fait attendre que sa propre sélection sur cet axe.
+Une valeur se saisit à tout niveau d'un axe (PIL-2152). Sur un axe calculé, la saisie d'un niveau agrégé est gardée mais pas lue : `findCombinaisonSaisie` (`valeurAvancement/indexSaisies.ts`) écarte les combinaisons que l'axe calcule (`isCombinaisonLue`), pour le graphe comme pour les sélections observées. Les combinaisons qu'une saisie alimente se lisent dans le modèle du cube (`axe/cube.ts`, `feeds`) : sur un axe calculé, sa position et tous les niveaux au-dessus ; sur un axe sans calcul, sa position seule, donc une saisie ne fait attendre que sa propre sélection sur cet axe.
 
 Conséquence importante : si un individu intermédiaire (ex. région) a des saisies *mais* que l'indicateur est configuré avec `SUM` sur les régions, ses saisies sont **ignorées**. La série exposée est toujours la dérivée. Cela évite l'ambiguïté sémantique d'avoir deux sources de vérité, en attendant le blocage strict de la saisie côté commande.
 
@@ -97,7 +97,7 @@ Trivial : on prend la série déjà tronquée chargée depuis SQL et on emballe 
 
 ### Cas agrégé : combineLatest permissif
 
-Le cœur du système (`computeSerieDerivee`, `resolveSerieNoeud.ts`). Pour chaque enfant direct, on récupère récursivement sa série (feuille ou dérivée). On fusionne ensuite ces séries niveau par niveau, en répondant à la question : « à chaque date où *au moins un enfant* a une valeur connue, quelle est la somme des dernières valeurs connues de tous les enfants ? »
+Le cœur du système (`computeSerieDerivee`, `serieCellule.ts`). Pour chaque enfant direct, on récupère récursivement sa série (feuille ou dérivée). On fusionne ensuite ces séries niveau par niveau, en répondant à la question : « à chaque date où *au moins un enfant* a une valeur connue, quelle est la somme des dernières valeurs connues de tous les enfants ? »
 
 Mécanique en deux passes :
 
@@ -114,7 +114,7 @@ Mécanique en deux passes :
 
 ### Mémoïsation
 
-`resolveSerieNoeud` consulte un cache `Map<noeud.key, Point[]>` local à un lot. D'un lot à l'autre, les séries déjà résolues passent par `serieByIndividu` : un individu résolu n'est pas recalculé tant que sa série est gardée, et elle est oubliée dès qu'elle a servi si ce n'est pas une cible (un individu à deux parents, hors cibles, peut donc se calculer deux fois). Si `/valeurs?individus=FRANCE,REG-PACA` est appelé, la série de `REG-PACA` est calculée une seule fois — le calcul de FRANCE réutilise la série déjà résolue. La complexité d'un appel multi-cibles reste celle d'une seule passe sur l'arbre.
+`computeSerieCellule` consulte un cache `Map<cellule.key, Point[]>` local à un lot. D'un lot à l'autre, les séries déjà résolues passent par `serieByIndividu` : un individu résolu n'est pas recalculé tant que sa série est gardée, et elle est oubliée dès qu'elle a servi si ce n'est pas une cible (un individu à deux parents, hors cibles, peut donc se calculer deux fois). Si `/valeurs?individus=FRANCE,REG-PACA` est appelé, la série de `REG-PACA` est calculée une seule fois — le calcul de FRANCE réutilise la série déjà résolue. La complexité d'un appel multi-cibles reste celle d'une seule passe sur l'arbre.
 
 ### Dédoublonnage par bucket (côté SQL)
 
@@ -159,7 +159,7 @@ Le calcul reste en JS. La hiérarchie réelle est peu profonde (3-4 niveaux), le
 
 ### Functional core pur
 
-`resolveSerieNoeud` ne touche jamais Prisma. Toute la donnée nécessaire (nœuds agrégés et leurs enfants, saisies, fonctions d'agrégation) est passée dans un `GrapheSerie`. Tests purs rapides, le use case sert d'adaptateur I/O.
+`computeSerieCellule` ne touche jamais Prisma. Toute la donnée nécessaire (cellules agrégées et leurs enfants, saisies, fonctions d'agrégation) est passée dans un `GrapheCalcul`. Tests purs rapides, le use case sert d'adaptateur I/O.
 
 ### Carry-forward sans coupe à l'entrée
 

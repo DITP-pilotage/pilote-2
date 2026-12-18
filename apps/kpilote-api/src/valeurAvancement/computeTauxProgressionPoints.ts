@@ -3,17 +3,14 @@ import { type Temporal } from '@js-temporal/polyfill'
 import { type SensSouhaite } from '@pilote/kpilote-shared/indicateur'
 
 import { type BucketKey, compareBuckets } from '@/framework/bucket'
+import { type IndividuRef } from '@/individu/individuRef'
 import { loadResolveObjectifContext } from '@/objectifIndicateurIndividu/loadResolveObjectifContext'
 import {
   type PointObjectifInterne,
   type ResolveObjectifContext,
   resolveObjectifIndividu,
 } from '@/objectifIndicateurIndividu/resolveObjectifIndividu'
-import {
-  loadFirstPoints,
-  loadResolveSerieContext,
-} from '@/valeurAvancement/loadResolveSerieContext'
-import { type IndividuRef, type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { loadFirstPoints, loadSeriesByIndividu } from '@/valeurAvancement/loadSeries'
 import {
   findObjectifApplicable,
   needsValeurInitiale,
@@ -23,6 +20,7 @@ import {
   type ValeurBrute,
   type ValeurInitiale,
 } from '@/valeurAvancement/resolveTauxProgression'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 // Pipeline complet de calcul du taux de progression pour un indicateur et un
 // lot de cibles : charge les contextes (série dérivée + objectifs), résout
@@ -88,7 +86,7 @@ const loadTauxProgressionContext = async ({
   // Indicateur à axes : la série d'un individu est la marginale de chaque axe,
   // le taux est donc marginale / objectif de l'individu (D6).
   const [{ serieOf }, { ctx: objectifCtx }, loadedFirstPoints] = await Promise.all([
-    loadResolveSerieContext({
+    loadSeriesByIndividu({
       indicateurId,
       individusCibles,
       dateTrunc: dateTruncValeur,

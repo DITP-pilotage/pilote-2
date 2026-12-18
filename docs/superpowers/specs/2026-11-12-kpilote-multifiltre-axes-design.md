@@ -129,8 +129,8 @@ IND-102 · DEPT-84 · Fraude fiscale = TVA + IR.
 
 ### Un seul moteur, un seul graphe
 
-Tous les indicateurs passent par le même moteur (`resolveSerieNoeud`), qui calcule sur un graphe générique
-(`GrapheSerie`) construit par `buildGrapheSerie`. Sans axe, ce graphe ne fait que remonter la hiérarchie des
+Tous les indicateurs passent par le même moteur (`computeSerieCellule`), qui calcule sur un graphe générique
+(`GrapheCalcul`) construit par `buildGrapheCalcul`. Sans axe, ce graphe ne fait que remonter la hiérarchie des
 individus sur la combinaison vide : c'est le calcul d'aujourd'hui, à l'identique (snapshot des lectures :
 0 différence). Avec des axes, il les ajoute sous cette hiérarchie.
 

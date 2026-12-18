@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
+import { buildCube } from '@/axe/cube'
 import { parseBucket } from '@/framework/bucket'
 import { Decimal } from '@/framework/decimal'
-import { buildGrapheSerie } from '@/valeurAvancement/buildGrapheSerie'
+import { type IndividuRef } from '@/individu/individuRef'
+import { buildGrapheCalcul } from '@/valeurAvancement/grapheCalcul'
 import {
-  type GrapheSerie,
-  type IndividuRef,
-  type Noeud,
+  type CelluleRef,
+  computeSerieCellule,
+  type GrapheCalcul,
   type PointInterne,
-  resolveSerieNoeud,
   type SaisieTronquee,
-} from '@/valeurAvancement/resolveSerieNoeud'
+} from '@/valeurAvancement/serieCellule'
 
 const decimal = (valeur: number): Decimal => new Decimal(valeur)
 const toBucket = parseBucket
@@ -34,10 +35,9 @@ const DEPT_D: IndividuRef = { id: 'i-dept-d', publicId: 'DEPT-D', referentielId:
 
 // Toutes les séries de ces tests visent une même combinaison.
 const COMBINAISON = 'combinaison-test'
-const TOUS: ReadonlyArray<IndividuRef> = [FRANCE, REG_N, REG_S, DEPT_A, DEPT_B, DEPT_C, DEPT_D]
 
 // Graphe d'un indicateur sans axe, construit comme en production
-// (`buildGrapheSerie`, combinaison vide). Un individu absent de
+// (`buildGrapheCalcul`, combinaison vide). Un individu absent de
 // `individusReferentiel` n'a pas de référentiel : il est saisi, comme un
 // individu dont le référentiel n'est pas lié à l'indicateur.
 const buildContext = (input: {
@@ -47,18 +47,25 @@ const buildContext = (input: {
   individusReferentiel?: Record<string, string>
 }) => {
   const referentiels = input.individusReferentiel ?? {}
+  // Le référentiel d'un individu se lit sur lui : chaque test fixe celui qu'il veut.
+  const withReferentiel = (individu: IndividuRef): IndividuRef => ({
+    ...individu,
+    referentielId: referentiels[individu.id] ?? '',
+  })
   const saisies = Object.entries(input.serieFeuilleByIndividu ?? {})
-  return buildGrapheSerie({
-    individus: TOUS.map((individu) => ({
-      ...individu,
-      referentielId: referentiels[individu.id] ?? '',
-    })),
-    enfantsByParent: new Map(Object.entries(input.enfantsByParent ?? {})),
-    fonctionAgregationByReferentiel: new Map(
-      Object.entries(input.fonctionAgregationByReferentiel ?? {}),
-    ),
-    axes: [],
-    modalites: [],
+  const { graphe, cellule } = buildGrapheCalcul({
+    hierarchy: {
+      enfantsByParent: new Map(
+        Object.entries(input.enfantsByParent ?? {}).map(([parentId, enfants]) => [
+          parentId,
+          enfants.map(withReferentiel),
+        ]),
+      ),
+      fonctionAgregationByReferentiel: new Map(
+        Object.entries(input.fonctionAgregationByReferentiel ?? {}),
+      ),
+    },
+    cube: buildCube({ axes: [], modalites: [] }),
     cellules: saisies.map(([individuId, individuSaisies]) => ({
       individuId,
       combinaisonId: COMBINAISON,
@@ -66,28 +73,33 @@ const buildContext = (input: {
     })),
     modalitesByCombinaison: new Map(),
   })
+  return {
+    graphe,
+    cellule: ({ individu }: { individu: IndividuRef }): CelluleRef =>
+      cellule({ individu: withReferentiel(individu) }),
+  }
 }
 
 // Série d'un individu avec un cache neuf : rien n'est partagé entre deux appels.
 const resolveWithFreshCache = ({
   graphe,
-  noeud,
+  cellule,
   individu,
 }: ReturnType<typeof buildContext> & { individu: IndividuRef }): Promise<
   ReadonlyArray<PointInterne>
-> => resolveSerieNoeud({ noeud: noeud({ individu }), graphe, cache: new Map() })
+> => computeSerieCellule({ cellule: cellule({ individu }), graphe, cache: new Map() })
 
-describe('resolveSerieNoeud — feuille', () => {
+describe('computeSerieCellule — feuille', () => {
   it('retourne une série vide pour une feuille sans saisies', async () => {
-    const { graphe, noeud } = buildContext({ individusReferentiel: { [DEPT_A.id]: REF_DEPT } })
+    const { graphe, cellule } = buildContext({ individusReferentiel: { [DEPT_A.id]: REF_DEPT } })
     const cache = new Map<string, ReadonlyArray<PointInterne>>()
-    expect(await resolveSerieNoeud({ noeud: noeud({ individu: DEPT_A }), graphe, cache })).toEqual(
-      [],
-    )
+    expect(
+      await computeSerieCellule({ cellule: cellule({ individu: DEPT_A }), graphe, cache }),
+    ).toEqual([])
   })
 
   it('retourne la série de saisies tronquée pour une feuille', async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: { [DEPT_A.id]: REF_DEPT },
       serieFeuilleByIndividu: {
         [DEPT_A.id]: [
@@ -97,7 +109,11 @@ describe('resolveSerieNoeud — feuille', () => {
       },
     })
     const cache = new Map<string, ReadonlyArray<PointInterne>>()
-    const serie = await resolveSerieNoeud({ noeud: noeud({ individu: DEPT_A }), graphe, cache })
+    const serie = await computeSerieCellule({
+      cellule: cellule({ individu: DEPT_A }),
+      graphe,
+      cache,
+    })
 
     expect(serie).toHaveLength(2)
     expect(serie[0]).toEqual({
@@ -114,8 +130,8 @@ describe('resolveSerieNoeud — feuille', () => {
     })
   })
 
-  it('traite un nœud sans fonctionAgregation comme une feuille (lit ses saisies)', async () => {
-    const { graphe, noeud } = buildContext({
+  it('traite une cellule sans fonctionAgregation comme une feuille (lit ses saisies)', async () => {
+    const { graphe, cellule } = buildContext({
       individusReferentiel: { [FRANCE.id]: REF_PAYS },
       enfantsByParent: { [FRANCE.id]: [REG_N] },
       fonctionAgregationByReferentiel: { [REF_PAYS]: 'NONE' },
@@ -124,16 +140,20 @@ describe('resolveSerieNoeud — feuille', () => {
       },
     })
     const cache = new Map<string, ReadonlyArray<PointInterne>>()
-    const serie = await resolveSerieNoeud({ noeud: noeud({ individu: FRANCE }), graphe, cache })
+    const serie = await computeSerieCellule({
+      cellule: cellule({ individu: FRANCE }),
+      graphe,
+      cache,
+    })
 
     expect(serie).toHaveLength(1)
     expect(serie[0]).toMatchObject({ type: 'saisie', valeur: decimal(99) })
   })
 })
 
-describe('resolveSerieNoeud — agrégation 1 niveau', () => {
+describe('computeSerieCellule — agrégation 1 niveau', () => {
   it('agrège par bucket avec couverture complète', async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [REG_S.id]: REF_REG,
         [DEPT_A.id]: REF_DEPT,
@@ -147,7 +167,7 @@ describe('resolveSerieNoeud — agrégation 1 niveau', () => {
       },
     })
 
-    const serie = await resolveWithFreshCache({ graphe, noeud, individu: REG_S })
+    const serie = await resolveWithFreshCache({ graphe, cellule, individu: REG_S })
 
     expect(serie).toHaveLength(2)
     expect(serie[0]).toMatchObject({
@@ -166,7 +186,7 @@ describe('resolveSerieNoeud — agrégation 1 niveau', () => {
   })
 
   it('émet dès la première valeur connue (combineLatest permissif)', async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [REG_S.id]: REF_REG,
         [DEPT_A.id]: REF_DEPT,
@@ -180,7 +200,7 @@ describe('resolveSerieNoeud — agrégation 1 niveau', () => {
       },
     })
 
-    const serie = await resolveWithFreshCache({ graphe, noeud, individu: REG_S })
+    const serie = await resolveWithFreshCache({ graphe, cellule, individu: REG_S })
 
     expect(serie).toHaveLength(3)
     // 2025-01 : seul DEPT-A connu → valeur=10, couverture 1/2
@@ -217,7 +237,7 @@ describe('resolveSerieNoeud — agrégation 1 niveau', () => {
 
   it('trie les contributions par publicId', async () => {
     // Enfants déclarés dans un ordre non alphabétique
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [REG_S.id]: REF_REG,
         [DEPT_B.id]: REF_DEPT,
@@ -231,7 +251,7 @@ describe('resolveSerieNoeud — agrégation 1 niveau', () => {
       },
     })
 
-    const serie = await resolveWithFreshCache({ graphe, noeud, individu: REG_S })
+    const serie = await resolveWithFreshCache({ graphe, cellule, individu: REG_S })
     const contributions = (serie[0] as { contributions: { individuPublicId: string }[] })
       .contributions
 
@@ -242,7 +262,7 @@ describe('resolveSerieNoeud — agrégation 1 niveau', () => {
   })
 
   it("n'émet rien si aucun enfant n'a jamais saisi", async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [REG_S.id]: REF_REG,
         [DEPT_A.id]: REF_DEPT,
@@ -252,11 +272,11 @@ describe('resolveSerieNoeud — agrégation 1 niveau', () => {
       fonctionAgregationByReferentiel: { [REF_REG]: 'SUM' },
     })
 
-    expect(await resolveWithFreshCache({ graphe, noeud, individu: REG_S })).toEqual([])
+    expect(await resolveWithFreshCache({ graphe, cellule, individu: REG_S })).toEqual([])
   })
 
-  it('ignore les saisies sur un nœud agrégé (D6 : saisie ignorée si fonctionAgregation)', async () => {
-    const { graphe, noeud } = buildContext({
+  it('ignore les saisies sur une cellule agrégée (D6 : saisie ignorée si fonctionAgregation)', async () => {
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [REG_S.id]: REF_REG,
         [DEPT_A.id]: REF_DEPT,
@@ -264,21 +284,21 @@ describe('resolveSerieNoeud — agrégation 1 niveau', () => {
       enfantsByParent: { [REG_S.id]: [DEPT_A] },
       fonctionAgregationByReferentiel: { [REF_REG]: 'SUM' },
       serieFeuilleByIndividu: {
-        [REG_S.id]: [saisie('2025-01-01', 9999)], // saisie parasite sur le nœud agrégé
+        [REG_S.id]: [saisie('2025-01-01', 9999)], // saisie parasite sur la cellule agrégée
         [DEPT_A.id]: [saisie('2025-01-01', 42)],
       },
     })
 
-    const serie = await resolveWithFreshCache({ graphe, noeud, individu: REG_S })
+    const serie = await resolveWithFreshCache({ graphe, cellule, individu: REG_S })
 
     expect(serie).toHaveLength(1)
     expect(serie[0]).toMatchObject({ type: 'derivee', valeur: decimal(42) })
   })
 })
 
-describe('resolveSerieNoeud — agrégation AVG', () => {
+describe('computeSerieCellule — agrégation AVG', () => {
   it('calcule la moyenne arithmétique simple sur couverture complète', async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [REG_S.id]: REF_REG,
         [DEPT_A.id]: REF_DEPT,
@@ -292,7 +312,7 @@ describe('resolveSerieNoeud — agrégation AVG', () => {
       },
     })
 
-    const serie = await resolveWithFreshCache({ graphe, noeud, individu: REG_S })
+    const serie = await resolveWithFreshCache({ graphe, cellule, individu: REG_S })
 
     expect(serie).toHaveLength(2)
     expect(serie[0]).toMatchObject({
@@ -306,7 +326,7 @@ describe('resolveSerieNoeud — agrégation AVG', () => {
   })
 
   it('moyenne sur les enfants connus uniquement (permissif, comme SUM)', async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [REG_S.id]: REF_REG,
         [DEPT_A.id]: REF_DEPT,
@@ -320,7 +340,7 @@ describe('resolveSerieNoeud — agrégation AVG', () => {
       },
     })
 
-    const serie = await resolveWithFreshCache({ graphe, noeud, individu: REG_S })
+    const serie = await resolveWithFreshCache({ graphe, cellule, individu: REG_S })
 
     expect(serie).toHaveLength(2)
     // 2025-01 : seul DEPT-A → moyenne sur 1 = 10, couverture 1/2
@@ -334,7 +354,7 @@ describe('resolveSerieNoeud — agrégation AVG', () => {
   })
 
   it("n'émet rien si aucun enfant n'a jamais saisi (évite la division par zéro)", async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [REG_S.id]: REF_REG,
         [DEPT_A.id]: REF_DEPT,
@@ -344,11 +364,11 @@ describe('resolveSerieNoeud — agrégation AVG', () => {
       fonctionAgregationByReferentiel: { [REF_REG]: 'AVG' },
     })
 
-    expect(await resolveWithFreshCache({ graphe, noeud, individu: REG_S })).toEqual([])
+    expect(await resolveWithFreshCache({ graphe, cellule, individu: REG_S })).toEqual([])
   })
 
   it('produit une moyenne décimale exacte sur des entiers non divisibles', async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [REG_S.id]: REF_REG,
         [DEPT_A.id]: REF_DEPT,
@@ -364,7 +384,7 @@ describe('resolveSerieNoeud — agrégation AVG', () => {
       },
     })
 
-    const serie = await resolveWithFreshCache({ graphe, noeud, individu: REG_S })
+    const serie = await resolveWithFreshCache({ graphe, cellule, individu: REG_S })
 
     // (1 + 2 + 2) / 3 = 1.6666...
     const valeur = (serie[0] as { valeur: Decimal }).valeur
@@ -372,9 +392,9 @@ describe('resolveSerieNoeud — agrégation AVG', () => {
   })
 })
 
-describe('resolveSerieNoeud — agrégation multi-niveaux', () => {
+describe('computeSerieCellule — agrégation multi-niveaux', () => {
   it('agrège récursivement France (régions agrégées de départements)', async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [FRANCE.id]: REF_PAYS,
         [REG_N.id]: REF_REG,
@@ -398,7 +418,7 @@ describe('resolveSerieNoeud — agrégation multi-niveaux', () => {
       },
     })
 
-    const serie = await resolveWithFreshCache({ graphe, noeud, individu: FRANCE })
+    const serie = await resolveWithFreshCache({ graphe, cellule, individu: FRANCE })
 
     expect(serie).toHaveLength(1)
     expect(serie[0]).toMatchObject({
@@ -429,7 +449,7 @@ describe('resolveSerieNoeud — agrégation multi-niveaux', () => {
   })
 
   it('propage le carry-forward à travers les niveaux', async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [FRANCE.id]: REF_PAYS,
         [REG_N.id]: REF_REG,
@@ -449,7 +469,7 @@ describe('resolveSerieNoeud — agrégation multi-niveaux', () => {
       },
     })
 
-    const serie = await resolveWithFreshCache({ graphe, noeud, individu: FRANCE })
+    const serie = await resolveWithFreshCache({ graphe, cellule, individu: FRANCE })
 
     expect(serie).toHaveLength(2)
     // 2025-01 : REG-N = 5, REG-S inconnu → 5
@@ -461,27 +481,27 @@ describe('resolveSerieNoeud — agrégation multi-niveaux', () => {
 
 // Nœud d'un indicateur à axes, construit à la main : le moteur ne lit que le
 // graphe, il ne sait pas d'où viennent les modalités.
-const noeudWithModalites = (individu: IndividuRef, modalites: string[]): Noeud => ({
+const celluleWithModalites = (individu: IndividuRef, modalites: string[]): CelluleRef => ({
   key: [individu.id, ...modalites].join('~'),
   individuPublicId: individu.publicId,
   modalites,
 })
 
-describe('resolveSerieNoeud — nœuds avec modalités', () => {
+describe('computeSerieCellule — cellules avec modalités', () => {
   it('porte les modalités de chaque enfant dans les contributions, triées après l’individu', async () => {
     // DEPT-A · Tous = FT + CAF : deux enfants du même individu.
-    const tous = noeudWithModalites(DEPT_A, [])
-    const ft = noeudWithModalites(DEPT_A, ['FT'])
-    const caf = noeudWithModalites(DEPT_A, ['CAF'])
-    const graphe: GrapheSerie = {
-      agregationByNoeud: new Map([[tous.key, { fonction: 'SUM', enfants: [ft, caf] }]]),
-      saisiesByNoeud: new Map([
+    const tous = celluleWithModalites(DEPT_A, [])
+    const ft = celluleWithModalites(DEPT_A, ['FT'])
+    const caf = celluleWithModalites(DEPT_A, ['CAF'])
+    const graphe: GrapheCalcul = {
+      agregationByCellule: new Map([[tous.key, { fonction: 'SUM', enfants: [ft, caf] }]]),
+      saisiesByCellule: new Map([
         [ft.key, [saisie('2025-01-01', 1)]],
         [caf.key, [saisie('2025-02-01', 2)]],
       ]),
     }
 
-    const serie = await resolveSerieNoeud({ noeud: tous, graphe, cache: new Map() })
+    const serie = await computeSerieCellule({ cellule: tous, graphe, cache: new Map() })
 
     expect(serie).toHaveLength(2)
     expect(serie[0]).toMatchObject({
@@ -507,21 +527,29 @@ describe('resolveSerieNoeud — nœuds avec modalités', () => {
   })
 })
 
-describe('resolveSerieNoeud — mémoïsation', () => {
+describe('computeSerieCellule — mémoïsation', () => {
   it('retourne la même référence pour une même cellule réinterrogée', async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: { [DEPT_A.id]: REF_DEPT },
       serieFeuilleByIndividu: { [DEPT_A.id]: [saisie('2025-01-01', 7)] },
     })
     const cache = new Map<string, ReadonlyArray<PointInterne>>()
 
-    const first = await resolveSerieNoeud({ noeud: noeud({ individu: DEPT_A }), graphe, cache })
-    const second = await resolveSerieNoeud({ noeud: noeud({ individu: DEPT_A }), graphe, cache })
+    const first = await computeSerieCellule({
+      cellule: cellule({ individu: DEPT_A }),
+      graphe,
+      cache,
+    })
+    const second = await computeSerieCellule({
+      cellule: cellule({ individu: DEPT_A }),
+      graphe,
+      cache,
+    })
     expect(second).toBe(first)
   })
 
   it("partage la série d'un enfant entre deux appels parents distincts", async () => {
-    const { graphe, noeud } = buildContext({
+    const { graphe, cellule } = buildContext({
       individusReferentiel: {
         [FRANCE.id]: REF_PAYS,
         [REG_S.id]: REF_REG,
@@ -536,14 +564,14 @@ describe('resolveSerieNoeud — mémoïsation', () => {
     })
     const cache = new Map<string, ReadonlyArray<PointInterne>>()
 
-    await resolveSerieNoeud({ noeud: noeud({ individu: REG_S }), graphe, cache })
+    await computeSerieCellule({ cellule: cellule({ individu: REG_S }), graphe, cache })
     const sizeBefore = cache.size
 
-    await resolveSerieNoeud({ noeud: noeud({ individu: FRANCE }), graphe, cache })
+    await computeSerieCellule({ cellule: cellule({ individu: FRANCE }), graphe, cache })
     // Cache : REG_S et DEPT_A déjà présents avant l'appel FRANCE, qui n'ajoute que France.
-    expect(cache.has(noeud({ individu: DEPT_A }).key)).toBe(true)
-    expect(cache.has(noeud({ individu: REG_S }).key)).toBe(true)
-    expect(cache.has(noeud({ individu: FRANCE }).key)).toBe(true)
+    expect(cache.has(cellule({ individu: DEPT_A }).key)).toBe(true)
+    expect(cache.has(cellule({ individu: REG_S }).key)).toBe(true)
+    expect(cache.has(cellule({ individu: FRANCE }).key)).toBe(true)
     expect(cache.size).toBe(sizeBefore + 1)
   })
 })

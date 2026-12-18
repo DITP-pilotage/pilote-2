@@ -15,11 +15,11 @@ import {
   loadReadingsHierarchy,
   type ReadingsHierarchy,
 } from '@/indicateur/loadIndicateurIndividuContext'
+import { type IndividuRef } from '@/individu/individuRef'
 import { loadLastNiveauxConfiance } from '@/niveauConfiance/loadLastNiveauxConfiance'
 import { resolveObjectifsByIndicateur } from '@/objectifIndicateurIndividu/loadResolveObjectifContext'
 import { computeVariation } from '@/valeurAvancement/computeVariation'
 import { loadLastPointsByIndicateur } from '@/valeurAvancement/loadLastPointsByIndicateur'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 import { resolveIndividusCibles } from '@/valeurAvancement/resolveIndividusCibles'
 
 // Même découpage que la carte indicateur (`GET /dernieres-valeurs`).

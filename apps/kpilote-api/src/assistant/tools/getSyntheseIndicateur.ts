@@ -16,6 +16,7 @@ import { type BucketKey, compareBuckets, formatBucket } from '@/framework/bucket
 import { type Decimal } from '@/framework/decimal'
 import { db } from '@/framework/persistence/dbStore'
 import { getIndicateurByPublicId } from '@/indicateur/queries/getIndicateurByPublicId'
+import { type IndividuRef } from '@/individu/individuRef'
 import {
   buildResolveObjectifContext,
   loadObjectifHierarchy,
@@ -38,8 +39,8 @@ import {
   loadReferentielsWithIndividus,
   type ReferentielWithIndividus,
 } from '@/valeurAvancement/loadReferentielsWithIndividus'
-import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
-import { type IndividuRef, type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { loadSeriesByIndividu } from '@/valeurAvancement/loadSeries'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 /** L'indicateur s'il existe et que le principal peut le lire, `null` sinon : l'API ne distingue pas. */
 export const findReadableIndicateur = async (id: string): Promise<IndicateurApiModel | null> => {
@@ -98,7 +99,7 @@ const readSeries = async ({
   indicateurId: string
   referentiels: ReadonlyArray<ReferentielWithIndividus>
 }): Promise<Series> => {
-  const { serieOf } = await loadResolveSerieContext({
+  const { serieOf } = await loadSeriesByIndividu({
     indicateurId,
     individusCibles: referentiels.flatMap((referentiel) => referentiel.individus),
     dateTrunc: DATE_TRUNC,
