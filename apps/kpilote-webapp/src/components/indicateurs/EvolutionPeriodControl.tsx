@@ -7,6 +7,7 @@ import {
   type EvolutionPeriod,
   formatMonthRange,
   LABEL_BY_EVOLUTION_PERIOD,
+  resolvePeriod,
   resolvePeriodRange,
 } from '@/components/indicateurs/evolutionPeriod'
 import { type EvolutionSerie } from '@/components/indicateurs/evolutionSeries'
@@ -22,27 +23,29 @@ export function EvolutionPeriodControl({
   indicateurId,
   individuId,
   series,
-  period,
+  chosenPeriod,
   onPeriodChange,
 }: {
   indicateurId: string
   individuId: string
   /** Combinaisons affichées : la période se lit sur leurs valeurs, comme le graphique. */
   series: ReadonlyArray<EvolutionSerie>
-  period: EvolutionPeriod
+  chosenPeriod: EvolutionPeriod | null
   onPeriodChange: (period: EvolutionPeriod) => void
 }) {
   const labelId = useId()
   // Les lectures du graphique et du tableau : le cache est partagé.
-  const valeurs = useSuspenseQueries({
+  const results = useSuspenseQueries({
     queries: series.map((serie) =>
       indicateurValeursQueryOptions(indicateurId, individuId, serie.modalites),
     ),
   })
-  const bounds = monthBoundsOf(valeurs.flatMap((result) => result.data.items))
+  const valeurs = results.flatMap((result) => result.data.items)
+  const bounds = monthBoundsOf(valeurs)
   // Sans valeur, une période se lirait depuis le mois courant : une plage qui ne
   // correspond à rien de ce que montre la carte.
   if (bounds.latest === undefined) return null
+  const period = resolvePeriod({ chosenPeriod, valeurs })
 
   return (
     <div className="flex items-center gap-3">

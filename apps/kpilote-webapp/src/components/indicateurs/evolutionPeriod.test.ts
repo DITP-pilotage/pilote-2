@@ -1,7 +1,11 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { describe, expect, it } from 'vitest'
 
-import { formatMonthRange, resolvePeriodRange } from '@/components/indicateurs/evolutionPeriod'
+import {
+  formatMonthRange,
+  resolvePeriod,
+  resolvePeriodRange,
+} from '@/components/indicateurs/evolutionPeriod'
 
 const month = (iso: string): Temporal.PlainDate => Temporal.PlainDate.from(iso)
 
@@ -36,6 +40,47 @@ describe('resolvePeriodRange', () => {
       start: '2021-06-01',
       end: '2025-12-01',
     })
+  })
+})
+
+describe('resolvePeriod', () => {
+  const valeursAt = (...dates: string[]) => dates.map((date) => ({ date, valeur: 1 }))
+
+  it('ouvre sur « 6 mois » quand la période montre au moins deux mois', () => {
+    const valeurs = valeursAt('2025-09-30', '2025-12-31')
+
+    expect(resolvePeriod({ chosenPeriod: null, valeurs })).toBe('SIX_MONTHS')
+  })
+
+  it('passe à « 1 an » pour un indicateur saisi une fois par an', () => {
+    const valeurs = valeursAt('2023-12-31', '2024-12-31', '2025-12-31')
+
+    expect(resolvePeriod({ chosenPeriod: null, valeurs })).toBe('ONE_YEAR')
+  })
+
+  it('passe à « Tout » quand les valeurs sont plus espacées', () => {
+    const valeurs = valeursAt('2022-12-31', '2025-12-31')
+
+    expect(resolvePeriod({ chosenPeriod: null, valeurs })).toBe('ALL')
+  })
+
+  it('compte les mois et non les valeurs : deux saisies du même mois font un point', () => {
+    const valeurs = valeursAt('2024-12-31', '2025-12-01', '2025-12-31')
+
+    expect(resolvePeriod({ chosenPeriod: null, valeurs })).toBe('ONE_YEAR')
+  })
+
+  it('reste sur « 6 mois » quand aucune période ne trace d’évolution', () => {
+    expect(resolvePeriod({ chosenPeriod: null, valeurs: valeursAt('2025-12-31') })).toBe(
+      'SIX_MONTHS',
+    )
+    expect(resolvePeriod({ chosenPeriod: null, valeurs: [] })).toBe('SIX_MONTHS')
+  })
+
+  it('respecte le choix de l’utilisateur, même s’il ne montre qu’un point', () => {
+    const valeurs = valeursAt('2024-12-31', '2025-12-31')
+
+    expect(resolvePeriod({ chosenPeriod: 'THREE_MONTHS', valeurs })).toBe('THREE_MONTHS')
   })
 })
 

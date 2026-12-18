@@ -2,6 +2,7 @@ import type { TauxProgressionPointApiModel } from '@pilote/kpilote-shared/tauxPr
 import type { ValeurDateApiModel } from '@pilote/kpilote-shared/valeurAvancement'
 import { bucketOfDate, today } from '@pilote/kpilote-shared/dates'
 import { Temporal } from '@js-temporal/polyfill'
+import { uniq } from 'es-toolkit'
 
 export type Month = {
   // 1er du mois. `PlainDate` (sans heure ni fuseau) garantit qu'aucun offset
@@ -74,6 +75,23 @@ export const monthBoundsOf = (valeurs: ReadonlyArray<ValeurDateApiModel>): Month
     if (!latest || compareMonths(bucket, latest) > 0) latest = bucket
   }
   return { earliest, latest }
+}
+
+// Nombre de mois de la plage qui portent au moins une valeur.
+export const countMonthsWithValeur = ({
+  valeurs,
+  range,
+}: {
+  valeurs: ReadonlyArray<ValeurDateApiModel>
+  range: MonthRange
+}): number => {
+  const isInRange = (month: Temporal.PlainDate): boolean =>
+    compareMonths(month, range.start) >= 0 && compareMonths(month, range.end) <= 0
+  const monthKeys = valeurs
+    .map((valeur) => parseMonth(valeur.date))
+    .filter(isInRange)
+    .map((month) => month.toString())
+  return uniq(monthKeys).length
 }
 
 // Axe des mois consommé par le chart : la séquence continue des mois de la plage, pour

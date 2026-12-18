@@ -4,7 +4,11 @@ import { format } from 'echarts/core'
 import ReactECharts from 'echarts-for-react'
 import { useMemo } from 'react'
 
-import { type EvolutionPeriod, resolvePeriodRange } from '@/components/indicateurs/evolutionPeriod'
+import {
+  type EvolutionPeriod,
+  resolvePeriod,
+  resolvePeriodRange,
+} from '@/components/indicateurs/evolutionPeriod'
 import {
   buildMonthAxis,
   buildUniteTitle,
@@ -41,7 +45,7 @@ type IndicateurValeursChartProps = {
   modalites?: ReadonlyArray<string>
   /** Indicateur à axes : nom de la sélection (« Ensemble », « Orange »…). */
   legend?: string | null
-  period: EvolutionPeriod
+  chosenPeriod: EvolutionPeriod | null
 }
 
 export type AxisTooltipParam = {
@@ -210,7 +214,7 @@ export function IndicateurValeursChart({
   unite,
   modalites = [],
   legend = null,
-  period,
+  chosenPeriod,
 }: IndicateurValeursChartProps) {
   // useSuspenseQueries pour lancer les 2 requêtes en parallèle (pas de waterfall).
   const [{ data: valeurs }, { data: taux }] = useSuspenseQueries({
@@ -226,9 +230,12 @@ export function IndicateurValeursChart({
         valeurs: valeurs.items,
         // L'objectif et le taux portent sur « Tous » : on ne les trace pas pour une modalité.
         tauxProgression: modalites.length > 0 ? [] : taux.items,
-        range: resolvePeriodRange({ period, bounds: monthBoundsOf(valeurs.items) }),
+        range: resolvePeriodRange({
+          period: resolvePeriod({ chosenPeriod, valeurs: valeurs.items }),
+          bounds: monthBoundsOf(valeurs.items),
+        }),
       }),
-    [valeurs.items, taux.items, modalites.length, period],
+    [valeurs.items, taux.items, modalites.length, chosenPeriod],
   )
 
   const { theme, tokens } = getChartTheme()

@@ -15,7 +15,7 @@ export function IndicateurEvolutionChart({
   legend,
   showEnsemble,
   decomposition,
-  period,
+  chosenPeriod,
 }: {
   indicateurId: string
   individuId: string
@@ -24,7 +24,7 @@ export function IndicateurEvolutionChart({
   legend: string | null
   showEnsemble: boolean
   decomposition: { axe: AxeWithModalites; value: Decomposition } | null
-  period: EvolutionPeriod
+  chosenPeriod: EvolutionPeriod | null
 }) {
   if (decomposition === null) {
     return (
@@ -34,7 +34,7 @@ export function IndicateurEvolutionChart({
         unite={unite}
         modalites={modalites}
         legend={legend}
-        period={period}
+        chosenPeriod={chosenPeriod}
       />
     )
   }
@@ -48,7 +48,7 @@ export function IndicateurEvolutionChart({
       showEnsemble={showEnsemble}
       decomposition={decomposition.value}
       axeNom={decomposition.axe.nom}
-      period={period}
+      chosenPeriod={chosenPeriod}
     />
   )
 }
