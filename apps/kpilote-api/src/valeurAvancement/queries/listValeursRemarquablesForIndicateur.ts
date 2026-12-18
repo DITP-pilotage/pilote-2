@@ -82,7 +82,7 @@ const buildStats = async ({
   const cibles: IndividuRef[] = referentiels.flatMap((referentiel) => referentiel.individus)
   const dateTrunc: DateTrunc = query.dateTrunc ?? DEFAULT_DATE_TRUNC
   const startedAt = performance.now()
-  const { serieOf, allNodes } = await loadSeriesByIndividu({
+  const { serieOf, individuCount } = await loadSeriesByIndividu({
     indicateurId,
     individusCibles: cibles,
     dateTrunc,
@@ -121,7 +121,7 @@ const buildStats = async ({
       dateTrunc,
       nbReferentiels: referentiels.length,
       nbCibles: cibles.length,
-      nbNodes: allNodes.size,
+      nbNodes: individuCount,
       durationMs: Math.round(performance.now() - startedAt),
     },
     'listValeursRemarquablesForIndicateur computed',

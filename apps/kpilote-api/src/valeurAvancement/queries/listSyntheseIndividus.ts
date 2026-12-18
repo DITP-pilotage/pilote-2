@@ -89,7 +89,7 @@ const buildSynthese = async ({
 
   const dateTrunc: DateTrunc = query.dateTrunc ?? DEFAULT_DATE_TRUNC
   const startedAt = performance.now()
-  const { serieOf, allNodes } = await loadSeriesByIndividu({
+  const { serieOf, individuCount } = await loadSeriesByIndividu({
     indicateurId: indicateur.id,
     individusCibles: population,
     dateTrunc,
@@ -120,7 +120,7 @@ const buildSynthese = async ({
       dateTrunc,
       nbDemandes: individusDemandes.length,
       nbPopulation: population.length,
-      nbNodes: allNodes.size,
+      nbNodes: individuCount,
       durationMs: Math.round(performance.now() - startedAt),
     },
     'listSyntheseIndividus computed',

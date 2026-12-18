@@ -78,7 +78,7 @@ const buildSeries = async ({
 
   const dateTrunc: DateTrunc = query.dateTrunc ?? DEFAULT_DATE_TRUNC
   const startedAt = performance.now()
-  const { serieOf, allNodes } = await loadSeriesByIndividu({
+  const { serieOf, individuCount } = await loadSeriesByIndividu({
     indicateurId,
     individusCibles,
     dateTrunc,
@@ -103,7 +103,7 @@ const buildSeries = async ({
       indicateurId,
       dateTrunc,
       nbCibles: individusCibles.length,
-      nbNodes: allNodes.size,
+      nbNodes: individuCount,
       nbPoints: items.length,
       durationMs: Math.round(performance.now() - startedAt),
     },

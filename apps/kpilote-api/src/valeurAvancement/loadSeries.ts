@@ -21,10 +21,11 @@ import { type SerieWindow } from '@/valeurAvancement/serieWindow'
 // plusieurs sélections d'un même individu. Toutes passent par `resolveSeries`, qui déroule le
 // plan des lots (`planResolution`) et calcule chacun (`runResolutionStep`).
 
-export type SeriesByIndividu = {
+type LoadedSeries = {
   // Série d'un individu cible sur la sélection demandée ; vide s'il n'a aucune valeur.
   serieOf: (individu: IndividuRef) => ReadonlyArray<PointInterne>
-  allNodes: Map<string, IndividuRef>
+  // Les cibles et tous leurs descendants : la taille de la hiérarchie parcourue.
+  individuCount: number
 }
 
 type ResolveSeriesParams = {
@@ -46,7 +47,7 @@ const loadResolutionMetadata = async ({
   indicateurId: string
   individusCibles: ReadonlyArray<IndividuRef>
   axes: AxesIndicateur | undefined
-}): Promise<ResolutionMetadata & { allNodes: Map<string, IndividuRef> }> => {
+}): Promise<ResolutionMetadata & { individuCount: number }> => {
   const [{ allNodes, enfantsByParent }, fonctionAgregationByReferentiel, axesIndicateur] =
     await Promise.all([
       loadSousArbre(individusCibles),
@@ -56,7 +57,7 @@ const loadResolutionMetadata = async ({
   const emptyCombinaisonId =
     axesIndicateur.declarations.length > 0 ? null : await getEmptyCombinaisonId()
   return {
-    allNodes,
+    individuCount: allNodes.size,
     hierarchy: { enfantsByParent, fonctionAgregationByReferentiel },
     axes: axesIndicateur,
     emptyCombinaisonId,
@@ -79,7 +80,7 @@ const resolveSeries = async ({
   window,
 }: ResolveSeriesParams & { selections: ReadonlyArray<Selection>; window: SerieWindow }): Promise<{
   seriesByIndividu: ReadonlyMap<string, SeriesBySelection>
-  allNodes: Map<string, IndividuRef>
+  individuCount: number
 }> => {
   const metadata = await loadResolutionMetadata({ indicateurId, individusCibles, axes })
   const resolution = buildResolution({
@@ -101,7 +102,7 @@ const resolveSeries = async ({
     })
     await runResolutionStep({ resolution, step, saisies })
   }
-  return { seriesByIndividu: resolution.seriesByIndividu, allNodes: metadata.allNodes }
+  return { seriesByIndividu: resolution.seriesByIndividu, individuCount: metadata.individuCount }
 }
 
 // Séries des individus cibles.
@@ -115,15 +116,15 @@ export const loadSeriesByIndividu = async ({
   selection = new Map(),
   ...params
 }: ResolveSeriesParams &
-  SelectionParams & { lastPointCount?: number | null }): Promise<SeriesByIndividu> => {
-  const { seriesByIndividu, allNodes } = await resolveSeries({
+  SelectionParams & { lastPointCount?: number | null }): Promise<LoadedSeries> => {
+  const { seriesByIndividu, individuCount } = await resolveSeries({
     ...params,
     selections: [selection],
     window: lastPointCount === null ? { type: 'ALL' } : { type: 'LAST', count: lastPointCount },
   })
   return {
     serieOf: (individu) => getSerie({ seriesByIndividu, individu, selection }),
-    allNodes,
+    individuCount,
   }
 }
 
