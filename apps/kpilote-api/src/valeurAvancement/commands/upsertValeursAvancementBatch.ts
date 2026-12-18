@@ -34,8 +34,8 @@ export type UpsertValeursAvancementBatchError = BatchInvalidError
 
 type BatchItems = UpsertValeursAvancementBatchBody['items']
 
-// Cellule résolue d'un item : l'individu et ses modalités (une feuille par axe
-// déclaré, dans l'ordre des axes ; aucune pour un indicateur sans axe).
+// Cellule résolue d'un item : l'individu et ses modalités (au plus une par axe
+// déclaré, feuille ou parente, dans l'ordre des axes ; un axe absent désigne « Tous »).
 type ResolvedCellule = { individuId: string; modalites: RequestedModalite[] }
 
 type UpsertValeursAvancementBatchParams = {

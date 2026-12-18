@@ -11,13 +11,15 @@ import { Dialog } from './Dialog'
  * confirmation n'ont rien à y gagner. `lg` et `xl` servent aux contenus qui se lisent en
  * pleine largeur — une conversation, un tableau — et fixent une hauteur pour que leur
  * contenu puisse s'étirer. Cette hauteur est bornée en `dvh` autant qu'en `vh` : sur
- * mobile, `vh` ignore la barre d'adresse et déborderait sous l'écran.
+ * mobile, `vh` ignore la barre d'adresse et déborderait sous l'écran. Elles lèvent les
+ * plafonds de `Dialog.Content` (`max-w-dialog`, `max-h-[84vh]`) : sans cela, leur largeur
+ * resterait celle d'un formulaire.
  */
 const SIZES = {
   sm: 'w-[min(28rem,calc(100vw-2rem))]',
   md: '',
-  lg: 'w-[min(64rem,calc(100vw-2rem))] h-[min(84vh,calc(100dvh-16vh))] max-h-none',
-  xl: 'w-[min(80rem,calc(100vw-2rem))] h-[min(88vh,calc(100dvh-12vh))] max-h-none',
+  lg: 'w-[min(64rem,calc(100vw-2rem))] max-w-none h-[min(84vh,calc(100dvh-16vh))] max-h-none',
+  xl: 'w-[min(80rem,calc(100vw-2rem))] max-w-none h-[min(88vh,calc(100dvh-12vh))] max-h-none',
 } as const
 
 export type ModaleSize = keyof typeof SIZES

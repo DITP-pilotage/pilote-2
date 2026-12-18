@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { parseNombre } from '@pilote/kpilote-shared/nombre'
+import { isMarginaleImport } from '@pilote/kpilote-shared/valeurImport/niveauxAxe'
 import { Button } from '@pilote/kpilote-ui/Button'
 import { FieldInput } from '@pilote/kpilote-ui/FieldInput'
 import { PickerList } from '@pilote/kpilote-ui/PickerList'
@@ -9,6 +10,7 @@ import { z } from 'zod'
 
 import { type CorrectionSaisie } from './edition'
 import { type Candidat, type EditionCellule } from './grille'
+import { RapprochementHeader } from './RapprochementHeader'
 
 type RapprochementEdition = Extract<EditionCellule, { type: 'RAPPROCHEMENT' }>
 
@@ -22,20 +24,22 @@ function RapprochementEditor({
   return (
     <PickerList
       className="w-80"
-      header={
-        <>
-          « {edition.libelle} » dans le fichier. Le choix s’applique à toutes les lignes qui portent
-          ce libellé.
-        </>
-      }
+      header={<RapprochementHeader libelle={edition.libelle} />}
       items={edition.candidats}
       onSelect={onSelect}
       getKey={(candidat) => candidat.id}
       getSearchText={(candidat) => `${candidat.nom} ${candidat.id}`}
       renderItem={(candidat) => (
         <>
-          <span className="min-w-0 flex-1 truncate">{candidat.nom}</span>
-          <span className="font-mono text-[11px] text-text-muted">{candidat.id}</span>
+          <span
+            className="min-w-0 flex-1 truncate"
+            style={{ paddingLeft: `${(candidat.profondeur ?? 0) * 0.875}rem` }}
+          >
+            {candidat.nom}
+          </span>
+          {isMarginaleImport(candidat.id) ? null : (
+            <span className="font-mono text-[11px] text-text-muted">{candidat.id}</span>
+          )}
           {candidat.id === edition.selected ? (
             <Check aria-label="Sélectionné" className="size-4 shrink-0 text-primary" />
           ) : null}

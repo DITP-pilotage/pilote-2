@@ -16,9 +16,10 @@ const ciblesAvecAxe: CiblesSaisie = {
     {
       id: 'AXE-SEXE',
       nom: 'Sexe',
+      fonction: 'SUM',
       modalites: [
-        { id: 'MOD-FEMME', nom: 'Femme' },
-        { id: 'MOD-HOMME', nom: 'Homme' },
+        { id: 'MOD-FEMME', nom: 'Femme', parent: null },
+        { id: 'MOD-HOMME', nom: 'Homme', parent: null },
       ],
     },
   ],
@@ -113,6 +114,59 @@ describe('buildPlanStandard', () => {
           },
         ],
       },
+    })
+  })
+})
+
+describe('buildPlanStandard, axe sans calcul', () => {
+  const cibles: CiblesSaisie = {
+    individus,
+    axes: [
+      {
+        id: 'AXE-AGE',
+        nom: 'Âge',
+        fonction: 'NONE',
+        modalites: [
+          { id: 'AGE-15-19', nom: '15-19 ans', parent: 'AGE-JEUNES' },
+          { id: 'AGE-JEUNES', nom: 'Jeunes', parent: null },
+        ],
+      },
+    ],
+  }
+
+  it('accepte un fichier sans colonne pour l’axe, dont les valeurs portent sur « Tous »', () => {
+    const tableau: TableauSource = {
+      entetes: ['individu', 'date', 'valeur'],
+      lignes: [['DEPT-13', '2026-01-01', 1]],
+    }
+    const result = buildPlanStandard({ tableau, cibles })
+    expect(result.ok && result.plan.axes).toEqual([])
+  })
+
+  it('rapproche « Tous » et une modalité parente', () => {
+    const tableau: TableauSource = {
+      entetes: ['individu', 'AXE-AGE', 'date', 'valeur'],
+      lignes: [
+        ['DEPT-13', 'Ensemble', '2026-01-01', 1],
+        ['DEPT-13', 'Jeunes', '2026-01-01', 2],
+      ],
+    }
+    const result = buildPlanStandard({ tableau, cibles })
+    expect(result.ok && result.plan.axes[0]?.rapprochements).toEqual({
+      Ensemble: { statut: 'RESOLU', publicId: '*', par: 'EXACT' },
+      Jeunes: { statut: 'RESOLU', publicId: 'AGE-JEUNES', par: 'EXACT' },
+    })
+  })
+
+  it('signale un niveau agrégé sur un axe calculé', () => {
+    const tableau: TableauSource = {
+      entetes: ['individu', 'AXE-AGE', 'date', 'valeur'],
+      lignes: [['DEPT-13', 'Jeunes', '2026-01-01', 2]],
+    }
+    const axe = { ...cibles.axes[0]!, fonction: 'SUM' as const }
+    const result = buildPlanStandard({ tableau, cibles: { individus, axes: [axe] } })
+    expect(result.ok && result.plan.axes[0]?.rapprochements).toEqual({
+      Jeunes: { statut: 'NIVEAU_CALCULE', publicId: 'AGE-JEUNES' },
     })
   })
 })

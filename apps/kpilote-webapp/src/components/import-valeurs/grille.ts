@@ -6,6 +6,12 @@ import {
   type LigneImport,
 } from '@pilote/kpilote-shared/valeurImport/applyPlan'
 import { type CibleRapprochement } from '@pilote/kpilote-shared/valeurImport/buildPlan'
+import {
+  isMarginaleImport,
+  listCandidatsAxe,
+  MARGINALE_IMPORT,
+  NOM_MARGINALE,
+} from '@pilote/kpilote-shared/valeurImport/niveauxAxe'
 import { partition } from 'es-toolkit'
 import { Sparkles, TriangleAlert } from 'lucide-react'
 
@@ -19,7 +25,8 @@ import {
 // Dérivations pures de la grille d'import : colonnes, cellules affichées,
 // compteurs, texte de provenance et ce qui se corrige. Les composants ne font qu'afficher.
 
-export type Candidat = { id: string; nom: string }
+// `profondeur` : rang dans l'arbre des modalités d'un axe, pour les montrer en retrait.
+export type Candidat = { id: string; nom: string; profondeur?: number }
 
 const MARKER_A_CORRIGER: CelluleMarker = { icon: TriangleAlert, label: 'À corriger' }
 const MARKER_LLM: CelluleMarker = { icon: Sparkles, label: 'Rapproché par l’assistant IA' }
@@ -41,14 +48,14 @@ export const listColonnesGrille = ({
   { type: 'VALEUR', label: 'Valeur' },
 ]
 
-// Noms des individus et des modalités, par identifiant public.
+// Noms des individus et des modalités, par identifiant public, et « Tous ».
 export const buildNomById = (cibles: CiblesSaisie): Map<string, string> =>
-  new Map(
-    [...cibles.individus, ...cibles.axes.flatMap((axe) => axe.modalites)].map((candidat) => [
-      candidat.id,
-      candidat.nom,
-    ]),
-  )
+  new Map([
+    ...[...cibles.individus, ...cibles.axes.flatMap((axe) => axe.modalites)].map(
+      (candidat): [string, string] => [candidat.id, candidat.nom],
+    ),
+    [MARGINALE_IMPORT, NOM_MARGINALE],
+  ])
 
 const CELLULE_VIDE = '(vide)'
 
@@ -82,7 +89,8 @@ const toCelluleEntite = ({
   }
   return {
     text: nomById.get(cellule.valeur) ?? cellule.valeur,
-    identifiant: cellule.valeur,
+    // « Tous » n'a pas d'identifiant public à montrer.
+    identifiant: isMarginaleImport(cellule.valeur) ? null : cellule.valeur,
     tone: 'DEFAULT',
     marker: cellule.par === 'LLM' ? MARKER_LLM : null,
     alignRight: false,
@@ -145,8 +153,9 @@ const toCelluleAffichee = ({
   }
 }
 
-// Ce qui se corrige dans la grille : un libellé à rapprocher, une date, une valeur. Un libellé
-// vide n'a rien à rapprocher : il se complète dans le fichier.
+// Ce qui se corrige dans la grille : un libellé à rapprocher, une date, une valeur. Un
+// individu vide se complète dans le fichier ; une cellule d'axe vide se complète ici, par
+// une modalité ou « Tous ».
 export const isEditableCellule = ({
   ligne,
   colonne,
@@ -157,10 +166,7 @@ export const isEditableCellule = ({
   switch (colonne.type) {
     case 'INDIVIDU':
       return ligne.individu.brut !== ''
-    case 'AXE': {
-      const brut = ligne.modalites[colonne.rang]?.brut ?? ''
-      return brut !== ''
-    }
+    case 'AXE':
     case 'DATE':
     case 'VALEUR':
       return true
@@ -213,7 +219,7 @@ export const filterLignes = ({
 }
 
 // Ce que l'utilisateur peut corriger dans une cellule, ou `null` si la
-// correction passe par le fichier (libellé vide : rien à rapprocher).
+// correction passe par le fichier (individu vide : rien à rapprocher).
 export type EditionCellule =
   | {
       type: 'RAPPROCHEMENT'
@@ -290,11 +296,12 @@ export const describeEdition = ({
       })
     case 'AXE': {
       const cellule = ligne.modalites[colonne.rang]
+      const axe = cibles.axes.find((candidate) => candidate.id === colonne.axe)
       if (!cellule) return null
       return describeRapprochementEdition({
         cellule,
         cible: { type: 'AXE', axe: colonne.axe },
-        candidats: cibles.axes.find((axe) => axe.id === colonne.axe)?.modalites ?? [],
+        candidats: axe ? listCandidatsAxe(axe) : [],
         action: 'Choisir une modalité',
       })
     }
@@ -329,12 +336,15 @@ const describeEntite = ({
   cellule,
   nomById,
   inconnu,
+  vide,
 }: {
   cellule: Cellule<string>
   nomById: ReadonlyMap<string, string>
   inconnu: string
+  vide: string
 }): string => {
   const nommer = (publicId: string): string => {
+    if (isMarginaleImport(publicId)) return `« ${NOM_MARGINALE} »`
     const nom = nomById.get(publicId)
     return nom === undefined ? publicId : `${nom} (${publicId})`
   }
@@ -352,7 +362,9 @@ const describeEntite = ({
     case 'LIBELLE_AMBIGU':
       return `Plusieurs correspondances possibles : ${cellule.motif.candidats.map(nommer).join(', ')}.`
     case 'CELLULE_VIDE':
-      return 'Complétez le fichier, puis déposez-le à nouveau.'
+      return vide
+    case 'NIVEAU_CALCULE':
+      return `L’axe calcule ${nommer(cellule.motif.publicId)} à partir de ses modalités les plus fines : une valeur saisie ici ne serait pas lue. Choisissez une de ces modalités.`
     default:
       return inconnu
   }
@@ -414,6 +426,7 @@ export const describeProvenance = ({
             cellule: ligne.individu,
             nomById,
             inconnu: 'Aucun individu ne correspond.',
+            vide: 'Complétez le fichier, puis déposez-le à nouveau.',
           }),
         ),
       }
@@ -429,6 +442,7 @@ export const describeProvenance = ({
             cellule,
             nomById,
             inconnu: `Aucune modalité de l’axe « ${colonne.label} » ne correspond.`,
+            vide: 'Choisissez une modalité.',
           }),
         ),
       }

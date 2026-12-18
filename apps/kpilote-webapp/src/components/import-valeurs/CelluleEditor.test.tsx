@@ -51,6 +51,28 @@ describe('CelluleEditor', () => {
     })
   })
 
+  it('une cellule d’axe vide se complète par « Tous »', async () => {
+    const edition: EditionCellule = {
+      type: 'RAPPROCHEMENT',
+      cible: { type: 'AXE', axe: 'AXE-AGE' },
+      libelle: '',
+      selected: null,
+      candidats: [
+        { id: '*', nom: 'Tous', profondeur: 0 },
+        { id: 'AGE-JEUNES', nom: 'Jeunes', profondeur: 0 },
+        { id: 'AGE-15-19', nom: '15-19 ans', profondeur: 1 },
+      ],
+      action: 'Choisir une modalité',
+    }
+    const { onCorrection } = renderEditor(edition)
+
+    expect(screen.getByText(/toutes les cellules vides de cette colonne/)).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Tous' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('option', { name: 'Tous' }))
+
+    expect(onCorrection).toHaveBeenCalledWith({ type: 'RAPPROCHEMENT', edition, publicId: '*' })
+  })
+
   it('une date saisie envoie DATE au format ISO', async () => {
     const { onCorrection } = renderEditor({ type: 'DATE', value: '', action: 'Saisir une date' })
 

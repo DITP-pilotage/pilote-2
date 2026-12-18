@@ -21,17 +21,17 @@ export const axeModalitesQueryOptions = (axeId: string) =>
 
 type DeclaredAxe = { id: string; nom: string }
 
-export const loadAxesWithModalites = ({
+// Chaque axe garde ce que sa déclaration porte (la fonction d'un axe d'indicateur).
+export const loadAxesWithModalites = <Axe extends DeclaredAxe>({
   queryClient,
   axes,
 }: {
   queryClient: QueryClient
-  axes: ReadonlyArray<DeclaredAxe>
-}): Promise<AxeWithModalites[]> =>
+  axes: ReadonlyArray<Axe>
+}): Promise<Array<Axe & AxeWithModalites>> =>
   Promise.all(
     axes.map(async (axe) => ({
-      id: axe.id,
-      nom: axe.nom,
+      ...axe,
       modalites: await queryClient.ensureQueryData(axeModalitesQueryOptions(axe.id)),
     })),
   )

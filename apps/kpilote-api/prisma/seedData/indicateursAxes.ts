@@ -191,6 +191,29 @@ export const indicateursAxesSeed: ReadonlyArray<IndicateurAxesSeed> = [
       'Mêmes saisies que IND-105, mais l’axe est en moyenne : classes d’âge et ensemble sont la moyenne simple des tranches, et les taux saisis à ces niveaux ne sont pas lus. Régions et France en moyenne des départements.',
     fonction: 'AVG',
   }),
+  // Démonstration de l'import aux niveaux agrégés (PIL-2155) : deux indicateurs
+  // sans valeur, qui se remplissent par les fichiers de `docs/demo/import-niveaux-agreges/`.
+  // L'un accepte « Tous » et les classes d'âge, l'autre, en moyenne, les refuse.
+  {
+    ...tauxEmploi({
+      publicId: 'IND-107',
+      nom: 'Démo import : taux d’emploi des sortants de formation, par âge',
+      description:
+        'Indicateur de démonstration, sans valeur au départ : il se remplit par import. L’axe n’a pas de méthode de calcul : on importe chaque tranche, chaque classe d’âge et l’ensemble (« Tous »).',
+      fonction: 'NONE',
+    }),
+    dates: [],
+  },
+  {
+    ...tauxEmploi({
+      publicId: 'IND-108',
+      nom: 'Démo import : taux d’emploi des sortants de formation, par âge (moyenne)',
+      description:
+        'Indicateur de démonstration, sans valeur au départ : il se remplit par import. L’axe est en moyenne : seules les tranches s’importent, les classes d’âge et l’ensemble se calculent.',
+      fonction: 'AVG',
+    }),
+    dates: [],
+  },
 ]
 
 // Combinaisons de modalités feuilles, une par axe, dans l'ordre des axes. Avec

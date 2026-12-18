@@ -4,6 +4,7 @@ import {
   type Rapprochement,
   type TableauSource,
 } from '@pilote/kpilote-shared/valeurImport'
+import { type AxeCibles } from '@pilote/kpilote-shared/valeurImport/niveauxAxe'
 
 import { type ImportContext } from '@/valeurImport/queries/getImportContext'
 
@@ -39,28 +40,43 @@ const individusAvecHomonyme = [
   { id: 'COM-84087', nom: 'Orange', referentiel: 'REF-COM' },
 ]
 
-const axeOperateur = {
+const axeOperateur: AxeCibles = {
   id: 'AXE-OPERATEUR',
   nom: 'Opérateur',
+  fonction: 'SUM',
   modalites: [
-    { id: 'OP-BOUYGUES', nom: 'Bouygues Telecom' },
-    { id: 'OP-FREE', nom: 'Free' },
-    { id: 'OP-ORANGE', nom: 'Orange' },
-    { id: 'OP-SFR', nom: 'SFR' },
+    { id: 'OP-BOUYGUES', nom: 'Bouygues Telecom', parent: null },
+    { id: 'OP-FREE', nom: 'Free', parent: null },
+    { id: 'OP-ORANGE', nom: 'Orange', parent: null },
+    { id: 'OP-SFR', nom: 'SFR', parent: null },
   ],
 }
 
-const axeTechnologie = {
+const axeTechnologie: AxeCibles = {
   id: 'AXE-TECHNO',
   nom: 'Technologie',
+  fonction: 'SUM',
   modalites: [
-    { id: 'TECH-4G', nom: '4G' },
-    { id: 'TECH-5G', nom: '5G' },
+    { id: 'TECH-4G', nom: '4G', parent: null },
+    { id: 'TECH-5G', nom: '5G', parent: null },
   ],
 }
 
 const emissions = { nom: 'Émissions de gaz à effet de serre', unite: null }
 const couverture = { nom: 'Couverture mobile du territoire', unite: 'POURCENTAGE' }
+const tauxEmploi = { nom: 'Taux d’emploi', unite: 'POURCENTAGE' }
+
+// Un axe sans calcul : chaque niveau se saisit, « Tous » compris.
+const axeAge: AxeCibles = {
+  id: 'AXE-AGE',
+  nom: 'Âge',
+  fonction: 'NONE',
+  modalites: [
+    { id: 'AGE-15-24', nom: '15-24 ans', parent: 'AGE-JEUNES' },
+    { id: 'AGE-25-54', nom: '25-54 ans', parent: null },
+    { id: 'AGE-JEUNES', nom: 'Jeunes', parent: null },
+  ],
+}
 
 export const corpus: CasCorpus[] = [
   {
@@ -230,6 +246,60 @@ export const corpus: CasCorpus[] = [
       ],
     },
     attendu: { echec: ['AXE_SANS_COLONNE'] },
+  },
+  {
+    nom: 'axe sans calcul absent du fichier : les valeurs portent sur « Tous »',
+    nomFichier: 'taux_emploi.csv',
+    context: { indicateur: tauxEmploi, cibles: { individus: departements, axes: [axeAge] } },
+    tableau: {
+      entetes: ['Département', 'Année', 'Taux'],
+      lignes: [
+        ['Ain', '2023', '71,2'],
+        ['Paris', '2023', '68,9'],
+      ],
+    },
+    attendu: {
+      plan: {
+        individu: {
+          colonne: 'Département',
+          rapprochements: { Ain: exact('DEPT-01'), Paris: exact('DEPT-75') },
+        },
+        axes: [],
+        valeurs: { disposition: 'LIGNES', colonneDate: 'Année', colonneValeur: 'Taux' },
+      },
+    },
+  },
+  {
+    nom: 'axe sans calcul : « Tous » et modalité parente dans le fichier',
+    nomFichier: 'taux_emploi_par_age.csv',
+    context: { indicateur: tauxEmploi, cibles: { individus: departements, axes: [axeAge] } },
+    tableau: {
+      entetes: ['Département', 'Tranche d’âge', 'Année', 'Taux'],
+      lignes: [
+        ['Ain', '15-24 ans', '2023', '34,1'],
+        ['Ain', 'Jeunes', '2023', '41,0'],
+        ['Ain', 'Ensemble', '2023', '71,2'],
+        ['Ain', 'Tous âges', '2023', '71,2'],
+      ],
+    },
+    attendu: {
+      plan: {
+        individu: { colonne: 'Département', rapprochements: { Ain: exact('DEPT-01') } },
+        axes: [
+          {
+            axe: 'AXE-AGE',
+            colonne: 'Tranche d’âge',
+            rapprochements: {
+              '15-24 ans': exact('AGE-15-24'),
+              Jeunes: exact('AGE-JEUNES'),
+              Ensemble: exact('*'),
+              'Tous âges': llm('*'),
+            },
+          },
+        ],
+        valeurs: { disposition: 'LIGNES', colonneDate: 'Année', colonneValeur: 'Taux' },
+      },
+    },
   },
   {
     nom: 'fichier sans valeur exploitable',

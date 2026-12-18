@@ -1,3 +1,4 @@
+import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
 import { isValidCalendarDate, parseDateFr } from '@pilote/kpilote-shared/dates'
 import { emptyToNull } from '@pilote/kpilote-shared/texte'
 import {
@@ -7,6 +8,7 @@ import {
   type TableauSource,
 } from '@pilote/kpilote-shared/valeurImport'
 import { listLibelles } from '@pilote/kpilote-shared/valeurImport/buildPlan'
+import { isColonneAxeFacultative } from '@pilote/kpilote-shared/valeurImport/niveauxAxe'
 import { err, ok, type Result } from 'neverthrow'
 
 import { findDuplicates } from '@/framework/collections/findDuplicates'
@@ -161,17 +163,21 @@ export const checkStructure = ({
 
 export type AxeSansColonneError = { type: 'AXE_SANS_COLONNE'; axes: string[] }
 
-// Une valeur se saisit avec une modalité pour chaque axe de l'indicateur : sans
-// colonne pour l'un d'eux, aucune ligne du fichier ne serait importable.
+// Un axe calculé ne se saisit que sur ses modalités les plus fines : sans
+// colonne pour lui, aucune ligne du fichier ne serait importable. Un axe sans
+// calcul peut manquer au fichier : ses valeurs portent alors sur « Tous ».
 export const checkAxesCouverts = ({
   colonnesAxes,
   axes,
 }: {
   colonnesAxes: ReadonlyArray<{ axe: string }>
-  axes: ReadonlyArray<string>
+  axes: ReadonlyArray<{ id: string; fonction: FonctionAgregationAxe }>
 }): Result<void, AxeSansColonneError> => {
   const couverts = new Set(colonnesAxes.map(({ axe }) => axe))
-  const manquants = axes.filter((axe) => !couverts.has(axe))
+  const manquants = axes
+    .filter((axe) => !couverts.has(axe.id))
+    .filter((axe) => !isColonneAxeFacultative(axe))
+    .map((axe) => axe.id)
   if (manquants.length > 0) return err({ type: 'AXE_SANS_COLONNE', axes: manquants })
   return ok()
 }

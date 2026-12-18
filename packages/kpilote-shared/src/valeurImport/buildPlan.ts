@@ -8,6 +8,7 @@ import {
   type TableauSource,
 } from '../valeurImport'
 import { matchLibellesExact } from './matchLibellesExact'
+import { type AxeCibles, isColonneAxeFacultative, matchLibellesAxe } from './niveauxAxe'
 
 // Construction et retouche d'un plan sans IA : le plan d'un fichier au format
 // standard, et la correction d'un rapprochement par l'utilisateur.
@@ -29,7 +30,8 @@ export const listLibelles = ({
 const COLONNES_STANDARD = { individu: 'individu', date: 'date', valeur: 'valeur' }
 
 // Colonnes du format standard : `individu`, une colonne par axe (en-tête = son
-// identifiant public), `date`, `valeur`.
+// identifiant public), `date`, `valeur`. La colonne d'un axe sans calcul peut
+// manquer : ses valeurs portent alors sur « Tous ».
 export const listColonnesStandard = ({
   cibles,
 }: {
@@ -41,7 +43,22 @@ export const listColonnesStandard = ({
   COLONNES_STANDARD.valeur,
 ]
 
-const matchColonne = ({
+const withInconnus = ({
+  colonne,
+  rapprochements,
+  restants,
+}: {
+  colonne: string
+  rapprochements: Record<string, Rapprochement>
+  restants: ReadonlyArray<string>
+}): ColonneRapprochee => {
+  const inconnus = Object.fromEntries(
+    restants.map((libelle): [string, Rapprochement] => [libelle, { statut: 'INCONNU' }]),
+  )
+  return { colonne, rapprochements: { ...rapprochements, ...inconnus } }
+}
+
+const matchColonneIndividu = ({
   tableau,
   colonne,
   candidats,
@@ -51,11 +68,20 @@ const matchColonne = ({
   candidats: ReadonlyArray<{ id: string; nom: string }>
 }): ColonneRapprochee => {
   const libelles = listLibelles({ tableau, colonne })
-  const { rapprochements, restants } = matchLibellesExact({ libelles, candidats })
-  const inconnus = Object.fromEntries(
-    restants.map((libelle): [string, Rapprochement] => [libelle, { statut: 'INCONNU' }]),
-  )
-  return { colonne, rapprochements: { ...rapprochements, ...inconnus } }
+  return withInconnus({ colonne, ...matchLibellesExact({ libelles, candidats }) })
+}
+
+const matchColonneAxe = ({
+  tableau,
+  colonne,
+  axe,
+}: {
+  tableau: TableauSource
+  colonne: string
+  axe: AxeCibles
+}): ColonneRapprochee => {
+  const libelles = listLibelles({ tableau, colonne })
+  return withInconnus({ colonne, ...matchLibellesAxe({ libelles, axe }) })
 }
 
 export type PlanStandard =
@@ -76,23 +102,25 @@ export const buildPlanStandard = ({
   )
   const findEntete = (colonne: string): string | undefined => enteteByKey.get(colonne.toLowerCase())
 
+  const axesFacultatifs = new Set(cibles.axes.filter(isColonneAxeFacultative).map((axe) => axe.id))
   const colonnesManquantes = listColonnesStandard({ cibles }).filter(
-    (colonne) => findEntete(colonne) === undefined,
+    (colonne) => findEntete(colonne) === undefined && !axesFacultatifs.has(colonne),
   )
   if (colonnesManquantes.length > 0) return { ok: false, colonnesManquantes }
 
   return {
     ok: true,
     plan: {
-      individu: matchColonne({
+      individu: matchColonneIndividu({
         tableau,
         colonne: findEntete(COLONNES_STANDARD.individu)!,
         candidats: cibles.individus,
       }),
-      axes: cibles.axes.map((axe) => ({
-        axe: axe.id,
-        ...matchColonne({ tableau, colonne: findEntete(axe.id)!, candidats: axe.modalites }),
-      })),
+      axes: cibles.axes.flatMap((axe) => {
+        const colonne = findEntete(axe.id)
+        if (colonne === undefined) return []
+        return [{ axe: axe.id, ...matchColonneAxe({ tableau, colonne, axe }) }]
+      }),
       valeurs: {
         disposition: 'LIGNES',
         colonneDate: findEntete(COLONNES_STANDARD.date)!,

@@ -144,8 +144,21 @@ describe('loadCiblesSaisie', () => {
         { id: 'REG-93', nom: 'PACA', referentiel: 'REF-REG' },
       ],
       axes: [
-        { id: 'AXE-OPERATEUR', nom: 'Opérateur', modalites: [{ id: 'OP-ORANGE', nom: 'Orange' }] },
-        { id: 'AXE-FRAUDE', nom: 'Type de fraude', modalites: [{ id: 'FR-TVA', nom: 'TVA' }] },
+        {
+          id: 'AXE-OPERATEUR',
+          nom: 'Opérateur',
+          fonction: 'SUM',
+          modalites: [{ id: 'OP-ORANGE', nom: 'Orange', parent: null }],
+        },
+        {
+          id: 'AXE-FRAUDE',
+          nom: 'Type de fraude',
+          fonction: 'SUM',
+          modalites: [
+            { id: 'FR-FISCALE', nom: 'Fiscale', parent: null },
+            { id: 'FR-TVA', nom: 'TVA', parent: 'FR-FISCALE' },
+          ],
+        },
       ],
     })
   })
