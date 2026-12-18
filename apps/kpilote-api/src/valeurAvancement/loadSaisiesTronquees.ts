@@ -7,7 +7,7 @@ import {
   getValeursTronqueesForIndividus,
 } from '@/generated/prisma/sql'
 import { celluleKey, type SaisiesCellule } from '@/valeurAvancement/cellule'
-import { type SaisieTronquee } from '@/valeurAvancement/resolveSerieNoeud'
+import { type SaisieTronquee } from '@/valeurAvancement/serieCellule'
 import { type SerieWindow } from '@/valeurAvancement/serieWindow'
 
 type SaisieTronqueeRow = Omit<getValeursTronqueesForIndividus.Result, 'indicateurId'>

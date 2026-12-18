@@ -3,7 +3,7 @@ import { keyBy } from 'es-toolkit'
 import { findUnknown } from '@/framework/collections/findUnknown'
 import { NotFoundError } from '@/framework/errors/AppError'
 import { db } from '@/framework/persistence/dbStore'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
+import { type IndividuRef } from '@/individu/individuRef'
 
 // Les individus d'une sélection, dans l'ordre de la sélection. Un individu
 // inconnu lève une 404 qui les liste tous.

@@ -1,7 +1,8 @@
 import { type DateTrunc } from '@pilote/kpilote-shared/dates'
 
+import { type IndividuRef } from '@/individu/individuRef'
 import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
-import { type IndividuRef, type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 // Dernier point de la série d'un individu et le précédent, saisis ou agrégés :
 // ce que la carte affiche en « valeur » et « valeur précédente ». Null sans valeur.

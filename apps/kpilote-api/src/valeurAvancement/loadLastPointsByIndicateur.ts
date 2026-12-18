@@ -16,8 +16,8 @@ import {
 import { toSaisiesCellules } from '@/valeurAvancement/loadSaisiesTronquees'
 import { planResolution, type ResolutionStep } from '@/valeurAvancement/planResolution'
 import { buildResolution, getSerie, type Resolution } from '@/valeurAvancement/resolution'
-import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
 import { runResolutionStep } from '@/valeurAvancement/runResolutionStep'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 // Une résolution en cours : ses lots, et le rang du prochain.
 type Run = {

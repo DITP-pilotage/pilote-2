@@ -2,8 +2,9 @@ import { groupBy, memoize } from 'es-toolkit'
 
 import { type Combinaison, type Cube, findCombinaison, isCombinaisonLue, isFedBy } from '@/axe/cube'
 import { type Selection } from '@/axe/modalites'
+import { type IndividuRef } from '@/individu/individuRef'
 import { type SaisiesCellule } from '@/valeurAvancement/cellule'
-import { type IndividuRef, type SaisieTronquee } from '@/valeurAvancement/resolveSerieNoeud'
+import { type SaisieTronquee } from '@/valeurAvancement/serieCellule'
 
 // Une cellule telle que le calcul la lit : un individu et une combinaison du cube.
 export type CelluleCalcul = { individu: IndividuRef; combinaison: Combinaison }

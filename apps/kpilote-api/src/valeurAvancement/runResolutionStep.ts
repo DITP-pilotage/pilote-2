@@ -2,15 +2,15 @@ import { uniq } from 'es-toolkit'
 
 import { type Selection } from '@/axe/modalites'
 import { db } from '@/framework/persistence/dbStore'
-import { buildGrapheSerie } from '@/valeurAvancement/buildGrapheSerie'
 import { type SaisiesCellule } from '@/valeurAvancement/cellule'
+import { buildGrapheCalcul } from '@/valeurAvancement/grapheCalcul'
 import {
   groupObservedSelections,
   listObservedSelections,
 } from '@/valeurAvancement/observedSelections'
 import { type ResolutionStep } from '@/valeurAvancement/planResolution'
 import { type Resolution } from '@/valeurAvancement/resolution'
-import { type PointInterne, resolveSerieNoeud } from '@/valeurAvancement/resolveSerieNoeud'
+import { computeSerieCellule, type PointInterne } from '@/valeurAvancement/serieCellule'
 import { keepWindowPoints } from '@/valeurAvancement/serieWindow'
 
 // Calcule un lot à partir de ses saisies, déjà chargées.
@@ -68,7 +68,7 @@ const resolveStep = async ({
   cellules: ReadonlyArray<SaisiesCellule>
 }): Promise<void> => {
   const { hierarchy, seriesByIndividu } = resolution
-  const { graphe, noeud } = buildGrapheSerie({
+  const { graphe, cellule } = buildGrapheCalcul({
     hierarchy,
     cube: resolution.cube,
     cellules,
@@ -76,12 +76,12 @@ const resolveStep = async ({
     resolvedIndividuIds: new Set(resolved.map((individu) => individu.id)),
   })
 
-  // Le moteur ne redescend pas sous un nœud présent dans son cache : les séries déjà
+  // Le moteur ne redescend pas sous une cellule présente dans son cache : les séries déjà
   // résolues y entrent, et rien n'est chargé sous leurs individus.
   const cache = new Map<string, ReadonlyArray<PointInterne>>()
   for (const individu of resolved) {
     for (const [selection, serie] of seriesByIndividu.get(individu.id) ?? []) {
-      cache.set(noeud({ individu, selection }).key, serie)
+      cache.set(cellule({ individu, selection }).key, serie)
     }
   }
 
@@ -89,8 +89,8 @@ const resolveStep = async ({
   for (const individu of kept) {
     const series = new Map<Selection, ReadonlyArray<PointInterne>>()
     for (const selection of listObservedSelections({ resolution, individu, observedBySaisi })) {
-      const serie = await resolveSerieNoeud({
-        noeud: noeud({ individu, selection }),
+      const serie = await computeSerieCellule({
+        cellule: cellule({ individu, selection }),
         graphe,
         cache,
       })

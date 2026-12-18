@@ -28,7 +28,7 @@ import {
   loadFirstPoints,
   loadResolveSerieContext,
 } from '@/valeurAvancement/loadResolveSerieContext'
-import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 type Cibles = { indicateur: string; cibles: ReadonlyArray<string> }
 

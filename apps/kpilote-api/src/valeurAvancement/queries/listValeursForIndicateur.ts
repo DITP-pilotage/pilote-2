@@ -16,7 +16,7 @@ import { db } from '@/framework/persistence/dbStore'
 import { loadIndividusByPublicId } from '@/indicateur/loadIndicateurIndividuContext'
 import { withIndicateurReadPermission } from '@/indicateur/permissions'
 import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
-import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 // Cap par défaut à la granularité mensuelle : sans troncature, une série France
 // avec saisies quotidiennes par département explose (cf. design doc D11).

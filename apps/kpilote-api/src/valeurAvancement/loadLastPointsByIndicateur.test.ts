@@ -5,6 +5,7 @@ import {
   loadIndividusByPublicId,
   loadReadingsHierarchy,
 } from '@/indicateur/loadIndicateurIndividuContext'
+import { type IndividuRef } from '@/individu/individuRef'
 import { countIndicateurQueries } from '@/test/countIndicateurQueries'
 import { fixtures } from '@/test/fixtures'
 import { integrationTest } from '@/test/integrationTest'
@@ -19,7 +20,6 @@ import {
 } from '@/test/randomIds'
 import { loadLastPointsByIndicateur } from '@/valeurAvancement/loadLastPointsByIndicateur'
 import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 
 const LAST_POINT_COUNT = 2
 

@@ -2,8 +2,8 @@ import { groupBy } from 'es-toolkit'
 
 import { db } from '@/framework/persistence/dbStore'
 import { getIndividusRacinesForIndicateurs } from '@/generated/prisma/sql'
+import { type IndividuRef } from '@/individu/individuRef'
 import { loadSelectedIndividus } from '@/individu/loadSelectedIndividus'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 
 // Individu sur lequel se lit chaque indicateur d'un lot.
 // - Sans sélection : son individu racine (voir getIndividusRacinesForIndicateurs.sql).

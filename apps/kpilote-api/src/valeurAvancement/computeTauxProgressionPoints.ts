@@ -3,6 +3,7 @@ import { type Temporal } from '@js-temporal/polyfill'
 import { type SensSouhaite } from '@pilote/kpilote-shared/indicateur'
 
 import { type BucketKey, compareBuckets } from '@/framework/bucket'
+import { type IndividuRef } from '@/individu/individuRef'
 import { loadResolveObjectifContext } from '@/objectifIndicateurIndividu/loadResolveObjectifContext'
 import {
   type PointObjectifInterne,
@@ -13,7 +14,6 @@ import {
   loadFirstPoints,
   loadResolveSerieContext,
 } from '@/valeurAvancement/loadResolveSerieContext'
-import { type IndividuRef, type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
 import {
   findObjectifApplicable,
   needsValeurInitiale,
@@ -23,6 +23,7 @@ import {
   type ValeurBrute,
   type ValeurInitiale,
 } from '@/valeurAvancement/resolveTauxProgression'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 // Pipeline complet de calcul du taux de progression pour un indicateur et un
 // lot de cibles : charge les contextes (série dérivée + objectifs), résout

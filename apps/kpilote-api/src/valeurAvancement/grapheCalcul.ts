@@ -13,6 +13,7 @@ import {
   type IndividuHierarchy,
   listEnfants,
 } from '@/indicateur/individuHierarchy'
+import { type IndividuRef } from '@/individu/individuRef'
 import { type SaisiesCellule } from '@/valeurAvancement/cellule'
 import {
   type CelluleCalcul,
@@ -20,14 +21,13 @@ import {
   type SaisiesIndex,
 } from '@/valeurAvancement/indexSaisies'
 import {
-  type AgregationNoeud,
-  type GrapheSerie,
-  type IndividuRef,
-  type Noeud,
+  type AgregationCellule,
+  type CelluleRef,
+  type GrapheCalcul,
   type SaisieTronquee,
-} from '@/valeurAvancement/resolveSerieNoeud'
+} from '@/valeurAvancement/serieCellule'
 
-// Construit le graphe de résolution consommé par `resolveSerieNoeud`, pour tout
+// Construit le graphe de résolution consommé par `computeSerieCellule`, pour tout
 // indicateur, avec ou sans axe. Fonctions pures ; la règle est dans la spec
 // multifiltre, §5.
 //
@@ -46,16 +46,16 @@ type Agregation = {
   enfants: ReadonlyArray<CelluleCalcul>
 }
 
-// Le graphe en cours de construction, rempli au fil des nœuds.
+// Le graphe en cours de construction, rempli au fil des cellules.
 type GrapheInProgress = {
-  agregationByNoeud: Map<string, AgregationNoeud>
-  saisiesByNoeud: Map<string, ReadonlyArray<SaisieTronquee>>
+  agregationByCellule: Map<string, AgregationCellule>
+  saisiesByCellule: Map<string, ReadonlyArray<SaisieTronquee>>
   built: Set<string>
   // Individus sous lesquels on ne construit rien : leur série est déjà connue.
   resolvedIndividuIds: ReadonlySet<string>
 }
 
-export const buildGrapheSerie = ({
+export const buildGrapheCalcul = ({
   hierarchy,
   cube,
   cellules,
@@ -69,28 +69,28 @@ export const buildGrapheSerie = ({
   // combinaisonId → (axeId → modaliteId) ; vide pour un indicateur sans axe.
   modalitesByCombinaison: ReadonlyMap<string, Selection>
   // Individus dont l'appelant a déjà la série et la met dans le cache du moteur : on ne
-  // construit rien sous leurs nœuds.
+  // construit rien sous leurs cellules.
   resolvedIndividuIds?: ReadonlySet<string>
 }): {
-  graphe: GrapheSerie
-  noeud: (params: { individu: IndividuRef; selection?: Selection }) => Noeud
+  graphe: GrapheCalcul
+  cellule: (params: { individu: IndividuRef; selection?: Selection }) => CelluleRef
 } => {
   const saisies = indexSaisies({ cube, cellules, modalitesByCombinaison })
   const graphe: GrapheInProgress = {
-    agregationByNoeud: new Map(),
-    saisiesByNoeud: new Map(),
+    agregationByCellule: new Map(),
+    saisiesByCellule: new Map(),
     built: new Set(),
     resolvedIndividuIds,
   }
   return {
-    // Mêmes Maps que la construction : elles se remplissent à chaque appel de `noeud`.
+    // Mêmes Maps que la construction : elles se remplissent à chaque appel de `cellule`.
     graphe: {
-      agregationByNoeud: graphe.agregationByNoeud,
-      saisiesByNoeud: graphe.saisiesByNoeud,
+      agregationByCellule: graphe.agregationByCellule,
+      saisiesByCellule: graphe.saisiesByCellule,
     },
-    // Construction à la demande, à partir des nœuds cibles.
-    noeud: ({ individu, selection = new Map() }) =>
-      buildNoeud({
+    // Construction à la demande, à partir des cellules cibles.
+    cellule: ({ individu, selection = new Map() }) =>
+      buildCelluleRef({
         hierarchy,
         saisies,
         graphe,
@@ -105,7 +105,7 @@ const combinaisonOf = (params: { cube: Cube; selection: Selection }): Combinaiso
   return combinaison
 }
 
-const buildNoeud = ({
+const buildCelluleRef = ({
   hierarchy,
   saisies,
   graphe,
@@ -115,25 +115,27 @@ const buildNoeud = ({
   saisies: SaisiesIndex
   graphe: GrapheInProgress
   cellule: CelluleCalcul
-}): Noeud => {
-  const noeud = toNoeud(cellule)
-  if (graphe.built.has(noeud.key)) return noeud
-  graphe.built.add(noeud.key)
+}): CelluleRef => {
+  const celluleRef = toCelluleRef(cellule)
+  if (graphe.built.has(celluleRef.key)) return celluleRef
+  graphe.built.add(celluleRef.key)
 
   const source = sourceOf({ hierarchy, saisies, cellule })
   if (source.type === 'saisie') {
-    if (source.saisies) graphe.saisiesByNoeud.set(noeud.key, source.saisies)
-    return noeud
+    if (source.saisies) graphe.saisiesByCellule.set(celluleRef.key, source.saisies)
+    return celluleRef
   }
-  // Série déjà dans le cache du moteur : le nœud reste agrégé, mais on ne construit rien
+  // Série déjà dans le cache du moteur : la cellule reste agrégée, mais on ne construit rien
   // dessous.
   const isResolved = graphe.resolvedIndividuIds.has(cellule.individu.id)
   const enfants = isResolved ? [] : source.enfants
-  graphe.agregationByNoeud.set(noeud.key, {
+  graphe.agregationByCellule.set(celluleRef.key, {
     fonction: source.fonction,
-    enfants: enfants.map((enfant) => buildNoeud({ hierarchy, saisies, graphe, cellule: enfant })),
+    enfants: enfants.map((enfant) =>
+      buildCelluleRef({ hierarchy, saisies, graphe, cellule: enfant }),
+    ),
   })
-  return noeud
+  return celluleRef
 }
 
 // Question 3, quand les deux premières répondent non : la cellule est une saisie. Sur un
@@ -224,7 +226,7 @@ const findAgregationAxe = ({
   }
 }
 
-const toNoeud = ({ individu, combinaison }: CelluleCalcul): Noeud => ({
+const toCelluleRef = ({ individu, combinaison }: CelluleCalcul): CelluleRef => ({
   key: `${individu.id}~${combinaison.key}`,
   individuPublicId: individu.publicId,
   modalites: combinaison.positions.flatMap(({ modalite }) => (modalite ? [modalite.publicId] : [])),

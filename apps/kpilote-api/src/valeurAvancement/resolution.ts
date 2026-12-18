@@ -6,7 +6,8 @@ import { type AxesIndicateur } from '@/axe/loadAxesIndicateur'
 import { type AxeCalcul, type Selection } from '@/axe/modalites'
 import { type Bucket } from '@/framework/bucket'
 import { getFonctionAgregation, type IndividuHierarchy } from '@/indicateur/individuHierarchy'
-import { type IndividuRef, type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { type IndividuRef } from '@/individu/individuRef'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 import { type SerieWindow } from '@/valeurAvancement/serieWindow'
 
 // Ce qui se charge une fois (hiérarchie, axes), et ce qui s'accumule au fil des lots.
@@ -106,7 +107,7 @@ const groupSelectionsByKey = ({
   )
 }
 
-// Même décision que la question 1 du graphe (`buildGrapheSerie`) : l'individu se calcule à
+// Même décision que la question 1 du graphe (`buildGrapheCalcul`) : l'individu se calcule à
 // partir de ses enfants.
 export const isAgrege = ({
   resolution,

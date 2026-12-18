@@ -1,8 +1,8 @@
 import { chunk, partition } from 'es-toolkit'
 
 import { listEnfants } from '@/indicateur/individuHierarchy'
+import { type IndividuRef } from '@/individu/individuRef'
 import { isAgrege, type Resolution } from '@/valeurAvancement/resolution'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 
 // Des cibles saisies demandées sans leur parent se chargent par lots : la
 // conversion des lignes d'un lot est le plus long calcul sans rendre la main.

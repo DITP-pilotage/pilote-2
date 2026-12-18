@@ -5,12 +5,6 @@ import { yieldToEventLoop } from '@/framework/concurrency'
 import { Decimal } from '@/framework/decimal'
 import { aggregate } from '@/indicateur/resolveAgregation'
 
-export type IndividuRef = {
-  id: string
-  publicId: string
-  referentielId: string
-}
-
 export type SaisieTronquee = {
   bucket: Bucket
   dateOrigine: Bucket
@@ -19,7 +13,7 @@ export type SaisieTronquee = {
 
 export type ContributionInterne = {
   individuPublicId: string
-  // Modalités fixées du nœud enfant ; vide sans axe.
+  // Modalités fixées de la cellule enfant ; vide sans axe.
   modalites: ReadonlyArray<string>
   valeur: Decimal | null
   dateOrigine: Bucket | null
@@ -37,30 +31,30 @@ export type PointInterne =
       couverture: { nbEnfantsAvecValeur: number; nbEnfantsTotal: number }
     }
 
-// Un nœud du graphe de résolution : un individu et, pour un indicateur à axes,
+// Une cellule du graphe de calcul, réduite à ce que le calcul des séries en lit : un individu et, pour un indicateur à axes,
 // les modalités fixées (la marginale sur les autres axes). `key` l'identifie dans
 // le graphe et dans le cache.
-export type Noeud = {
+export type CelluleRef = {
   key: string
   individuPublicId: string
   // publicIds des modalités fixées, dans l'ordre de déclaration des axes.
   modalites: ReadonlyArray<string>
 }
 
-export type AgregationNoeud = {
+export type AgregationCellule = {
   fonction: FonctionAgregation
-  enfants: ReadonlyArray<Noeud>
+  enfants: ReadonlyArray<CelluleRef>
 }
 
-// Graphe consommé par le moteur : un nœud agrégé a ses enfants et la fonction
-// qui les combine ; un nœud absent de `agregationByNoeud` est saisi. Construit
-// par `buildGrapheSerie`, avec ou sans axe.
-export type GrapheSerie = {
-  agregationByNoeud: ReadonlyMap<string, AgregationNoeud>
-  saisiesByNoeud: ReadonlyMap<string, ReadonlyArray<SaisieTronquee>>
+// Graphe consommé par le moteur : une cellule agrégée a ses enfants et la fonction
+// qui les combine ; une cellule absente de `agregationByCellule` est saisie. Construit
+// par `buildGrapheCalcul`, avec ou sans axe.
+export type GrapheCalcul = {
+  agregationByCellule: ReadonlyMap<string, AgregationCellule>
+  saisiesByCellule: ReadonlyMap<string, ReadonlyArray<SaisieTronquee>>
 }
 
-// Calcule la série d'un nœud du graphe.
+// Calcule la série d'une cellule du graphe.
 //
 // Async pour pouvoir yielder l'event loop entre les buckets d'une dérivée
 // (cf. `computeSerieDerivee` + `yieldToEventLoop`). Sans ce yield, une
@@ -71,36 +65,36 @@ export type GrapheSerie = {
 // requêtes concurrentes. Le coût micro-task ajouté reste négligeable face
 // au temps de calcul lui-même.
 //
-// Le cache est indexé par `noeud.key`.
-export const resolveSerieNoeud = async ({
-  noeud,
+// Le cache est indexé par `cellule.key`.
+export const computeSerieCellule = async ({
+  cellule,
   graphe,
   cache,
 }: {
-  noeud: Noeud
-  graphe: GrapheSerie
+  cellule: CelluleRef
+  graphe: GrapheCalcul
   cache: Map<string, ReadonlyArray<PointInterne>>
 }): Promise<ReadonlyArray<PointInterne>> => {
-  const cached = cache.get(noeud.key)
+  const cached = cache.get(cellule.key)
   if (cached) return cached
 
-  const agregation = graphe.agregationByNoeud.get(noeud.key)
+  const agregation = graphe.agregationByCellule.get(cellule.key)
   const serie = agregation
     ? await computeSerieDerivee({ agregation, graphe, cache })
-    : computeSerieSaisie({ noeud, graphe })
+    : computeSerieSaisie({ cellule, graphe })
 
-  cache.set(noeud.key, serie)
+  cache.set(cellule.key, serie)
   return serie
 }
 
 const computeSerieSaisie = ({
-  noeud,
+  cellule,
   graphe,
 }: {
-  noeud: Noeud
-  graphe: GrapheSerie
+  cellule: CelluleRef
+  graphe: GrapheCalcul
 }): ReadonlyArray<PointInterne> => {
-  const saisies = graphe.saisiesByNoeud.get(noeud.key) ?? []
+  const saisies = graphe.saisiesByCellule.get(cellule.key) ?? []
   return saisies.map(({ bucket, dateOrigine, valeur }) => ({
     type: 'saisie',
     bucket,
@@ -112,18 +106,19 @@ const computeSerieSaisie = ({
 // Même ordre que `localeCompare`, sans recréer le collator à chaque comparaison.
 const collator = new Intl.Collator()
 
-const sortKeyOf = (noeud: Noeud): string => [noeud.individuPublicId, ...noeud.modalites].join('|')
+const sortKeyOf = (cellule: CelluleRef): string =>
+  [cellule.individuPublicId, ...cellule.modalites].join('|')
 
 // Tri stable par publicId (puis modalités) pour des contributions déterministes, avec la
 // clé de chaque enfant calculée une seule fois.
-const sortNoeuds = (noeuds: ReadonlyArray<Noeud>): Noeud[] =>
-  noeuds
-    .map((noeud) => ({ noeud, sortKey: sortKeyOf(noeud) }))
+const sortCellules = (cellules: ReadonlyArray<CelluleRef>): CelluleRef[] =>
+  cellules
+    .map((cellule) => ({ cellule, sortKey: sortKeyOf(cellule) }))
     .sort((a, b) => collator.compare(a.sortKey, b.sortKey))
-    .map(({ noeud }) => noeud)
+    .map(({ cellule }) => cellule)
 
 // Un enfant d'une série dérivée, et la lecture de sa dernière valeur connue.
-type Enfant = { noeud: Noeud; lastPointAt: LastPointReader }
+type Enfant = { cellule: CelluleRef; lastPointAt: LastPointReader }
 
 // Calcule la série dérivée d'un parent à partir de ses enfants directs (cf. design doc D3) :
 // - un point par bucket rencontré dans la série d'au moins un enfant ;
@@ -134,8 +129,8 @@ const computeSerieDerivee = async ({
   graphe,
   cache,
 }: {
-  agregation: AgregationNoeud
-  graphe: GrapheSerie
+  agregation: AgregationCellule
+  graphe: GrapheCalcul
   cache: Map<string, ReadonlyArray<PointInterne>>
 }): Promise<ReadonlyArray<PointInterne>> => {
   // Enfants résolus l'un après l'autre : chaque sous-arbre n'est calculé qu'une fois (cache),
@@ -143,15 +138,15 @@ const computeSerieDerivee = async ({
   // l'effet voulu.
   const enfants: Enfant[] = []
   const series: ReadonlyArray<PointInterne>[] = []
-  for (const noeud of sortNoeuds(agregation.enfants)) {
-    const serie = await resolveSerieNoeud({ noeud, graphe, cache })
+  for (const cellule of sortCellules(agregation.enfants)) {
+    const serie = await computeSerieCellule({ cellule, graphe, cache })
     series.push(serie)
-    enfants.push({ noeud, lastPointAt: createLastPointReader(serie) })
+    enfants.push({ cellule, lastPointAt: createLastPointReader(serie) })
   }
 
   const points: PointInterne[] = []
   for (const bucket of listBuckets(series)) {
-    // Yield à chaque bucket : voir doc en tête de `resolveSerieNoeud`.
+    // Yield à chaque bucket : voir doc en tête de `computeSerieCellule`.
     await yieldToEventLoop()
     points.push(computePointDerive({ bucket, fonction: agregation.fonction, enfants }))
   }
@@ -208,9 +203,9 @@ const computePointDerive = ({
 }): PointInterne => {
   const contributions: ContributionInterne[] = []
   const valeurs: Decimal[] = []
-  for (const { noeud, lastPointAt } of enfants) {
+  for (const { cellule, lastPointAt } of enfants) {
     const point = lastPointAt(bucket)
-    contributions.push(toContribution({ noeud, point }))
+    contributions.push(toContribution({ cellule, point }))
     if (point) valeurs.push(point.valeur)
   }
   return {
@@ -224,10 +219,10 @@ const computePointDerive = ({
 }
 
 const toContribution = ({
-  noeud: { individuPublicId, modalites },
+  cellule: { individuPublicId, modalites },
   point,
 }: {
-  noeud: Noeud
+  cellule: CelluleRef
   point: PointInterne | undefined
 }): ContributionInterne => {
   if (!point) {

@@ -1,4 +1,4 @@
-import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 // Les points d'une série qu'une lecture demande : tous, les N derniers, ou le
 // premier. Seuls ceux-là sont chargés et gardés.

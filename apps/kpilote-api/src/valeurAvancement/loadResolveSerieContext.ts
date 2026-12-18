@@ -4,6 +4,7 @@ import { getEmptyCombinaisonId } from '@/axe/combinaison'
 import { type AxesIndicateur, loadAxesIndicateur } from '@/axe/loadAxesIndicateur'
 import { type Selection } from '@/axe/modalites'
 import { loadFonctionsAgregation, loadSousArbre } from '@/indicateur/loadIndicateurIndividuContext'
+import { type IndividuRef } from '@/individu/individuRef'
 import { loadSaisiesTronquees } from '@/valeurAvancement/loadSaisiesTronquees'
 import { planResolution } from '@/valeurAvancement/planResolution'
 import {
@@ -12,8 +13,8 @@ import {
   type ResolutionMetadata,
   type SeriesBySelection,
 } from '@/valeurAvancement/resolution'
-import { type IndividuRef, type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
 import { runResolutionStep } from '@/valeurAvancement/runResolutionStep'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 import { type SerieWindow } from '@/valeurAvancement/serieWindow'
 
 // Son test la lit depuis ce fichier.
@@ -66,11 +67,11 @@ const loadResolutionMetadata = async ({
 }
 
 // Résout les séries d'un ensemble d'individus cibles, sur une sélection, avec
-// le moteur (`buildGrapheSerie` + `resolveSerieNoeud`), lot après lot
+// le moteur (`buildGrapheCalcul` + `computeSerieCellule`), lot après lot
 // (`planResolution`).
 //
 // `window` : les points demandés. Une lecture limitée reste juste parce que les
-// extrémités d'un nœud dérivé ne dépendent que des extrémités de ses enfants,
+// extrémités d'une cellule dérivée ne dépendent que des extrémités de ses enfants,
 // cf. `loadResolveSerieContext` et `loadFirstPoints`.
 const resolveSeries = async ({
   indicateurId,
@@ -109,7 +110,7 @@ const resolveSeries = async ({
 // Séries des individus cibles.
 //
 // `lastPointCount` : nombre de derniers points à rendre par cible, null pour
-// la série entière. Les N derniers points d'un nœud dérivé ne dépendent que des
+// la série entière. Les N derniers points d'une cellule dérivée ne dépendent que des
 // N derniers points de ses enfants (le report prend la dernière valeur connue
 // de chaque enfant), donc on ne charge que les N dernières saisies par cellule.
 export const loadResolveSerieContext = async ({
@@ -133,7 +134,7 @@ export const loadResolveSerieContext = async ({
 // sélections demandées ; une série vide pour une sélection sans valeur.
 //
 // Une seule résolution pour toutes : chaque fratrie n'est chargée qu'une fois, et
-// un nœud que plusieurs sélections partagent ne se calcule qu'une fois.
+// une cellule que plusieurs sélections partagent ne se calcule qu'une fois.
 export const loadSeriesBySelection = async ({
   individu,
   selections,
@@ -155,7 +156,7 @@ export const loadSeriesBySelection = async ({
 // un individu sans valeur est absent.
 //
 // Une lecture à part de celle des derniers points : seul qui en a besoin la
-// paie, et les deux se lancent en parallèle. Le premier point d'un nœud dérivé ne
+// paie, et les deux se lancent en parallèle. Le premier point d'une cellule dérivée ne
 // dépend que du premier point de ses enfants (le plus ancien bucket connu, et
 // les enfants renseignés à ce bucket), donc on ne charge que la première saisie
 // de chaque cellule.

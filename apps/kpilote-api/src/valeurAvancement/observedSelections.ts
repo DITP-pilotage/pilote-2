@@ -1,10 +1,10 @@
 import { listCombinaisonsFedBy } from '@/axe/cube'
 import { type Selection } from '@/axe/modalites'
 import { listEnfants } from '@/indicateur/individuHierarchy'
+import { type IndividuRef } from '@/individu/individuRef'
 import { type SaisiesCellule } from '@/valeurAvancement/cellule'
 import { findCombinaisonSaisie } from '@/valeurAvancement/indexSaisies'
 import { isAgrege, type Resolution } from '@/valeurAvancement/resolution'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 
 // Une série n'a de points que sur une sélection observée : alimentée par au moins une saisie
 // de l'individu ou d'un de ses descendants. Les autres ne passent pas par le moteur. Une

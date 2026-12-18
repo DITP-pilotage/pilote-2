@@ -1,6 +1,6 @@
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
+import { type IndividuRef } from '@/individu/individuRef'
 
 // La hiérarchie des individus telle qu'un indicateur la lit : qui a quels enfants, et quels
 // référentiels se calculent à partir d'eux.
