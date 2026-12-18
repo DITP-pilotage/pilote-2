@@ -5,6 +5,7 @@ import PageLanding from "@/components/PageLanding/PageLanding";
 import { PageLoader } from "@/components/shared/PageLoader";
 import { ClientOnly } from "@/components/shared/ClientOnly";
 import { usePrefetchUtilisateurConnecte } from "@/client/hooks/usePrefetchUtilisateurConnecte";
+import { useSessionOuverte } from "@/client/hooks/useSessionOuverte";
 import { CHEMIN_CONNEXION } from "@/server/authentification/domain/cheminsAuthentification";
 import { AlbertConversationProvider } from "@/components/_commons/ChatUI/AlbertConversationProvider";
 import { AlbertOverlay } from "@/components/_commons/ChatUI/AlbertOverlay";
@@ -30,7 +31,7 @@ const MiseEnPage: FunctionComponent<MiseEnPageProps> = ({
 
   usePrefetchUtilisateurConnecte();
 
-  const estConnecte = status === "authenticated";
+  const estConnecte = useSessionOuverte();
 
   // Le panneau latéral de l'assistant occupe toute la hauteur de l'écran : la
   // page entière (en-tête, contenu, pied de page) tient dans la colonne de

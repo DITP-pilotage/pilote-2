@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import NextAuth from "next-auth";
 import type { NextAuthConfig } from "next-auth";
 import type { User } from "next-auth";
@@ -16,6 +17,7 @@ import { autoriserConnexionProConnect } from "@/server/authentification/domain/a
 import { sessionExpiree } from "@/server/authentification/infrastructure/nextauth/expirationSession";
 import { loggerAuthJs } from "@/server/authentification/infrastructure/nextauth/loggerAuthJs";
 import { CHEMIN_CONNEXION } from "@/server/authentification/domain/cheminsAuthentification";
+import { StatutVerificationEmail } from "@/server/authentification/domain/codeVerificationConnexion";
 
 export const keycloak = KeycloakProvider({
   clientId: configuration().keycloak.clientId,
@@ -122,7 +124,67 @@ type PiloteJWTPayload = {
   provider: string;
   user: User & { email: string };
   error?: string;
+  // Identifie la session PILOTE : un code de vérification ne vaut que pour elle.
+  sessionId?: string;
+  verificationEmail?: StatutVerificationEmail;
 };
+
+/**
+ * Le code n'est exigé que pour Keycloak : ProConnect porte déjà sa double
+ * authentification (`acr` contrôlé au callback `signIn`). Le flip est lu à la
+ * connexion, avec la surcharge en base : le basculer ne touche pas les
+ * sessions déjà ouvertes.
+ */
+async function verificationEmailExigee(provider: string): Promise<boolean> {
+  if (provider !== keycloak.id) {
+    return false;
+  }
+  const { getContainer } = await import("@/server/dependances");
+  const featureFlips =
+    await getContainer(
+      "gestionContenu",
+    ).cradle.recupererFeatureFlipsUseCase.run();
+  return featureFlips.NEXT_PUBLIC_FF_VERIFICATION_EMAIL_KEYCLOAK;
+}
+
+async function envoyerLePremierCode({
+  sessionId,
+  email,
+}: {
+  sessionId: string;
+  email: string;
+}): Promise<void> {
+  const { getContainer } = await import("@/server/dependances");
+  // L'échec d'envoi ne bloque pas la connexion : l'écran de saisie propose
+  // d'en demander un nouveau.
+  await getContainer(
+    "authentification",
+  ).cradle.envoyerCodeVerificationConnexionUseCase.execute({
+    sessionId,
+    email,
+    maintenant: new Date(),
+  });
+}
+
+/**
+ * Appelé sur `update()` côté client, après une saisie réussie. Le contenu
+ * envoyé par le client est ignoré : seule la base dit si un code a été validé
+ * pour cette session.
+ */
+async function confirmerVerificationEmail(
+  token: PiloteJWTPayload,
+): Promise<PiloteJWTPayload> {
+  if (token.verificationEmail !== "en_attente" || !token.sessionId) {
+    return token;
+  }
+  const { getContainer } = await import("@/server/dependances");
+  const estValidee = await getContainer(
+    "authentification",
+  ).cradle.codeVerificationConnexionRepository.estSessionValidee({
+    sessionId: token.sessionId,
+  });
+  return estValidee ? { ...token, verificationEmail: "validee" } : token;
+}
 
 // https://next-auth.js.org/tutorials/refresh-token-rotation
 /**
@@ -362,7 +424,7 @@ export const authConfig: NextAuthConfig = {
       return true;
     },
 
-    async jwt({ token, account, user }) {
+    async jwt({ token, account, user, trigger }) {
       if (account != null && user != null) {
         logger.info(
           {
@@ -392,7 +454,15 @@ export const authConfig: NextAuthConfig = {
           await mettreAJourLaDerniereConnexionUseCase.execute(connexion);
         }
 
+        const sessionId = randomUUID();
+        const exigerUnCode = await verificationEmailExigee(account.provider);
+        if (exigerUnCode && user.email) {
+          await envoyerLePremierCode({ sessionId, email: user.email });
+        }
+
         return {
+          sessionId,
+          verificationEmail: exigerUnCode ? "en_attente" : undefined,
           accessToken: account.access_token,
           accessTokenExpires:
             account.expires_at == null
@@ -410,7 +480,10 @@ export const authConfig: NextAuthConfig = {
         };
       }
 
-      const piloteToken = toPiloteJWTPayload(token);
+      const piloteToken =
+        trigger === "update"
+          ? await confirmerVerificationEmail(toPiloteJWTPayload(token))
+          : toPiloteJWTPayload(token);
       if (
         !sessionExpiree({
           provider: piloteToken.provider,
@@ -418,16 +491,15 @@ export const authConfig: NextAuthConfig = {
           maintenant: Date.now(),
         })
       ) {
-        return token;
+        return piloteToken;
       }
 
       logger.info(
         { categorie: "auth", source: "nextauth.jwt" },
         "NextAuth JWT callback triggers refreshing (Access Token has expired)",
       );
-      const refreshedToken = await refreshAccessTokenAvecDeduplication(
-        toPiloteJWTPayload(token),
-      );
+      const refreshedToken =
+        await refreshAccessTokenAvecDeduplication(piloteToken);
       if (refreshedToken.error === "RefreshAccessTokenError") {
         logger.warn(
           { categorie: "auth", source: "nextauth.jwt" },
@@ -471,10 +543,12 @@ export const authConfig: NextAuthConfig = {
       session.applicationsAccessibles = utilisateur!.applicationsAccessibles;
       session.profilAAccèsAuxChantiersBrouillons =
         profil?.chantiers.lecture.brouillons ?? false;
+      session.verificationEmailEnAttente =
+        piloteToken.verificationEmail === "en_attente";
 
       return session;
     },
   },
 };
 
-export const { auth, handlers } = NextAuth(authConfig);
+export const { auth, handlers, unstable_update } = NextAuth(authConfig);

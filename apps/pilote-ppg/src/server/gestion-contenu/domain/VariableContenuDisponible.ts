@@ -19,6 +19,7 @@ export interface VARIABLE_CONTENU_DISPONIBLE {
   NEXT_PUBLIC_FF_LIEN_CONTACT_BREVO: boolean;
   NEXT_PUBLIC_FF_EXPORT_CSV_WIDGETS: boolean;
   NEXT_PUBLIC_FF_PROCONNECT: boolean;
+  NEXT_PUBLIC_FF_VERIFICATION_EMAIL_KEYCLOAK: boolean;
 }
 
 type FeatureFlipConfig = ReturnType<typeof configuration>["featureFlip"];
@@ -96,6 +97,11 @@ const FEATURE_FLIP_DEFINITIONS: FeatureFlipDefinition[] = [
     envKey: "NEXT_PUBLIC_FF_PROCONNECT",
     configKey: "proconnect",
     label: "Connexion ProConnect",
+  },
+  {
+    envKey: "NEXT_PUBLIC_FF_VERIFICATION_EMAIL_KEYCLOAK",
+    configKey: "verificationEmailKeycloak",
+    label: "Code e-mail à chaque connexion Keycloak",
   },
   {
     envKey: "NEXT_PUBLIC_FF_EXPORT_CSV_WIDGETS",

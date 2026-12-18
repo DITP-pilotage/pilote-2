@@ -10,6 +10,7 @@ import { BoutonApplicationsPilote } from "@/components/_commons/MiseEnPage/EnTet
 import { ClientOnly } from "@/components/shared/ClientOnly";
 import { LogoPilote } from "@/components/_commons/LogoPilote";
 import { useEnv } from "@/client/hooks/useEnv";
+import { useSessionOuverte } from "@/client/hooks/useSessionOuverte";
 import { Button } from "@/components/shared/Button";
 import { Icone } from "@/components/_commons/Icone";
 import { MenuFillIcon } from "@/components/_commons/Icones/MenuFillIcon";
@@ -19,11 +20,14 @@ const InformationsEspaceConnecte = () => {
   const { data: session } = useSession();
   const ffPiloteEval = useEnv("NEXT_PUBLIC_FF_PILOTE_EVAL");
   const ffAccesPilote = useEnv("NEXT_PUBLIC_FF_ACCES_PILOTE");
+  const sessionOuverte = useSessionOuverte();
 
   const peutVoirLeBoutonApplicationsPilote =
     ffPiloteEval && (ffAccesPilote || session?.profil === "DITP_ADMIN");
 
-  if (session?.user != null)
+  if (session?.verificationEmailEnAttente) return null;
+
+  if (sessionOuverte)
     return (
       <>
         {peutVoirLeBoutonApplicationsPilote ? (
@@ -59,7 +63,7 @@ const useEntete = () => {
 };
 
 export const EnTete = () => {
-  const { data: session } = useSession();
+  const sessionOuverte = useSessionOuverte();
   const { messageInformation } = useEntete();
 
   const isBandeauActif = messageInformation?.isBandeauActif || false;
@@ -82,7 +86,7 @@ export const EnTete = () => {
               >
                 <div className="flex-wrap flex w-full flex-row items-center justify-start overflow-hidden lg:w-auto print:w-auto">
                   <LogoPilote />
-                  {!!session ? (
+                  {sessionOuverte ? (
                     <div className="w-1/6 max-w-1/6 md:w-1/12 md:max-w-1/12 z-[calc(var(--ground)+1000)] order-3 -mr-2 mt-1 flex flex-1 flex-row items-start justify-end self-stretch p-1 lg:hidden print:hidden">
                       <BoutonMenuMobile />
                     </div>
@@ -102,7 +106,7 @@ export const EnTete = () => {
             </div>
           </div>
         </div>
-        {session?.user ? (
+        {sessionOuverte ? (
           <ClientOnly>
             <Navigation />
           </ClientOnly>
