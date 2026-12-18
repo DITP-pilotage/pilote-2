@@ -129,6 +129,40 @@ describe("RunSondeAlbertUseCase", () => {
     expect(mesureSondeRepository.save.mock.calls).toEqual([[expected]]);
   });
 
+  it("met fin à une perturbation due à une lenteur quand la référence est remise à zéro", async () => {
+    // Given
+    getReferenceSondeQuery.run.mockResolvedValue({
+      medianMs: null,
+      days: 0,
+      since: null,
+    });
+    sondeAlbert.measure.mockResolvedValue(mesureBrute(9000));
+    mesureSondeRepository.findLatest.mockResolvedValue({
+      ...mesure({
+        createdAt: HALF_HOUR_AGO,
+        durationMs: 9000,
+        status: PERTURBE,
+      }),
+      referenceMs: null,
+    });
+    mesureSondeRepository.findLatestNormal.mockResolvedValue(
+      mesure({ createdAt: TWO_HOURS_AGO, durationMs: 9000, status: NORMAL }),
+    );
+
+    // When
+    const result = await useCase.execute({ now: NOW });
+
+    // Then
+    expect(result).toEqual({
+      mesure: {
+        ...mesure({ createdAt: NOW, durationMs: 9000, status: NORMAL }),
+        referenceMs: null,
+      },
+      message:
+        "✅ Albert n'est plus signalé comme perturbé depuis 15 h 00\n\nRéférence en construction : seules les pannes sont détectées pour l'instant.",
+    });
+  });
+
   it("cherche le début de la perturbation avant d'enregistrer la mesure de retour à la normale", async () => {
     // Given
     sondeAlbert.measure.mockResolvedValue(mesureBrute(4100));

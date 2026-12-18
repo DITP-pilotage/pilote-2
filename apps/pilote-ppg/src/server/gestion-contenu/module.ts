@@ -12,11 +12,11 @@ import {
 } from "@/server/module-system";
 
 type GestionContenuExports = {
+  gestionContenuRepository: GestionContenuRepository;
   recupererToutesLesVariablesContenuUseCase: RecupererToutesLesVariablesContenuUseCase;
 };
 
 type GestionContenuCradle = GestionContenuExports & {
-  gestionContenuRepository: GestionContenuRepository;
   récupérerMessageInformationUseCase: RecupererMessageInformationUseCase;
   modifierMessageInformationUseCase: ModifierMessageInformationUseCase;
   modifierFeatureFlipUseCase: ModifierFeatureFlipUseCase;
@@ -29,7 +29,10 @@ export const gestionContenuModule = defineModule<
 >()({
   name: "gestionContenu",
   imports: ["framework"],
-  exports: ["recupererToutesLesVariablesContenuUseCase"],
+  exports: [
+    "gestionContenuRepository",
+    "recupererToutesLesVariablesContenuUseCase",
+  ],
   register: (container, { asModuleClass }) => {
     container.register({
       gestionContenuRepository: asModuleClass(

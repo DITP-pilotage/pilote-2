@@ -2,6 +2,7 @@ import { ListerConversationsAdminQuery } from "@/server/albert/queries/ListerCon
 import { RecupererConversationAdminQuery } from "@/server/albert/queries/RecupererConversationAdminQuery";
 import { GetDailyTurnCostsQuery } from "@/server/albert/queries/GetDailyTurnCostsQuery";
 import { GetReferenceSondeQuery } from "@/server/albert/queries/GetReferenceSondeQuery";
+import { GetSondeStatusQuery } from "@/server/albert/queries/GetSondeStatusQuery";
 import { ResolvePersonsQuery } from "@/server/albert/queries/ResolvePersonsQuery";
 import type { UtilisateurRepository } from "@/server/chantiers/domain/ports/UtilisateurRepository";
 import { PrismaUtilisateurRepository } from "@/server/chantiers/infrastructure/adapters/PrismaUtilisateurRepository";
@@ -27,6 +28,7 @@ import { createComposeDashboardTool } from "@/server/albert/tools/composeDashboa
 import { createCreateDashboardTool } from "@/server/albert/tools/createDashboard";
 import type { ChantierExports } from "@/server/chantiers/module";
 import type { ParametrageCentreAideExports } from "@/server/parametrage-centre-aide/module";
+import type { GestionContenuExports } from "@/server/gestion-contenu/module";
 import { createConsulterCentreAideTool } from "@/server/albert/tools/consulterCentreAide";
 import { EvaluerChatUseCase } from "@/server/albert/usecases/EvaluerChatUseCase";
 import { EnregistrerConversationUseCase } from "@/server/albert/usecases/EnregistrerConversationUseCase";
@@ -34,6 +36,7 @@ import { ListerConversationsUseCase } from "@/server/albert/usecases/ListerConve
 import { RecupererConversationUseCase } from "@/server/albert/usecases/RecupererConversationUseCase";
 import { SupprimerConversationUseCase } from "@/server/albert/usecases/SupprimerConversationUseCase";
 import { PurgerConversationsExpireesUseCase } from "@/server/albert/usecases/PurgerConversationsExpireesUseCase";
+import { ResetReferenceSondeUseCase } from "@/server/albert/usecases/ResetReferenceSondeUseCase";
 import { RunSondeAlbertUseCase } from "@/server/albert/usecases/RunSondeAlbertUseCase";
 import { SondeAlbert } from "@/server/albert/infrastructure/SondeAlbert";
 import { PrismaMesureSondeRepository } from "@/server/albert/infrastructure/PrismaMesureSondeRepository";
@@ -52,7 +55,8 @@ import type { FrameworkDependencies } from "@/server/framework/module";
 
 type AlbertImports = FrameworkDependencies &
   ChantierExports &
-  ParametrageCentreAideExports;
+  ParametrageCentreAideExports &
+  GestionContenuExports;
 
 type AlbertOwnCradle = {
   territoireResolver: TerritoireResolver;
@@ -115,6 +119,8 @@ type AlbertOwnCradle = {
   mesureSondeRepository: MesureSondeRepository;
   getReferenceSondeQuery: GetReferenceSondeQuery;
   runSondeAlbertUseCase: RunSondeAlbertUseCase;
+  getSondeStatusQuery: GetSondeStatusQuery;
+  resetReferenceSondeUseCase: ResetReferenceSondeUseCase;
   resolvePersonsQuery: ResolvePersonsQuery;
   utilisateurRepository: UtilisateurRepository;
 };
@@ -123,7 +129,12 @@ type AlbertCradle = AlbertOwnCradle & AlbertImports;
 
 export const albertModule = defineModule<NoExports, AlbertCradle>()({
   name: "albert",
-  imports: ["framework", "chantiers", "parametrageCentreAide"],
+  imports: [
+    "framework",
+    "chantiers",
+    "parametrageCentreAide",
+    "gestionContenu",
+  ],
   exports: [],
   register: (container, { asModuleFunction, asModuleClass }) => {
     container.register({
@@ -201,6 +212,8 @@ export const albertModule = defineModule<NoExports, AlbertCradle>()({
       mesureSondeRepository: asModuleClass(PrismaMesureSondeRepository),
       getReferenceSondeQuery: asModuleClass(GetReferenceSondeQuery),
       runSondeAlbertUseCase: asModuleClass(RunSondeAlbertUseCase),
+      getSondeStatusQuery: asModuleClass(GetSondeStatusQuery),
+      resetReferenceSondeUseCase: asModuleClass(ResetReferenceSondeUseCase),
       resolvePersonsQuery: asModuleClass(ResolvePersonsQuery),
       utilisateurRepository: asModuleClass(PrismaUtilisateurRepository),
     } satisfies VerifyCradle<AlbertOwnCradle>);
