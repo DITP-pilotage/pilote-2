@@ -121,7 +121,7 @@ const toCombinaison = (positions: ReadonlyArray<Position>): Combinaison => ({
 //   { Âge : Jeunes }                   → Jeunes · marginale
 //   { Âge : Jeunes, Contrat : CDI }    → Jeunes · CDI
 //   { }                                → marginale · marginale
-export const findCombinaison = ({
+export const getCombinaison = ({
   cube,
   selection,
 }: {

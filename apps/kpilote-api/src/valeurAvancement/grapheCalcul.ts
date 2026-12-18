@@ -1,6 +1,6 @@
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 
-import { type Cube, detailPosition, findCombinaison, findLastPositionCalculee } from '@/axe/cube'
+import { type Cube, detailPosition, findLastPositionCalculee, getCombinaison } from '@/axe/cube'
 import { type Selection } from '@/axe/modalites'
 import {
   getFonctionAgregation,
@@ -88,7 +88,7 @@ export const buildGrapheCalcul = ({
         hierarchy,
         saisies,
         graphe,
-        cellule: { individu, combinaison: findCombinaison({ cube, selection }) },
+        cellule: { individu, combinaison: getCombinaison({ cube, selection }) },
       }),
   }
 }

@@ -1,6 +1,6 @@
 import { groupBy, memoize } from 'es-toolkit'
 
-import { type Combinaison, type Cube, findCombinaison, isCombinaisonLue, isFedBy } from '@/axe/cube'
+import { type Combinaison, type Cube, getCombinaison, isCombinaisonLue, isFedBy } from '@/axe/cube'
 import { type Selection } from '@/axe/modalites'
 import { type IndividuRef } from '@/individu/individuRef'
 import { type SaisiesCellule } from '@/valeurAvancement/cellule'
@@ -31,7 +31,7 @@ export const findCombinaisonSaisie = ({
   combinaisonId: string
 }): Combinaison | undefined => {
   const selection = modalitesByCombinaison.get(combinaisonId) ?? new Map()
-  const combinaison = findCombinaison({ cube, selection })
+  const combinaison = getCombinaison({ cube, selection })
   return isCombinaisonLue(combinaison) ? combinaison : undefined
 }
 

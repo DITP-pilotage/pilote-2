@@ -1,7 +1,7 @@
 import { type DateTrunc } from '@pilote/kpilote-shared/dates'
 import { groupBy } from 'es-toolkit'
 
-import { buildCube, type Cube, findCombinaison } from '@/axe/cube'
+import { buildCube, type Cube, getCombinaison } from '@/axe/cube'
 import { type AxesIndicateur } from '@/axe/loadAxesIndicateur'
 import { type AxeCalcul, type Selection } from '@/axe/modalites'
 import { type Bucket } from '@/framework/bucket'
@@ -81,7 +81,7 @@ export const buildResolution = ({
     cube,
     combinaisonIds: metadata.emptyCombinaisonId === null ? null : [metadata.emptyCombinaisonId],
     modalitesByCombinaison: new Map(),
-    selectionsByKey: groupBy(selections, (selection) => findCombinaison({ cube, selection }).key),
+    selectionsByKey: groupBy(selections, (selection) => getCombinaison({ cube, selection }).key),
     fedSelectionsByCombinaison: new Map(),
     dateByIso: new Map(),
     seriesByIndividu: new Map(),

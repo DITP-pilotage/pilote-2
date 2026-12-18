@@ -6,8 +6,8 @@ import {
   type Combinaison,
   type Cube,
   detailPosition,
-  findCombinaison,
   findLastPositionCalculee,
+  getCombinaison,
   isCombinaisonLue,
   isFedBy,
   listCombinaisonsFedBy,
@@ -73,27 +73,27 @@ const combinaisonOf = ({ cube, label }: { cube: Cube; label: string }): Combinai
   const selection = new Map<string, string>()
   if (age !== MARGINALE) selection.set(AGE, age)
   if (contrat !== MARGINALE) selection.set(CONTRAT, contrat)
-  return findCombinaison({ cube, selection })
+  return getCombinaison({ cube, selection })
 }
 
-describe.concurrent('findCombinaison', () => {
+describe.concurrent('getCombinaison', () => {
   it('prend une position par axe, dans l’ordre de déclaration des axes', () => {
     const selection = new Map([
       [CONTRAT, 'CDI'],
       [AGE, 'Jeunes'],
     ])
 
-    expect(labelOf(findCombinaison({ cube: cubeCalcule, selection }))).toBe('Jeunes · CDI')
+    expect(labelOf(getCombinaison({ cube: cubeCalcule, selection }))).toBe('Jeunes · CDI')
   })
 
   it('met sur sa marginale un axe absent de la sélection', () => {
     const selection = new Map([[AGE, 'Jeunes']])
 
-    expect(labelOf(findCombinaison({ cube: cubeCalcule, selection }))).toBe('Jeunes · marginale')
+    expect(labelOf(getCombinaison({ cube: cubeCalcule, selection }))).toBe('Jeunes · marginale')
   })
 
   it('met tous les axes sur leur marginale sans sélection', () => {
-    expect(labelOf(findCombinaison({ cube: cubeCalcule, selection: new Map() }))).toBe(
+    expect(labelOf(getCombinaison({ cube: cubeCalcule, selection: new Map() }))).toBe(
       'marginale · marginale',
     )
   })
@@ -101,13 +101,13 @@ describe.concurrent('findCombinaison', () => {
   it('rend une combinaison sans position pour un indicateur sans axe', () => {
     const sansAxe = buildCube({ axes: [], modalites: [] })
 
-    expect(findCombinaison({ cube: sansAxe, selection: new Map() }).positions).toEqual([])
+    expect(getCombinaison({ cube: sansAxe, selection: new Map() }).positions).toEqual([])
   })
 
   it('lève une erreur si une modalité est absente du cube', () => {
     const selection = new Map([[CONTRAT, 'Alternance']])
 
-    expect(() => findCombinaison({ cube: cubeCalcule, selection })).toThrow('Alternance')
+    expect(() => getCombinaison({ cube: cubeCalcule, selection })).toThrow('Alternance')
   })
 })
 
