@@ -35,7 +35,6 @@ const DEPT_D: IndividuRef = { id: 'i-dept-d', publicId: 'DEPT-D', referentielId:
 
 // Toutes les séries de ces tests visent une même combinaison.
 const COMBINAISON = 'combinaison-test'
-const TOUS: ReadonlyArray<IndividuRef> = [FRANCE, REG_N, REG_S, DEPT_A, DEPT_B, DEPT_C, DEPT_D]
 
 // Graphe d'un indicateur sans axe, construit comme en production
 // (`buildGrapheSerie`, combinaison vide). Un individu absent de
@@ -48,16 +47,24 @@ const buildContext = (input: {
   individusReferentiel?: Record<string, string>
 }) => {
   const referentiels = input.individusReferentiel ?? {}
+  // Le référentiel d'un individu se lit sur lui : chaque test fixe celui qu'il veut.
+  const withReferentiel = (individu: IndividuRef): IndividuRef => ({
+    ...individu,
+    referentielId: referentiels[individu.id] ?? '',
+  })
   const saisies = Object.entries(input.serieFeuilleByIndividu ?? {})
-  return buildGrapheSerie({
-    individus: TOUS.map((individu) => ({
-      ...individu,
-      referentielId: referentiels[individu.id] ?? '',
-    })),
-    enfantsByParent: new Map(Object.entries(input.enfantsByParent ?? {})),
-    fonctionAgregationByReferentiel: new Map(
-      Object.entries(input.fonctionAgregationByReferentiel ?? {}),
-    ),
+  const { graphe, noeud } = buildGrapheSerie({
+    hierarchy: {
+      enfantsByParent: new Map(
+        Object.entries(input.enfantsByParent ?? {}).map(([parentId, enfants]) => [
+          parentId,
+          enfants.map(withReferentiel),
+        ]),
+      ),
+      fonctionAgregationByReferentiel: new Map(
+        Object.entries(input.fonctionAgregationByReferentiel ?? {}),
+      ),
+    },
     cube: buildCube({ axes: [], modalites: [] }),
     cellules: saisies.map(([individuId, individuSaisies]) => ({
       individuId,
@@ -66,6 +73,11 @@ const buildContext = (input: {
     })),
     modalitesByCombinaison: new Map(),
   })
+  return {
+    graphe,
+    noeud: ({ individu }: { individu: IndividuRef }): Noeud =>
+      noeud({ individu: withReferentiel(individu) }),
+  }
 }
 
 // Série d'un individu avec un cache neuf : rien n'est partagé entre deux appels.

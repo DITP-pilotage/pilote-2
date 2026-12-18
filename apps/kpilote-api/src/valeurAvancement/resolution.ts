@@ -1,12 +1,11 @@
 import { type DateTrunc } from '@pilote/kpilote-shared/dates'
-import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 import { groupBy, mapValues } from 'es-toolkit'
 
 import { buildCube, type Cube, findCombinaison } from '@/axe/cube'
 import { type AxesIndicateur } from '@/axe/loadAxesIndicateur'
 import { type AxeCalcul, type Selection } from '@/axe/modalites'
 import { type Bucket } from '@/framework/bucket'
-import { getFonctionAgregationActive } from '@/indicateur/resolveAgregation'
+import { getFonctionAgregation, type IndividuHierarchy } from '@/indicateur/individuHierarchy'
 import { type IndividuRef, type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
 import { type SerieWindow } from '@/valeurAvancement/serieWindow'
 
@@ -16,11 +15,7 @@ export type Resolution = {
   dateTrunc: DateTrunc
   window: SerieWindow
   cibleIds: ReadonlySet<string>
-  hierarchy: {
-    enfantsByParent: ReadonlyMap<string, ReadonlyArray<IndividuRef>>
-    fonctionAgregationByReferentiel: ReadonlyMap<string, FonctionAgregation>
-    referentielByIndividu: ReadonlyMap<string, string>
-  }
+  hierarchy: IndividuHierarchy
   // Dans l'ordre de déclaration ; vide pour un indicateur sans axe.
   axes: ReadonlyArray<AxeCalcul>
   cube: Cube
@@ -48,9 +43,7 @@ export type SeriesBySelection = ReadonlyMap<Selection, ReadonlyArray<PointIntern
 // d'agrégation et les axes de l'indicateur. Une lecture groupée les charge pour tous
 // ses indicateurs à la fois (`loadLastPointsByIndicateur`).
 export type ResolutionMetadata = {
-  enfantsByParent: ReadonlyMap<string, ReadonlyArray<IndividuRef>>
-  allNodes: ReadonlyMap<string, IndividuRef>
-  fonctionAgregationByReferentiel: ReadonlyMap<string, FonctionAgregation>
+  hierarchy: IndividuHierarchy
   axes: AxesIndicateur
   // Lue seulement pour un indicateur sans axe : ses saisies portent toutes sur elle.
   emptyCombinaisonId: string | null
@@ -82,13 +75,7 @@ export const buildResolution = ({
     dateTrunc,
     window,
     cibleIds: new Set(individusCibles.map((cible) => cible.id)),
-    hierarchy: {
-      enfantsByParent: metadata.enfantsByParent,
-      fonctionAgregationByReferentiel: metadata.fonctionAgregationByReferentiel,
-      referentielByIndividu: new Map(
-        [...metadata.allNodes.values()].map((individu) => [individu.id, individu.referentielId]),
-      ),
-    },
+    hierarchy: metadata.hierarchy,
     axes: axesCalcul,
     cube,
     combinaisonIds: metadata.emptyCombinaisonId === null ? null : [metadata.emptyCombinaisonId],
@@ -127,11 +114,7 @@ export const isAgrege = ({
 }: {
   resolution: Resolution
   individu: IndividuRef
-}): boolean =>
-  getFonctionAgregationActive({
-    individuId: individu.id,
-    hierarchy: resolution.hierarchy,
-  }) !== null
+}): boolean => getFonctionAgregation({ hierarchy: resolution.hierarchy, individu }) !== null
 
 // La série d'un individu sur une sélection demandée ; vide sans valeur.
 export const getSerie = ({

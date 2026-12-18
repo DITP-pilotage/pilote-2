@@ -8,7 +8,11 @@ import {
   findLastPositionCalculee,
 } from '@/axe/cube'
 import { type Selection } from '@/axe/modalites'
-import { getFonctionAgregationActive } from '@/indicateur/resolveAgregation'
+import {
+  getFonctionAgregation,
+  type IndividuHierarchy,
+  listEnfants,
+} from '@/indicateur/individuHierarchy'
 import { type SaisiesCellule } from '@/valeurAvancement/cellule'
 import {
   type CelluleCalcul,
@@ -42,37 +46,23 @@ type Agregation = {
   enfants: ReadonlyArray<CelluleCalcul>
 }
 
-// Entrées de la construction, en lecture seule.
-type Context = {
-  cube: Cube
-  saisies: SaisiesIndex
-  hierarchy: {
-    enfantsByParent: ReadonlyMap<string, ReadonlyArray<IndividuRef>>
-    fonctionAgregationByReferentiel: ReadonlyMap<string, FonctionAgregation>
-    referentielByIndividu: ReadonlyMap<string, string>
-  }
-  resolvedIndividuIds: ReadonlySet<string>
-}
-
 // Le graphe en cours de construction, rempli au fil des nœuds.
 type GrapheInProgress = {
   agregationByNoeud: Map<string, AgregationNoeud>
   saisiesByNoeud: Map<string, ReadonlyArray<SaisieTronquee>>
   built: Set<string>
+  // Individus sous lesquels on ne construit rien : leur série est déjà connue.
+  resolvedIndividuIds: ReadonlySet<string>
 }
 
 export const buildGrapheSerie = ({
-  individus,
-  enfantsByParent,
-  fonctionAgregationByReferentiel,
+  hierarchy,
   cube,
   cellules,
   modalitesByCombinaison,
   resolvedIndividuIds = new Set(),
 }: {
-  individus: Iterable<IndividuRef>
-  enfantsByParent: ReadonlyMap<string, ReadonlyArray<IndividuRef>>
-  fonctionAgregationByReferentiel: ReadonlyMap<string, FonctionAgregation>
+  hierarchy: IndividuHierarchy
   cube: Cube
   // Les saisies chargées, par cellule (individu × combinaison).
   cellules: ReadonlyArray<SaisiesCellule>
@@ -85,22 +75,12 @@ export const buildGrapheSerie = ({
   graphe: GrapheSerie
   noeud: (params: { individu: IndividuRef; selection?: Selection }) => Noeud
 } => {
-  const context: Context = {
-    cube,
-    saisies: indexSaisies({ cube, cellules, modalitesByCombinaison }),
-    hierarchy: {
-      enfantsByParent,
-      fonctionAgregationByReferentiel,
-      referentielByIndividu: new Map(
-        [...individus].map((individu) => [individu.id, individu.referentielId]),
-      ),
-    },
-    resolvedIndividuIds,
-  }
+  const saisies = indexSaisies({ cube, cellules, modalitesByCombinaison })
   const graphe: GrapheInProgress = {
     agregationByNoeud: new Map(),
     saisiesByNoeud: new Map(),
     built: new Set(),
+    resolvedIndividuIds,
   }
   return {
     // Mêmes Maps que la construction : elles se remplissent à chaque appel de `noeud`.
@@ -111,7 +91,8 @@ export const buildGrapheSerie = ({
     // Construction à la demande, à partir des nœuds cibles.
     noeud: ({ individu, selection = new Map() }) =>
       buildNoeud({
-        context,
+        hierarchy,
+        saisies,
         graphe,
         cellule: { individu, combinaison: combinaisonOf({ cube, selection }) },
       }),
@@ -125,11 +106,13 @@ const combinaisonOf = (params: { cube: Cube; selection: Selection }): Combinaiso
 }
 
 const buildNoeud = ({
-  context,
+  hierarchy,
+  saisies,
   graphe,
   cellule,
 }: {
-  context: Context
+  hierarchy: IndividuHierarchy
+  saisies: SaisiesIndex
   graphe: GrapheInProgress
   cellule: CelluleCalcul
 }): Noeud => {
@@ -137,23 +120,21 @@ const buildNoeud = ({
   if (graphe.built.has(noeud.key)) return noeud
   graphe.built.add(noeud.key)
 
-  const source = sourceOf({ context, cellule })
+  const source = sourceOf({ hierarchy, saisies, cellule })
   if (source.type === 'saisie') {
     if (source.saisies) graphe.saisiesByNoeud.set(noeud.key, source.saisies)
     return noeud
   }
   // Série déjà dans le cache du moteur : le nœud reste agrégé, mais on ne construit rien
   // dessous.
-  const isResolved = context.resolvedIndividuIds.has(cellule.individu.id)
+  const isResolved = graphe.resolvedIndividuIds.has(cellule.individu.id)
   const enfants = isResolved ? [] : source.enfants
   graphe.agregationByNoeud.set(noeud.key, {
     fonction: source.fonction,
-    enfants: enfants.map((enfant) => buildNoeud({ context, graphe, cellule: enfant })),
+    enfants: enfants.map((enfant) => buildNoeud({ hierarchy, saisies, graphe, cellule: enfant })),
   })
   return noeud
 }
-
-type SourceParams = { context: Context; cellule: CelluleCalcul }
 
 // Question 3, quand les deux premières répondent non : la cellule est une saisie. Sur un
 // axe sans calcul (NONE), c'est vrai à tout niveau, marginale comprise ; sur un axe calculé
@@ -163,10 +144,19 @@ type SourceParams = { context: Context; cellule: CelluleCalcul }
 //   84 · Jeunes                   axe Âge en SUM : calculé, sa saisie n'est pas lue
 //   84 · Jeunes                   axe Âge en NONE : on lit la saisie de « Jeunes »
 //   84 · marginale                axe Âge en NONE : on lit la saisie de la marginale
-const sourceOf = (params: SourceParams): Source => {
-  const agregation = findAgregationIndividus(params) ?? findAgregationAxe(params)
+const sourceOf = ({
+  hierarchy,
+  saisies,
+  cellule,
+}: {
+  hierarchy: IndividuHierarchy
+  saisies: SaisiesIndex
+  cellule: CelluleCalcul
+}): Source => {
+  const agregation =
+    findAgregationIndividus({ hierarchy, cellule }) ?? findAgregationAxe({ saisies, cellule })
   if (agregation) return agregation
-  return { type: 'saisie', saisies: params.context.saisies.saisiesOf(params.cellule) }
+  return { type: 'saisie', saisies: saisies.saisiesOf(cellule) }
 }
 
 // Question 1 : l'individu se calcule-t-il à partir de ses individus enfants ? Oui s'il en a
@@ -177,12 +167,15 @@ const sourceOf = (params: SourceParams): Source => {
 //   ├── 84 · Jeunes
 //   └── 13 · Jeunes
 const findAgregationIndividus = ({
-  context: { hierarchy },
+  hierarchy,
   cellule: { individu, combinaison },
-}: SourceParams): Agregation | null => {
-  const fonction = getFonctionAgregationActive({ individuId: individu.id, hierarchy })
+}: {
+  hierarchy: IndividuHierarchy
+  cellule: CelluleCalcul
+}): Agregation | null => {
+  const fonction = getFonctionAgregation({ hierarchy, individu })
   if (!fonction) return null
-  const enfants = hierarchy.enfantsByParent.get(individu.id) ?? []
+  const enfants = listEnfants({ hierarchy, individu })
   return {
     type: 'agregation',
     fonction,
@@ -213,9 +206,12 @@ const findAgregationIndividus = ({
 //   └── 84 · m. · IR
 //       └── 84 · Orange · IR      saisie (SFR · IR, jamais saisi, est écarté)
 const findAgregationAxe = ({
-  context: { saisies },
+  saisies,
   cellule: { individu, combinaison },
-}: SourceParams): Agregation | null => {
+}: {
+  saisies: SaisiesIndex
+  cellule: CelluleCalcul
+}): Agregation | null => {
   const position = findLastPositionCalculee(combinaison)
   if (!position) return null
   const details = detailPosition({ combinaison, position })

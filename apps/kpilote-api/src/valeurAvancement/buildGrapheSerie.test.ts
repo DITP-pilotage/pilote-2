@@ -68,9 +68,10 @@ const cube = ({
     cellules.set(key, cellule)
   }
   return buildGrapheSerie({
-    individus: [PACA, D84, D13],
-    enfantsByParent: new Map([[PACA.id, [D84, D13]]]),
-    fonctionAgregationByReferentiel: new Map([[REF_REG, fonctionReg]]),
+    hierarchy: {
+      enfantsByParent: new Map([[PACA.id, [D84, D13]]]),
+      fonctionAgregationByReferentiel: new Map([[REF_REG, fonctionReg]]),
+    },
     cube: buildCube({ axes, modalites }),
     cellules: [...cellules.values()],
     modalitesByCombinaison,
@@ -397,15 +398,16 @@ describe('buildGrapheSerie — individus déjà résolus', () => {
     const REF_PAYS = 'ref-pays'
     const FRANCE: IndividuRef = { id: 'fr', publicId: 'FR', referentielId: REF_PAYS }
     const { graphe, noeud } = buildGrapheSerie({
-      individus: [FRANCE, PACA, D84, D13],
-      enfantsByParent: new Map([
-        [FRANCE.id, [PACA]],
-        [PACA.id, [D84, D13]],
-      ]),
-      fonctionAgregationByReferentiel: new Map<string, FonctionAgregation>([
-        [REF_PAYS, 'SUM'],
-        [REF_REG, 'SUM'],
-      ]),
+      hierarchy: {
+        enfantsByParent: new Map([
+          [FRANCE.id, [PACA]],
+          [PACA.id, [D84, D13]],
+        ]),
+        fonctionAgregationByReferentiel: new Map<string, FonctionAgregation>([
+          [REF_PAYS, 'SUM'],
+          [REF_REG, 'SUM'],
+        ]),
+      },
       cube: buildCube({ axes: [], modalites: [] }),
       cellules: [],
       modalitesByCombinaison: new Map(),

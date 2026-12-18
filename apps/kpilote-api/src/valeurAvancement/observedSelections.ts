@@ -1,5 +1,6 @@
 import { listCombinaisonsFedBy } from '@/axe/cube'
 import { type Selection } from '@/axe/modalites'
+import { listEnfants } from '@/indicateur/individuHierarchy'
 import { type SaisiesCellule } from '@/valeurAvancement/cellule'
 import { findCombinaisonSaisie } from '@/valeurAvancement/indexSaisies'
 import { isAgrege, type Resolution } from '@/valeurAvancement/resolution'
@@ -62,7 +63,7 @@ export const listObservedSelections = ({
 }): ReadonlySet<Selection> => {
   if (!isAgrege({ resolution, individu })) return observedBySaisi.get(individu.id) ?? new Set()
   const observed = new Set<Selection>()
-  for (const enfant of resolution.hierarchy.enfantsByParent.get(individu.id) ?? []) {
+  for (const enfant of listEnfants({ hierarchy: resolution.hierarchy, individu })) {
     for (const selection of observedBySaisi.get(enfant.id) ?? []) observed.add(selection)
     const series = resolution.seriesByIndividu.get(enfant.id)
     for (const selection of series?.keys() ?? []) observed.add(selection)

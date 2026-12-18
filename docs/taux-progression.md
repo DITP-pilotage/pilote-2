@@ -39,7 +39,7 @@ Les agents ne saisissent qu'à leur propre niveau. Tout le reste est reconstruit
 
 **1. La saisie est la seule donnée stockée.** Les valeurs agrégées, les taux et les taux de collection ne sont jamais enregistrés : ils sont calculés à chaque lecture. Il n'y a ni table dérivée, ni cache à invalider. Ajouter, corriger ou supprimer une saisie change tous les résultats à la lecture suivante. Une valeur et une valeur cible sont des décimaux à deux décimales.
 
-**2. Un individu est saisi ou agrégé, selon l'indicateur.** Un individu est agrégé s'il a au moins un enfant direct et que son référentiel est lié à l'indicateur avec une fonction d'agrégation autre que `NONE` (`getFonctionAgregationActive`). Sinon il est saisi. Ce n'est pas une propriété de l'individu : le même département peut être saisi pour un indicateur et sans objet pour un autre.
+**2. Un individu est saisi ou agrégé, selon l'indicateur.** Un individu est agrégé s'il a au moins un enfant direct et que son référentiel est lié à l'indicateur avec une fonction d'agrégation autre que `NONE` (`getFonctionAgregation`). Sinon il est saisi. Ce n'est pas une propriété de l'individu : le même département peut être saisi pour un indicateur et sans objet pour un autre.
 
 **3. La série d'un individu agrégé ignore ses propres saisies.** Si une région a des saisies alors que l'indicateur agrège les régions, elles ne sont pas lues : la série exposée est toujours la série calculée. Il n'y a qu'une source de vérité par individu et par indicateur. La saisie sur un individu agrégé n'est pas bloquée à l'écriture.
 
@@ -130,7 +130,8 @@ Les valeurs et les objectifs ont chacun leur découpage (`dateTruncValeur`, `dat
 
 | Règle | Fichier (sous `apps/kpilote-api/src`, sauf mention) |
 | --- | --- |
-| Saisi ou agrégé, fonctions `SUM` et `AVG` | `indicateur/resolveAgregation.ts` |
+| Hiérarchie des individus, saisi ou agrégé | `indicateur/individuHierarchy.ts` (`getFonctionAgregation`) |
+| Fonctions `SUM` et `AVG` | `indicateur/resolveAgregation.ts` |
 | Graphe de calcul, règles des axes | `valeurAvancement/buildGrapheSerie.ts` |
 | Cellule saisissable (tout niveau d'un axe) | `axe/rules.ts` (`checkCelluleSaisissable`) |
 | Positions d'un axe, combinaisons, saisie lue ou ignorée, combinaisons qu'une saisie alimente | `axe/cube.ts` (`isCombinaisonLue`, `isFedBy`, `listCombinaisonsFedBy`) |

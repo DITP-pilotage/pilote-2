@@ -139,7 +139,7 @@ export const loadLastPointsByIndicateur = async ({
   // La marginale de chaque axe.
   const selection: Selection = new Map()
   const runs: Run[] = readings.map((reading) => {
-    const { allNodes, enfantsByParent } = sousArbreOf({ hierarchy, individu: reading.individu })
+    const { enfantsByParent } = sousArbreOf({ hierarchy, individu: reading.individu })
     const axes = axesByIndicateur.get(reading.indicateurId)
     const resolution = buildResolution({
       indicateurId: reading.indicateurId,
@@ -148,10 +148,11 @@ export const loadLastPointsByIndicateur = async ({
       selections: [selection],
       window,
       metadata: {
-        allNodes,
-        enfantsByParent,
-        fonctionAgregationByReferentiel:
-          hierarchy.fonctionsByIndicateur.get(reading.indicateurId) ?? new Map(),
+        hierarchy: {
+          enfantsByParent,
+          fonctionAgregationByReferentiel:
+            hierarchy.fonctionsByIndicateur.get(reading.indicateurId) ?? new Map(),
+        },
         axes: axes ?? { declarations: [], modalites: [] },
         emptyCombinaisonId: (axes?.declarations.length ?? 0) > 0 ? null : emptyCombinaisonId,
       },

@@ -1,5 +1,6 @@
 import { chunk, partition } from 'es-toolkit'
 
+import { listEnfants } from '@/indicateur/individuHierarchy'
 import { isAgrege, type Resolution } from '@/valeurAvancement/resolution'
 import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 
@@ -10,8 +11,6 @@ const CIBLES_PER_STEP = 50
 // Un lot du calcul : les saisies d'une fratrie (ou d'un paquet de cibles saisies) à
 // charger, et ce que le moteur en tire.
 export type ResolutionStep = {
-  // Les individus du lot : le graphe y lit leur référentiel.
-  individus: ReadonlyArray<IndividuRef>
   // Ceux dont on charge les saisies.
   saisis: ReadonlyArray<IndividuRef>
   // Ceux dont la série est déjà connue.
@@ -48,13 +47,12 @@ export const planResolution = ({
   // partir de leurs séries et des saisies de ses enfants saisis.
   const planAgrege = (individu: IndividuRef): void => {
     if (knownIds.has(individu.id)) return
-    const enfants = resolution.hierarchy.enfantsByParent.get(individu.id) ?? []
+    const enfants = listEnfants({ hierarchy: resolution.hierarchy, individu })
     const [agreges, saisis] = partition([...enfants], (enfant) =>
       isAgrege({ resolution, individu: enfant }),
     )
     for (const enfant of agreges) planAgrege(enfant)
     const step: ResolutionStep = {
-      individus: [individu, ...enfants],
       saisis,
       resolved: agreges,
       kept: [individu, ...saisis.filter(isCible)],
@@ -72,7 +70,7 @@ export const planResolution = ({
   for (const cible of ciblesAgregees) planAgrege(cible)
   const remainingCibles = ciblesSaisies.filter((cible) => !knownIds.has(cible.id))
   for (const cibles of chunk(remainingCibles, CIBLES_PER_STEP)) {
-    steps.push({ individus: cibles, saisis: cibles, resolved: [], kept: cibles, forgotten: [] })
+    steps.push({ saisis: cibles, resolved: [], kept: cibles, forgotten: [] })
   }
   return steps
 }

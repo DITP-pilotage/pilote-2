@@ -59,8 +59,7 @@ const loadResolutionMetadata = async ({
     axesIndicateur.declarations.length > 0 ? null : await getEmptyCombinaisonId()
   return {
     allNodes,
-    enfantsByParent,
-    fonctionAgregationByReferentiel,
+    hierarchy: { enfantsByParent, fonctionAgregationByReferentiel },
     axes: axesIndicateur,
     emptyCombinaisonId,
   }

@@ -60,7 +60,7 @@ const loadModalitesOfCombinaisons = async ({
 // avec le lot.
 const resolveStep = async ({
   resolution,
-  step: { individus, resolved, kept },
+  step: { resolved, kept },
   cellules,
 }: {
   resolution: Resolution
@@ -69,9 +69,7 @@ const resolveStep = async ({
 }): Promise<void> => {
   const { hierarchy, seriesByIndividu } = resolution
   const { graphe, noeud } = buildGrapheSerie({
-    individus,
-    enfantsByParent: hierarchy.enfantsByParent,
-    fonctionAgregationByReferentiel: hierarchy.fonctionAgregationByReferentiel,
+    hierarchy,
     cube: resolution.cube,
     cellules,
     modalitesByCombinaison: resolution.modalitesByCombinaison,
