@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { fonctionAgregationAxeSchema } from './axe'
 import { dateSchema } from './dates'
 import {
   axePublicIdSchema,
@@ -52,6 +53,14 @@ export const rapprochementSchema = z.discriminatedUnion('statut', [
     candidats: z.array(z.string()).describe('Identifiants publics possibles pour ce libellé.'),
   }),
   z.object({ statut: z.literal('INCONNU') }),
+  z.object({
+    statut: z.literal('NIVEAU_CALCULE'),
+    publicId: z
+      .string()
+      .describe(
+        'Modalité parente ou « Tous » d’un axe qui calcule ce niveau : une valeur saisie ici ne serait pas lue.',
+      ),
+  }),
 ])
 export type Rapprochement = z.infer<typeof rapprochementSchema>
 
@@ -93,7 +102,9 @@ export const planTransformationSchema = z.object({
   individu: colonneRapprocheeSchema,
   axes: z
     .array(colonneRapprocheeSchema.extend({ axe: axePublicIdSchema }))
-    .describe('Une colonne par axe de l’indicateur, dans l’ordre des axes.'),
+    .describe(
+      'Une colonne par axe présent dans le fichier, dans l’ordre des axes. Un axe sans calcul (`NONE`) peut ne pas avoir de colonne : ses valeurs portent alors sur « Tous ».',
+    ),
   valeurs: dispositionValeursSchema,
   filtre: filtreLignesSchema.optional(),
 })
@@ -156,9 +167,10 @@ export const planImportBodySchema = z.object({
 export type PlanImportBody = z.infer<typeof planImportBodySchema>
 
 // Ce sur quoi on peut saisir une valeur de l'indicateur : les individus de ses
-// référentiels, et les modalités feuilles de chacun de ses axes. Aucune route ne
-// le renvoie tel quel : la webapp le recompose depuis les routes de l'indicateur,
-// des référentiels et des axes, l'API le charge pour Albert.
+// référentiels, et les modalités de chacun de ses axes, à tous les niveaux, avec
+// la fonction de l'axe qui dit quels niveaux se saisissent (`valeurImport/niveauxAxe.ts`).
+// Aucune route ne le renvoie tel quel : la webapp le recompose depuis les routes
+// de l'indicateur, des référentiels et des axes, l'API le charge pour Albert.
 export const ciblesSaisieSchema = z.object({
   individus: z.array(
     z.object({
@@ -172,9 +184,18 @@ export const ciblesSaisieSchema = z.object({
       z.object({
         id: axePublicIdSchema,
         nom: z.string(),
-        modalites: z.array(z.object({ id: modalitePublicIdSchema, nom: z.string() })),
+        fonction: fonctionAgregationAxeSchema,
+        modalites: z
+          .array(
+            z.object({
+              id: modalitePublicIdSchema,
+              nom: z.string(),
+              parent: modalitePublicIdSchema.nullable(),
+            }),
+          )
+          .describe('Toutes les modalités de l’axe, triées par identifiant.'),
       }),
     )
-    .describe('Axes de l’indicateur, dans l’ordre de déclaration, avec leurs modalités feuilles.'),
+    .describe('Axes de l’indicateur, dans l’ordre de déclaration.'),
 })
 export type CiblesSaisie = z.infer<typeof ciblesSaisieSchema>

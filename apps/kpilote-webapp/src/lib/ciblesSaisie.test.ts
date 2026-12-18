@@ -58,13 +58,14 @@ describe('buildCiblesSaisie', () => {
     ])
   })
 
-  it('ne garde que les modalités feuilles de chaque axe', () => {
+  it('garde la fonction et toutes les modalités de chaque axe, triées par identifiant', () => {
     const cibles = buildCiblesSaisie({
       individus: [],
       axes: [
         {
           id: 'AXE-FRAUDE',
           nom: 'Type de fraude',
+          fonction: 'NONE',
           modalites: [
             modalite({ id: 'FR-FISCALE', nom: 'Fiscale' }),
             modalite({ id: 'FR-SOCIALE', nom: 'Sociale' }),
@@ -79,10 +80,12 @@ describe('buildCiblesSaisie', () => {
       {
         id: 'AXE-FRAUDE',
         nom: 'Type de fraude',
+        fonction: 'NONE',
         modalites: [
-          { id: 'FR-IR', nom: 'IR' },
-          { id: 'FR-SOCIALE', nom: 'Sociale' },
-          { id: 'FR-TVA', nom: 'TVA' },
+          { id: 'FR-FISCALE', nom: 'Fiscale', parent: null },
+          { id: 'FR-IR', nom: 'IR', parent: 'FR-FISCALE' },
+          { id: 'FR-SOCIALE', nom: 'Sociale', parent: null },
+          { id: 'FR-TVA', nom: 'TVA', parent: 'FR-FISCALE' },
         ],
       },
     ])
@@ -95,11 +98,13 @@ describe('buildCiblesSaisie', () => {
         {
           id: 'AXE-OPERATEUR',
           nom: 'Opérateur',
+          fonction: 'SUM',
           modalites: [modalite({ id: 'OP-ORANGE', nom: 'Orange' })],
         },
         {
           id: 'AXE-FRAUDE',
           nom: 'Type de fraude',
+          fonction: 'SUM',
           modalites: [modalite({ id: 'FR-SOCIALE', nom: 'Sociale' })],
         },
       ],

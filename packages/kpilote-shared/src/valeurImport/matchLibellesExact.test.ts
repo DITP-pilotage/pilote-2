@@ -40,3 +40,24 @@ describe('matchLibellesExact', () => {
     })
   })
 })
+
+describe('matchLibellesExact, alias', () => {
+  const avecAlias = [
+    { id: '*', nom: 'Tous', alias: ['Total'] },
+    { id: 'MOD-A', nom: 'A' },
+  ]
+
+  it('rapproche un libellé par un alias du candidat', () => {
+    expect(matchLibellesExact({ libelles: ['total'], candidats: avecAlias })).toEqual({
+      rapprochements: { total: { statut: 'RESOLU', publicId: '*', par: 'EXACT' } },
+      restants: [],
+    })
+  })
+
+  it('préfère le nom d’un candidat à l’alias d’un autre', () => {
+    const candidats = [...avecAlias, { id: 'MOD-TOTAL', nom: 'Total' }]
+    expect(matchLibellesExact({ libelles: ['Total'], candidats }).rapprochements).toEqual({
+      Total: { statut: 'RESOLU', publicId: 'MOD-TOTAL', par: 'EXACT' },
+    })
+  })
+})

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type PlanTransformation, type TableauSource } from '../valeurImport'
+import { type CiblesSaisie, type PlanTransformation, type TableauSource } from '../valeurImport'
 import { applyPlan, correctionKey, isImportable, toItemsImport } from './applyPlan'
 import { buildPlanStandard, setRapprochement } from './buildPlan'
 
@@ -175,13 +175,18 @@ describe('applyPlan, filtre et doublons', () => {
 })
 
 describe('buildPlanStandard', () => {
-  const cibles = {
+  const cibles: CiblesSaisie = {
     individus: [
       { id: 'DEPT-01', nom: 'Ain', referentiel: 'REF-DEPT' },
       { id: 'DEPT-02', nom: 'Aisne', referentiel: 'REF-DEPT' },
     ],
     axes: [
-      { id: 'AXE-OPERATEUR', nom: 'Opérateur', modalites: [{ id: 'OP-ORANGE', nom: 'Orange' }] },
+      {
+        id: 'AXE-OPERATEUR',
+        nom: 'Opérateur',
+        fonction: 'SUM',
+        modalites: [{ id: 'OP-ORANGE', nom: 'Orange', parent: null }],
+      },
     ],
   }
 
@@ -219,5 +224,78 @@ describe('buildPlanStandard', () => {
       ok: false,
       colonnesManquantes: ['individu', 'AXE-OPERATEUR', 'date', 'valeur'],
     })
+  })
+})
+
+describe('applyPlan, niveaux agrégés d’un axe', () => {
+  const plan: PlanTransformation = {
+    individu: { colonne: 'Département', rapprochements: { Ain: resolu('DEPT-01') } },
+    axes: [
+      {
+        axe: 'AXE-AGE',
+        colonne: 'Âge',
+        rapprochements: {
+          '15-19 ans': resolu('AGE-15-19'),
+          Jeunes: resolu('AGE-JEUNES'),
+          Total: resolu('*'),
+          Tous: resolu('*'),
+          Seniors: { statut: 'NIVEAU_CALCULE', publicId: 'AGE-SENIORS' },
+        },
+      },
+    ],
+    valeurs: { disposition: 'LIGNES', colonneDate: 'Date', colonneValeur: 'Taux' },
+  }
+  const tableau: TableauSource = {
+    entetes: ['Département', 'Âge', 'Date', 'Taux'],
+    lignes: [
+      ['Ain', '15-19 ans', '2026', 12],
+      ['Ain', 'Jeunes', '2026', 16],
+      ['Ain', 'Total', '2026', 68],
+      ['Ain', 'Seniors', '2026', 58],
+      ['Ain', null, '2026', 66],
+    ],
+  }
+
+  it('écrit « Tous » sans modalité pour l’axe, et une modalité parente telle quelle', () => {
+    const { lignes } = applyPlan({ plan, tableau })
+    expect(toItemsImport(lignes)).toEqual([
+      { individu: 'DEPT-01', modalites: ['AGE-15-19'], date: '2026-01-01', valeur: 12 },
+      { individu: 'DEPT-01', modalites: ['AGE-JEUNES'], date: '2026-01-01', valeur: 16 },
+      { individu: 'DEPT-01', date: '2026-01-01', valeur: 68 },
+    ])
+  })
+
+  it('refuse un niveau que l’axe calcule', () => {
+    const { lignes } = applyPlan({ plan, tableau })
+    expect(lignes[3]?.modalites[0]).toEqual({
+      statut: 'A_CORRIGER',
+      brut: 'Seniors',
+      motif: { type: 'NIVEAU_CALCULE', publicId: 'AGE-SENIORS' },
+    })
+  })
+
+  it('complète une cellule vide par le choix de l’utilisateur', () => {
+    const corrige = setRapprochement({
+      plan,
+      cible: { type: 'AXE', axe: 'AXE-AGE' },
+      libelle: '',
+      publicId: '*',
+    })
+    const { lignes } = applyPlan({ plan: corrige, tableau })
+    expect(lignes[4]?.modalites[0]).toEqual({
+      statut: 'VALIDE',
+      brut: '',
+      valeur: '*',
+      par: 'UTILISATEUR',
+    })
+    // « Total » puis la cellule vide sur « Tous » : même individu, même date.
+    expect(lignes[4]?.doublonDe).toBe(2)
+  })
+
+  it('porte sur « Tous » un axe sans colonne dans le plan', () => {
+    const { lignes } = applyPlan({ plan: { ...plan, axes: [] }, tableau })
+    expect(toItemsImport(lignes.slice(0, 1))).toEqual([
+      { individu: 'DEPT-01', date: '2026-01-01', valeur: 12 },
+    ])
   })
 })

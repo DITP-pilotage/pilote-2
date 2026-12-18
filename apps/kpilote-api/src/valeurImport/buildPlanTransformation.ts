@@ -2,10 +2,19 @@ import {
   type ColonneRapprochee,
   type PlanImportEvent,
   type PlanTransformation,
+  type Rapprochement,
   type TableauSource,
 } from '@pilote/kpilote-shared/valeurImport'
 import { listLibelles } from '@pilote/kpilote-shared/valeurImport/buildPlan'
 import { matchLibellesExact } from '@pilote/kpilote-shared/valeurImport/matchLibellesExact'
+import {
+  type AxeCibles,
+  isColonneAxeFacultative,
+  listCandidatsAxe,
+  MARGINALE_IMPORT,
+  matchLibellesAxe,
+  NOM_MARGINALE,
+} from '@pilote/kpilote-shared/valeurImport/niveauxAxe'
 
 import { awaitLater } from '@/framework/concurrency'
 import { logger } from '@/framework/logger/logger'
@@ -28,22 +37,26 @@ const countRapprochements = (colonne: ColonneRapprochee): Counts => {
   return { resolus, aVerifier: statuts.length - resolus }
 }
 
+type RapprochementsExacts = { rapprochements: Record<string, Rapprochement>; restants: string[] }
+
 // Le code rapproche seul ce qui correspond exactement ; Albert ne voit que le reste.
 const matchColonne = async ({
   tableau,
   colonne,
   cible,
+  matchExact,
   indicateurNom,
   abortSignal,
 }: {
   tableau: TableauSource
   colonne: string
   cible: CibleLibelles
+  matchExact: (libelles: ReadonlyArray<string>) => RapprochementsExacts
   indicateurNom: string
   abortSignal?: AbortSignal | undefined
 }): Promise<ColonneRapprochee> => {
   const libelles = listLibelles({ tableau, colonne })
-  const exact = matchLibellesExact({ libelles, candidats: cible.candidats })
+  const exact = matchExact(libelles)
   const parLlm = await matchLibelles({
     cible,
     libelles: exact.restants,
@@ -55,8 +68,15 @@ const matchColonne = async ({
 
 const describeAxesSansColonne = (noms: ReadonlyArray<string>): string =>
   noms.length > 1
-    ? `Le fichier n'a pas de colonne pour les axes ${noms.map((nom) => `« ${nom} »`).join(', ')}. Une valeur se saisit avec une modalité pour chaque axe de l'indicateur.`
-    : `Le fichier n'a pas de colonne pour l'axe « ${noms[0] ?? ''} ». Une valeur se saisit avec une modalité pour chaque axe de l'indicateur.`
+    ? `Le fichier n'a pas de colonne pour les axes ${noms.map((nom) => `« ${nom} »`).join(', ')}. Ces axes calculent leurs niveaux agrégés : une valeur se saisit sur une de leurs modalités les plus fines.`
+    : `Le fichier n'a pas de colonne pour l'axe « ${noms[0] ?? ''} ». Cet axe calcule ses niveaux agrégés : une valeur se saisit sur une de ses modalités les plus fines.`
+
+// Ce qu'Albert sait d'une colonne d'axe : ce que ses libellés peuvent désigner.
+const describeCibleAxe = (axe: AxeCibles): string => {
+  const cible = `des modalités de l'axe « ${axe.nom} », et uniquement de cet axe`
+  if (!isColonneAxeFacultative(axe)) return cible
+  return `${cible}, à n'importe quel niveau. Le candidat « ${NOM_MARGINALE} » (\`${MARGINALE_IMPORT}\`) désigne l'ensemble de l'axe : un total, toutes modalités confondues`
+}
 
 async function* buildPlan({
   context,
@@ -85,7 +105,7 @@ async function* buildPlan({
   }
   const couverts = checkAxesCouverts({
     colonnesAxes: structure.value.colonnesAxes,
-    axes: cibles.axes.map((axe) => axe.id),
+    axes: cibles.axes,
   })
   if (couverts.isErr()) {
     const manquants = new Set(couverts.error.axes)
@@ -112,6 +132,7 @@ async function* buildPlan({
       tableau,
       colonne: colonneIndividu,
       cible: { description: 'des individus (territoires, entités)', candidats: cibles.individus },
+      matchExact: (libelles) => matchLibellesExact({ libelles, candidats: cibles.individus }),
       indicateurNom: indicateur.nom,
       abortSignal,
     }),
@@ -124,10 +145,8 @@ async function* buildPlan({
       matchColonne({
         tableau,
         colonne,
-        cible: {
-          description: `des modalités de l'axe « ${axe.nom} », et uniquement de cet axe`,
-          candidats: axe.modalites,
-        },
+        cible: { description: describeCibleAxe(axe), candidats: listCandidatsAxe(axe) },
+        matchExact: (libelles) => matchLibellesAxe({ libelles, axe }),
         indicateurNom: indicateur.nom,
         abortSignal,
       }),

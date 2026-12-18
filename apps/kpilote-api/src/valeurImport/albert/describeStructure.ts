@@ -3,6 +3,11 @@ import {
   type PlanImpossibleError,
   type TableauSource,
 } from '@pilote/kpilote-shared/valeurImport'
+import {
+  isColonneAxeFacultative,
+  isMarginaleImport,
+  listCandidatsAxe,
+} from '@pilote/kpilote-shared/valeurImport/niveauxAxe'
 import { generateText, stepCountIs, tool } from 'ai'
 import { err, ok, type Result } from 'neverthrow'
 import { z } from 'zod'
@@ -96,6 +101,7 @@ const SYSTEM_PROMPT = [
   "Tu lis un fichier de données tabulaires déposé par un agent public. Ta seule tâche : dire le rôle de chaque colonne, pour en extraire des valeurs d'un indicateur.",
   '',
   'Une valeur se définit par : un individu, une date, un nombre, et une modalité pour chaque axe de l’indicateur.',
+  'Sur un axe dont `colonneObligatoire` vaut false, la modalité peut être de n’importe quel niveau, et la colonne peut manquer : les valeurs portent alors sur l’ensemble de l’axe.',
   'L’individu est l’entité mesurée : un territoire (département, région, commune) ou une structure (établissement, service). Les modalités d’un axe (opérateur, type de fraude…) ne sont jamais des individus.',
   '',
   'Deux dispositions existent.',
@@ -131,7 +137,9 @@ const buildPrompt = ({
   const axesDecrits = axes.map((axe) => ({
     axe: axe.id,
     nom: axe.nom,
-    exemplesDeModalites: axe.modalites
+    colonneObligatoire: !isColonneAxeFacultative(axe),
+    exemplesDeModalites: listCandidatsAxe(axe)
+      .filter((candidat) => !isMarginaleImport(candidat.id))
       .slice(0, MAX_MODALITES_EXEMPLE)
       .map((modalite) => modalite.nom),
   }))

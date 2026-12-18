@@ -32,8 +32,8 @@ export type ValeurDateApiModel = z.infer<typeof valeurDateApiModelSchema>
 export const modalitesSaisieSchema = z
   .array(modalitePublicIdSchema)
   .describe(
-    "Modalités de la cellule (publicIds) : exactement une modalité feuille par axe déclaré sur l'indicateur. " +
-      'Sans axe : absent ou vide.',
+    "Modalités de la cellule (publicIds) : au plus une par axe déclaré sur l'indicateur, feuille ou parente. " +
+      'Un axe sans modalité désigne « Tous ». Sans axe : absent ou vide.',
   )
 
 export const upsertValeurAvancementBodySchema = z.object({

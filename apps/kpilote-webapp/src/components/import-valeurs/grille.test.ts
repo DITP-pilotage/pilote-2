@@ -27,9 +27,10 @@ const cibles: CiblesSaisie = {
     {
       id: 'AXE-OPERATEUR',
       nom: 'Opérateur',
+      fonction: 'SUM',
       modalites: [
-        { id: 'OP-ORANGE', nom: 'Orange' },
-        { id: 'OP-SFR', nom: 'SFR' },
+        { id: 'OP-ORANGE', nom: 'Orange', parent: null },
+        { id: 'OP-SFR', nom: 'SFR', parent: null },
       ],
     },
   ],
@@ -247,7 +248,10 @@ describe('describeEdition', () => {
     expect(edition(2, 1)).toMatchObject({
       cible: { type: 'AXE', axe: 'AXE-OPERATEUR' },
       action: 'Choisir une modalité',
-      candidats: cibles.axes[0]?.modalites,
+      candidats: [
+        { id: 'OP-ORANGE', nom: 'Orange', profondeur: 0 },
+        { id: 'OP-SFR', nom: 'SFR', profondeur: 0 },
+      ],
     })
     expect(edition(0, 0)).toMatchObject({ selected: 'DEPT-01', action: 'Changer' })
   })
@@ -290,10 +294,97 @@ describe('describeEdition', () => {
       colonnesEnLignes.map((colonne) => describeEdition({ ligne, colonne, cibles }) !== null),
     )
     expect(editables).toEqual(editions)
+    // Un individu vide se complète dans le fichier, une modalité vide dans la grille.
     expect(editables).toEqual([
       [false, true, true, true],
-      [true, false, true, true],
+      [true, true, true, true],
       [true, true, true, true],
     ])
+  })
+})
+
+describe('grille, axe sans calcul', () => {
+  const ciblesAge: CiblesSaisie = {
+    individus: [{ id: 'DEPT-01', nom: 'Ain', referentiel: 'REF-DEPT' }],
+    axes: [
+      {
+        id: 'AXE-AGE',
+        nom: 'Âge',
+        fonction: 'NONE',
+        modalites: [
+          { id: 'AGE-15-19', nom: '15-19 ans', parent: 'AGE-JEUNES' },
+          { id: 'AGE-JEUNES', nom: 'Jeunes', parent: null },
+        ],
+      },
+    ],
+  }
+  const planAge: PlanTransformation = {
+    individu: {
+      colonne: 'Département',
+      rapprochements: { Ain: { statut: 'RESOLU', publicId: 'DEPT-01', par: 'EXACT' } },
+    },
+    axes: [
+      {
+        axe: 'AXE-AGE',
+        colonne: 'Âge',
+        rapprochements: { Total: { statut: 'RESOLU', publicId: '*', par: 'EXACT' } },
+      },
+    ],
+    valeurs: { disposition: 'LIGNES', colonneDate: 'Date', colonneValeur: 'Taux' },
+  }
+  const { lignes: lignesAge } = applyPlan({
+    plan: planAge,
+    tableau: {
+      entetes: ['Département', 'Âge', 'Date', 'Taux'],
+      lignes: [['Ain', 'Total', '2026-01-01', 68]],
+    },
+  })
+  const colonnesAge = listColonnesGrille({ plan: planAge, cibles: ciblesAge })
+  const nomByIdAge = buildNomById(ciblesAge)
+
+  it('affiche « Tous » sans identifiant', () => {
+    const [ligne] = buildLignesGrille({
+      lignes: lignesAge,
+      colonnes: colonnesAge,
+      nomById: nomByIdAge,
+    })
+    expect(ligne?.cellules[1]).toMatchObject({ text: 'Tous', identifiant: null })
+  })
+
+  it('propose « Tous » puis l’arbre des modalités', () => {
+    const [ligne] = lignesAge
+    const [, colonne] = colonnesAge
+    const result = ligne && colonne ? describeEdition({ ligne, colonne, cibles: ciblesAge }) : null
+    expect(result?.type === 'RAPPROCHEMENT' ? result.candidats : []).toEqual([
+      { id: '*', nom: 'Tous', alias: ['Tous', 'Total', 'Ensemble'], profondeur: 0 },
+      { id: 'AGE-JEUNES', nom: 'Jeunes', profondeur: 0 },
+      { id: 'AGE-15-19', nom: '15-19 ans', profondeur: 1 },
+    ])
+  })
+
+  it('explique un niveau que l’axe calcule', () => {
+    const { lignes: lignesCalculees } = applyPlan({
+      plan: {
+        ...planAge,
+        axes: [
+          {
+            axe: 'AXE-AGE',
+            colonne: 'Âge',
+            rapprochements: { Jeunes: { statut: 'NIVEAU_CALCULE', publicId: 'AGE-JEUNES' } },
+          },
+        ],
+      },
+      tableau: {
+        entetes: ['Département', 'Âge', 'Date', 'Taux'],
+        lignes: [['Ain', 'Jeunes', '2026-01-01', 16]],
+      },
+    })
+    const [ligne] = lignesCalculees
+    const [, colonne] = colonnesAge
+    const provenance =
+      ligne && colonne
+        ? describeProvenance({ ligne, numero: 1, colonne, plan: planAge, nomById: nomByIdAge })
+        : null
+    expect(provenance?.texte).toContain('L’axe calcule Jeunes (AGE-JEUNES)')
   })
 })

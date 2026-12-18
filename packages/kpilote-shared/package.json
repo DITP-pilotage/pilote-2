@@ -188,6 +188,10 @@
       "types": "./src/valeurImport/matchLibellesExact.ts",
       "default": "./src/valeurImport/matchLibellesExact.ts"
     },
+    "./valeurImport/niveauxAxe": {
+      "types": "./src/valeurImport/niveauxAxe.ts",
+      "default": "./src/valeurImport/niveauxAxe.ts"
+    },
     "./objectifIndicateurIndividu": {
       "types": "./src/objectifIndicateurIndividu.ts",
       "default": "./src/objectifIndicateurIndividu.ts"
