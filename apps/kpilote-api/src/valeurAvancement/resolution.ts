@@ -1,0 +1,110 @@
+import { type DateTrunc } from '@pilote/kpilote-shared/dates'
+import { groupBy } from 'es-toolkit'
+
+import { buildCube, type Cube, getCombinaison } from '@/axe/cube'
+import { type AxesIndicateur } from '@/axe/loadAxesIndicateur'
+import { type AxeCalcul, type Selection } from '@/axe/modalites'
+import { type Bucket } from '@/framework/bucket'
+import { getFonctionAgregation, type IndividuHierarchy } from '@/indicateur/individuHierarchy'
+import { type IndividuRef } from '@/individu/individuRef'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
+import { type SerieWindow } from '@/valeurAvancement/serieWindow'
+
+// Ce qui se charge une fois (hiérarchie, axes), et ce qui s'accumule au fil des lots.
+export type Resolution = {
+  indicateurId: string
+  dateTrunc: DateTrunc
+  window: SerieWindow
+  cibleIds: ReadonlySet<string>
+  hierarchy: IndividuHierarchy
+  // Dans l'ordre de déclaration ; vide pour un indicateur sans axe.
+  axes: ReadonlyArray<AxeCalcul>
+  cube: Cube
+  // La combinaison vide seule pour un indicateur sans axe, null pour toutes.
+  combinaisonIds: ReadonlyArray<string> | null
+  // combinaisonId → (axeId → modaliteId), complété à chaque lot chargé.
+  modalitesByCombinaison: Map<string, Map<string, string>>
+  // Les sélections demandées, par clé de combinaison.
+  selectionsByKey: Readonly<Record<string, ReadonlyArray<Selection>>>
+  // combinaisonId → sélections demandées que ses saisies alimentent.
+  fedSelectionsByCombinaison: Map<string, ReadonlyArray<Selection>>
+  // Une seule instance par date distincte : un `PlainDate` pèse plus que la
+  // valeur qu'il date, et un historique n'a que quelques dizaines de dates.
+  dateByIso: Map<string, Bucket>
+  // Séries résolues : celles des cibles, et celles des individus agrégés tant que leur
+  // parent ne les a pas lues. Réduites aux points demandés (`window`).
+  seriesByIndividu: Map<string, SeriesBySelection>
+}
+
+// Les séries d'un individu, par sélection demandée (l'objet lui-même sert de clé). Une
+// sélection sans valeur n'y est pas.
+export type SeriesBySelection = ReadonlyMap<Selection, ReadonlyArray<PointInterne>>
+
+// Ce qu'une résolution lit avant tout calcul : le sous-arbre des cibles, les fonctions
+// d'agrégation et les axes de l'indicateur. Une lecture groupée les charge pour tous
+// ses indicateurs à la fois (`loadLastPointsByIndicateur`).
+export type ResolutionMetadata = {
+  hierarchy: IndividuHierarchy
+  axes: AxesIndicateur
+  // Lue seulement pour un indicateur sans axe : ses saisies portent toutes sur elle.
+  emptyCombinaisonId: string | null
+}
+
+export const buildResolution = ({
+  indicateurId,
+  individusCibles,
+  dateTrunc,
+  selections,
+  window,
+  metadata,
+}: {
+  indicateurId: string
+  individusCibles: ReadonlyArray<IndividuRef>
+  dateTrunc: DateTrunc
+  selections: ReadonlyArray<Selection>
+  window: SerieWindow
+  metadata: ResolutionMetadata
+}): Resolution => {
+  const { declarations, modalites } = metadata.axes
+  const axesCalcul = declarations.map((declaration) => ({
+    id: declaration.axeId,
+    fonction: declaration.fonction,
+  }))
+  const cube = buildCube({ axes: axesCalcul, modalites })
+  return {
+    indicateurId,
+    dateTrunc,
+    window,
+    cibleIds: new Set(individusCibles.map((cible) => cible.id)),
+    hierarchy: metadata.hierarchy,
+    axes: axesCalcul,
+    cube,
+    combinaisonIds: metadata.emptyCombinaisonId === null ? null : [metadata.emptyCombinaisonId],
+    modalitesByCombinaison: new Map(),
+    selectionsByKey: groupBy(selections, (selection) => getCombinaison({ cube, selection }).key),
+    fedSelectionsByCombinaison: new Map(),
+    dateByIso: new Map(),
+    seriesByIndividu: new Map(),
+  }
+}
+
+// Même décision que la question 1 du graphe (`buildGrapheCalcul`) : l'individu se calcule à
+// partir de ses enfants.
+export const isAgrege = ({
+  resolution,
+  individu,
+}: {
+  resolution: Resolution
+  individu: IndividuRef
+}): boolean => getFonctionAgregation({ hierarchy: resolution.hierarchy, individu }) !== null
+
+// La série d'un individu sur une sélection demandée ; vide sans valeur.
+export const getSerie = ({
+  seriesByIndividu,
+  individu,
+  selection,
+}: {
+  seriesByIndividu: ReadonlyMap<string, SeriesBySelection>
+  individu: IndividuRef
+  selection: Selection
+}): ReadonlyArray<PointInterne> => seriesByIndividu.get(individu.id)?.get(selection) ?? []

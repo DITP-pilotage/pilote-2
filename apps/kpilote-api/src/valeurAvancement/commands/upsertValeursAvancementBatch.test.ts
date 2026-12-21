@@ -383,14 +383,12 @@ describe.concurrent('saisie en lot avec modalités', () => {
                 date: DATE,
                 valeur: 1,
               },
-              { individu: individuId, modalites: [ids.orange], date: DATE, valeur: 1 },
               {
                 individu: individuId,
                 modalites: [ids.sfr, unknownModalite],
                 date: '2025-04-01',
                 valeur: 1,
               },
-              { individu: individuId, modalites: [ids.sfr, ids.fiscale], date: DATE, valeur: 1 },
               { individu: individuId, modalites: [ids.sfr, ids.orange], date: DATE, valeur: 1 },
               { individu: individuId, modalites: [ids.autre], date: DATE, valeur: 1 },
               { individu: individuId, modalites: [ids.sfr, ids.ir], date: DATE, valeur: 1 },
@@ -402,11 +400,9 @@ describe.concurrent('saisie en lot avec modalités', () => {
       expect(result._unsafeUnwrapErr()).toEqual({
         type: 'BATCH_INVALID',
         errors: [
-          { code: 'MODALITE_INCONNUE', indices: [0, 2], modalite: unknownModalite },
-          { code: 'MODALITE_MANQUANTE', indices: [1], axe: axes.fraude.publicId },
-          { code: 'MODALITE_NON_FEUILLE', indices: [3], modalite: ids.fiscale },
-          { code: 'MODALITES_MEME_AXE', indices: [4], axe: axes.operateur.publicId },
-          { code: 'AXE_NON_DECLARE', indices: [5], modalite: ids.autre },
+          { code: 'MODALITE_INCONNUE', indices: [0, 1], modalite: unknownModalite },
+          { code: 'MODALITES_MEME_AXE', indices: [2], axe: axes.operateur.publicId },
+          { code: 'AXE_NON_DECLARE', indices: [3], modalite: ids.autre },
         ],
       })
       expect(await valeursByModalites(indicateurId)).toEqual(new Map())

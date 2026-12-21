@@ -73,6 +73,7 @@ const seedTwoAxes = async () => {
     apiKeyId: apiKey.id,
     indicateurId: indicateur.publicId,
     individuId: individu.publicId,
+    axeType: type.publicId,
     franceTravail,
     caf,
     fiscale,
@@ -119,6 +120,112 @@ describe.concurrent('listValeursByCombinaison', () => {
         { date: '2025-03-01', valeur: 5, type: 'saisie' },
       ])
       expect(byKey[context.sociale]?.valeurs.map(({ valeur }) => valeur)).toEqual([4, 6])
+    }),
+  )
+
+  it(
+    'garde sans les lire les saisies sur un niveau que l’axe calcule',
+    integrationTest(async () => {
+      await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
+      const context = await seedTwoAxes()
+      const douane = await fixtures.modalite({
+        nom: 'Douane',
+        niveau: { axe: { publicId: context.axeType }, ordre: 1 },
+      })
+      const saisie = ({ modalites, valeur }: { modalites: string[]; valeur: number }) => ({
+        indicateur: { publicId: context.indicateurId },
+        individu: { publicId: context.individuId },
+        date: '2025-01-01',
+        valeur,
+        combinaison: { modalites: modalites.map((publicId) => ({ publicId })) },
+      })
+      // « Tous », une modalité parente, et « Tous » les opérateurs sur une feuille.
+      await fixtures.valeurAvancement(
+        saisie({ modalites: [], valeur: 999 }),
+        saisie({ modalites: [context.fiscale], valeur: 888 }),
+        saisie({ modalites: [douane.publicId], valeur: 777 }),
+      )
+
+      const result = await runAsPrincipal(context.apiKeyId, () =>
+        listValeursByCombinaison({
+          indicateurPublicId: context.indicateurId,
+          params: { individu: context.individuId },
+        }),
+      )
+
+      const { items } = result._unsafeUnwrap()
+      const byKey = Object.fromEntries(items.map((item) => [item.modalites.join(','), item]))
+      expect(items).toHaveLength(10)
+      // Douane n'est attendue nulle part : sa seule saisie n'est pas lue.
+      expect(byKey['']?.valeurs).toMatchObject([
+        { valeur: 5, type: 'derivee', couverture: { nbEnfantsAvecValeur: 2, nbEnfantsTotal: 2 } },
+        { valeur: 7, type: 'derivee', couverture: { nbEnfantsAvecValeur: 2, nbEnfantsTotal: 2 } },
+        { valeur: 11, type: 'derivee', couverture: { nbEnfantsAvecValeur: 2, nbEnfantsTotal: 2 } },
+      ])
+      expect(byKey[context.fiscale]?.valeurs.map(({ valeur }) => valeur)).toEqual([1, 5])
+    }),
+  )
+
+  it(
+    'lit chaque niveau d’un axe sans calcul tel qu’il est saisi, « Tous » compris',
+    integrationTest(async () => {
+      await fixtures.feature({ key: 'TABLEAU_VALEURS', etat: 'ACTIVE' })
+      const indicateur = { publicId: testIndicateurNumericId() }
+      const individu = { publicId: testDeptId() }
+      const age = { publicId: testAxeId() }
+      const [jeunes, j1015, j1520] = [testModaliteId(), testModaliteId(), testModaliteId()]
+      await fixtures.modalite(
+        { publicId: jeunes, nom: 'Jeunes', niveau: { axe: age, ordre: 1 } },
+        {
+          publicId: j1015,
+          nom: '10-15 ans',
+          niveau: { axe: age, ordre: 2 },
+          parent: { publicId: jeunes },
+        },
+        {
+          publicId: j1520,
+          nom: '15-20 ans',
+          niveau: { axe: age, ordre: 2 },
+          parent: { publicId: jeunes },
+        },
+      )
+      await fixtures.indicateurAxe({ indicateur, axe: age, fonction: 'NONE', ordre: 1 })
+      const saisie = ({ modalites, valeur }: { modalites: string[]; valeur: number }) => ({
+        indicateur,
+        individu,
+        date: '2025-01-01',
+        valeur,
+        combinaison: { modalites: modalites.map((publicId) => ({ publicId })) },
+      })
+      await fixtures.valeurAvancement(
+        saisie({ modalites: [], valeur: 100 }),
+        saisie({ modalites: [jeunes], valeur: 40 }),
+        saisie({ modalites: [j1015], valeur: 10 }),
+      )
+      const apiKey = await fixtures.apiKey({
+        permissions: [{ indicateur, action: IndicateurPermissionAction.READ }],
+      })
+
+      const result = await runAsPrincipal(apiKey.id, () =>
+        listValeursByCombinaison({
+          indicateurPublicId: indicateur.publicId,
+          params: { individu: individu.publicId },
+        }),
+      )
+
+      const valeurByKey = Object.fromEntries(
+        result
+          ._unsafeUnwrap()
+          .items.map((item) => [
+            item.modalites.join(','),
+            item.valeurs.map(({ valeur, type }) => ({ valeur, type })),
+          ]),
+      )
+      expect(valeurByKey).toEqual({
+        '': [{ valeur: 100, type: 'saisie' }],
+        [jeunes]: [{ valeur: 40, type: 'saisie' }],
+        [j1015]: [{ valeur: 10, type: 'saisie' }],
+      })
     }),
   )
 

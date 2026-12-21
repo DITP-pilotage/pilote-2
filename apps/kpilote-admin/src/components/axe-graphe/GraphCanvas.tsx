@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 
 import { ArrowMarkers } from '@/components/axe-graphe/ArrowMarkers'
 import { GraphEdge } from '@/components/axe-graphe/GraphEdge'
@@ -25,7 +25,7 @@ type GraphCanvasProps = {
   highlighted: ReadonlySet<string> | null
   isSearching: boolean
   isSimulating: boolean
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
   saisies: Readonly<Record<string, string>>
   valeurs: Map<string, Cellule>
   canAddChild: (node: PlacedNode) => boolean

@@ -15,8 +15,8 @@ import { logger } from '@/framework/logger/logger'
 import { db } from '@/framework/persistence/dbStore'
 import { loadIndividusByPublicId } from '@/indicateur/loadIndicateurIndividuContext'
 import { withIndicateurReadPermission } from '@/indicateur/permissions'
-import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
-import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { loadSeriesByIndividu } from '@/valeurAvancement/loadSeries'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 // Cap par défaut à la granularité mensuelle : sans troncature, une série France
 // avec saisies quotidiennes par département explose (cf. design doc D11).
@@ -59,7 +59,7 @@ export const listValeursForIndicateur = (
   new ResultAsync(performList(params))
 
 // Orchestration en 3 phases : (1) résoudre les cibles publicId→id, (2) résoudre
-// leurs séries (`loadResolveSerieContext` charge et calcule fratrie par
+// leurs séries (`loadSeriesByIndividu` charge et calcule fratrie par
 // fratrie), (3) convertir les points. Filtrage dateDebut/dateFin appliqué en
 // sortie. Cf. doc d'archi `indicateur-derives.md`.
 const buildSeries = async ({
@@ -78,7 +78,7 @@ const buildSeries = async ({
 
   const dateTrunc: DateTrunc = query.dateTrunc ?? DEFAULT_DATE_TRUNC
   const startedAt = performance.now()
-  const { serieOf, allNodes } = await loadResolveSerieContext({
+  const { serieOf, individuCount } = await loadSeriesByIndividu({
     indicateurId,
     individusCibles,
     dateTrunc,
@@ -103,7 +103,7 @@ const buildSeries = async ({
       indicateurId,
       dateTrunc,
       nbCibles: individusCibles.length,
-      nbNodes: allNodes.size,
+      nbNodes: individuCount,
       nbPoints: items.length,
       durationMs: Math.round(performance.now() - startedAt),
     },

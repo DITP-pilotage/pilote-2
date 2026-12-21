@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 import { useState } from 'react'
 
 import { StatutLegend } from '@/components/axe-graphe/StatutLegend'
@@ -27,7 +27,7 @@ export function AxeTableur({
   niveauNomOf: (ordre: number) => string
   collapsed: ReadonlySet<string>
   visible: ReadonlySet<string> | null
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
   saisies: SaisiesSerie
   serie: Map<string, Cellule[]>
   selectedNodeId: string | null

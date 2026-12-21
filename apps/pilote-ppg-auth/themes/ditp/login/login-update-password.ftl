@@ -18,8 +18,6 @@
                       </#if>
                     </#if>
                     <form id="kkc-passwd-update-form" action="${url.loginAction}" method="post">
-                      <input type="text" id="username" name="username" value="${username}" autocomplete="username" readonly="readonly" style="display:none;" />
-                      <input type="password" id="password" name="password" autocomplete="current-password" style="display:none;" />
 
                       <div class="fr-fieldset__element">
                         <div class="fr-password" id="password-new">

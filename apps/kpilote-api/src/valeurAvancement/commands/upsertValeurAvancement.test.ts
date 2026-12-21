@@ -313,7 +313,33 @@ describe.concurrent('saisie unitaire avec modalités', () => {
   )
 
   it(
-    'refuse chaque saisie incomplète ou invalide',
+    'enregistre une saisie sur « Tous » ou sur une modalité parente',
+    integrationTest(async () => {
+      const { indicateurId, individuId, apiKey, ids } = await indicateurWithTwoAxes()
+      const upsert = ({ modalites, valeur }: { modalites?: string[]; valeur: number }) =>
+        runAsPrincipal(apiKey.id, () =>
+          upsertValeurAvancement({
+            indicateurPublicId: indicateurId,
+            body: { individu: individuId, modalites, date: DATE, valeur },
+          }),
+        )
+
+      expect((await upsert({ valeur: 1 })).isOk()).toBe(true)
+      expect((await upsert({ modalites: [ids.orange], valeur: 2 })).isOk()).toBe(true)
+      expect((await upsert({ modalites: [ids.fiscale, ids.sfr], valeur: 3 })).isOk()).toBe(true)
+
+      expect(await valeursByModalites(indicateurId)).toEqual(
+        new Map([
+          [modalitesKey(), 1],
+          [modalitesKey(ids.orange), 2],
+          [modalitesKey(ids.sfr, ids.fiscale), 3],
+        ]),
+      )
+    }),
+  )
+
+  it(
+    'refuse chaque saisie invalide',
     integrationTest(async () => {
       const { indicateurId, individuId, apiKey, axes, ids } = await indicateurWithTwoAxes()
       const unknownModalite = testModaliteId()
@@ -325,14 +351,6 @@ describe.concurrent('saisie unitaire avec modalités', () => {
           }),
         )
 
-      expect((await upsert(undefined))._unsafeUnwrapErr()).toEqual({
-        type: 'MODALITE_MANQUANTE',
-        axes: [axes.operateur.publicId, axes.fraude.publicId],
-      })
-      expect((await upsert([ids.orange]))._unsafeUnwrapErr()).toEqual({
-        type: 'MODALITE_MANQUANTE',
-        axes: [axes.fraude.publicId],
-      })
       expect((await upsert([ids.orange, unknownModalite]))._unsafeUnwrapErr()).toEqual({
         type: 'MODALITE_INCONNUE',
         modalites: [unknownModalite],
@@ -345,10 +363,6 @@ describe.concurrent('saisie unitaire avec modalités', () => {
         type: 'MODALITES_MEME_AXE',
         axe: axes.operateur.publicId,
         modalites: [ids.orange, ids.sfr].sort(),
-      })
-      expect((await upsert([ids.orange, ids.fiscale]))._unsafeUnwrapErr()).toEqual({
-        type: 'MODALITE_NON_FEUILLE',
-        modalites: [ids.fiscale],
       })
       expect(await valeursByModalites(indicateurId)).toEqual(new Map())
     }),

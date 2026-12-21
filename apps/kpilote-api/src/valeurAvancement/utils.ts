@@ -7,7 +7,7 @@ import {
 import { formatBucket } from '@/framework/bucket'
 import { type ValeurAvancementModel } from '@/generated/prisma/models'
 import { type IndividuWithReferentiel, toIndividuApiModel } from '@/individu/utils'
-import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 // Sans les contributions des points dérivés : `GET /indicateurs/{id}/valeurs-par-combinaison`
 // les répéterait sur chaque point du cube.

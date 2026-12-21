@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 
 import { FeuilleExplanation } from '@/components/axe-graphe/FeuilleExplanation'
 import { type Arbre, type ArbreNode, formatValue, formulaOf, pluralSuffix } from '@/lib/axeArbre'
@@ -16,7 +16,7 @@ export function TableurExplanation({
   arbre: Arbre
   node: ArbreNode
   index: number
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
   saisies: SaisiesSerie
   serie: Map<string, Cellule[]>
 }) {

@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe } from '@pilote/kpilote-shared/axe'
+import { type FonctionAgregationAxe, isFonctionCalculAxe } from '@pilote/kpilote-shared/axe'
 
 import { aggregate, parseSaisie, seededRandom } from '@/lib/aggregation'
 import { type Arbre, nodesOfKind } from '@/lib/axeArbre'
@@ -14,7 +14,8 @@ export type CelluleCroisee = {
   statut: 'saisie' | 'absente' | 'calculee'
   present: number
   expected: number
-  // Une feuille sur chaque axe : la seule cellule où l'on saisit.
+  // Une feuille sur chaque axe calculé, et tout niveau sur un axe sans calcul : les cellules
+  // dont la saisie est lue.
   isSaisissable: boolean
   // Index de l'axe que le moteur a descendu pour calculer la cellule (null sans calcul).
   descendedAxe: number | null
@@ -37,10 +38,20 @@ const absenteOf = ({
   children,
 })
 
+// Sur un axe calculé, seule une feuille se saisit ; sur un axe sans calcul (NONE), tout niveau,
+// « Tous » compris.
+const isNiveauSaisissable = ({ axe, id }: { axe: AxeCroise | undefined; id: string }): boolean => {
+  if (!axe) return false
+  if (!isFonctionCalculAxe(axe.fonction)) return true
+  // Un « Tous » sans enfant (axe sans modalité) n'est pas une feuille : rien n'y est saisi.
+  return axe.arbre.get(id)?.kind === 'feuille'
+}
+
 // Moteur de la spec multifiltre (§5, plusieurs axes) pour un individu saisi : tant qu'un axe
-// reste à « Tous » ou sur une parente, on descend d'un niveau le dernier axe déclaré concerné,
-// on ne garde que les combinaisons observées et on combine avec la fonction de cet axe. Le
-// premier axe déclaré est donc combiné en premier, au plus près des saisies.
+// calculé reste à « Tous » ou sur une parente, on descend d'un niveau le dernier axe déclaré
+// concerné, on ne garde que les combinaisons observées et on combine avec la fonction de cet
+// axe. Le premier axe déclaré est donc combiné en premier, au plus près des saisies. Un axe sans
+// calcul ne se descend jamais : chacun de ses niveaux se lit tel qu'il est saisi (PIL-2152).
 export const buildCroisement = ({
   axes,
   saisies,
@@ -60,12 +71,13 @@ export const buildCroisement = ({
   }
 
   const compute = (ids: CelluleIds): CelluleCroisee => {
-    const descendedAxe = ids.findLastIndex(
-      (id, index) => (axes[index]?.arbre.get(id)?.children.length ?? 0) > 0,
-    )
+    const descendedAxe = ids.findLastIndex((id, index) => {
+      const axe = axes[index]
+      if (!axe || !isFonctionCalculAxe(axe.fonction)) return false
+      return (axe.arbre.get(id)?.children.length ?? 0) > 0
+    })
     if (descendedAxe === -1) {
-      // Un « Tous » sans enfant (axe sans modalité) n'est pas une feuille : rien n'y est saisi.
-      const isSaisissable = ids.every((id, index) => axes[index]?.arbre.get(id)?.kind === 'feuille')
+      const isSaisissable = ids.every((id, index) => isNiveauSaisissable({ axe: axes[index], id }))
       const value = isSaisissable ? parseSaisie(saisies[celluleKey(ids)]) : null
       if (value === null) return absenteOf({ isSaisissable, descendedAxe: null, children: [] })
       return {
@@ -79,7 +91,11 @@ export const buildCroisement = ({
       }
     }
     const axe = axes[descendedAxe]
-    const node = axe?.arbre.get(ids[descendedAxe] ?? '')
+    // `descendedAxe` ne désigne qu'un axe calculé.
+    if (!axe || !isFonctionCalculAxe(axe.fonction)) {
+      return absenteOf({ isSaisissable: false, descendedAxe: null, children: [] })
+    }
+    const node = axe.arbre.get(ids[descendedAxe] ?? '')
     const children = (node?.children ?? []).map((child) =>
       ids.map((id, index) => (index === descendedAxe ? child : id)),
     )
@@ -87,7 +103,7 @@ export const buildCroisement = ({
     if (observed.length === 0) return absenteOf({ isSaisissable: false, descendedAxe, children })
     const values = observed.flatMap((child) => (child.value === null ? [] : [child.value]))
     return {
-      value: values.length === 0 ? null : aggregate({ values, fonction: axe?.fonction ?? 'SUM' }),
+      value: values.length === 0 ? null : aggregate({ values, fonction: axe.fonction }),
       statut: 'calculee',
       present: values.length,
       expected: observed.length,

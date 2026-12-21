@@ -1,4 +1,4 @@
-import { type SaisieTronquee } from '@/valeurAvancement/resolveSerieNoeud'
+import { type SaisieTronquee } from '@/valeurAvancement/serieCellule'
 
 // Le point qui porte une valeur : un individu et une combinaison de modalités
 // (la combinaison vide pour un indicateur sans axe). Concept de domaine, pas
@@ -10,7 +10,7 @@ export type Cellule = {
 
 // Clé d'une cellule pour les caches et les index en mémoire. L'individu seul ne
 // suffit pas : un même individu peut être calculé pour plusieurs combinaisons
-// dans une même lecture (ex. Orange, SFR et « Tous »).
+// dans une même lecture (ex. Orange, SFR et la marginale des opérateurs).
 export const celluleKey = ({ individuId, combinaisonId }: Cellule): string =>
   `${individuId}~${combinaisonId}`
 

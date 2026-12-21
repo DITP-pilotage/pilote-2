@@ -94,6 +94,20 @@ Pourquoi : la précédence se devine mal, même parenthésée ; le nom dit l'int
   ```
 - À éviter : `{(enfants.length > 0 || ajout?.parent === modalite.id) && (...)}` (`kpilote-admin/src/components/ModalitesArbre.tsx`), `if (!output || (pending && !isStreaming)) return null` (`kpilote-webapp/src/assistant/AssistantMessage.tsx`)
 
+### Une condition qui encode une convention se nomme
+Quand un test ne dit pas ce qu'il signifie et qu'il faut connaître une convention du domaine pour le lire (un `undefined` qui vaut la marginale d'un axe, un `null` qui vaut « pas encore créé », une fonction qui vaut « axe sans calcul »), on l'extrait dans une fonction ou un booléen au nom métier, et le commentaire au-dessus dit la convention. Si la même condition revient ailleurs, on réutilise ce nom. Un test qui n'est qu'une garde de typage, sans cas réel derrière, le dit en commentaire.
+Pourquoi : `modaliteId === undefined` ne dit pas « marginale » ; sans le nom, le lecteur prend un cas métier pour une garde de typage, ou l'inverse, et chaque copie de la condition peut dériver de l'autre.
+- À faire :
+  ```ts
+  // Un axe absent d'une combinaison ou d'une sélection désigne sa marginale
+  // (« Tous » à l'écran) : il n'y a pas de modalité.
+  export const isMarginale = (modaliteId: string | undefined): modaliteId is undefined =>
+    modaliteId === undefined
+
+  if (isMarginale(selectedModalite)) return true
+  ```
+- À éviter : `if (selectedModalite === undefined) return true` au milieu d'une règle, sans dire que l'axe absent désigne sa marginale.
+
 ### Transformations de collection avec es-toolkit
 Pour indexer, regrouper, dédoublonner, partitionner, compter, sommer ou chercher un extremum, on appelle la fonction nommée d'`es-toolkit` (`keyBy`, `groupBy`, `uniqBy`, `partition`, `countBy`, `sortBy`, `sumBy`, `maxBy`) au lieu de l'écrire à la main. Elles renvoient un `Record` : avec `noUncheckedIndexedAccess`, `byId[id]` est déjà typé `T | undefined`, on l'utilise tel quel. Quand une signature attend une `Map`, `toMap(record)` de `@pilote/kpilote-shared/record`, plutôt que `new Map(Object.entries(...))` au milieu d'un algo.
 Pourquoi : le nom dit l'intention ; une boucle `get(k) ?? []` puis `push` se relit à chaque fois.

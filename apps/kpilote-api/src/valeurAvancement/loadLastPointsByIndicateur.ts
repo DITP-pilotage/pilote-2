@@ -2,6 +2,8 @@ import { type DateTrunc } from '@pilote/kpilote-shared/dates'
 import { groupBy, uniq } from 'es-toolkit'
 
 import { getEmptyCombinaisonId } from '@/axe/combinaison'
+import { loadAxesByIndicateur } from '@/axe/loadAxesIndicateur'
+import { type Selection } from '@/axe/modalites'
 import { withConcurrency } from '@/framework/concurrency'
 import { db } from '@/framework/persistence/dbStore'
 import { getValeursTronqueesForIndividus } from '@/generated/prisma/sql'
@@ -11,16 +13,11 @@ import {
   type ReadingsHierarchy,
   sousArbreOf,
 } from '@/indicateur/loadIndicateurIndividuContext'
-import {
-  buildResolution,
-  loadAxesByIndicateur,
-  planResolution,
-  type Resolution,
-  type ResolutionStep,
-  runResolutionStep,
-  toSaisiesCellules,
-} from '@/valeurAvancement/loadResolveSerieContext'
-import { type PointInterne } from '@/valeurAvancement/resolveSerieNoeud'
+import { toSaisiesCellules } from '@/valeurAvancement/loadSaisiesTronquees'
+import { planResolution, type ResolutionStep } from '@/valeurAvancement/planResolution'
+import { buildResolution, getSerie, type Resolution } from '@/valeurAvancement/resolution'
+import { runResolutionStep } from '@/valeurAvancement/runResolutionStep'
+import { type PointInterne } from '@/valeurAvancement/serieCellule'
 
 // Une résolution en cours : ses lots, et le rang du prochain.
 type Run = {
@@ -113,7 +110,7 @@ const runGroupStep = async ({
 // Les N derniers points de la série de chaque indicateur sur son individu lu, par id
 // d'indicateur ; une série vide sans valeur. Un indicateur ne se lit qu'une fois.
 //
-// Même calcul que `loadResolveSerieContext` pour chacun, mais une seule lecture : la
+// Même calcul que `loadSeriesByIndividu` pour chacun, mais une seule lecture : la
 // hiérarchie fournie par l'appelant, les axes en deux requêtes pour tous, puis les lots
 // de tous les indicateurs déroulés ensemble, tour par tour. À chaque tour, une requête
 // par fratrie pour tous ceux qui la lisent à ce tour, et les requêtes du tour en
@@ -139,20 +136,23 @@ export const loadLastPointsByIndicateur = async ({
   ])
 
   const window = { type: 'LAST', count: lastPointCount } as const
+  // La marginale de chaque axe.
+  const selection: Selection = new Map()
   const runs: Run[] = readings.map((reading) => {
-    const { allNodes, enfantsByParent } = sousArbreOf({ hierarchy, individu: reading.individu })
+    const { enfantsByParent } = sousArbreOf({ hierarchy, individu: reading.individu })
     const axes = axesByIndicateur.get(reading.indicateurId)
     const resolution = buildResolution({
       indicateurId: reading.indicateurId,
       individusCibles: [reading.individu],
       dateTrunc,
-      selections: [new Map()],
+      selections: [selection],
       window,
       metadata: {
-        allNodes,
-        enfantsByParent,
-        fonctionAgregationByReferentiel:
-          hierarchy.fonctionsByIndicateur.get(reading.indicateurId) ?? new Map(),
+        hierarchy: {
+          enfantsByParent,
+          fonctionAgregationByReferentiel:
+            hierarchy.fonctionsByIndicateur.get(reading.indicateurId) ?? new Map(),
+        },
         axes: axes ?? { declarations: [], modalites: [] },
         emptyCombinaisonId: (axes?.declarations.length ?? 0) > 0 ? null : emptyCombinaisonId,
       },
@@ -172,9 +172,9 @@ export const loadLastPointsByIndicateur = async ({
   }
 
   return new Map(
-    runs.map((run) => [
-      run.reading.indicateurId,
-      run.resolution.seriesByIndividu.get(run.reading.individu.id)?.at(0) ?? [],
+    runs.map(({ reading: { indicateurId, individu }, resolution }) => [
+      indicateurId,
+      getSerie({ seriesByIndividu: resolution.seriesByIndividu, individu, selection }),
     ]),
   )
 }
