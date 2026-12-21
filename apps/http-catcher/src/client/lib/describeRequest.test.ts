@@ -19,6 +19,7 @@ const buildView = ({
   headers: {},
   body: null,
   bodyTruncated: false,
+  duplicateOf: null,
   decoded,
 })
 

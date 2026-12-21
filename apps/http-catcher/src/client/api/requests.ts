@@ -1,9 +1,11 @@
+import type { RequestFilters } from '@/client/lib/requestFilters'
 import {
   type CapturedRequestView,
   capturedRequestViewListSchema,
   errorResponseSchema,
   sourceListSchema,
 } from '@/shared/capturedRequest'
+import { type Stats, statsSchema, type StatsWindow } from '@/shared/stats'
 
 const readErrorMessage = async (response: Response): Promise<string> => {
   const payload: unknown = await response.json().catch(() => null)
@@ -15,16 +17,47 @@ const ensureOk = async (response: Response): Promise<Response> => {
   throw new Error(await readErrorMessage(response))
 }
 
-const withSource = ({ path, source }: { path: string; source: string | undefined }): string =>
-  source === undefined ? path : `${path}?${new URLSearchParams({ source }).toString()}`
+// Les valeurs absentes sont omises : un paramètre vide ferait échouer la validation du serveur.
+const withQuery = ({
+  path,
+  params,
+}: {
+  path: string
+  params: Record<string, string | undefined>
+}): string => {
+  const query = new URLSearchParams(
+    Object.entries(params).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
+  ).toString()
+  return query === '' ? path : `${path}?${query}`
+}
 
 export const fetchRequests = async ({
   source,
+  action,
+  range,
+}: RequestFilters): Promise<CapturedRequestView[]> => {
+  const params = {
+    source,
+    category: action?.category,
+    action: action?.action,
+    from: range?.from,
+    to: range?.to,
+  }
+  const response = await ensureOk(await fetch(withQuery({ path: '/api/requests', params })))
+  return capturedRequestViewListSchema.parse(await response.json())
+}
+
+export const fetchStats = async ({
+  source,
+  timeWindow,
 }: {
   source: string | undefined
-}): Promise<CapturedRequestView[]> => {
-  const response = await ensureOk(await fetch(withSource({ path: '/api/requests', source })))
-  return capturedRequestViewListSchema.parse(await response.json())
+  timeWindow: StatsWindow
+}): Promise<Stats> => {
+  const response = await ensureOk(
+    await fetch(withQuery({ path: '/api/stats', params: { source, window: timeWindow } })),
+  )
+  return statsSchema.parse(await response.json())
 }
 
 export const fetchSources = async (): Promise<string[]> => {
@@ -33,5 +66,7 @@ export const fetchSources = async (): Promise<string[]> => {
 }
 
 export const deleteRequests = async ({ source }: { source: string | undefined }): Promise<void> => {
-  await ensureOk(await fetch(withSource({ path: '/api/requests', source }), { method: 'DELETE' }))
+  await ensureOk(
+    await fetch(withQuery({ path: '/api/requests', params: { source } }), { method: 'DELETE' }),
+  )
 }

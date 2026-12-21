@@ -179,6 +179,7 @@ describe('toView', () => {
       headers: {},
       body: null,
       bodyTruncated: false,
+      duplicateOf: null,
     }
 
     expect(toView(request)).toEqual({

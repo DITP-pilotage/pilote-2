@@ -1,10 +1,26 @@
 const EXAMPLE_SOURCE = 'ppg'
 
-export function EmptyState({ source }: { source: string | undefined }) {
+export function EmptyState({
+  source,
+  hasFilter,
+}: {
+  source: string | undefined
+  /** Un filtre posé depuis un graphique : la liste est vide à cause de lui, pas faute d'envois. */
+  hasFilter: boolean
+}) {
   const { origin } = window.location
 
+  if (hasFilter) {
+    return (
+      <div className="rounded border border-border bg-surface p-6 text-sm">
+        <p className="font-bold">Aucune requête ne correspond aux filtres.</p>
+        <p className="mt-2 text-text-muted">Retirez un filtre pour revoir toutes les requêtes.</p>
+      </div>
+    )
+  }
+
   return (
-    <div className="rounded border border-border bg-surface-raised p-6 text-sm">
+    <div className="rounded border border-border bg-surface p-6 text-sm">
       <p className="font-bold">Aucune requête captée.</p>
       <p className="mt-2 text-text-muted">
         Pointez l’URL du service vers{' '}

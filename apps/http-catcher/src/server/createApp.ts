@@ -4,9 +4,12 @@ import { z } from 'zod'
 
 import type { Broadcaster } from '@/server/broadcaster'
 import { redactHeaders } from '@/server/redactHeaders'
-import type { CapturedRequestRepository } from '@/server/repository'
+import type { CapturedRequestRepository, NewCapturedRequest } from '@/server/repository'
+import { buildRequestIndex } from '@/server/requestIndex'
+import type { CapturedRequest } from '@/shared/capturedRequest'
 import { toView } from '@/shared/decodeRequest'
 import { DEFAULT_LIMIT, MAX_BODY_BYTES, MAX_LIMIT, SOURCE_PATTERN } from '@/shared/limits'
+import { buildStats, DEFAULT_STATS_WINDOW, STATS_WINDOWS, windowStart } from '@/shared/stats'
 
 const INVALID_SOURCE_MESSAGE = 'Source invalide.'
 const CAPTURE_FAILED_MESSAGE = "La requête n'a pas pu être enregistrée."
@@ -19,9 +22,25 @@ const STREAM_PING_MS = 25_000
 
 const sourceFilterSchema = z.string().regex(SOURCE_PATTERN).optional()
 
+// Réécrite au format de la base (`2026-12-21T12:00:05.000Z`) : deux dates ISO de précisions
+// différentes ne se comparent pas comme des chaînes.
+const instantSchema = z.iso
+  .datetime()
+  .transform((value) => new Date(value).toISOString())
+  .optional()
+
 const listQuerySchema = z.object({
   source: sourceFilterSchema,
+  category: z.string().min(1).optional(),
+  action: z.string().min(1).optional(),
+  from: instantSchema,
+  to: instantSchema,
   limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
+})
+
+const statsQuerySchema = z.object({
+  source: sourceFilterSchema,
+  window: z.enum(STATS_WINDOWS).default(DEFAULT_STATS_WINDOW),
 })
 
 const deleteQuerySchema = z.object({ source: sourceFilterSchema })
@@ -67,6 +86,23 @@ const pathAfterSource = ({ pathname, source }: { pathname: string; source: strin
   return path === '' ? '/' : path
 }
 
+/**
+ * Enregistre une requête à la fois. Le dépôt cherche un envoi jumeau déjà enregistré pour
+ * marquer un doublon : deux jumeaux arrivés ensemble et écrits en parallèle ne se verraient pas.
+ */
+const createInsertQueue = (
+  repository: CapturedRequestRepository,
+): ((request: NewCapturedRequest) => Promise<CapturedRequest>) => {
+  let lastInsert: Promise<unknown> = Promise.resolve()
+
+  return (request) => {
+    const insert = lastInsert.then(() => repository.insert(request))
+    // Une écriture en échec ne doit pas bloquer les suivantes.
+    lastInsert = insert.catch(() => undefined)
+    return insert
+  }
+}
+
 export const createApp = ({
   repository,
   broadcaster,
@@ -75,6 +111,7 @@ export const createApp = ({
   broadcaster: Broadcaster
 }): Hono => {
   const app = new Hono()
+  const insertInOrder = createInsertQueue(repository)
 
   const capture = async (context: Context): Promise<Response> => {
     const source = context.req.param('source') ?? ''
@@ -95,16 +132,18 @@ export const createApp = ({
     const url = new URL(context.req.url)
     const { body, bodyTruncated } = await readBody(context)
 
+    const request = {
+      source,
+      method: context.req.method,
+      path: pathAfterSource({ pathname: url.pathname, source }),
+      queryString: url.search.slice(1),
+      headers: redactHeaders(context.req.header()),
+      body,
+      bodyTruncated,
+    }
+
     try {
-      const stored = await repository.insert({
-        source,
-        method: context.req.method,
-        path: pathAfterSource({ pathname: url.pathname, source }),
-        queryString: url.search.slice(1),
-        headers: redactHeaders(context.req.header()),
-        body,
-        bodyTruncated,
-      })
+      const stored = await insertInOrder({ ...request, index: buildRequestIndex(request) })
       broadcaster.publish(toView(stored))
     } catch (error) {
       // Un catcher qui avale ses pannes ferait croire que rien n'est parti.
@@ -126,9 +165,26 @@ export const createApp = ({
 
     const requests = await repository.list({
       source: query.data.source,
+      category: query.data.category,
+      action: query.data.action,
+      from: query.data.from,
+      to: query.data.to,
       limit: query.data.limit,
     })
     return context.json(requests.map(toView))
+  })
+
+  app.get('/api/stats', async (context) => {
+    const query = statsQuerySchema.safeParse(context.req.query())
+    if (!query.success) return context.json({ message: INVALID_QUERY_MESSAGE }, 400)
+
+    const { source, window: timeWindow } = query.data
+    const now = new Date()
+    const { rows, truncated } = await repository.listStatRows({
+      source,
+      since: windowStart({ timeWindow, now }).toISOString(),
+    })
+    return context.json(buildStats({ rows, timeWindow, now, truncated }))
   })
 
   app.delete('/api/requests', async (context) => {

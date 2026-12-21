@@ -1,3 +1,4 @@
+import { matchesFilters, type RequestFilters } from '@/client/lib/requestFilters'
 import type { CapturedRequestView } from '@/shared/capturedRequest'
 import { MAX_LIVE_ROWS } from '@/shared/limits'
 
@@ -28,17 +29,17 @@ const compareNewestFirst = (left: CapturedRequestView, right: CapturedRequestVie
 export const mergeRequests = ({
   history,
   live,
-  source,
+  filters,
 }: {
   history: CapturedRequestView[] | undefined
   live: CapturedRequestView[]
-  source: string | undefined
+  filters: RequestFilters
 }): CapturedRequestView[] => {
   const loaded = history ?? []
   const loadedIds = new Set(loaded.map((view) => view.id))
-  const isShown = (view: CapturedRequestView): boolean =>
-    source === undefined || view.source === source
-  const missing = live.filter((view) => isShown(view) && !loadedIds.has(view.id))
+  const missing = live
+    .filter((view) => matchesFilters({ view, filters }))
+    .filter((view) => !loadedIds.has(view.id))
 
   return [...missing, ...loaded].toSorted(compareNewestFirst).slice(0, MAX_LIVE_ROWS)
 }
@@ -52,3 +53,20 @@ export const removeLiveRequests = ({
   source: string | undefined
 }): CapturedRequestView[] =>
   source === undefined ? [] : live.filter((view) => view.source !== source)
+
+/**
+ * En pause, la liste s'arrête aux requêtes reçues avant la mise en pause : celles arrivées
+ * depuis attendent la reprise, et on dit combien.
+ */
+export const splitAtPause = ({
+  requests,
+  pausedAt,
+}: {
+  requests: CapturedRequestView[]
+  pausedAt: string | null
+}): { shown: CapturedRequestView[]; pendingCount: number } => {
+  if (pausedAt === null) return { shown: requests, pendingCount: 0 }
+
+  const shown = requests.filter((view) => view.receivedAt <= pausedAt)
+  return { shown, pendingCount: requests.length - shown.length }
+}

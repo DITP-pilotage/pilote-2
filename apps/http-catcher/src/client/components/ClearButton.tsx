@@ -11,13 +11,13 @@ export function ClearButton({ source }: { source: string | undefined }) {
   return (
     <div className="flex items-center gap-2">
       {clearRequests.isError ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-ui text-error">
           {clearRequests.error.message}
         </p>
       ) : null}
       <button
         type="button"
-        className="rounded border border-danger px-3 py-1 text-sm font-medium text-danger disabled:opacity-50"
+        className="rounded border border-error bg-surface px-3 py-1 text-ui font-medium text-error hover:bg-error-tinted disabled:opacity-50"
         disabled={clearRequests.isPending}
         onClick={() => {
           if (window.confirm(confirmationOf(source))) clearRequests.mutate({ source })

@@ -11,6 +11,8 @@ export const capturedRequestSchema = z.object({
   headers: z.record(z.string(), z.string()),
   body: z.string().nullable(),
   bodyTruncated: z.boolean(),
+  /** Identifiant de l'envoi identique reçu juste avant, quand celui-ci en est le doublon. */
+  duplicateOf: z.string().nullable(),
 })
 export type CapturedRequest = z.infer<typeof capturedRequestSchema>
 

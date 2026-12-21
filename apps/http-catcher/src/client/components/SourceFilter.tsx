@@ -29,10 +29,10 @@ export function SourceFilter({
   const sources = withSelected({ sources: data ?? [], source })
 
   return (
-    <label className="flex items-center gap-2 text-sm">
+    <label className="flex items-center gap-2 text-ui">
       <span className="text-text-muted">Source</span>
       <select
-        className="rounded border border-border bg-surface-raised px-2 py-1"
+        className="rounded border border-secondary-border bg-secondary px-2 py-1"
         value={source ?? ALL_SOURCES}
         onChange={(event) => {
           const selected = event.target.value
