@@ -192,4 +192,8 @@ export const albertRouter = createTRPCRouter({
   conversations: conversationsRouter,
   persons: personsRouter,
   sonde: sondeRouter,
+  isPerturbe: protectedProcedure.query(async ({ ctx }) => {
+    await assertAlbertAccess(ctx.session);
+    return getContainer("albert").resolve("isAlbertPerturbeQuery").run();
+  }),
 });

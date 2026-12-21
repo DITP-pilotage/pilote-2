@@ -1,5 +1,6 @@
 import type { CurrentConversation } from "@/components/_commons/ChatUI/AlbertConversationProvider";
 import { AlbertEnTete } from "@/components/_commons/ChatUI/AlbertEnTete";
+import { BandeauAlbertPerturbe } from "@/components/_commons/ChatUI/BandeauAlbertPerturbe";
 import { BandeauChangementContexte } from "@/components/_commons/ChatUI/BandeauChangementContexte";
 import { ChatExperimentationBanner } from "@/components/_commons/ChatUI/ChatExperimentationBanner";
 import { ChatUI } from "@/components/_commons/ChatUI/ChatUI";
@@ -17,6 +18,7 @@ export const AlbertContenu = ({
   return (
     <>
       <AlbertEnTete conversation={conversation} />
+      <BandeauAlbertPerturbe />
       <BandeauChangementContexte conversation={conversation} />
       <ChatUI
         className="min-h-0 flex-1"

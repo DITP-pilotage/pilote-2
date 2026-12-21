@@ -34,7 +34,7 @@ Commandes, depuis `apps/pilote-ppg` :
 
 - Une mesure précédente de 2 heures ou plus compte comme **absente** dans la table des états : après un arrêt de la sonde, deux mesures éloignées ne se suivent pas. L'état, lui, est conservé.
 - Une erreur sans code HTTP (`UNKNOWN`) donne « Panne : erreur inconnue ».
-- La phrase sur le bandeau n'entre dans les messages Tchap qu'avec la PR 3 : avant, il n'y a pas de bandeau.
+- Les messages Tchap ne parlent pas du bandeau : l'interrupteur n'est lu que côté front.
 
 ## Review Focus
 
@@ -396,21 +396,17 @@ Branche `feat/PIL-2122-bandeau-albert-perturbe` depuis la branche de la PR 2.
 
 - Modify : `src/config.ts` (bloc `featureFlip`), `src/server/gestion-contenu/domain/VariableContenuDisponible.ts`, `.env.e2e`
 - Create : `src/server/albert/queries/IsAlbertPerturbeQuery.ts`
-- Modify : `src/server/albert/module.ts`, `src/server/albert/infrastructure/trpc/albert.ts`, `src/server/albert/domain/statusChangeMessage.ts`, `src/server/albert/usecases/RunSondeAlbertUseCase.ts`
-- Test : `src/server/albert/__tests__/queries/IsAlbertPerturbeQuery.integration.test.ts`, et les tests des tâches 5, 6 et 7
+- Modify : `src/server/albert/module.ts`, `src/server/albert/infrastructure/trpc/albert.ts`
+- Test : `src/server/albert/__tests__/queries/IsAlbertPerturbeQuery.integration.test.ts`, et le test du routeur
 
 **Interfaces :**
 
-- Consumes : `MesureSondeRepository.findLatest`, `isRecent`, `recupererToutesLesVariablesContenuUseCase` (déjà exporté par `gestionContenu`, tient compte du panel administrateur).
-- Produces : flag `NEXT_PUBLIC_FF_BANDEAU_ALBERT_PERTURBE`, clé de config `bandeauAlbertPerturbe`, libellé « Bandeau Albert perturbé », défaut `false` ; `IsAlbertPerturbeQuery.run(params?: { now?: Date }): Promise<boolean>` ; procédure `albert.isPerturbe`, protégée par `assertAlbertAccess` ; `statusChangeMessage({ mesure, startedAt, bandeauEnabled })`.
+- Consumes : `MesureSondeRepository.findLatest`, `isRecent`.
+- Produces : flag `NEXT_PUBLIC_FF_BANDEAU_ALBERT_PERTURBE`, clé de config `bandeauAlbertPerturbe`, libellé « Bandeau Albert perturbé », défaut `false` ; `IsAlbertPerturbeQuery.run(params?: { now?: Date }): Promise<boolean>` ; procédure `albert.isPerturbe`, protégée par `assertAlbertAccess`.
 
-- [ ] **Step 1 : Tests de la lecture** (échouent), cas d'usage des variables simulé : flag allumé et `PERTURBE` il y a 30 minutes → `true` ; flag éteint → `false` ; `NORMAL` → `false` ; `PERTURBE` il y a 2 h → `false` ; aucune mesure → `false`.
-- [ ] **Step 2 : Tests des messages** (échouent).
-  - Début : troisième phrase « Le bandeau est affiché aux utilisateurs. » si allumé, « Le bandeau est désactivé. » sinon.
-  - Fin avec référence : la deuxième phrase devient « Perturbation de 2 h 30. Le bandeau est retiré. » ou « Perturbation de 2 h 30. Le bandeau est désactivé. »
-  - Fin sans référence : inchangée.
-- [ ] **Step 3 : Implémenter**, et ajouter `NEXT_PUBLIC_FF_BANDEAU_ALBERT_PERTURBE=false` à `.env.e2e`. `.env.example` renvoie à `config.ts` pour les flags : rien à y ajouter. Les tests passent.
-- [ ] **Step 4 : Commit** `feat(PIL-2122): interrupteur et lecture du bandeau Albert`
+- [ ] **Step 1 : Tests de la lecture** (échouent) : `PERTURBE` il y a 30 minutes → `true` ; `NORMAL` → `false` ; `PERTURBE` il y a 2 h → `false` ; aucune mesure → `false`.
+- [ ] **Step 2 : Implémenter**, et ajouter `NEXT_PUBLIC_FF_BANDEAU_ALBERT_PERTURBE=false` à `.env.e2e`. `.env.example` renvoie à `config.ts` pour les flags : rien à y ajouter. Les tests passent.
+- [ ] **Step 3 : Commit** `feat(PIL-2122): interrupteur et lecture du bandeau Albert`
 
 ### Task 10 : Le bandeau dans le chat
 
@@ -421,10 +417,10 @@ Branche `feat/PIL-2122-bandeau-albert-perturbe` depuis la branche de la PR 2.
 
 **Interfaces :**
 
-- Consumes : `api.albert.isPerturbe`.
+- Consumes : `api.albert.isPerturbe`, `useEnv`.
 - Produces : `BandeauAlbertPerturbe = () => JSX.Element | null`.
 
-- [ ] **Step 1 : Le composant.** `useQuery(undefined, { refetchInterval: 5 * 60 * 1000 })`. Affiché seulement si `isSuccess && data` : après une relecture en échec, `data` garde l'ancienne valeur. Même gabarit que `BandeauChangementContexte` (`text-xs`, bordure basse, `role="status"`), couleurs `bg-dsfr-warning-950 text-dsfr-warning-425`, `WarningIcon`, sans bouton de fermeture. Texte exact : « Albert est perturbé en ce moment. Les réponses peuvent être lentes ou échouer. » Pas de test automatique : aucun composant du dépôt n'est testé avec un appel tRPC simulé, la règle est testée côté serveur (tâche 9).
+- [ ] **Step 1 : Le composant.** `useQuery(undefined, { enabled: ffBandeau, refetchInterval: 5 * 60 * 1000 })`, où `ffBandeau` vient de `useEnv`. Affiché seulement si `ffBandeau && isSuccess && data` : après une relecture en échec, `data` garde l'ancienne valeur. Même gabarit que `BandeauChangementContexte` (`text-xs`, bordure basse, `role="status"`), couleurs `bg-dsfr-warning-950 text-dsfr-warning-425`, `WarningIcon`, sans bouton de fermeture. Texte exact : « Albert est perturbé en ce moment. Les réponses peuvent être lentes ou échouer. » Pas de test automatique : aucun composant du dépôt n'est testé avec un appel tRPC simulé, la règle est testée côté serveur (tâche 9).
 - [ ] **Step 2 : Vérifier dans le navigateur**, sur la base locale choisie par Triko, avec deux lignes `PERTURBE` récentes et l'intervalle réduit à 5 s le temps de l'essai :
   - flag éteint → pas de bandeau ; allumé depuis le panel → bandeau dans la fenêtre, le panneau latéral et le plein écran, et à 375 px de large ;
   - chat ouvert, ajouter une ligne `NORMAL` → le bandeau disparaît sans rechargement ;
