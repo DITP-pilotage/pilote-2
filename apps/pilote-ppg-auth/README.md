@@ -29,13 +29,23 @@ Variables d'env à configurer sur l'application Scalingo :
 
 ```ini
 BUILDPACK_URL=https://github.com/Scalingo/buildpack-jvm-common
-KC_HTTPS_PORT=443
-KC_HTTP_PORT=$PORT
-KC_PROXY=edge
-KEYCLOAK_ADMIN=admin
-KEYCLOAK_ADMIN_PASSWORD=<MON_MOT_DE_PASSE>
+KC_HOSTNAME=https://<domaine-public-keycloak>
+KC_HTTP_ENABLED=true
+KC_PROXY_HEADERS=xforwarded
+KC_BOOTSTRAP_ADMIN_USERNAME=admin
+KC_BOOTSTRAP_ADMIN_PASSWORD=<MON_MOT_DE_PASSE>
 PROJECT_DIR=auth
 ```
+
+`KC_HOSTNAME` est l'URL publique complète : l'issuer qu'en dérive Keycloak
+(`<KC_HOSTNAME>/realms/DITP`) doit être strictement égal à
+`KEYCLOAK_PUBLIC_ISSUER` côté pilote-ppg, sinon next-auth refuse le retour de
+connexion. `KC_BOOTSTRAP_ADMIN_*` ne sert qu'à créer l'admin d'une base vide.
+
+Le client de service utilisé par pilote-ppg pour l'Admin API (gestion et import
+des utilisateurs) doit avoir le client scope `kc-admin-api` et les rôles
+`realm-management` `manage-users`, `view-users` et `query-users` attribués
+directement (pas via un protocol mapper).
 
 ## Build Keycloak optimisé (`--optimized`)
 
@@ -76,7 +86,8 @@ Concrètement :
 
 Toute modification d'une option **build-time** de Keycloak (vendor `db`,
 `features`, `cache`, `metrics-enabled`…) ou tout ajout de provider dans
-`providers/` nécessite de régénérer et committer les artefacts :
+`providers/` nécessite de régénérer et committer les artefacts, avec Java 21
+(même version que `system.properties`) :
 
 ```bash
 pnpm run build:keycloak   # = bash bin/kc.sh build
