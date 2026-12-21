@@ -955,4 +955,20 @@ export const fixtures = {
       },
     });
   },
+
+  async mesureSondeAlbert(
+    overrides: Partial<Prisma.mesure_sonde_albertUncheckedCreateInput> = {},
+  ) {
+    const prisma = getPrisma();
+    return prisma.mesure_sonde_albert.create({
+      data: {
+        model: "openweight-large",
+        duration_ms: 4000,
+        time_to_first_output_ms: 300,
+        output_tokens: 622,
+        status: $Enums.sonde_albert_status.NORMAL,
+        ...overrides,
+      },
+    });
+  },
 };
