@@ -242,6 +242,12 @@ const config = convict({
       doc: "Affiche le bouton ProConnect sur l'écran de connexion",
       env: "NEXT_PUBLIC_FF_PROCONNECT",
     },
+    verificationEmailKeycloak: {
+      format: Boolean,
+      default: false,
+      doc: "Exige un code envoyé par e-mail à chaque nouvelle session ouverte via Keycloak",
+      env: "NEXT_PUBLIC_FF_VERIFICATION_EMAIL_KEYCLOAK",
+    },
   },
   analytics: {
     doc: "Matomo Analytics",
@@ -420,6 +426,12 @@ const config = convict({
       default: "",
       doc: "Si défini, tous les emails sont envoyés à cette adresse au lieu des destinataires réels. Utile pour le debug.",
       env: "BREVO_OVERRIDE_EMAIL_RECIPIENT",
+    },
+    templateIdCodeVerificationConnexion: {
+      format: Number,
+      default: 0,
+      doc: "Template Brevo de l'e-mail portant le code de vérification de connexion (paramètres PRENOM, CODE, DUREE_VALIDITE_MINUTES).",
+      env: "BREVO_TEMPLATE_ID_CODE_VERIFICATION_CONNEXION",
     },
   },
   albert: {

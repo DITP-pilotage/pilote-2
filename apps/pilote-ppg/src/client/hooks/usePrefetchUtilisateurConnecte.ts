@@ -1,14 +1,14 @@
-import { useSession } from "next-auth/react";
 import { api } from "@/server/framework/trpc/api";
 import { useBootstrap } from "@/components/_commons/Bootstrap/BootstrapContext";
+import { useSessionOuverte } from "@/client/hooks/useSessionOuverte";
 
 const PROFIL_STALE_TIME_MS = 60_000;
 
 export function usePrefetchUtilisateurConnecte() {
-  const session = useSession();
+  const sessionOuverte = useSessionOuverte();
   const { utilisateurConnecte } = useBootstrap();
   api.profilUtilisateur.getUtilisateurConnecte.useQuery(undefined, {
-    enabled: session.status === "authenticated",
+    enabled: sessionOuverte,
     initialData: utilisateurConnecte,
     staleTime: PROFIL_STALE_TIME_MS,
   });

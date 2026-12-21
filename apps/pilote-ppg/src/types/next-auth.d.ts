@@ -13,5 +13,6 @@ declare module "next-auth" {
     applicationsAccessibles: $Enums.application_accessible[];
     profil: ProfilCode;
     profilAAccèsAuxChantiersBrouillons: boolean;
+    verificationEmailEnAttente: boolean;
   }
 }
