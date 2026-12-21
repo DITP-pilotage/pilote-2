@@ -1,1 +1,1 @@
-Keycloak - Version 20.0.3
+Keycloak - Version 26.8.4

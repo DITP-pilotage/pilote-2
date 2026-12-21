@@ -1,4 +1,4 @@
-import { type FonctionAgregationAxe, type NiveauAxeApiModel } from '@pilote/kpilote-shared/axe'
+import { type FonctionCalculAxe, type NiveauAxeApiModel } from '@pilote/kpilote-shared/axe'
 import { Plus } from 'lucide-react'
 
 import { ConfirmDeleteButton } from '@/components/axe-graphe/ConfirmDeleteButton'
@@ -38,7 +38,7 @@ export function ModaliteDetail({
   niveaux: ReadonlyArray<NiveauAxeApiModel>
   niveauNomOf: (ordre: number) => string
   isSimulating: boolean
-  fonction: FonctionAgregationAxe
+  fonction: FonctionCalculAxe
   valeurs: Map<string, Cellule>
   isEditing: boolean
   locked: boolean

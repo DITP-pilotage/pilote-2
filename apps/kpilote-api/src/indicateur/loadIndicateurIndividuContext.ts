@@ -3,7 +3,7 @@ import { groupBy, uniq, uniqBy } from 'es-toolkit'
 
 import { withConcurrency } from '@/framework/concurrency'
 import { db } from '@/framework/persistence/dbStore'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
+import { type IndividuRef } from '@/individu/individuRef'
 
 export const loadIndividusByPublicId = async (
   publicIds: ReadonlyArray<string>,

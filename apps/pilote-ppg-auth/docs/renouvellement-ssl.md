@@ -30,7 +30,7 @@ dyno — pas de proxy orphelin qui répond des 502.
 | --- | --- |
 | **Opérateur / client ACME** (`certbot`, `acme.sh`) | Externe au repo, pilote le renouvellement. |
 | **Let's Encrypt (CA)** | Émet le certificat, vérifie le challenge HTTP-01. |
-| **Scalingo Edge** | Termine le TLS (`KC_PROXY=edge`), route le trafic HTTP vers le dyno sur `$PORT`. |
+| **Scalingo Edge** | Termine le TLS (`KC_PROXY_HEADERS=xforwarded`, `KC_HTTP_ENABLED=true`), route le trafic HTTP vers le dyno sur `$PORT`. |
 | **acme-proxy** ([`acme-proxy/app.ts`](../acme-proxy/app.ts)) | Sert / stocke / supprime les challenges, proxy le reste vers Keycloak. |
 | **acmeChallengeStore** ([`acme-proxy/acmeChallengeStore.ts`](../acme-proxy/acmeChallengeStore.ts)) | `Map` in-memory `token → keyAuthorization`. **Non persistant.** |
 | **Keycloak** | Le serveur applicatif, derrière le proxy. |
@@ -134,7 +134,7 @@ recharge le TLS en edge **sans redémarrer le dyno**.
   acceptable car le challenge n'a besoin de vivre que quelques minutes (le temps
   que la CA vienne le lire).
 - **HTTP-01 passe en HTTP.** Le TLS est terminé par Scalingo Edge
-  (`KC_PROXY=edge`) ; le proxy et Keycloak ne voient que du HTTP en interne.
+  (`KC_PROXY_HEADERS=xforwarded`) ; le proxy et Keycloak ne voient que du HTTP en interne.
 - **Pas d'automatisation dans le repo.** Il n'y a ni `certbot` ni cron
   versionnés : les étapes 1→5 sont exécutées par un client ACME externe, et les
   étapes 6→7 (validation `ssl.sh` + upload) sont manuelles.

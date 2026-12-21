@@ -48,10 +48,6 @@ const traduireEntree = (
       return `Modalité « ${entree.modalite} » d’un axe que l’indicateur ne déclare pas (${lignes}).`
     case 'MODALITES_MEME_AXE':
       return `Plusieurs modalités de l’axe « ${axeName(entree.axe)} » (${lignes}).`
-    case 'MODALITE_MANQUANTE':
-      return `Modalité manquante pour l’axe « ${axeName(entree.axe)} » (${lignes}).`
-    case 'MODALITE_NON_FEUILLE':
-      return `Modalité « ${entree.modalite} » non saisissable : sa valeur se calcule à partir de ses sous-modalités (${lignes}).`
     default: {
       const exhaustif: never = entree
       return exhaustif

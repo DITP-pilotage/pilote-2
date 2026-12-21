@@ -109,7 +109,7 @@
                           <div classname = "fr-my-2w fr-text"  style = "text-align:center;margin:auto;">
                             Ou se connecter avec
                           </div>
-                          <#if realm.password && social.providers??>
+                          <#if realm.password && social?? && social.providers?has_content>
                           <div id="kc-social-providers" class="fr-fieldset__element ${properties.kcFormSocialAccountContentClass!} ${properties.kcFormSocialAccountClass!}">
                               <ul class="fr-btns-group ${properties.kcFormSocialAccountListClass!} <#if social.providers?size gt 4>${properties.kcFormSocialAccountDoubleListClass!}</#if>">
                                   <#list social.providers as p>

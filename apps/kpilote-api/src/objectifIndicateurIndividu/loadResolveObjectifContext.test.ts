@@ -6,6 +6,7 @@ import {
   loadIndividusByPublicId,
   loadReadingsHierarchy,
 } from '@/indicateur/loadIndicateurIndividuContext'
+import { type IndividuRef } from '@/individu/individuRef'
 import {
   loadResolveObjectifContext,
   MAX_INDICATEURS_PER_OBJECTIFS_QUERY,
@@ -16,7 +17,6 @@ import { countIndicateurQueries } from '@/test/countIndicateurQueries'
 import { fixtures } from '@/test/fixtures'
 import { integrationTest } from '@/test/integrationTest'
 import { testIndicateurIds, testIndividuId, testReferentielIds, testRegIds } from '@/test/randomIds'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
 
 const individuOf = async (publicId: string): Promise<IndividuRef> => {
   const [individu] = await loadIndividusByPublicId([publicId])

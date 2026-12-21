@@ -6,3 +6,19 @@ export const countValeursForModalite = ({ modaliteId }: { modaliteId: string }):
   db().valeurAvancement.count({
     where: { combinaison: { modalites: { some: { modaliteId } } } },
   })
+
+// Parmi elles, celles qu'un enfant ajouté cesserait de lire : toutes, sauf celles des
+// indicateurs qui ne calculent pas l'axe de la modalité (NONE), où chaque niveau se lit.
+export const countValeursCalculeesForModalite = ({
+  modaliteId,
+  axeId,
+}: {
+  modaliteId: string
+  axeId: string
+}): Promise<number> =>
+  db().valeurAvancement.count({
+    where: {
+      combinaison: { modalites: { some: { modaliteId } } },
+      indicateur: { axes: { none: { axeId, fonction: 'NONE' } } },
+    },
+  })

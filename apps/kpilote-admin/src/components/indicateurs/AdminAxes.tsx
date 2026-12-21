@@ -15,6 +15,7 @@ import { Subtitle } from '@pilote/kpilote-ui/Subtitle'
 import { axesAllQueryOptions } from '@/queries/axes'
 
 const FONCTION_LABEL: Record<FonctionAgregationAxe, string> = {
+  NONE: 'Aucune : chaque niveau se saisit',
   SUM: 'Somme',
   AVG: 'Moyenne',
 }
@@ -36,14 +37,16 @@ export function AdminAxes() {
     <div className="border-t border-border pt-5">
       <span className="mb-1 block text-sm font-bold">Axes</span>
       <Subtitle className="mb-4">
-        Découpent les valeurs de l’indicateur en plus du territoire (ex. par opérateur). La fonction
-        calcule chaque niveau de l’axe puis « Tous ». Une fois que l’indicateur a des valeurs, on ne
+        Découpent les valeurs de l’indicateur en plus du territoire (ex. par opérateur). Sans
+        fonction, chaque niveau de l’axe se saisit, « Tous » compris. Avec une somme ou une moyenne,
+        chaque niveau se calcule à partir du niveau inférieur, puis « Tous » : une valeur saisie à
+        ces niveaux est gardée mais pas affichée. Une fois que l’indicateur a des valeurs, on ne
         peut plus ajouter ni retirer d’axe ; la fonction et l’ordre restent modifiables.
       </Subtitle>
 
       <Picker<AxeApiModel>
         items={disponibles}
-        onSelect={(axe) => append({ id: axe.id, fonction: 'SUM' })}
+        onSelect={(axe) => append({ id: axe.id, fonction: 'NONE' })}
         getKey={(axe) => axe.id}
         getSearchText={(axe) => `${axe.id} ${axe.nom}`}
         renderItem={(axe) => <PickerOptionNomId nom={axe.nom} id={axe.id} />}

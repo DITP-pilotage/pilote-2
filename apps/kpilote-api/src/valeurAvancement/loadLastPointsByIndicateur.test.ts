@@ -5,6 +5,7 @@ import {
   loadIndividusByPublicId,
   loadReadingsHierarchy,
 } from '@/indicateur/loadIndicateurIndividuContext'
+import { type IndividuRef } from '@/individu/individuRef'
 import { countIndicateurQueries } from '@/test/countIndicateurQueries'
 import { fixtures } from '@/test/fixtures'
 import { integrationTest } from '@/test/integrationTest'
@@ -18,8 +19,7 @@ import {
   testRegIds,
 } from '@/test/randomIds'
 import { loadLastPointsByIndicateur } from '@/valeurAvancement/loadLastPointsByIndicateur'
-import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
+import { loadSeriesByIndividu } from '@/valeurAvancement/loadSeries'
 
 const LAST_POINT_COUNT = 2
 
@@ -186,7 +186,7 @@ const lastPointsOf = async ({
   indicateurId: string
   individu: IndividuRef
 }) => {
-  const { serieOf } = await loadResolveSerieContext({
+  const { serieOf } = await loadSeriesByIndividu({
     indicateurId,
     individusCibles: [individu],
     dateTrunc: 'month',

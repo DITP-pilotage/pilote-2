@@ -14,12 +14,12 @@ import { type Decimal } from '@/framework/decimal'
 import { logger } from '@/framework/logger/logger'
 import { db } from '@/framework/persistence/dbStore'
 import { withIndicateurReadPermission } from '@/indicateur/permissions'
+import { type IndividuRef } from '@/individu/individuRef'
 import { computeMax } from '@/valeurAvancement/computeMax'
 import { computeMediane } from '@/valeurAvancement/computeMediane'
 import { computeMin } from '@/valeurAvancement/computeMin'
 import { loadReferentielsWithIndividus } from '@/valeurAvancement/loadReferentielsWithIndividus'
-import { loadResolveSerieContext } from '@/valeurAvancement/loadResolveSerieContext'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
+import { loadSeriesByIndividu } from '@/valeurAvancement/loadSeries'
 
 // Aligné sur listValeursForIndicateur : on raisonne sur les buckets mensuels
 // pour les agrégés (cf. doc d'archi `indicateur-derives.md`).
@@ -57,7 +57,7 @@ export const listValeursRemarquablesForIndicateur = (
 // Pour chaque référentiel demandé, on calcule min/max/médiane sur la dernière
 // valeur connue de chaque individu — saisie pour les feuilles, dérivée pour les
 // agrégés. On réutilise le moteur de séries de listValeursForIndicateur :
-// `loadResolveSerieContext` résout la population fratrie par fratrie, en ne
+// `loadSeriesByIndividu` résout la population fratrie par fratrie, en ne
 // chargeant que la dernière saisie de chaque cellule. La "dernière valeur" est
 // le dernier bucket de la série calculée — sans alignement sur une date pivot,
 // donc des individus peuvent contribuer à partir de dates différentes.
@@ -82,7 +82,7 @@ const buildStats = async ({
   const cibles: IndividuRef[] = referentiels.flatMap((referentiel) => referentiel.individus)
   const dateTrunc: DateTrunc = query.dateTrunc ?? DEFAULT_DATE_TRUNC
   const startedAt = performance.now()
-  const { serieOf, allNodes } = await loadResolveSerieContext({
+  const { serieOf, individuCount } = await loadSeriesByIndividu({
     indicateurId,
     individusCibles: cibles,
     dateTrunc,
@@ -121,7 +121,7 @@ const buildStats = async ({
       dateTrunc,
       nbReferentiels: referentiels.length,
       nbCibles: cibles.length,
-      nbNodes: allNodes.size,
+      nbNodes: individuCount,
       durationMs: Math.round(performance.now() - startedAt),
     },
     'listValeursRemarquablesForIndicateur computed',

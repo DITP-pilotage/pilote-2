@@ -1,5 +1,5 @@
 import { db } from '@/framework/persistence/dbStore'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
+import { type IndividuRef } from '@/individu/individuRef'
 
 export type ReferentielWithIndividus = {
   id: string

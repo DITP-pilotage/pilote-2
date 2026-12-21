@@ -13,7 +13,7 @@ import { Prisma } from '@/generated/prisma/client'
 import { withCollectionReadPermission } from '@/collection/permissions'
 import { computeContributions } from '@/collection/queries/computeCollectionContributions'
 import { resolveCollectionTauxProgression } from '@/collection/resolveCollectionTauxProgression'
-import { type IndividuRef } from '@/valeurAvancement/resolveSerieNoeud'
+import { type IndividuRef } from '@/individu/individuRef'
 
 const collectionTauxProgressionArgs = {
   select: {

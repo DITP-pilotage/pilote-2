@@ -1071,8 +1071,9 @@ const main = async () => {
   }
 
   // ── Indicateurs à axes (multifiltre) ──────────────────────────────────────────
-  // Saisis par département et par modalité feuille ; régions et France en
-  // somme. Accessibles à ditp.admin comme les indicateurs de démonstration.
+  // Saisis par département, par modalité feuille et, pour certains, aux niveaux
+  // agrégés de l'axe ; régions et France selon la fonction de l'indicateur.
+  // Accessibles à ditp.admin comme les indicateurs de démonstration.
   const departementPublicIds = individusSeed
     .filter((individu) => individu.referentiel === 'REF-DEPT')
     .map((individu) => individu.publicId)
@@ -1099,22 +1100,23 @@ const main = async () => {
         updatedAt,
       },
     })
+    const fonctionAgregation = item.fonctionAgregation ?? 'SUM'
     for (const refPublicId of ['REF-DEPT', 'REF-REG', 'REF-NAT']) {
       const referentielId = referentielParPublicId.get(refPublicId)
       if (!referentielId) continue
       await prisma.indicateurReferentiel.upsert({
         where: { indicateurId_referentielId: { indicateurId: indicateur.id, referentielId } },
-        update: { fonctionAgregation: 'SUM' },
-        create: { indicateurId: indicateur.id, referentielId, fonctionAgregation: 'SUM' },
+        update: { fonctionAgregation },
+        create: { indicateurId: indicateur.id, referentielId, fonctionAgregation },
       })
     }
-    for (const [indexAxe, { axe: axePublicId }] of item.axes.entries()) {
+    for (const [indexAxe, { axe: axePublicId, fonction = 'SUM' }] of item.axes.entries()) {
       const axe = await prisma.axe.findUniqueOrThrow({ where: { publicId: axePublicId } })
       const ordre = indexAxe + 1
       await prisma.indicateurAxe.upsert({
         where: { indicateurId_axeId: { indicateurId: indicateur.id, axeId: axe.id } },
-        update: { ordre, fonction: 'SUM' },
-        create: { indicateurId: indicateur.id, axeId: axe.id, ordre, fonction: 'SUM' },
+        update: { ordre, fonction },
+        create: { indicateurId: indicateur.id, axeId: axe.id, ordre, fonction },
       })
     }
     for (const action of [
@@ -1135,8 +1137,8 @@ const main = async () => {
       })
     }
 
-    // Une combinaison par jeu de modalités feuilles, une par axe (cf.
-    // src/axe/combinaison.ts pour la clé).
+    // Une combinaison par jeu de modalités, au plus une par axe ; aucune pour
+    // la marginale (cf. src/axe/combinaison.ts pour la clé).
     const valeursSeed = applyScenariosToValeursAxes({
       indicateurPublicId: item.publicId,
       valeurs: buildValeursAxes({ indicateur: item, departementPublicIds }),
@@ -1144,9 +1146,7 @@ const main = async () => {
     const modaliteParPublicId = new Map(
       (
         await prisma.modalite.findMany({
-          where: {
-            publicId: { in: item.axes.flatMap((axe) => axe.modalites.map((m) => m.publicId)) },
-          },
+          where: { axe: { publicId: { in: item.axes.map((axe) => axe.axe) } } },
         })
       ).map((modalite) => [modalite.publicId, modalite]),
     )

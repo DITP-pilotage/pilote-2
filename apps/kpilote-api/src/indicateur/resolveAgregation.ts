@@ -1,28 +1,20 @@
 import { type FonctionAgregation } from '@pilote/kpilote-shared/indicateur'
 
 import { Decimal } from '@/framework/decimal'
+import { getFonctionAgregation, type IndividuHierarchy } from '@/indicateur/individuHierarchy'
 
-// Un individu est agrégé pour cet indicateur s'il a au moins un enfant direct
-// ET que son référentiel est configuré avec une fonction d'agrégation active
-// (≠ 'NONE').
+// Même règle que `getFonctionAgregation`, pour un appelant qui n'a que l'id de l'individu
+// (les objectifs) : son référentiel se lit alors dans `referentielByIndividu`.
 export const getFonctionAgregationActive = ({
   individuId,
   hierarchy,
 }: {
   individuId: string
-  hierarchy: {
-    enfantsByParent: ReadonlyMap<string, ReadonlyArray<{ id: string }>>
-    fonctionAgregationByReferentiel: ReadonlyMap<string, FonctionAgregation>
-    referentielByIndividu: ReadonlyMap<string, string>
-  }
+  hierarchy: IndividuHierarchy & { referentielByIndividu: ReadonlyMap<string, string> }
 }): FonctionAgregation | null => {
-  const enfants = hierarchy.enfantsByParent.get(individuId)
-  if (!enfants || enfants.length === 0) return null
   const referentielId = hierarchy.referentielByIndividu.get(individuId)
   if (!referentielId) return null
-  const fonction = hierarchy.fonctionAgregationByReferentiel.get(referentielId)
-  if (!fonction || fonction === 'NONE') return null
-  return fonction
+  return getFonctionAgregation({ hierarchy, individu: { id: individuId, referentielId } })
 }
 
 // Précondition : `valeurs` est non vide et `fonction` est active (≠ 'NONE').

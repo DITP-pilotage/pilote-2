@@ -14,7 +14,6 @@ const modalite = (publicId: string, axeId: string): RequestedModalite => ({
   publicId,
   axeId,
   axePublicId: `AXE-${axeId}`,
-  isLeaf: true,
 })
 const orange = modalite('OP-ORANGE', 'OP')
 const sfr = modalite('OP-SFR', 'OP')
@@ -74,21 +73,16 @@ describe('aggregateModalitesErrors', () => {
       err({ type: 'MODALITE_INCONNUE', modalites: ['OP-XXX', 'FR-YYY'] }),
       ok([orange, tva]),
       err({ type: 'MODALITE_INCONNUE', modalites: ['OP-XXX'] }),
-      err({ type: 'MODALITE_MANQUANTE', axes: ['AXE-FR'] }),
-      err({ type: 'MODALITE_MANQUANTE', axes: ['AXE-OP', 'AXE-FR'] }),
       err({ type: 'MODALITES_MEME_AXE', axe: 'AXE-OP', modalites: ['OP-ORANGE', 'OP-SFR'] }),
       err({ type: 'AXE_NON_DECLARE', modalites: ['AUTRE-1'] }),
-      err({ type: 'MODALITE_NON_FEUILLE', modalites: ['FR-FISCALE'] }),
+      err({ type: 'AXE_NON_DECLARE', modalites: ['AUTRE-1'] }),
     ]
 
     expect(aggregateModalitesErrors({ modalitesByItem })).toEqual([
       { code: 'MODALITE_INCONNUE', indices: [0, 2], modalite: 'OP-XXX' },
       { code: 'MODALITE_INCONNUE', indices: [0], modalite: 'FR-YYY' },
-      { code: 'MODALITE_MANQUANTE', indices: [3, 4], axe: 'AXE-FR' },
-      { code: 'MODALITE_MANQUANTE', indices: [4], axe: 'AXE-OP' },
-      { code: 'MODALITES_MEME_AXE', indices: [5], axe: 'AXE-OP' },
-      { code: 'AXE_NON_DECLARE', indices: [6], modalite: 'AUTRE-1' },
-      { code: 'MODALITE_NON_FEUILLE', indices: [7], modalite: 'FR-FISCALE' },
+      { code: 'MODALITES_MEME_AXE', indices: [3], axe: 'AXE-OP' },
+      { code: 'AXE_NON_DECLARE', indices: [4, 5], modalite: 'AUTRE-1' },
     ])
   })
 
