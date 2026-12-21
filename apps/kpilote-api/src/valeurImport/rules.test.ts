@@ -139,17 +139,25 @@ describe.concurrent('checkStructure', () => {
 
 describe.concurrent('checkAxesCouverts', () => {
   it('accepte quand chaque axe de l’indicateur a une colonne', () => {
-    expect(checkAxesCouverts({ colonnesAxes: [{ axe: 'AXE-A' }], axes: ['AXE-A'] }).isOk()).toBe(
-      true,
-    )
+    const axes = [{ id: 'AXE-A', fonction: 'SUM' as const }]
+    expect(checkAxesCouverts({ colonnesAxes: [{ axe: 'AXE-A' }], axes }).isOk()).toBe(true)
   })
 
-  it('liste tous les axes sans colonne', () => {
-    const result = checkAxesCouverts({ colonnesAxes: [], axes: ['AXE-A', 'AXE-B'] })
+  it('liste tous les axes calculés sans colonne', () => {
+    const axes = [
+      { id: 'AXE-A', fonction: 'SUM' as const },
+      { id: 'AXE-B', fonction: 'AVG' as const },
+    ]
+    const result = checkAxesCouverts({ colonnesAxes: [], axes })
     expect(result._unsafeUnwrapErr()).toEqual({
       type: 'AXE_SANS_COLONNE',
       axes: ['AXE-A', 'AXE-B'],
     })
+  })
+
+  it('accepte un axe sans calcul sans colonne : ses valeurs portent sur « Tous »', () => {
+    const axes = [{ id: 'AXE-A', fonction: 'NONE' as const }]
+    expect(checkAxesCouverts({ colonnesAxes: [], axes }).isOk()).toBe(true)
   })
 })
 

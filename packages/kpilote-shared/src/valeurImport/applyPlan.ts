@@ -7,6 +7,7 @@ import {
   type PlanTransformation,
   type TableauSource,
 } from '../valeurImport'
+import { isMarginaleImport } from './niveauxAxe'
 
 // Application d'un plan de transformation à un tableau source : une fonction
 // pure, rejouée dans le navigateur à chaque correction. Le même plan sur le même
@@ -16,6 +17,7 @@ export type MotifCorrection =
   | { type: 'LIBELLE_AMBIGU'; candidats: string[] }
   | { type: 'LIBELLE_INCONNU' }
   | { type: 'CELLULE_VIDE' }
+  | { type: 'NIVEAU_CALCULE'; publicId: string }
   | { type: 'DATE_ILLISIBLE' }
   | { type: 'VALEUR_NON_NUMERIQUE' }
 
@@ -30,7 +32,8 @@ export type LigneImport = {
   // D'où vient la valeur dans le fichier : index dans `tableau.lignes` et colonne.
   source: { ligne: number; colonneValeur: string }
   individu: Cellule<string>
-  // Une par axe de l'indicateur, dans l'ordre des axes.
+  // Une par axe du plan, dans l'ordre des axes. Un axe sans colonne n'en a pas :
+  // la valeur porte sur « Tous ».
   modalites: Cellule<string>[]
   date: Cellule<string>
   valeur: Cellule<number>
@@ -132,8 +135,11 @@ const toCelluleRapprochee = ({
   libelle: string
   colonne: ColonneRapprochee
 }): Cellule<string> => {
-  if (libelle === '') return { statut: 'A_CORRIGER', brut: '', motif: { type: 'CELLULE_VIDE' } }
   const rapprochement = colonne.rapprochements[libelle]
+  // Une cellule vide ne se rapproche jamais seule : seul un choix de l'utilisateur la complète.
+  if (libelle === '' && rapprochement?.statut !== 'RESOLU') {
+    return { statut: 'A_CORRIGER', brut: '', motif: { type: 'CELLULE_VIDE' } }
+  }
   if (!rapprochement || rapprochement.statut === 'INCONNU') {
     return { statut: 'A_CORRIGER', brut: libelle, motif: { type: 'LIBELLE_INCONNU' } }
   }
@@ -142,6 +148,13 @@ const toCelluleRapprochee = ({
       statut: 'A_CORRIGER',
       brut: libelle,
       motif: { type: 'LIBELLE_AMBIGU', candidats: rapprochement.candidats },
+    }
+  }
+  if (rapprochement.statut === 'NIVEAU_CALCULE') {
+    return {
+      statut: 'A_CORRIGER',
+      brut: libelle,
+      motif: { type: 'NIVEAU_CALCULE', publicId: rapprochement.publicId },
     }
   }
   return {
@@ -273,9 +286,12 @@ export const toItemsImport = (lignes: ReadonlyArray<LigneImport>): ItemImport[] 
       date.statut === 'VALIDE' &&
       valeur.statut === 'VALIDE'
     if (!isReady) return []
-    const modalites = ligne.modalites.flatMap((modalite) =>
-      modalite.statut === 'VALIDE' ? [modalite.valeur] : [],
-    )
+    // Un axe sur « Tous » n'a pas de modalité dans la cellule écrite.
+    const modalites = ligne.modalites.flatMap((modalite) => {
+      if (modalite.statut !== 'VALIDE') return []
+      if (isMarginaleImport(modalite.valeur)) return []
+      return [modalite.valeur]
+    })
     return [
       {
         individu: individu.valeur,

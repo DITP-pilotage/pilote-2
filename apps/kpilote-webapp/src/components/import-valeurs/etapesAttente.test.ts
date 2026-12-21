@@ -10,7 +10,9 @@ const tableau: TableauSource = {
     ['Aisne', 'SFR', 3, 4],
   ],
 }
-const cibles = { axes: [{ id: 'AXE-OPERATEUR', nom: 'Opérateur', modalites: [] }] }
+const cibles = {
+  axes: [{ id: 'AXE-OPERATEUR', nom: 'Opérateur', fonction: 'SUM' as const, modalites: [] }],
+}
 
 const statuts = (etapes: ReadonlyArray<EtapePlan>) =>
   buildEtapesAttente({ tableau, cibles, etapes }).map((etape) => [etape.label, etape.statut])
