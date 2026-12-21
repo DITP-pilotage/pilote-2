@@ -971,4 +971,9 @@ export const fixtures = {
       },
     });
   },
+
+  async gestionContenu(overrides: Prisma.gestion_contenuUncheckedCreateInput) {
+    const prisma = getPrisma();
+    return prisma.gestion_contenu.create({ data: overrides });
+  },
 };

@@ -115,6 +115,24 @@ const conversationsRouter = createTRPCRouter({
     }),
 });
 
+const sondeRouter = createTRPCRouter({
+  status: protectedProcedure.query(async ({ ctx }) => {
+    if (ctx.session.profil !== ProfilEnum.DITP_ADMIN) {
+      throw new UnauthorizedError("Accès réservé aux administrateurs");
+    }
+    return getContainer("albert").resolve("getSondeStatusQuery").run();
+  }),
+
+  resetReference: protectedProcedure.mutation(async ({ ctx }) => {
+    if (ctx.session.profil !== ProfilEnum.DITP_ADMIN) {
+      throw new UnauthorizedError("Accès réservé aux administrateurs");
+    }
+    await getContainer("albert")
+      .resolve("resetReferenceSondeUseCase")
+      .execute();
+  }),
+});
+
 const personsRouter = createTRPCRouter({
   resolve: protectedProcedure
     .input(resolvePersonsInputSchema)
@@ -173,4 +191,5 @@ export const albertRouter = createTRPCRouter({
     }),
   conversations: conversationsRouter,
   persons: personsRouter,
+  sonde: sondeRouter,
 });

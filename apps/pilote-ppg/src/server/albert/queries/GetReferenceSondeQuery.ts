@@ -13,13 +13,20 @@ import type { Inject } from "@/server/albert/module";
 const MAX_MESURES = 10_000;
 
 export class GetReferenceSondeQuery {
-  constructor(private readonly deps: Inject<"prisma">) {}
+  constructor(
+    private readonly deps: Inject<"prisma" | "gestionContenuRepository">,
+  ) {}
 
   async run({ model }: { model: string }): Promise<ReferenceSonde> {
+    const resetAt = await this.findLatestReset();
     const rows = await this.deps.prisma
       .getInstance()
       .mesure_sonde_albert.findMany({
-        where: { model, status: $Enums.sonde_albert_status.NORMAL },
+        where: {
+          model,
+          status: $Enums.sonde_albert_status.NORMAL,
+          created_at: resetAt ? { gte: resetAt } : undefined,
+        },
         orderBy: { created_at: "desc" },
         take: MAX_MESURES,
         select: {
@@ -38,5 +45,13 @@ export class GetReferenceSondeQuery {
         referenceMs: row.reference_ms,
       })),
     });
+  }
+
+  private async findLatestReset(): Promise<Date | null> {
+    const { NEXT_BD_SONDE_ALBERT_DEBUT_REFERENCE: resetAt } =
+      await this.deps.gestionContenuRepository.recupererMapVariableContenuParListeDeNom(
+        ["NEXT_BD_SONDE_ALBERT_DEBUT_REFERENCE"],
+      );
+    return resetAt ? new Date(resetAt) : null;
   }
 }

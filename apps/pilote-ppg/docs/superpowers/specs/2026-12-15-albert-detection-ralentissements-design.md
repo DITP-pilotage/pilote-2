@@ -76,7 +76,7 @@ Référence : 4,2 s, médiane de 22 jours de mesures depuis le 4 janvier.
 ```
 
 - Sans référence : « Référence en construction : 3 jours de mesures sur 5. Les lenteurs ne sont pas encore détectées. »
-- Pendant une perturbation : « État : perturbé depuis 14 h 00. »
+- Pendant une perturbation, un bandeau d'avertissement remplace la ligne d'état : « Albert est perturbé depuis 14 h 00. Dernière mesure à 14 h 30 : 11,2 s. »
 - Le bouton ouvre une confirmation : « Les mesures déjà prises ne compteront plus. Pendant au moins 5 jours ouvrés, seules les pannes seront détectées. Si Albert est signalé comme perturbé à cause d'une lenteur, le bandeau disparaîtra dans l'heure. »
 - La date du clic est enregistrée dans `gestion_contenu`, comme le texte du bandeau d'indisponibilité. Les mesures antérieures restent en base.
 - L'état n'est pas forcé : sans référence, une lenteur ne compte plus comme anormale, donc deux mesures réussies ramènent à l'état normal.
