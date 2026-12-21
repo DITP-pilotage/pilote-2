@@ -19,6 +19,9 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.3",
+    "echarts": "^6.1.0",
+    "echarts-for-react": "3.1.0",
+    "es-toolkit": "^1.53.2",
     "hono": "^4.13.21",
     "pg": "^8.23.1",
     "react": "^19.3.1",

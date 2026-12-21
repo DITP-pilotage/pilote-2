@@ -40,6 +40,15 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.3
         version: 5.108.3(@types/react@19.3.0)(react@19.3.1)
+      echarts:
+        specifier: ^6.1.0
+        version: 6.1.0
+      echarts-for-react:
+        specifier: 3.1.0
+        version: 3.1.0(echarts@6.1.0)(react@19.3.1)
+      es-toolkit:
+        specifier: ^1.53.2
+        version: 1.53.2
       hono:
         specifier: '>=4.13.5 <5'
         version: 4.13.21
