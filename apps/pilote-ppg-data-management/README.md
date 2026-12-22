@@ -210,10 +210,9 @@ ou bien de sélectionner les données rentrées par l'utilisateur.
 *2_pivot_faits_indicateur* : on réalise un pivot sur la table précédente afin d'obtenir 3 colonnes pour les valeurs : initiales, actuelles et cibles).
 La colonne metric_type est donc divisée en 3. 
 
-*3_fill_vi_vca_vcg* : dans cette étape, on réalise 3 actions : on fait descendre la valeur initiale la plus ancienne jusqu'à rencontrer une nouvelle valeur initiale,
+*3_fill_vi_vca_vcg* : dans cette étape, on réalise deux actions : on fait descendre la valeur initiale la plus ancienne jusqu'à rencontrer une nouvelle valeur initiale,
 que l'on fait descendre à son tour. De telle sorte que toutes les lignes de la table aient une valeur initiale non nulle.
 Ensuite, on crée une colonne valeur cible annuelle dans laquelle on fait remonter sur les lignes précédentes, la valeur cible qui est la plus proche de la date de relevé de la ligne.
-On crée aussi une colonne valeur cible globale qui fait remonter la valeur cible la plus ancienne que l'on a sur toutes les lignes de cette colonne.
 
 *4_decumul_va* : Certaines valeurs actuelles sont renseignées en cumuler (ex: on somme le nombre de kilomètres construits) ou bien en décumuler.
 Dans le paramétrage des indicateurs, on a un paramètre nécessaire :
@@ -229,9 +228,8 @@ l'agréger sur une durée donnée en paramètre. On a les paramètres :
 
 *6_calcul_ta_indicateur* : on applique la formule classique sur tous les indicateurs pour obtenir 
 - le taux d'avancement annuel : (vaca-vi) / (vca-vi)
-- le taux d'avancement global : (vacg-vi) / (vcg-vi)
 
-*7_calcul_ta_chantier* : pour obtenir les taux d'avancement annuel et global du chantier, on récupère les paramètres :
+*7_calcul_ta_chantier* : pour obtenir le taux d'avancement annuel du chantier, on récupère les paramètres :
 - poids_pourcent_dept_declaree
 - poids_pourcent_reg_declaree
 - poids_pourcent_nat_declaree

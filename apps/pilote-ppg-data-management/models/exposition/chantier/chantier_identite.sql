@@ -67,64 +67,6 @@ chantier_est_barometre AS (
         BOOL_OR(m_indicateurs.est_barometre) AS est_barometre
     FROM {{ ref('stg_ppg_metadata__indicateurs') }} AS m_indicateurs
     GROUP BY m_indicateurs.chantier_id
-),
-
--- Indique pour chaque chantier s'il existe un TA à chaque maille
-ch_maille_has_ta_pivot_clean AS (
-    SELECT
-        ta_chantier.chantier_id,
-        BOOL_OR(ta_chantier.tag_ch IS NOT NULL) FILTER (
-            WHERE zones.zone_type = 'DEPT'
-        ) AS has_ta_dept,
-        BOOL_OR(ta_chantier.tag_ch IS NOT NULL) FILTER (
-            WHERE zones.zone_type = 'REG'
-        ) AS has_ta_reg,
-        BOOL_OR(ta_chantier.tag_ch IS NOT NULL) FILTER (
-            WHERE zones.zone_type = 'NAT'
-        ) AS has_ta_nat
-    FROM {{ ref('compute_ta_ch') }} AS ta_chantier
-    LEFT JOIN
-        {{ source('db_schema_public', 'territoire') }} AS territoire
-        ON ta_chantier.territoire_code = territoire.code
-    LEFT JOIN
-        {{ source('ppg_metadata', 'metadata_zones') }} AS zones
-        ON territoire.zone_id = zones.zone_id
-    GROUP BY ta_chantier.chantier_id
-),
-
--- Table des synthèses triée par date
-synthese_triee_par_date AS (
-    SELECT
-        chantier_id,
-        code_insee,
-        maille,
-        meteo,
-        date_modification AS date_meteo,
-        ROW_NUMBER()
-            OVER (
-                PARTITION BY chantier_id, code_insee, maille
-                ORDER BY date_modification DESC
-            )
-            AS row_id_by_date_meteo_desc
-    FROM {{ source('db_schema_public', 'synthese_des_resultats') }}
-),
-
--- Indique pour chaque chantier s'il existe une météo à chaque maille
-ch_has_meteo AS (
-    SELECT
-        chantier_id,
-        BOOL_OR(meteo IS NOT NULL) FILTER (
-            WHERE maille = 'DEPT'
-        ) AS has_meteo_dept,
-        BOOL_OR(meteo IS NOT NULL) FILTER (
-            WHERE maille = 'REG'
-        ) AS has_meteo_reg,
-        BOOL_OR(meteo IS NOT NULL) FILTER (
-            WHERE maille = 'NAT'
-        ) AS has_meteo_nat
-    FROM synthese_triee_par_date
-    GROUP BY
-        chantier_id
 )
 
 
@@ -148,10 +90,6 @@ SELECT
     chantier_est_barometre.est_barometre,
     meta_ch.est_territorialise,
     meta_ch.ate,
-    has_ta.has_ta_dept AS possede_taux_avancement_departemental,
-    has_ta.has_ta_reg AS possede_taux_avancement_regional,
-    ch_has_meteo.has_meteo_dept AS possede_meteo_departemental,
-    ch_has_meteo.has_meteo_reg AS possede_meteo_regional,
     -- Si ch_cible_attendue=NULL -> on le considère TRUE
     COALESCE(meta_ch.statut::TYPE_STATUT, 'PUBLIE') AS statut,
     COALESCE(meta_ch.ch_cible_attendue, TRUE) AS cible_attendue,
@@ -192,8 +130,3 @@ LEFT JOIN
 LEFT JOIN
     chantier_est_barometre
     ON meta_ch.id = chantier_est_barometre.chantier_id
-LEFT JOIN
-    ch_maille_has_ta_pivot_clean AS has_ta
-    ON meta_ch.id = has_ta.chantier_id
-LEFT JOIN ch_has_meteo
-    ON meta_ch.id = ch_has_meteo.chantier_id
