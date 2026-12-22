@@ -66,7 +66,7 @@ export default function useRapportDétailléTableauChantiers(
       },
     }),
     reactTableColonnesHelper.accessor("tendance", {
-      header: "Tendance",
+      header: "Dernière évolution",
       id: "tendance",
       cell: (cellContext) => (
         <CelluleTendance
