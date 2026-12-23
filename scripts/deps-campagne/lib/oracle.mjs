@@ -49,6 +49,8 @@ export const FILTRES_CAMPAGNE = [
   '@pilote/ppg',
   '--filter',
   'pilote-ppg-auth',
+  '--filter',
+  '@pilote/http-catcher',
 ]
 
 /**
@@ -82,6 +84,7 @@ const APPS_TYPEES = [
   { pkg: '@pilote/kpilote-ui' },
   { pkg: '@pilote/kpilote-shared' },
   { pkg: '@pilote/kpilote-acme' },
+  { pkg: '@pilote/http-catcher' },
 ]
 
 /**
@@ -100,6 +103,7 @@ const APPS_LINTEES = [
   '@pilote/kpilote-ui',
   '@pilote/kpilote-shared',
   '@pilote/kpilote-acme',
+  '@pilote/http-catcher',
 ]
 
 /**
@@ -125,6 +129,7 @@ const APPS_TESTEES = [
   '@pilote/kpilote-acme',
   '@pilote/ppg',
   'pilote-ppg-auth',
+  '@pilote/http-catcher',
 ]
 
 /** Env que la CI fournit aux tests (cf. testAndLint.yml). Aucun vrai backend n'est appelé. */
