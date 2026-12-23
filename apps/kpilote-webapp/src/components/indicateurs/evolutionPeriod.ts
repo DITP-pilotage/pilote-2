@@ -1,15 +1,19 @@
+import { type ValeurDateApiModel } from '@pilote/kpilote-shared/valeurAvancement'
+
 import {
+  countMonthsWithValeur,
   currentMonth,
+  monthBoundsOf,
   type MonthBounds,
   type MonthRange,
 } from '@/components/indicateurs/MonthlySeries'
 import { formatMonthYearNumericFr } from '@/lib/format'
 
-// La période affichée par le graphique d'évolution.
+// Les périodes du graphique d'évolution, de la plus courte à la plus longue.
 export const EVOLUTION_PERIODS = ['THREE_MONTHS', 'SIX_MONTHS', 'ONE_YEAR', 'ALL'] as const
 export type EvolutionPeriod = (typeof EVOLUTION_PERIODS)[number]
 
-export const DEFAULT_EVOLUTION_PERIOD: EvolutionPeriod = 'SIX_MONTHS'
+const DEFAULT_EVOLUTION_PERIOD: EvolutionPeriod = 'SIX_MONTHS'
 
 export const LABEL_BY_EVOLUTION_PERIOD: Record<EvolutionPeriod, string> = {
   THREE_MONTHS: '3 mois',
@@ -37,6 +41,28 @@ export const resolvePeriodRange = ({
   const end = bounds.latest ?? currentMonth()
   if (period === 'ALL') return { start: bounds.earliest ?? end, end }
   return { start: end.subtract({ months: MONTHS_BY_PERIOD[period] - 1 }), end }
+}
+
+const MIN_MONTHS_FOR_CURVE = 2
+
+// La période affichée : celle que l'utilisateur a choisie ou, à défaut, « 6 mois ». Un
+// indicateur saisi une fois par an n'y montrerait qu'un point : on ouvre alors sur la
+// première période plus longue qui trace une évolution. Une valeur unique n'en trace aucune.
+export const resolvePeriod = ({
+  chosenPeriod,
+  valeurs,
+}: {
+  /** Null tant que l'utilisateur n'a rien choisi. */
+  chosenPeriod: EvolutionPeriod | null
+  valeurs: ReadonlyArray<ValeurDateApiModel>
+}): EvolutionPeriod => {
+  if (chosenPeriod !== null) return chosenPeriod
+  const bounds = monthBoundsOf(valeurs)
+  const candidates = EVOLUTION_PERIODS.slice(EVOLUTION_PERIODS.indexOf(DEFAULT_EVOLUTION_PERIOD))
+  const showsCurve = (period: EvolutionPeriod): boolean =>
+    countMonthsWithValeur({ valeurs, range: resolvePeriodRange({ period, bounds }) }) >=
+    MIN_MONTHS_FOR_CURVE
+  return candidates.find(showsCurve) ?? DEFAULT_EVOLUTION_PERIOD
 }
 
 // « 12/2024 → 12/2025 »
